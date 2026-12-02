@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
+const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p = await b.newPage({viewport:{width:1000,height:560}});
+const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n')));
+await p.goto(URL);await p.waitForTimeout(1500);await p.click('#bNew');await p.waitForTimeout(300);
+const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];const st=n=>H.step(n,1/60);const log=m=>out.push(m);
+ const at=(x,z,h=0)=>{g.pos.set(x,0,z);g.h=h;g.air=false;g.vy=0;g.stam=100;st(3);};
+ const walkInto=(frames)=>{K.KeyW=true;st(frames);K.KeyW=false;st(20);};
+ const jumpWalk=(nf=2)=>{K.KeyW=true;H.flap();for(let i=1;i<nf;i++){st(14);H.flap();}st(40);K.KeyW=false;st(20);};
+ try{st(20);
+ at(24.5,32.6,0);walkInto(70);log('stand walk y '+g.pos.y.toFixed(2));
+ at(26.7,-34.8,Math.PI);walkInto(60);log('gary table y '+g.pos.y.toFixed(2));
+ at(-24,-35.8,Math.PI);walkInto(40);log('porch y '+g.pos.y.toFixed(2));
+ at(-8,-34.5,Math.PI);jumpWalk(8);log('house roof y '+g.pos.y.toFixed(2)+' z '+g.pos.z.toFixed(2)+' stam '+g.stam.toFixed(0));
+ K.KeyW=true;st(60);K.KeyW=false;st(10);log('walk up roof y '+g.pos.y.toFixed(2)+' z '+g.pos.z.toFixed(2));
+ at(12,53.5+1.6,Math.PI);K.KeyW=true;H.flap();st(12);H.flap();for(let i=0;i<10;i++){st(4);if(i==5)log(' mid y '+g.pos.y.toFixed(2)+' z '+g.pos.z.toFixed(2));}K.KeyW=false;st(40);log('dumpster y '+g.pos.y.toFixed(2)+' z '+g.pos.z.toFixed(2));
+ at(34.5,36-3.2,0);jumpWalk(3);log('parked car y '+g.pos.y.toFixed(2)+' alarm '+H.PARKED[0].alarmT.toFixed(1));
+ // ride car
+ const c=H.cars[0];g.pos.set(c.pos.x,c.roofY+.3,c.pos.z);g.air=true;g.vy=0;st(10);const p0=g.pos.clone();st(120);log('ride: car v '+c.v.toFixed(1)+' goose moved '+g.pos.distanceTo(p0).toFixed(1)+' y '+g.pos.y.toFixed(2)+' onCar '+!!g.onCar);
+ }catch(e){log('ERR '+e.message+e.stack);}return out.join('\n');});
+console.log(r);console.log(errs.join('\n'));await b.close();

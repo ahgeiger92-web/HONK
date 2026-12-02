@@ -1,0 +1,199 @@
+# HONK: A Goose's Life — handoff for Claude Code
+
+**What this is:** a browser game: *Untitled Goose Game* × *Grand Theft Auto* × *The Sims*. You play a goose who causes chaos in Westhaven, steals cars, robs banks and gets sent to animal prison. It also has to sleep, eat, do laundry and pay HOA fines.
+**Tone (protect this):** absurd, deadpan, a little ridiculous. The goose can pull off extraordinary human feats, like crack a bank or drift a cop car, but it fails at simple mundane things because it has no thumbs. Copy is written dry and matter-of-fact: "You are tired. You are a goose. You are also very tired."
+
+This document hands off two engineering tasks, plus a backlog:
+- **Task A: physics.** Ragdolls on collisions, cars that break apart and leave pieces behind, and more physical weight in general.
+- **Task B: visual fidelity and resolution.**
+- **Backlog:** Sims-style life features.
+
+Sections 1–3 explain the codebase, and they are not optional. The game is a 3,000-line monolith with conventions you need to know before touching it.
+
+---
+
+## 1. Project layout & how to run
+
+```
+game/                 ← the shipped game (this is what gets published)
+  index.html          ← HUD, menus, CSS, loading screen, dialog panel (~280 lines)
+  game.js             ← THE ENTIRE GAME. ~3,080 lines, ~500 KB, one strict-mode IIFE
+  goose-model.js      ← window.GOOSE_GLB = base64 of the rigged low-poly goose (.glb), parsed with GLTFLoader.parse
+  sounds/             ← 40 mp3s + manifest.json (keys → files). WebAudio synth is the fallback
+dev/
+  build-dev.py        ← makes dev/game.dev.js = game.js + a test hook (window.__honk) and dev/index.html with local vendor scripts
+  hook.js             ← the one-line hook that exposes internals to tests
+  vendor/             ← three.min.js (r128) + GLTFLoader.js (r128) for offline testing
+tests/                ← Playwright simulations (headless Chrome). Each one drives the game via __honk.step(n, dt)
+reference/feature-modules/ ← READ-ONLY. The later features were written as these modules and spliced into game.js.
+                        They are already inside game.js. Useful for reading one system in isolation. Do not ship them.
+```
+
+**Run:** serve `game/` from any static server (`npx serve game`) and open it. The game loads Three.js r128 and GLTFLoader from CDNs (cdnjs and jsdelivr).
+
+**Test:** `npm i -D playwright && npx playwright install chromium`, then `python3 dev/build-dev.py`, then `node tests/sim13.mjs` (and the other `tests/*.mjs` files).
+- Tests call `__honk.step(frames, 1/30)` to advance the simulation synchronously and print state.
+- `setTimeout`-based transitions (loading screens, fades, enter/exit interior) **don't run during a synchronous step**. Tests call the `*Now` variants instead (`enterPrisonNow`, `enterInteriorNow`).
+- Headless SwiftShader renders at about 2 fps. That's fine for logic checks; use a real GPU for feel and performance work.
+- `tests/top.mjs` renders a top-down orthographic map, and `tests/street.mjs` takes street-level screenshots. Both are very useful for checking layout changes.
+
+**Saves:** `localStorage['honk-save']` (the `SAVE` object) and `localStorage['honk-settings']` (the `S` object). If you rename fields, migrate them.
+
+**Publishing:** the user publishes `game/` as a hosted page on Claude.ai, so keep it static. CDN scripts are fine, and so are ES modules with an import map. `.glb` is not a servable file type there, which is why the goose is base64-encoded in a `.js` file. Keep binary assets as base64 `.js` or move to formats the host serves.
+
+---
+
+## 2. Architecture map (game.js)
+
+Everything lives in one IIFE with `'use strict'`. Order matters: the file runs top to bottom, so world building happens at load and later sections can use earlier ones. About 367 top-level functions. A rough top-to-bottom outline:
+
+| Area | Key names |
+|---|---|
+| Utilities | `V()` (Vector3), `M(hex,opts)` (cached MeshStandardMaterial), `col()` (sRGB→linear), `box/cyl/sph/cone/mesh(...)` primitive helpers (signature is roughly `box(w,h,d,mat,x,y,z,parent,castShadow)`), `ctex()` canvas textures, `signTex()` |
+| Settings and save | `S` (settings: `hi`, `shadow`, `sens`, `dist`, `vol`), `SAVE`, `persist()` |
+| Renderer | three r128 `WebGLRenderer` (antialias, PCFSoft shadows, ACES tone mapping, sRGB output). Pixel ratio is capped at 2 when `S.hi`. The sun is a `DirectionalLight` with a 4096 shadow map (hi) that **follows the goose** (shadow camera about ±42 m). Fog runs 80–300 m, and the sky sphere follows the camera |
+| Textures | `TX.{grass,asphalt,concrete,brick,siding,roof,office,feather,…}`: procedural canvas textures, mostly 512². This is the first easy fidelity win |
+| Static world | `house()`, `bldg()`, `strip()` ground planes, `tree()`/`ctree()` (instanced through `inst()` → `buildInst()`), `bench()`, and `mergeStatic(group)`, which bakes static districts into one mesh per material. Invisible `proxy()` boxes are camera-occlusion blockers |
+| Collision | `CL`: an array of axis-aligned boxes `{x0,x1,z0,z1,h,noStand?}` made by `addCol()`. `collide(p,r,y)` pushes a circle out of boxes; `colTop()`; `surfaceY(x,z,y)` returns the highest standable surface; `PLAT` holds extra standable rectangles; `inPond()`. **No physics engine. Everything is kinematic.** |
+| Roads and traffic | The ring road around the pond, plus the greater-Westhaven grid in `RSEG`/`RRECT`. `LANES` are rounded-rectangle paths, sampled with `pathAt()`. `cars[]` is traffic, `PARKED[]` is parked vehicles, and `ALLCARS()` returns everything. `NAV` is a road graph with Dijkstra, used by `navAI()` and `moveAI()` for emergency vehicles |
+| Vehicles | `makeCar(type,hex)` builds a `THREE.Group` out of boxes (body, cabin, glass, bumpers, lights, wheels in `c.wheels[{m,lx,lz}]`). Two-wheelers come from `makeBike()`. Fields: `L, W, roofY, sp, hd, vel, yawV, dmg, fuel, flat[], two` |
+| Driving | `driveUpdate(dt)`: arcade model with a world-space `c.vel`, forward/lateral decomposition, grip and handbrake drift (`driftFx` adds skid marks, smoke and screech), collision via `collide()` and circle-vs-circle against other cars, crash damage feeding `ignite()`, and NPC knockdowns (`knockNPC`) |
+| People | `makeHuman(look)` builds a box rig (root → hips → legs/arms/head groups); `animHuman(h,dt,mode,speed,t)` is procedural animation (walk/idle/slip/reach/point…). NPCs come from `addNPC(id,name,role,look,route,opts)` with `n.state` (route/react/flee/chase/hurt/…), schedules (`scheduleCheck`), and `npcUpdate()`. `walk(n,tx,tz,speed,dt)` is the shared steering-plus-collision helper |
+| Animals | `critter(spec)` builds a procedural quadruped or bird, merged into about 10 meshes with `mergeKids()`; species live in `SPEC`. Town wildlife is `WILD[]` (`wildActor`, `wildUpdate`). The original friends `FRIENDS=[SHELDON,ROCCO,DUNCAN]` have their own meshes |
+| The goose | The `goose` object (pos, h, speed, vy, air, sit, swim, holding, …). `gooseUpdate(dt)` is a kinematic character controller with flap, glide, mantle-up-ledges and swim. Visuals: `GZ` (procedural fallback with accessory anchors) and `GLB` (rigged model, AnimationMixer, accessories reparented to bone anchors) |
+| Objects | `OBJS[]` via `addObj(kind,name,x,y,z,owner,flags)` and `objMesh(kind)`. About 70 kinds. `objUpdate()` handles toy physics (vel, bounce, tip-over). Throwing is `throwHeld()` |
+| Systems | Menace (`chaos(pts,text,pos)`, 9 `LEVELS`); emergency response (`RESP`, police/feds/ambulance/fire, `HELI`); fire (`FIRES`, `ignite`, particles); missions (`MISSIONS`, `complete()`); wardrobe (`WARD`, `EQ(id)`, `applyLook()`); side quests (`QUESTS`, `qev(type,data)`, `qProgress`); economy (`SAVE.bread` for animals, `SAVE.cash` for humans: `addCash`/`spendCash` with "we don't accept bread"); life sim (`LF` needs, `BUFF`, outfit read `VIBE`, laundry, mail, jobs, `lifeUpdate`); interiors (`INT`, `enterInterior`); prison (`PR`, `prisonUpdate`); the dialog system `showDlg(title,text,[[label,fn],…])` (pauses the sim; number keys pick options) |
+| Separate spaces | **The town** lives within ±176 m around the origin. **The prison map** is at x≈+1000. **Building interiors** are at x≈−1000 (one room every 70 m along z). They're real geometry far away, reached by teleport behind a fade or loading screen. `collide()` only clamps to town bounds when `|x|<500` |
+| Main loop | `frame()` runs `update(dt)` (dt is clamped to 0.05), then `timeUpdate`, then `camUpdate` (spring arm with raycast against `blockers`), then render. `update()` branches on `G.prison`. `farCull()` puts distant cars, NPCs and props on render layer 1 so they're skipped |
+
+**Performance today** (busy town spot): about 1,100–1,500 draw calls and about 370k triangles; the simulation step costs about 4–12 ms in SwiftShader. Draw calls are the bottleneck. Lots of small unmerged meshes: every car, human and accessory is 10–40 meshes.
+
+**How the code grew:** features were added through Python patch scripts that string-replace unique anchors in `game.js`. You don't need that workflow. Edit `game.js` directly, or (recommended, see §5) split it into modules first.
+
+---
+
+## 3. Conventions & gotchas
+
+- **Strict mode, one scope.** Names are global within the IIFE, and collisions are easy, so grep before adding a name. Several systems reference each other by name at runtime, not at load: `EQ`, `chaos`, `qev`, `INSIDE`, `LF`, `VIBE`.
+- `const` temporal dead zone: anything called during world building can't touch a `const` defined later in the file. Examples are `applyLook()` and `EQ()`, which run at init. That's why `lifeLook()` only uses `SAVE`/`GZ`.
+- **Units:** meters and seconds. +y is up, and the goose's heading `h` is measured so forward = `(sin h, cos h)`. In-game time `G.time` is in hours (1 game hour ≈ 2 real minutes; ≈ 20 s in prison; much faster while sleeping).
+- Visual copy and jokes live in strings throughout. **Keep the tone** in any new UI text.
+- `G.cut` gates input during fades. `G.dlg` and `G.loading` pause `update()`.
+- Colliders are **axis-aligned only**. Rotated objects get a bounding box. The goose and people are circles against boxes.
+- Toy physics for objects (`objUpdate`) and the kinematic goose are deliberately cheap. Don't replace them wholesale (see Task A scope).
+
+---
+
+## 4. Task A: physics (ragdolls, breakable cars, weight)
+
+### Goals the user stated
+1. **Ragdoll physics on collisions.** People hit by cars, explosions, the goose wiping out on a motorcycle.
+2. **Cars break apart and leave pieces behind**: bumpers, doors, hoods, wheels, glass. A wreck should look wrecked.
+3. Generally "a little realism": weight, momentum, things that tumble.
+
+### Recommended approach
+Add a real physics engine **only for dynamic, short-lived things**. Keep the existing kinematic controllers for the goose, NPC locomotion and traffic. Those are tuned, cheap and tied into a dozen systems.
+
+- **Engine: Rapier** (`@dimforge/rapier3d-compat`, WASM, loads from a CDN as an ES module). It has good joints for ragdolls, CCD for fast cars and stays fast with hundreds of bodies. A lighter option is `cannon-es`. Avoid Ammo (heavy).
+- **World static geometry:** generate fixed cuboid colliders from `CL` (they're already AABBs with height `h`). Add the ground plane, then curbs and pond walls as needed. Remember that `CL` changes at runtime: trees fall (`c.h=-1`), fences get cut, doors and vault doors open. Either rebuild the affected colliders or keep a handle on each `CL` entry (`c.rb`).
+- **Fixed timestep** of 60 Hz with an accumulator inside `update()`. Render interpolation is optional.
+- **Only simulate near the camera.** The prison and interiors are 1,000 m away, so use separate sleeping islands or simply disable bodies when `G.prison` or `INSIDE` is set.
+
+### A1. Breakable cars
+- Refactor `makeCar()` to return **named parts**: `c.parts = {hood, trunk, bumperF, bumperR, doorL, doorR, wheels[4], glass[], mirrors[]}`, each a mesh (or small group) with a local transform and its own `hp`.
+- On impact, `driveUpdate` already computes `hit`, impact speed and `c.dmg`. Change that so:
+  - impact direction plus speed damages the nearest parts;
+  - a part that hits `hp ≤ 0` is **detached**: reparent it to the scene at its world transform, give it a dynamic rigid body (cuboid from its bounding box) and apply an impulse along the impact normal plus random spin.
+  - Glass spawns shard particles, or small cubes with no collision against each other.
+  - Wheels become cylinders that roll away. Losing one sets `c.flat[i]` (the handling penalty already exists).
+- **Deformation (cheap version):** scale or rotate the body box slightly toward the impact point, or swap in a pre-dented variant. Vertex dents work too if you move to real car meshes later.
+- **Wrecks:** `c.dmg` past a threshold already ignites the car (`ignite(…,'car')`), and burnt cars already get a charred material. Leave burnt shells as obstacles.
+- **Debris budget:** cap active pieces (for example 150). Put bodies to sleep, then after about 45 s convert them to static meshes with no body. Fade them out after a few minutes, or when the player is more than 120 m away. Debris should persist in-session; that's the "leave pieces behind" part. Merge settled debris into a static batch occasionally so draw calls don't climb.
+- **Car-vs-car:** today it's circle overlap pushing positions. With Rapier you can give the *player car* a dynamic body (raycast vehicle controller, or a box body with custom tire forces that reuse the existing grip and drift numbers) and leave traffic kinematic. The tuned feel is in `driveUpdate`: `max`, `acc`, `grip`, `steerR`, and the drift logic in `driftFx`. Preserve the feel; it was tuned for drifting.
+
+### A2. Ragdolls
+- `makeHuman()` is a hierarchy of groups: root → hips → legs (thigh/shin) / torso → arms (upper/lower) / head. Build a ragdoll template matching it: about 10 capsules or boxes joined with spherical joints (shoulders, hips) and revolute joints (knees, elbows), plus joint limits.
+- **When to ragdoll** (all of these exist as events today):
+  - `knockNPC(n,dx,dz,speed,car)` when a car hits a person; today it switches to a fake `'hurt'` state that lies flat with dizzy stars.
+  - Fire and explosion pushes in `fireUpdate`.
+  - `wipeout()` when the goose is thrown from a two-wheeler.
+  - Thrown heavy objects hitting people (`throwHeld` / `objUpdate`).
+  - Optionally a mega-honk shockwave (`doHonk` power 4).
+- **Flow:** freeze the animated pose → create bodies matching each bone's world transform → apply the impulse at the hit point → let it settle → when velocities are near zero for 1 s, **blend back to the existing hurt or get-up pose**. Keep the current hurt and ambulance logic (`HURT` set, paramedics treat them, `n.treated`). Only the visual body changes. Cartoon rule: no gore, add the dizzy stars after settling.
+- **Critters and the goose:** critters are merged meshes (`mergeKids`), so give them 1–3 bodies (body plus head). The goose GLB has bones (`GLB.bones`), so a simple 5-body ragdoll (body, neck, head, two wings) for wipeouts would be very funny.
+
+### A3. "Weight" everywhere else (optional, high fun per line of code)
+- Hand `OBJS` thrown or knocked items to Rapier while they're airborne, then back to the toy system once they're at rest. Trash cans, the TV you steal, gold bars.
+- Traffic cars you ram (`o.pos -=` push in `driveUpdate`) could become dynamic for 2–3 s, then snap back to their lane.
+- Camera: a bit of spring follow plus a shake impulse scaled by impact (`G.shake` exists).
+
+### Acceptance checks
+- Ramming a parked car at 20 m/s detaches at least a bumper, the pieces tumble and rest on the road, and they're still there 30 s later.
+- Hitting an NPC at 10+ m/s ragdolls them, they settle, an ambulance arrives (existing), and they get up afterwards.
+- Motorcycle wipeout ragdolls the goose, which then recovers into the normal controller.
+- Frame time stays steady with 150 debris bodies on a mid-range GPU. Physics should take no more than about 3 ms per frame.
+- Existing tests in `tests/` still pass (sim8 driving, sim9 police/fire, sim11 bikes, sim13 life, sim14 money).
+
+---
+
+## 5. Task B: resolution & visual fidelity
+
+### What's in place
+- Pixel ratio is capped at 2 when `S.hi`.
+- Shadow map is 4096 (hi), anisotropic filtering is on, and there's ACES tone mapping and sRGB output.
+- Procedural 512² textures.
+- Static districts are merged; trees are instanced.
+- Distance culling via render layers (`farCull`).
+
+### Recommended plan, in order
+1. **Split the monolith first.** Move to ES modules with Vite, keeping the static build output. Suggested split: `core/` (renderer, input, save), `world/` (town, roads, districts, interiors, prison), `actors/` (goose, humans, critters, NPC AI), `vehicles/`, `systems/` (menace, response, fire, quests, economy, life, prison logic), `ui/`. Keep `game.js` working until parity. The `reference/feature-modules/*.js` files show natural seams.
+2. **Upgrade Three.js r128 → current (r16x/r17x).** Breaking changes you'll hit:
+   - `renderer.outputEncoding = sRGBEncoding` → `renderer.outputColorSpace = SRGBColorSpace`.
+   - `texture.encoding = sRGBEncoding` → `texture.colorSpace = SRGBColorSpace` (used in `ctex`).
+   - Lighting units changed: `physicallyCorrectLights` / `useLegacyLights` were removed. Expect to rescale every light intensity (sun 2.2, hemisphere, point lights) and the exposure.
+   - `GLTFLoader` now comes from `three/addons/loaders/GLTFLoader.js`.
+   - The global `THREE` UMD build is gone, so use imports (that's step 1).
+   - `InstancedMesh`, `BufferGeometry` and `toNonIndexed` are fine.
+3. **Post-processing** (pmndrs `postprocessing`): SMAA or TAA, ambient occlusion (N8AO; it matters a lot for the box-built houses), mild bloom for emissive windows, sirens and fire, and optionally AgX tone mapping. Gate it behind a Quality setting.
+4. **Shadows:** cascaded shadow maps (`three/addons/csm`) instead of the single goose-following frustum. Sharper near, visible far.
+5. **Environment lighting:** `PMREMGenerator` + `RoomEnvironment` or a sky HDR for reflections on cars, glass and the pond.
+6. **Textures:** regenerate the `TX` set at 1024–2048 with mipmaps, or replace them with tiling PBR sets (albedo, normal, roughness) for asphalt, brick, siding, grass and concrete. Add normal maps to roads and buildings.
+7. **Draw calls:** instance identical meshes (cars by type, humans by body part, lamp posts, fence posts), or merge per actor with skinned meshes. Target under 600 draw calls in town.
+8. **Dynamic resolution:** measure frame time and scale the pixel ratio between 1.0 and 2.0 to hold 60 fps.
+9. **Settings menu:** Low / High / Ultra, covering pixel ratio, shadow cascades, AO, bloom, texture size and debris cap. `S.hi` exists; extend it.
+10. **Longer term:** swap the box-built humans and cars for low-poly GLB models with skeletons, which also makes ragdolls cleaner. The goose already proves the GLB pipeline works (base64 in a `.js` file, `GLTFLoader.parse`, accessories reparented to bone anchors).
+
+---
+
+## 6. Backlog: more "Sims" life
+
+The user wants the game to feel like a mashup with The Sims. Many small, everyday things done by a goose who can't quite manage them. What's already built:
+- Needs: hunger, sleep, hygiene, mood.
+- Outfits change how people treat you.
+- Laundry (badly), mail and bills, jury duty and taxes.
+- A job at Burger Barn, plus the gym, spa and therapy.
+- Gas, the car wash, dinner parties, and the NESTIA catalog.
+- Pigeon bench, morning routine, phone, pickpocketing, robberies and the bank.
+
+Next ideas, in priority order:
+1. **Nest interior / build mode:** place catalog furniture on a grid around the nest, with Sims-style rotate and move.
+2. **Social meters with the crew** (friendship levels unlock crew abilities). Rocco opens things, Gloria spreads rumors that change NPC attention, Bev builds.
+3. **Hobbies with skill levels:** painting (abstract, bad), cooking (everything becomes bread), gardening (eats the plants), guitar (honks).
+4. **Bathroom humor done tastefully:** tiny bathtub, rubber duck you feel weird about.
+5. **Grocery shopping** with a cart you can't push (no thumbs; you ride in it instead).
+6. **Weather and seasons:** rain makes everyone slip; snow lets you build a snow-goose.
+7. **Relationships with townspeople** (rivalry/friendship meters per NPC: `n.annoy` and `n.met` exist).
+8. **Aging and a calendar of events:** HOA meetings, the farmers market, the Westhaven Regatta (story tie-in).
+9. **The main story:** a revenge plot against Celestine, a white swan in the big city of Port Regal (a second map with a loading screen; reuse the prison and interior teleport pattern). Sheldon the turtle is secretly the informant. The outline lives in the conversation history with the user.
+
+---
+
+## 7. Known issues
+
+- Animal Control (Chad, `DALE`) sometimes switches to a "catching" state while the goose is still in his stolen truck, instead of leaving (sim8 shows it).
+- Interiors are flat-shaded and sparse. There's no lighting inside at night beyond the hemisphere light.
+- Some HUD panels get crowded at small window sizes.
+- `farCull` uses render layers, which also exclude far objects from shadows (intended).
+- Responder vehicles can wedge on houses. They bail out on foot after repeated stuck events, which is by design but looks odd.
+- Prison inmates walk through each other (there's no actor-vs-actor separation).
+- The headless tests are timing-sensitive under load. Run them one at a time if you see `page.click` timeouts.

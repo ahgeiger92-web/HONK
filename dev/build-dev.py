@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Build a test copy of the game with an internal hook (window.__honk) and local vendor scripts.
+Usage (from the repo root):  python3 dev/build-dev.py
+Produces dev/index.html + dev/game.dev.js. Tests in tests/*.mjs open dev/index.html."""
+import os,re,shutil
+R=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(R)
+s=open(os.path.join(ROOT,'game','game.js')).read();h=open(os.path.join(R,'hook.js')).read()
+i=s.rstrip().rfind('})();')
+open(os.path.join(R,'game.dev.js'),'w').write(s[:i]+h+'\n'+s[i:])
+html=open(os.path.join(ROOT,'game','index.html')).read()
+html=re.sub(r'<script src="https://[^"]*/three.min.js"></script>','<script src="vendor/three.min.js"></script>',html)
+html=re.sub(r'<script src="https://[^"]*/GLTFLoader.js"></script>','<script src="vendor/GLTFLoader.js"></script>',html)
+html=html.replace('<script src="goose-model.js"></script>','<script src="../game/goose-model.js"></script>').replace('<script src="game.js"></script>','<script src="game.dev.js"></script>')
+open(os.path.join(R,'index.html'),'w').write(html)
+for d in ['sounds']:
+    dst=os.path.join(R,d)
+    if not os.path.exists(dst):shutil.copytree(os.path.join(ROOT,'game',d),dst)
+print('dev build ok')

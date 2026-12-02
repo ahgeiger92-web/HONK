@@ -1,0 +1,3 @@
+{ "name": "honk-a-gooses-life", "private": true, "type": "module",
+  "scripts": { "dev:build": "python3 dev/build-dev.py", "serve": "npx serve game" },
+  "devDependencies": { "playwright": "^1.48.0" } }

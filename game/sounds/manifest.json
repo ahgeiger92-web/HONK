@@ -1,0 +1,83 @@
+{
+ "honk": [
+  "honk1.mp3",
+  "honk2.mp3"
+ ],
+ "honk_long": [
+  "honk2.mp3"
+ ],
+ "honk_baby": [
+  "honk_baby.mp3"
+ ],
+ "hiss": [
+  "hiss1.mp3",
+  "hiss2.mp3"
+ ],
+ "grunt_m": [
+  "grunt_m1.mp3",
+  "grunt_m2.mp3",
+  "grunt_m3.mp3",
+  "grunt_m4.mp3",
+  "grunt_m5.mp3",
+  "grunt_m6.mp3",
+  "grunt_m7.mp3"
+ ],
+ "grunt_f": [
+  "grunt_f1.mp3",
+  "villager.mp3",
+  "mumble1.mp3",
+  "mumble2.mp3",
+  "mumble3.mp3"
+ ],
+ "grunt_kid": [
+  "villager.mp3"
+ ],
+ "sheriff": [
+  "sheriff.mp3"
+ ],
+ "censor": [
+  "censor.mp3"
+ ],
+ "quack": [
+  "quack1.mp3",
+  "quack2.mp3"
+ ],
+ "carhorn": [
+  "horn1.mp3",
+  "horn2.mp3"
+ ],
+ "brake": [
+  "brake.mp3"
+ ],
+ "crash": [
+  "crash.mp3"
+ ],
+ "chainsaw": [
+  "chainsaw.mp3"
+ ],
+ "chainsaw_rev": [
+  "chainsaw_rev.mp3"
+ ],
+ "engine": [
+  "engine.mp3"
+ ],
+ "steps_hard": [
+  "steps_hard.mp3"
+ ],
+ "steps_grass": [
+  "steps_grass.mp3"
+ ],
+ "chainsaw_idle": [
+  "chainsaw_idle.mp3"
+ ],
+ "talk": [
+  "talk1.mp3",
+  "talk2.mp3",
+  "talk3.mp3",
+  "talk4.mp3"
+ ],
+ "talk_angry": [
+  "talk_angry1.mp3",
+  "talk_angry2.mp3"
+ ]
+}

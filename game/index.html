@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HONK: A Goose's Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: deadpan prestige open-world game, a serious town and one ridiculous bird
+   IDEA: the HUD of a big-budget sandbox game, rebuilt around a goose's crimes
+   PICTURE: the live 3D town itself, full-bleed
+   COLOUR and TYPE: dusk ink panels, goose-bill orange accent, white; Anton for titles, Inter for HUD
+   LAYOUT: game canvas full screen, HUD in the four corners, menus as centered cinematic cards */
+:root{--ink:#0d1418;--panel:rgba(10,16,20,.72);--line:rgba(255,255,255,.14);--bill:#ff8a1f;--bill2:#ffb357;--txt:#f4f1ea;--dim:#aab3b8;--red:#ff5a4e;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1418;color:var(--txt);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:12px 20px;min-height:44px;font-weight:700;letter-spacing:.02em;transition:background .15s,transform .15s}
+.btn:hover,.btn:focus-visible{background:rgba(255,255,255,.16);outline:none}
+.btn.primary{background:var(--bill);border-color:var(--bill);color:#1a0f02}
+.btn.primary:hover,.btn.primary:focus-visible{background:var(--bill2)}
+.kbd{display:inline-block;min-width:26px;padding:2px 7px;border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:6px;font-weight:800;font-size:12px;text-align:center;background:rgba(0,0,0,.35)}
+/* menus */
+.overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:20;padding:20px;background:radial-gradient(120% 90% at 30% 20%,rgba(13,20,24,.35),rgba(6,10,12,.88))}
+.card{width:min(980px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,4vw,44px)}
+.title{font-family:Anton,Impact,sans-serif;font-size:clamp(72px,13vw,150px);line-height:.9;margin:0;letter-spacing:.01em}
+.title span{color:var(--bill)}
+.sub{font-family:Anton,Impact,sans-serif;font-size:clamp(20px,3vw,30px);margin:6px 0 0;color:var(--dim);letter-spacing:.04em}
+.lede{max-width:56ch;color:#d9dcd8;margin:18px 0 24px;font-size:16px}
+.menu-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;align-items:center;font-size:14px;color:#dfe3e0}
+.controls h3,.set h3{grid-column:1/-1;margin:0 0 4px;font-size:13px;color:var(--dim);font-weight:700}
+.note{font-size:13px;color:var(--dim);margin-top:14px}
+.set{display:grid;gap:12px}
+.set label{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px}
+.set input[type=range]{width:100%;accent-color:var(--bill);height:28px}
+.set .chk{grid-template-columns:150px auto}
+.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--bill)}
+h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weight:400;letter-spacing:.02em}
+@media(max-width:760px){.menu-grid{grid-template-columns:minmax(0,1fr)}.set label{grid-template-columns:110px minmax(0,1fr) 40px}}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#menace{position:absolute;left:18px;top:18px;padding:12px 14px;width:280px}
+#menace .lv{font-family:Anton,Impact,sans-serif;font-size:22px;letter-spacing:.03em;line-height:1.1}
+#menace .cap{font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.06em}
+.pips{display:flex;gap:5px;margin:8px 0 6px}
+.pip{flex:1;height:8px;border-radius:3px;background:rgba(255,255,255,.14);transition:background .3s}
+.pips.alarm .pip.on:nth-child(n+6){animation:pipflash .6s steps(2) infinite}@keyframes pipflash{0%{background:#ff3b3b}50%{background:#3b6bff}}
+.pip.on{background:var(--bill)}
+.pip.hot{background:var(--red);animation:pulse .8s infinite alternate}
+@keyframes pulse{to{opacity:.55}}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .15s}
+#stam i{background:#7fd1ff}
+#status{margin-top:8px;font-size:12px;color:var(--dim);min-height:16px}
+#tr{position:absolute;right:18px;top:18px;width:300px;display:grid;gap:10px}
+#clock{padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+#clock b{font-family:Anton,Impact,sans-serif;font-size:26px;font-weight:400;letter-spacing:.03em}
+#clock span{color:var(--dim);font-size:12px;font-weight:700}
+#obj{padding:12px 14px;font-size:13px}
+#obj h4{margin:0 0 6px;font-size:11px;letter-spacing:.06em;color:var(--bill2)}
+#obj .m{margin:0 0 8px}
+#obj .m b{display:block;font-size:14px}
+#obj .m span{color:#cfd5d2}
+#obj .m:last-child{margin-bottom:0}
+#mapwrap{position:absolute;right:18px;bottom:18px;padding:6px;border-radius:50%}
+#minimap{display:block;width:190px;height:190px;border-radius:50%}
+#wallet{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:6px;color:#f4e2b8}
+#wallet b{font-size:16px;color:#ffd27a}
+#wallet .loaf{width:18px;height:11px;border-radius:9px 9px 5px 5px;background:linear-gradient(#e9b46a,#b87a34);box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+#wallet.pop b{animation:wpop .5s}
+@keyframes wpop{0%{transform:scale(1.6);color:#fff}100%{transform:scale(1)}}
+#needs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.nd span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.nd i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:2px}
+.nd b{display:block;height:100%;width:80%;background:#7ed97e;transition:width .4s,background .4s}
+#moodl,#vibel{font-size:12px;opacity:.85;margin-top:4px}
+.lic{margin-top:12px;max-width:420px;border-radius:12px;background:linear-gradient(135deg,#e9f0f5,#c9d8e4);color:#1d2b44;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.lic .lh{font-weight:900;font-size:11px;letter-spacing:.14em;color:#2c5fa8;border-bottom:2px solid #2c5fa8;padding-bottom:4px;margin-bottom:8px}
+.lic .lb{display:flex;gap:12px;font-size:12px;line-height:1.55}.lic b{font-size:10px;letter-spacing:.08em;color:#5a6a7a;margin-right:4px}
+.lic .lp{width:70px;height:88px;border-radius:6px;background:#f4f4f4 radial-gradient(circle at 50% 70%,#fff 34%,transparent 35%),radial-gradient(circle at 50% 30%,#fff 16%,transparent 17%);background-color:#9ab;flex:none}
+#loader{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f1ea;text-align:center;padding:24px;
+ background:linear-gradient(rgba(10,12,16,.72),rgba(10,12,16,.92)),repeating-linear-gradient(90deg,#2a2e35 0 14px,#14171c 14px 74px),#14171c}
+#loader.show{display:flex}
+#loader .lk{font-weight:800;letter-spacing:.32em;font-size:12px;color:#f07a1a}
+#ltitle{font-family:Anton,Impact,sans-serif;font-size:clamp(34px,6vw,68px);line-height:1;max-width:900px;text-shadow:0 6px 40px rgba(0,0,0,.7)}
+#lsub{font-size:16px;color:#c9c4b8}
+#loader .lbw{width:min(520px,80vw);height:10px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}
+#lbar{height:100%;width:0;background:repeating-linear-gradient(45deg,#f07a1a 0 12px,#d8640c 12px 24px);transition:width .15s}
+#ltip{max-width:560px;font-size:14px;color:#9a968c;margin-top:6px}
+#pdlg{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(620px,92vw);padding:16px 18px;display:none;z-index:40}
+#pdlg.show{display:block}
+#pdname{font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#f07a1a}
+#pdtext{font-size:16px;line-height:1.45;margin:6px 0 12px}
+#pdopts{display:flex;flex-direction:column;gap:6px}
+#pdopts button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.07);font-size:14px}
+#pdopts button:hover{background:rgba(240,122,26,.25)}
+#pdopts button b{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:6px;font-size:12px}
+#pdopts .dx{opacity:.7}
+#mapwrap.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:10px}
+#maplegend{display:none;flex-wrap:wrap;gap:6px 14px;max-width:min(64vh,600px);padding:10px 4px 2px;font-size:13px}
+#mapwrap.big #maplegend{display:flex}
+#maplegend span{display:flex;align-items:center;gap:6px}
+#maplegend i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-weight:900;font-size:11px;color:#fff;border:2px solid #111}
+#mapwrap.big #minimap{width:min(64vh,600px);height:min(64vh,600px)}
+
+#prompt{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:9px 16px;font-weight:700;font-size:14px;white-space:nowrap}
+#feed{position:absolute;left:18px;top:170px;width:300px;display:grid;gap:6px}
+.toast{padding:7px 11px;font-size:13px;font-weight:600;animation:tin .25s ease-out;border-left:3px solid var(--bill)}
+.toast em{font-style:normal;color:var(--bill2);font-weight:800;margin-right:6px}
+.toast.post{border-left-color:#7fd1ff}
+.toast.bad{border-left-color:var(--red)}
+@keyframes tin{from{opacity:0;transform:translateX(-12px)}}
+#banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .4s}
+#banner.show{opacity:1}
+#banner small{display:block;font-weight:800;letter-spacing:.2em;font-size:12px;color:var(--bill2)}
+#banner strong{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(34px,6vw,64px);text-shadow:0 4px 30px rgba(0,0,0,.6)}
+#banner span{display:block;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#bubbles{position:absolute;inset:0;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#111;font-size:13px;font-weight:600;padding:6px 10px;border-radius:12px;max-width:230px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:normal;line-height:1.3}
+.bub b{display:block;font-size:10px;color:#777;letter-spacing:.05em;font-weight:800}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:15}
+#hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;font-size:13px;color:#dfe3e0;text-align:center}
+#lock{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.6)}
+/* tab panel */
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{background:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:40px;font-weight:700;color:var(--dim)}
+.tabs button.on{background:var(--txt);color:var(--ink);border-color:var(--txt)}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mi{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.04)}
+.mi h4{margin:0 0 4px;font-size:15px}
+.mi p{margin:0 0 8px;color:#cfd5d2;font-size:13px}
+.mi .rw{font-size:12px;color:var(--dim)}
+.mi.done{border-color:rgba(255,138,31,.6);background:rgba(255,138,31,.08)}
+.mi.done h4::after{content:"  ✓ Done";color:var(--bill2);font-size:12px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.wi{border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.04);text-align:left;min-height:64px}
+.wi.on{border-color:var(--bill);background:rgba(255,138,31,.14)}
+.wi[disabled]{opacity:.4;cursor:not-allowed}
+.wi b{display:block}
+.wi small{color:var(--dim)}
+.post{border-bottom:1px solid var(--line);padding:12px 0}
+.post b{font-size:14px}
+.post time{color:var(--dim);font-size:12px;margin-left:8px}
+.post p{margin:4px 0 0;color:#dfe3e0}
+#err{position:fixed;inset:auto 20px 20px 20px;z-index:50;background:#3a1010;border:1px solid #a33;padding:14px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+@media(max-width:900px){#feed{display:none}#tr{width:240px}#menace{width:230px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="menace" class="panel">
+    <div class="cap">GOOSE MENACE RATING</div>
+    <div class="lv" id="lvname">Unknown Goose</div>
+    <div class="pips" id="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i><i class="pip"></i></div>
+    <div class="bar" id="mbar"><i></i></div>
+    <div class="bar" id="stam" style="margin-top:6px"><i></i></div>
+    <div id="status"></div>
+    <div id="wallet"><span class="loaf"></span><b id="breadn">0</b> bread <span style="opacity:.5">·</span> <b id="cashn" style="color:#8fe07a">$0</b> cash</div>
+    <div id="needs"><div class="nd"><span>Food</span><i><b id="n_h"></b></i></div><div class="nd"><span>Sleep</span><i><b id="n_e"></b></i></div><div class="nd"><span>Clean</span><i><b id="n_y"></b></i></div></div>
+    <div id="moodl"></div><div id="vibel"></div>
+  </div>
+  <div id="feed"></div>
+  <div id="tr">
+    <div id="clock" class="panel"><b id="time">7:30 AM</b><span id="day">WESTHAVEN · SUNNY</span></div>
+    <div id="obj" class="panel"></div>
+  </div>
+  <div id="mapwrap" class="panel"><canvas id="minimap" width="380" height="380"></canvas><div id="maplegend"></div></div>
+  <div id="prompt" class="panel hidden"></div>
+  <div id="hint" class="panel">Click the town to steer the camera with your mouse · <span class="kbd">Tab</span> missions · <span class="kbd">Esc</span> pause</div>
+  <div id="banner"><small id="bsmall">MISSION COMPLETE</small><strong id="btitle"></strong><span id="bsub"></span></div>
+  <div id="bubbles"></div>
+  <div id="lock" class="hidden"></div>
+</div>
+<div id="loader"><div class="lk">NOW LOADING</div><div id="ltitle"></div><div id="lsub"></div><div class="lbw"><div id="lbar"></div></div><div id="ltip"></div></div>
+<div id="pdlg" class="panel"><div id="pdname"></div><div id="pdtext"></div><div id="pdopts"></div></div>
+<div id="fade"></div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <div class="menu-grid">
+      <div>
+        <h1 class="title">HON<span>K</span></h1>
+        <p class="sub">A GOOSE'S LIFE</p>
+        <p class="lede">Westhaven is a quiet, orderly American town. Gary is late for work. Doris has just finished her garden. Ed has a very good sandwich. Hank left his chainsaw unattended. You are a goose.</p>
+        <div class="row">
+          <button class="btn primary" id="bNew">New Game</button>
+          <button class="btn" id="bSet1">Settings</button>
+        </div>
+        <p class="note" id="loadnote">Loading the town…</p>
+      </div>
+      <div class="controls">
+        <h3>CONTROLS</h3>
+        <span class="kbd">W / S</span><span>Waddle forward / back</span>
+        <span class="kbd">A / D</span><span>Turn</span>
+        <span class="kbd">Shift</span><span>Sprint (uses stamina)</span>
+        <span class="kbd">Space</span><span>Flap. Keep tapping to climb higher (uses stamina). Walk into tables and benches to hop up. Land on roofs, cars, anything</span>
+        <span class="kbd">Space</span><span>While driving: handbrake. Turn while holding it to drift (drifts pay bread)</span>
+        <span class="kbd">Click</span><span>On a house window: peck it three times to break in. Shops: just walk in the door</span>
+        <span class="kbd">E</span><span>Grab or drop with your beak</span>
+        <span class="kbd">Q</span><span>Honk (hold for a long honk)</span>
+        <span class="kbd">F</span><span>Hiss</span>
+        <span class="kbd">Click</span><span>Peck, or use what you're holding (throw, spray, pour, wear, light things on fire with a tiki torch…)</span>
+        <span class="kbd">X</span><span>Throw what you're holding</span>
+        <span class="kbd">G</span><span>Spread your wings (hold to glide)</span>
+        <span class="kbd">T</span><span>Talk: friends, animals with side quests (gold ! on the map), shopkeepers, inmates</span>
+        <span class="kbd">V</span><span>Steal a car, motorcycle, moped or bike (and get back out)</span>
+        <span class="kbd">C</span><span>Crouch / sneak</span>
+        <span class="kbd">P</span><span>Your phone (buy a burner from Vic). Call Rocco: he has thumbs</span>
+        <span class="kbd">Click</span><span>Behind a person (crouch with C): pickpocket. Bread is for animals. Humans want cash</span>
+        <span class="kbd">R</span><span>Eat what you're holding</span>
+        <span class="kbd">Z</span><span>Sit down. In your nest: sleep. On a park bench: feed pigeons</span>
+        <span class="kbd">R</span><span>Eat what you’re holding. You get hungry, tired and smelly now. The Life tab (Tab) explains how</span>
+        <span class="kbd">Mouse</span><span>Look around (click the town first) · wheel zooms</span>
+        <span class="kbd">` / ~</span><span>Big map (helpful characters are marked). M works too.</span>
+        <span class="kbd">Tab</span><span>Missions, wardrobe, neighborhood feed</span>
+        <span class="kbd">Esc</span><span>Pause</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card" style="width:min(640px,100%)">
+    <h2>Paused</h2>
+    <div class="row" style="margin-bottom:22px">
+      <button class="btn primary" id="bResume">Resume</button>
+      <button class="btn" id="bRestart">Restart town</button>
+    </div>
+    <div class="set" id="settings">
+      <h3>SETTINGS</h3>
+      <label>Mouse sensitivity<input type="range" id="sSens" min="0.2" max="3" step="0.1" value="1"><output id="oSens">1.0</output></label>
+      <label>Camera distance<input type="range" id="sDist" min="3" max="12" step="0.5" value="6"><output id="oDist">6.0</output></label>
+      <label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05" value="0.8"><output id="oVol">80</output></label>
+      <label class="chk">Invert mouse Y<input type="checkbox" id="sInv"></label>
+      <label class="chk">Soft shadows<input type="checkbox" id="sShadow" checked></label>
+      <label class="chk">High resolution<input type="checkbox" id="sHi" checked></label>
+    </div>
+  </div>
+</div>
+
+<div id="tabp" class="overlay hidden">
+  <div class="card">
+    <div class="tabs" id="tabbtns">
+      <button data-t="missions" class="on">Missions</button>
+      <button data-t="quests">Side quests</button>
+      <button data-t="life">Life</button>
+      <button data-t="wardrobe">Wardrobe</button>
+      <button data-t="res">Residents</button>
+      <button data-t="feedp">Neighborhood feed</button>
+    </div>
+    <div id="t-missions"><div class="mlist" id="mlist"></div></div>
+    <div id="t-quests" class="hidden"><div class="mlist" id="qlist"></div></div>
+    <div id="t-life" class="hidden"><div class="mlist" id="lifep"></div></div>
+    <div id="t-wardrobe" class="hidden">
+      <p class="note" style="margin-top:0">Unlock clothes by finishing missions and finding Lost &amp; Found boxes around town. Many of them give you powers.</p>
+      <div class="wgrid" id="wgrid"></div>
+    </div>
+    <div id="t-res" class="hidden"><div class="mlist" id="reslist"></div></div>
+    <div id="t-feedp" class="hidden"><div id="posts"></div></div>
+    <p class="note">Press <span class="kbd">Tab</span> or <span class="kbd">Esc</span> to go back to being a menace.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="goose-model.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
