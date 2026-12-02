@@ -544,7 +544,7 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  addParked(-110,46,Math.PI/2,'pickup',0xa33a2e);
  // ring-side bikes
  addParked(-1.5,33.8,Math.PI/2,'bike',0xc0392b,{label:'a bicycle'});addParked(28,34,Math.PI/2,'moped',0x7fd1c7,{label:'a moped'});}
-function wipeout(c,dx,dz){const s=Math.abs(c.sp);if(!playFile('crash',c.pos,.7))sCrash(c.pos);exitCar();c.g.rotation.z=1.25;goose.push.set(-dx*Math.min(6,s*.4),0,-dz*Math.min(6,s*.4));goose.vy=4;goose.air=true;goose.pos.y=.6;G.shake=.4;chaos(10,'Wiped out on '+carLabel(c),c.pos);toast('<em>Wipeout!</em>Two wheels, one goose, zero balance.','bad');}
+function wipeout(c,dx,dz){const s=Math.abs(c.sp);if(!playFile('crash',c.pos,.7))sCrash(c.pos);exitCar();c.g.rotation.z=1.25;goose.push.set(-dx*Math.min(6,s*.4),0,-dz*Math.min(6,s*.4));goose.vy=4;goose.air=true;goose.pos.y=.6;G.shake=.4;chaos(10,'Wiped out on '+carLabel(c),c.pos);toast('<em>Wipeout!</em>Two wheels, one goose, zero balance.','bad');gooseRagdoll(-dx*Math.min(6,s*.4)+rand(-1,1),4.5+s*.12,-dz*Math.min(6,s*.4)+rand(-1,1));}
 
 {const wl=M(0xf2f2ee);for(let x=33;x<=50;x+=3){box(.1,.01,4.6,wl,x,.02,36,scene,false);box(.1,.01,4.6,wl,x,.02,46,scene,false);}}
 
@@ -1223,7 +1223,7 @@ function doHonk(power){if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Wheeze.</em>Your honk came out weak. You need to eat.');}let near=0,megaN=0;
- for(const n of NPCS){if(n.active===false)continue;const d=dist(n.pos,goose.pos);if(d<R){hear(n,power,d);if(power===4)megaN++;if(d<7){near++;if(!SAVE.done.includes('honk')||true){if(P.honkSet.size===0)P.honkT=G.t;P.honkSet.add(n.id);}}}}
+ for(const n of NPCS){if(n.active===false)continue;const d=dist(n.pos,goose.pos);if(d<R){hear(n,power,d);if(power===4)megaN++;if(power===4&&d<3)blastNPC(n,goose.pos.x,goose.pos.z,5,`Honked ${n.name} clean off their feet`);if(d<7){near++;if(!SAVE.done.includes('honk')||true){if(P.honkSet.size===0)P.honkT=G.t;P.honkSet.add(n.id);}}}}
  for(const c of cars){if(dist(c.pos,goose.pos)<9&&c.v<3&&c.hornCD<=0){c.hornCD=2;setTimeout(()=>sHorn(c.pos),300);}}
  if(dist(DOG.pos,goose.pos)<R*.85)provokeDog();
  for(const b of BIRDS)if(dist(b.pos,goose.pos)<R)scare(b);
@@ -1495,7 +1495,7 @@ function objUpdate(o,dt){if(o.gone){if(o.respawn&&G.t>o.respawn){o.gone=false;o.
  if(o.rest){m.position.copy(o.pos);m.rotation.set(0,o.rotY,0);return;}
  if(o.thrown){o.thrownT+=dt;const sp=o.vel.length();
   if(o.kind==='frisbee'&&o.pos.y>.08){o.vel.y-=(o.vel.y>0?10:3.2)*dt;o.vel.y=Math.max(o.vel.y,-1.6);o.vel.x*=Math.exp(-.25*dt);o.vel.z*=Math.exp(-.25*dt);const cv=o.curve||0;const vx=o.vel.x,vz=o.vel.z;o.vel.x=vx*Math.cos(cv*dt)-vz*Math.sin(cv*dt);o.vel.z=vx*Math.sin(cv*dt)+vz*Math.cos(cv*dt);o.vel.y+=18*dt;}
-  if(sp>2.5){for(const n of NPCS){if(n.active===false||o.hitSet.has(n.id))continue;const h0=n.h2||1.85;if(Math.hypot(n.pos.x-o.pos.x,n.pos.z-o.pos.z)<.55&&o.pos.y>.2&&o.pos.y<h0+.1){o.hitSet.add(n.id);bonk(n,o);o.vel.multiplyScalar(-.3);o.vel.y=Math.abs(o.vel.y)+1;break;}}
+  if(sp>2.5){for(const n of NPCS){if(n.active===false||o.hitSet.has(n.id))continue;const h0=n.h2||1.85;if(Math.hypot(n.pos.x-o.pos.x,n.pos.z-o.pos.z)<.55&&o.pos.y>.2&&o.pos.y<h0+.1){o.hitSet.add(n.id);bonk(n,o);if((o.mass||0)>=1.2&&sp>5)blastNPC(n,o.pos.x-o.vel.x*.2,o.pos.z-o.vel.z*.2,sp*.8,`Flattened ${n.name} with ${o.name.replace(/^(.*?)'s /,'')}`);o.vel.multiplyScalar(-.3);o.vel.y=Math.abs(o.vel.y)+1;break;}}
    if(sp>4)for(const c of ALLCARS()){if(o.hitSet.has(c))continue;if(Math.hypot(c.pos.x-o.pos.x,c.pos.z-o.pos.z)<1.3&&o.pos.y<c.roofY+.3){o.hitSet.add(c);if(c.parked)carAlarm(c);else if(c.hornCD<=0){c.hornCD=2;sHorn(c.pos);say(c,'block');}sTone(c.pos,600,300,.08,'square',.2);o.vel.multiplyScalar(-.25);break;}}}}
  o.vel.y-=18*dt;o.pos.addScaledVector(o.vel,dt);const gy=inPond(o.pos.x,o.pos.z,.95)?-.05:surfaceY(o.pos.x,o.pos.z,o.pos.y);
  if(o.pos.y<=gy){o.pos.y=gy;if(o.vel.y<-2.5){o.vel.y*=-(o.kind==='ball'?.6:.25);}else o.vel.y=0;const fr=Math.exp(-(o.kind==='ball'?1.2:7)*dt);o.vel.x*=fr;o.vel.z*=fr;o.spin*=fr;
@@ -1591,7 +1591,7 @@ function boxesUpdate(dt){for(const b of BOXES){if(b.got)continue;b.ring.scale.se
 /* ---------- injuries ---------- */
 const HURT=new Set();
 function knockNPC(n,dx,dz,sp,c){n.state='hurt';n.stateT=75;n.treated=false;n.knock=V(dx*sp*.55,0,dz*sp*.55);n.knockT=.6;n.hop=.4;n.sayCD=0;say(n,'hit',true);if(n.carry)dropFrom(n);HURT.add(n);
- if(!n.stars){n.stars=new THREE.Group();for(let i=0;i<3;i++){const st=mesh(new THREE.OctahedronGeometry(.06,0),new THREE.MeshBasicMaterial({color:0xffe14d}),Math.cos(i*2.1)*.25,0,Math.sin(i*2.1)*.25,n.stars,false);}scene.add(n.stars);}
+ hurtStars(n);if(ragdollNPC(n,dx*sp*.75,1.8+sp*.14,dz*sp*.75))n.knockT=0;
  sTone(n.pos,180,70,.2,'triangle',.5);sNoise(n.pos,{len:.2,type:'lowpass',f:700,vol:.5});G.shake=.3;c.sp*=.8;chaos(25,`Hit ${n.name} with ${carLabel(c)}`,n.pos);if(n.id==='dale')chadShame('hit');
  if(!G.hurtPost){G.hurtPost=1;setTimeout(()=>post('Westhaven Neighbors (Admin)','Someone just got hit by a car. The driver was a goose. Please stay off the sidewalks.'),1500);}}
 /* ---------- fire ---------- */
@@ -1610,7 +1610,7 @@ function flammables(){const L=[];for(const t of TREES)if(t.state!=='gone'&&!t.bu
  for(const c of ALLCARS())if(!c.burnt)L.push({x:c.pos.x,z:c.pos.z,y:1.1,t:c,kind:'car'});for(const h of HOUSES)if(!h.burnt)L.push({x:h.x,z:h.z,y:4.2,t:h,kind:'house'});return L;}
 function nearestFlammable(x,z,r){let b=null,bd=r;for(const f of flammables()){const ext=f.kind==='house'?5.5:f.kind==='car'?2.2:f.kind==='hedge'?2:1;const d=Math.hypot(f.x-x,f.z-z)-ext;if(d<bd&&!(f.t&&f.t.burning)){bd=d;b=f;}}return b;}
 const FIRELIFE={tree:45,hedge:28,trash:22,car:50,house:75,grass:18};const FIRER={tree:2.2,hedge:2,trash:1,car:2,house:5,grass:1.4};
-function ignite(x,z,y,target,kind,byGoose){if(FIRES.length>=16||(target&&(target.burning||target.burnt)))return;const f={x,z,y,int:.25,t:0,life:FIRELIFE[kind]*rand(.85,1.15),r:FIRER[kind],target,kind,spreadT:2,goose:byGoose};if(target)target.burning=f;FIRES.push(f);fireMesh(f);if(kind==='car'&&target&&target.parts)carBlow(target,2,12);
+function ignite(x,z,y,target,kind,byGoose){if(FIRES.length>=16||(target&&(target.burning||target.burnt)))return;const f={x,z,y,int:.25,t:0,life:FIRELIFE[kind]*rand(.85,1.15),r:FIRER[kind],target,kind,spreadT:2,goose:byGoose};if(target)target.burning=f;FIRES.push(f);fireMesh(f);if(kind==='car'&&target&&target.parts){carBlow(target,2,12);for(const n of NPCS)if(dist(n.pos,{x,z})<4)blastNPC(n,x,z,7,`${n.name} stood too close to a burning car`);if(!DRV.car&&!goose.rag&&dist(goose.pos,{x,z})<3){const d=dist(goose.pos,{x,z})||1;gooseRagdoll((goose.pos.x-x)/d*6,5,(goose.pos.z-z)/d*6);}}
  sNoise(V(x,0,z),{len:.8,type:'lowpass',f:700,vol:.5});P.fires++;if(byGoose)qev('fire',{kind});if(byGoose)chaos(30,kind==='car'?'Set a car on fire':kind==='house'?'Set a HOUSE on fire':'Started a fire',V(x,0,z));else chaos(6,'The fire is spreading',V(x,0,z));
  if(FIRES.length>=3)complete('fivealarm');if(!G.firePost){G.firePost=1;setTimeout(()=>post('Westhaven Fire Dept.','We are responding to a fire. Witnesses report a goose holding a tiki torch.'),1500);}}
 function charTarget(f){const t=f.target;if(!t)return;t.burnt=true;t.burning=null;if(f.kind==='tree'){t.g.children.forEach((m,i)=>{if(i>0&&m.isMesh)m.material=charM;});}else if(f.kind==='car'){t.g.traverse(m=>{if(m.isMesh&&m.material!==charM)m.material=charM;});carBlow(t,1,6);}else if(f.kind==='house'&&t.merged){box(10.4,3.6,8.4,charM,t.x,1.95,t.z);post('Westhaven Fire Dept.','A house fire was contained. The homeowner says, quote, “It was the goose.”');}else if(f.kind==='house'){const seen=new Set();t.g.traverse(m=>{if(m.isMesh&&!seen.has(m.material)){seen.add(m.material);if(m.material.color)m.material.color.multiplyScalar(.22);}});post('Westhaven Fire Dept.','A house fire was contained. The homeowner says, quote, “It was the goose.” We believe them.');}else if(f.kind==='trash'&&t.mesh){t.mesh.traverse(m=>{if(m.isMesh)m.material=charM;});}}
@@ -1773,7 +1773,7 @@ function driveUpdate(dt){const c=DRV.car,k=keys,input=!(G.cut>0);const fast=EQ('
  if(c.two){c.lean=lerp(c.lean||0,-steer*clamp(c.sp/10,0,1)*.38,1-Math.exp(-6*dt));c.g.rotation.z=c.lean;}else if(!c.flatN){c.roll=lerp(c.roll||0,clamp(vl*.018-c.yawV*Math.abs(vf)*.004,-.09,.09),1-Math.exp(-6*dt));c.g.rotation.z=c.roll;}
  if(c.lr){const fl=Math.sin(G.t*14)>0;c.lr.emissiveIntensity=fl?2.5:.2;c.lb.emissiveIntensity=fl?.2:2.5;if(AC&&G.t>(G.mySirT||0)&&Math.abs(c.sp)>3){G.mySirT=G.t+.42;G.mySirHi=!G.mySirHi;sTone(c.pos,G.mySirHi?1000:740,G.mySirHi?1020:750,.4,'square',.05);}}
  goose.pos.set(c.pos.x+dx*.25,c.roofY-.62,c.pos.z+dz*.25);goose.h=c.hd;goose.speed=0;goose.sit=true;goose.sleep=false;goose.air=false;goose.swim=false;goose.hidden=false;goose.inStore=inStore(c.pos.x,c.pos.z);goose.push.set(0,0,0);}
-function stealPress(){if(G.prison){prisonV();return;}if(DRV.car){exitCar();return;}const c=nearestStealable();if(c)enterCar(c);}
+function stealPress(){if(goose.rag)return;if(G.prison){prisonV();return;}if(DRV.car){exitCar();return;}const c=nearestStealable();if(c)enterCar(c);}
 /* ---------- physics: Rapier, only for short-lived dynamic things (car debris now; ragdolls next) ----------
    The goose, people and traffic stay kinematic. Rapier loads in the background; until it's ready (or if the CDN
    or WASM is blocked) debris falls back to a tiny built-in integrator. Nothing simulates in prison or interiors. */
@@ -1796,7 +1796,7 @@ function physSyncKin(){const R=PHYS.R,w=PHYS.world,gp=goose.pos,seen=new Set();
   k.px=k.x;k.pz=k.z;k.ph=k.hd;k.x=c.pos.x;k.z=c.pos.z;k.hd=hd;k.jump=Math.hypot(k.x-k.px,k.z-k.pz)>4;if(k.off!==off){k.col.setEnabled(!off);k.off=off;}}
  for(const [c,k] of PHYS.kin)if(!seen.has(c)){w.removeRigidBody(k.b);PHYS.kin.delete(c);}
  if(!PHYS.gooseB){PHYS.gooseB=w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased());PHYS.gooseC=w.createCollider(R.ColliderDesc.ball(.3),PHYS.gooseB);PHYS.gx=gp.x;PHYS.gz=gp.z;PHYS.gy=gp.y;}
- PHYS.gpx=PHYS.gx;PHYS.gpz=PHYS.gz;PHYS.gpy=PHYS.gy;PHYS.gx=gp.x;PHYS.gz=gp.z;PHYS.gy=gp.y;PHYS.gooseC.setEnabled(!DRV.car&&!goose.hidden);}
+ PHYS.gpx=PHYS.gx;PHYS.gpz=PHYS.gz;PHYS.gpy=PHYS.gy;PHYS.gx=gp.x;PHYS.gz=gp.z;PHYS.gy=gp.y;PHYS.gooseC.setEnabled(!DRV.car&&!goose.hidden&&!goose.rag);}
 function physKinStep(f){const lerpA=(a,b)=>a+angD(a,b)*f;
  for(const k of PHYS.kin.values()){const x=k.jump?k.x:lerp(k.px,k.x,f),z=k.jump?k.z:lerp(k.pz,k.z,f),h=k.jump?k.hd:lerpA(k.ph,k.hd),t={x,y:.3+k.h,z},r={x:0,y:Math.sin(h/2),z:0,w:Math.cos(h/2)};
   if(k.jump){k.b.setTranslation(t,true);k.b.setRotation(r,true);}else{k.b.setNextKinematicTranslation(t);k.b.setNextKinematicRotation(r);}}
@@ -1805,7 +1805,7 @@ function physKinStep(f){const lerpA=(a,b)=>a+angD(a,b)*f;
 function physUpdate(dt){if(G.prison||INSIDE)return;const t0=performance.now();
  if(PHYS.ready){const w=PHYS.world;PHYS.syncT-=dt;if(PHYS.syncT<=0){PHYS.syncT=.3;physSyncStatic();}physSyncKin();
   PHYS.acc=Math.min(PHYS.acc+dt,PHYS.step*4);const n=Math.floor(PHYS.acc/PHYS.step+1e-6);for(let i=0;i<n;i++){physKinStep((i+1)/n);w.step();}PHYS.acc-=n*PHYS.step;}
- debrisUpdate(dt);shardUpdate(dt);
+ if(PHYS.ready)ragUpdate(dt);debrisUpdate(dt);shardUpdate(dt);
  PHYS.pruneT-=dt;if(PHYS.pruneT<=0){PHYS.pruneT=2;debrisPrune();debrisBatch();}
  PHYS.ms=PHYS.ms*.9+(performance.now()-t0)*.1;}
 /* ---------- debris ---------- */
@@ -1894,13 +1894,81 @@ function carRepair(c){if(!c.parts||c.burnt)return 0;let n=0;for(const p of c.par
  if(c._far)c.g.traverse(o=>o.layers.set(1));return n;}
 // which parked car owns the collision box at (x,z)?
 function carAt(x,z,not){for(const o of PARKED){const b=o.col;if(o===not||!b||b.h<=0)continue;if(x>b.x0-.35&&x<b.x1+.35&&z>b.z0-.35&&z<b.z1+.35)return o;}return null;}
+/* ---------- ragdolls ----------
+   Visual only: gameplay state (n.state 'hurt', HURT, paramedics, n.treated) is unchanged. A person becomes 10 bodies
+   that drive the existing joint groups of makeHuman; when they stop moving they blend into the normal lying-down pose.
+   Ragdoll parts don't collide with each other (collision group 2). */
+const RAGS=new Set();const RAG_GROUP=(0x0002<<16)|0xfffd,RAG_MAX=8;
+const _rgP=new THREE.Vector3(),_rgQ=new THREE.Quaternion(),_rgS=new THREE.Vector3(),_rgM=new THREE.Matrix4(),_rgI=new THREE.Matrix4();
+// bone order: root, hipL, kneeL, hipR, kneeR, shL, elbowL, shR, elbowR, head. Parents always come first.
+function ragBones(h){const L=h.legs,A=h.arms;return [h.root,L[0].hip,L[0].knee,L[1].hip,L[1].knee,A[0].sh,A[0].el,A[1].sh,A[1].el,h.head];}
+// collider per bone, in the bone's own frame: [kind, a, b, c, offset x, y, z]
+const RAG_SHAPE=[['box',.19,.36,.12,0,1.2,0],['cap',.17,.075,0,0,-.23,0],['cap',.16,.06,0,0,-.25,0],['cap',.17,.075,0,0,-.23,0],['cap',.16,.06,0,0,-.25,0],
+ ['cap',.1,.055,0,0,-.155,0],['cap',.12,.045,0,0,-.18,0],['cap',.1,.055,0,0,-.155,0],['cap',.12,.045,0,0,-.18,0],['ball',.13,0,0,0,.02,0]];
+// joints: [child, parent, type, limits]. Knees bend back (+x), elbows bend forward (-x).
+const RAG_JOINT=[[1,0,'s'],[2,1,'r',[-.05,2.3]],[3,0,'s'],[4,3,'r',[-.05,2.3]],[5,0,'s'],[6,5,'r',[-2.3,.05]],[7,0,'s'],[8,7,'r',[-2.3,.05]],[9,0,'s']];
+function ragdollNPC(n,vx,vy,vz){if(!PHYS.ready||n.rag||!n.h||!n.h.legs||G.prison||INSIDE)return false;
+ if(RAGS.size>=RAG_MAX){const old=[...RAGS].sort((a,b)=>b.rag.t-a.rag.t)[0];ragEnd(old,true);}
+ const R=PHYS.R,w=PHYS.world,h=n.h;h.g.updateMatrixWorld(true);const s=h.g.scale.x,bones=ragBones(h),bodies=[],rest=bones.map((b,i)=>i?b.position.clone():V(0,0,0));
+ const sp=Math.hypot(vx,vz)||1,ax=-vz/sp,az=vx/sp,spin=Math.min(9,sp*.45);
+ for(let i=0;i<bones.length;i++){bones[i].matrixWorld.decompose(_rgP,_rgQ,_rgS);const sh=RAG_SHAPE[i],k=i>=1&&i<=4?1.2:i===9?.8:1;
+  const b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_rgP.x,_rgP.y,_rgP.z).setRotation({x:_rgQ.x,y:_rgQ.y,z:_rgQ.z,w:_rgQ.w}).setLinvel(vx*k,vy*(i===9?1.1:1),vz*k).setLinearDamping(.08).setAngularDamping(.8).setCcdEnabled(i===0));
+  if(i===0)b.setAngvel({x:-ax*spin,y:rand(-1.5,1.5),z:-az*spin},true);
+  const cd=sh[0]==='box'?R.ColliderDesc.cuboid(sh[1]*s,sh[2]*s,sh[3]*s):sh[0]==='cap'?R.ColliderDesc.capsule(sh[1]*s,sh[2]*s):R.ColliderDesc.ball(sh[1]*s);
+  w.createCollider(cd.setTranslation(sh[4]*s,sh[5]*s,sh[6]*s).setDensity(i===0?1.4:1).setFriction(.9).setRestitution(.05).setCollisionGroups(RAG_GROUP),b);bodies.push(b);}
+ const joints=[];for(const [c,p,t,lim] of RAG_JOINT){const a1=bones[c].position.clone().multiplyScalar(s),a2={x:0,y:0,z:0};
+  const jd=t==='s'?R.JointData.spherical({x:a1.x,y:a1.y,z:a1.z},a2):R.JointData.revolute({x:a1.x,y:a1.y,z:a1.z},a2,{x:1,y:0,z:0});
+  const j=w.createImpulseJoint(jd,bodies[p],bodies[c],true);if(lim)j.setLimits(lim[0],lim[1]);joints.push(j);}
+ n.rag={bodies,joints,bones,rest,t:0,still:0,s};n.ragBlend=null;n.knockT=0;RAGS.add(n);return true;}
+// copy body transforms onto the bone groups (world → each bone's local, parents first)
+function ragApply(n){const r=n.rag;r.bones[0].parent.updateMatrixWorld(true);
+ for(let i=0;i<r.bones.length;i++){const b=r.bones[i],bd=r.bodies[i],t=bd.translation(),q=bd.rotation();_rgM.compose(_rgP.set(t.x,t.y,t.z),_rgQ.set(q.x,q.y,q.z,q.w),_rgS.setScalar(r.s));
+  _rgI.copy(b.parent.matrixWorld).invert();_rgM.premultiply(_rgI);_rgM.decompose(b.position,b.quaternion,_rgS);b.updateMatrixWorld(true);}}
+function ragEnd(n,blend){const r=n.rag;if(!r)return;const h=n.h;
+ if(blend&&PHYS.world){const pel=r.bodies[0].translation(),hd=r.bodies[9].translation();let hx=hd.x-pel.x,hz=hd.z-pel.z;const hl=Math.hypot(hx,hz);
+  if(hl>.2){hx/=hl;hz/=hl;n.rot=Math.atan2(-hx,-hz);}else{hx=-Math.sin(n.rot);hz=-Math.cos(n.rot);}
+  // the lying pose has the feet at the group origin and the head toward local -z
+  const p={x:pel.x-hx*.75*r.s,z:pel.z-hz*.75*r.s};collide(p,.28,0);n.pos.x=p.x;n.pos.z=p.z;n.pos.y=Math.max(0,surfaceY(p.x,p.z,.5));
+  h.g.position.copy(n.pos);h.g.rotation.y=n.rot;ragApply(n);n.ragBlend={t:0,q:r.bones.map(b=>b.quaternion.clone()),p:r.bones.map(b=>b.position.clone()),rest:r.rest};}
+ if(PHYS.world){for(const j of r.joints)PHYS.world.removeImpulseJoint(j,true);for(const b of r.bodies)PHYS.world.removeRigidBody(b);}
+ n.rag=null;RAGS.delete(n);if(!blend){r.bones.forEach((b,i)=>{b.position.copy(r.rest[i]);b.rotation.set(0,0,0);});}}
+function ragUpdate(dt){for(const n of RAGS){const r=n.rag;r.t+=dt;if(n.state!=='hurt'||n.active===false){ragEnd(n,false);continue;}
+ ragApply(n);const pel=r.bodies[0].translation();n.pos.x=pel.x;n.pos.z=pel.z;if(n.stars)n.stars.visible=false;
+ let mx=0;for(const b of r.bodies){const v=b.linvel();mx=Math.max(mx,v.x*v.x+v.y*v.y+v.z*v.z);}r.still=mx<.16?r.still+dt:0;
+ if(pel.y<-3||r.still>.8||r.t>7)ragEnd(n,pel.y>-3);}}
+// called by the NPC loop after animHuman: ease from the final ragdoll pose into the animated one
+function ragBlendStep(n,dt){const B=n.ragBlend;B.t+=dt;const k=Math.min(1,B.t/.45),e=k*k*(3-2*k);const bones=ragBones(n.h);
+ for(let i=0;i<bones.length;i++){const b=bones[i];_rgQ.copy(b.quaternion);b.quaternion.copy(B.q[i]).slerp(_rgQ,e);_rgP.copy(b.position);b.position.copy(B.p[i]).lerp(_rgP,e);}if(k>=1)n.ragBlend=null;}
+function ragPrep(n){const B=n.ragBlend;if(!B)return;ragBones(n.h).forEach((b,i)=>{b.position.copy(B.rest[i]);b.rotation.set(0,0,0);});}
+function hurtStars(n){if(n.stars)return;n.stars=new THREE.Group();for(let i=0;i<3;i++){mesh(new THREE.OctahedronGeometry(.06,0),new THREE.MeshBasicMaterial({color:0xffe14d}),Math.cos(i*2.1)*.25,0,Math.sin(i*2.1)*.25,n.stars,false);}scene.add(n.stars);}
+// knocked over by something that isn't a car: explosions, heavy thrown things, very loud honks
+function blastNPC(n,x,z,pw,why){if(n.active===false||n.state==='hurt'||n.role==='kid'||n.role==='animal'||n.sit||n.rag)return false;const dx=n.pos.x-x,dz=n.pos.z-z,d=Math.hypot(dx,dz)||1;
+ n.state='hurt';n.stateT=60;n.treated=false;n.knockT=0;n.hop=.3;n.sayCD=0;say(n,'hit',true);if(n.carry)dropFrom(n);HURT.add(n);hurtStars(n);
+ if(!ragdollNPC(n,dx/d*pw,pw*.55+1,dz/d*pw)){n.knock=V(dx/d*pw*.4,0,dz/d*pw*.4);n.knockT=.5;}
+ chaos(15,why||`Knocked ${n.name} off their feet`,n.pos);if(n.id==='dale')chadShame('hit');return true;}
+/* the goose: one tumbling body, wings flailing, head flopping. Then it gets up, slightly ashamed. */
+function gooseRagdoll(vx,vy,vz){if(!PHYS.ready||goose.rag||G.prison||INSIDE)return false;const R=PHYS.R,w=PHYS.world,p=goose.pos,h=goose.h;
+ const b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y+.05,p.z).setRotation({x:0,y:Math.sin(h/2),z:0,w:Math.cos(h/2)}).setLinvel(vx,vy,vz).setAngvel({x:rand(-7,7),y:rand(-4,4),z:rand(-7,7)}).setLinearDamping(.1).setAngularDamping(.6).setCcdEnabled(true));
+ w.createCollider(R.ColliderDesc.cuboid(.19,.2,.3).setTranslation(0,.36,0).setFriction(.8).setRestitution(.3).setCollisionGroups(RAG_GROUP),b);
+ w.createCollider(R.ColliderDesc.ball(.11).setTranslation(0,.75,.32).setDensity(.4).setCollisionGroups(RAG_GROUP),b);
+ goose.rag={b,t:0,still:0};goose.vy=0;goose.push.set(0,0,0);return true;}
+function gooseRagUpdate(dt){const r=goose.rag,g=goose;r.t+=dt;if(G.prison||INSIDE||!PHYS.world){gooseRagEnd(false);return;}
+ const t=r.b.translation(),v=r.b.linvel();g.pos.set(t.x,t.y,t.z);g.speed=0;g.air=true;g.sit=false;
+ r.still=(v.x*v.x+v.y*v.y+v.z*v.z)<.2?r.still+dt:0;if((r.still>.5&&r.t>1.6)||r.t>4.5||t.y<-3)gooseRagEnd(t.y>-3);}
+function gooseRagEnd(place){const r=goose.rag;goose.rag=null;if(!r)return;
+ if(place){const t=r.b.translation(),q=r.b.rotation();_rgQ.set(q.x,q.y,q.z,q.w);_rgP.set(0,0,1).applyQuaternion(_rgQ);if(Math.hypot(_rgP.x,_rgP.z)>.2)goose.h=Math.atan2(_rgP.x,_rgP.z);
+  const p={x:t.x,z:t.z};collide(p,.3,0);goose.pos.set(p.x,surfaceY(p.x,p.z,t.y+.5),p.z);puff(goose.pos,6);}
+ if(PHYS.world&&r.b)PHYS.world.removeRigidBody(r.b);goose.air=false;goose.vy=0;goose.speed=0;goose.push.set(0,0,0);GZ.g.rotation.set(0,goose.h,0);}
+function gooseRagAnim(dt){const r=goose.rag,t=r.b.translation(),q=r.b.rotation();GZ.g.position.set(t.x,t.y,t.z);GZ.g.quaternion.set(q.x,q.y,q.z,q.w);
+ if(GLB.ok){glbPlay('Flap');GLB.actions.Flap.timeScale=2.6;GLB.mixer.update(dt);GLB.root.position.y=0;GLB.root.rotation.z=0;const H=GLB.bones.Head,f=Math.max(0,1-r.t/3);if(H){H.rotation.x+=Math.sin(G.t*19)*.6*f;H.rotation.z+=Math.sin(G.t*13+1)*.5*f;}}
+ else{const wv=Math.sin(G.t*30)*.6;GZ.wings[0].rotation.z=-(1.2+wv);GZ.wings[1].rotation.z=1.2+wv;}}
 /* ---------- collisions ---------- */
 function collide(p,r,y){for(const c of CL){if(c.h<=0)continue;const cx=clamp(p.x,c.x0,c.x1),cz=clamp(p.z,c.z0,c.z1);if(y>colTop(c,cx,cz)-.3)continue;const dx=p.x-cx,dz=p.z-cz,dd=dx*dx+dz*dz;if(dd>=r*r)continue;
  if(dd>1e-8){const d=Math.sqrt(dd);p.x=cx+dx/d*r;p.z=cz+dz/d*r;}else{const l=p.x-c.x0,rr=c.x1-p.x,t=p.z-c.z0,b=c.z1-p.z,m=Math.min(l,rr,t,b);if(m===l)p.x=c.x0-r;else if(m===rr)p.x=c.x1+r;else if(m===t)p.z=c.z0-r;else p.z=c.z1+r;}}
  if(p.x<500&&p.x>-500){p.x=clamp(p.x,-EDGE_X-8,EDGE_X+8);p.z=clamp(p.z,-EDGE_Z-8,EDGE_Z+8);}}
 
 /* ---------- goose update ---------- */
-function gooseUpdate(dt){if(DRV.car){driveUpdate(dt);return;}const g=goose,k=keys;const input=!(G.cut>0)&&!(G.prison&&G.prison.inBin);
+function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){driveUpdate(dt);return;}const g=goose,k=keys;const input=!(G.cut>0)&&!(G.prison&&G.prison.inBin);
  const turn=input?((k.KeyA||k.ArrowLeft?1:0)-(k.KeyD||k.ArrowRight?1:0)):0;
  const fw=input&&(k.KeyW||k.ArrowUp),bk=input&&(k.KeyS||k.ArrowDown);
  if((turn||fw||bk)&&g.sit)standUp();
@@ -1954,7 +2022,7 @@ function gooseUpdate(dt){if(DRV.car){driveUpdate(dt);return;}const g=goose,k=key
  if(g.inStore){g.storeT+=dt;if(g.storeT>2.2&&!EQ('bowtie')&&MARCUS.state!=='escort'&&MARCUS.state!=='chase'&&MARCUS.state!=='slip'){MARCUS.state='escort';if(!MARCUS.met){MARCUS.met=1;say(MARCUS,'first',true);}else say(MARCUS,MARCUS.enc>1?'again':'first',true);MARCUS.enc++;if(LINDA.state==='route'&&dist(LINDA.pos,g.pos)<10){say(LINDA,LINDA.met?'again':'first');LINDA.met=1;}}}else g.storeT=0;
  if(AC&&wet)wet.gain.setTargetAtTime(g.inStore?.35:0,AC.currentTime,.2);}
 
-function gooseAnim(dt){const g=goose,Z=GZ;Z.g.position.copy(g.pos);Z.g.rotation.y=g.h;
+function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ;Z.g.position.copy(g.pos);Z.g.rotation.y=g.h;
  const spd=Math.abs(g.speed);g.ph+=dt*(spd*6.5+(g.swim?2:0));const s=Math.sin(g.ph),a=clamp(spd/2.5,0,1.5);
  let by=.44,brz=0,brx=0;
  if(g.swim){by=.18+Math.sin(G.t*2)*.015;brz=Math.sin(G.t*1.3)*.03;}else if(g.sit){by=.26;}else{by=.44+Math.abs(Math.cos(g.ph))*.035*a;brz=s*.09*a;brx=-.08*clamp(spd/5,0,1);}
@@ -3182,7 +3250,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;if(G.cut>0)G.cut=Math.max(0,G.cut-dt);
  if(G.started)gooseUpdate(dt);
  gooseAnim(dt);
  if(G.prison){prisonUpdate(dt);}else{
- for(const n of NPCS){scheduleCheck(n,!n.blockId);npcUpdate(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;animHuman(n.h,dt,n.mode,n.spd,G.t);
+ for(const n of NPCS){scheduleCheck(n,!n.blockId);npcUpdate(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.ragBlend){ragBlendStep(n,dt);continue;}
   const gd=dist(n.pos,goose.pos);if(gd<10&&n.mode!=='sit'&&!goose.hidden){const rel=angD(n.rot,Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z));n.h.head.rotation.y=lerp(n.h.head.rotation.y,clamp(rel,-1.1,1.1),.12);}else n.h.head.rotation.y*=.9;}
  townUpdate(dt);driversUpdate(dt);fireUpdate(dt);econTick(dt);wildUpdate(dt);questTick(dt);interiorsTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}cowsUpdate(dt);farCull(dt);
  if(GZ.sirenL&&SAVE.equip.sirenhat){const fl=Math.sin(G.t*14)>0;GZ.sirenL[0].material.emissiveIntensity=fl?3:.2;GZ.sirenL[1].material.emissiveIntensity=fl?.2:3;}

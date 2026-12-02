@@ -5,7 +5,7 @@ const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));p.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!/GL Driver/.test(m.text()))errs.push('CONSOLE '+m.text().slice(0,300));});
-await p.goto(URL);await p.waitForTimeout(1500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);await p.click('#bNew');await p.waitForTimeout(300);
+await p.goto(URL);await p.waitForTimeout(1500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(300);
 await p.waitForFunction(()=>window.__honk.PHYS.ready||window.__honk.PHYS.fail,null,{timeout:60000});
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,out=[];const st=n=>H.step(n,1/60);const log=m=>out.push(m);
  try{log('rapier ready '+H.PHYS.ready+' fail '+H.PHYS.fail);st(10);
