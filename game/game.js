@@ -703,7 +703,7 @@ addObj('dumbbell',"Brad's dumbbell",-41.4,0,-35.2,'kevin',{});addObj('skateboard
 /* ---------- humans ---------- */
 /* Each joint group's plain-coloured meshes are merged into one vertex-coloured mesh: more detail, fewer draw calls.
    Textured, double-sided, transparent, metallic or glowing parts stay separate. Props added later (hands, heads) are untouched. */
-const HUMAN_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0});
+const HUMAN_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,flatShading:true});
 function humanMerge(g){const groups=[];g.traverse(o=>{if(!o.isMesh)groups.push(o);});
  for(const grp of groups){const kids=grp.children.filter(o=>{const m=o.material;return o.isMesh&&m&&m.isMeshStandardMaterial&&!m.map&&m.side===THREE.FrontSide&&!m.transparent&&!m.vertexColors&&m.metalness<.3&&(m.emissiveIntensity===0||m.emissive.getHex()===0)&&!o.children.length;});
   if(kids.length<2)continue;const parts=[];let n=0,cast=false;
@@ -713,56 +713,67 @@ function humanMerge(g){const groups=[];g.traverse(o=>{if(!o.isMesh)groups.push(o
   const m=new THREE.Mesh(bg,HUMAN_VC);m.castShadow=cast;m.receiveShadow=true;grp.add(m);}}
 function makeHuman(o){
  const g=new THREE.Group(),root=new THREE.Group();g.add(root);
+ // stylised low-poly: flat-shaded facets, stocky build, big head, chunky hands and shoes (see HUMAN_VC)
  const skin=M(o.skin,{roughness:.6});
- const shirt=o.shirtMap?new THREE.MeshStandardMaterial({map:o.shirtMap,roughness:.85}):M(o.shirt,{roughness:.85});
- const pants=M(o.pants,{roughness:.85}),shoe=M(o.shoes||0x2a2522,{roughness:.5}),hair=M(o.hair||0x3a2a1e,{roughness:.9});
- const hipY=.9,legs=[],arms=[];
- // legs: hip fill, tapered thigh, knee cap, calf, rounded shoe with a sole
- for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(.1*s,hipY,0);root.add(hip);sph(.084,pants,0,-.02,0,hip,12,8).scale.set(1,.85,1);
-  cyl(.082,.066,o.shorts?.3:.46,pants,0,o.shorts?-.15:-.23,0,hip,18);if(o.shorts){cyl(.064,.058,.17,skin,0,-.38,0,hip,16);sph(.082,pants,0,-.3,0,hip,14,8).scale.set(1,.3,1);}
-  const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);sph(.063,o.shorts?skin:pants,0,0,0,knee,10,8);
-  cyl(.066,.045,.42,o.shorts?skin:pants,0,-.21,0,knee,18);if(o.socks)cyl(.05,.05,.12,M(o.socks),0,-.36,0,knee,14);
-  const sh=sph(.07,shoe,0,-.415,.07,knee,18,10);sh.scale.set(.82,.58,1.75);box(.115,.026,.27,M(0x1b1714,{roughness:.9}),0,-.455,.055,knee);legs.push({hip,knee});}
- const pel=cyl(.158,.17,.2,pants,0,hipY+.02,0,root,20);pel.scale.z=.64;
- // torso: a lathe profile (waist → chest → shoulders), flattened front-to-back
- const TP=[[.152,-.29],[.16,-.2],[.166,-.1],[.18,0],[.196,.1],[.205,.17],[.198,.225],[.172,.262],[.12,.285],[.05,.295],[0,.297]];
- const lathe=(y0,k)=>{const pts=TP.filter(p=>p[1]>=y0-1e-6).map(p=>new THREE.Vector2(p[0]*k,p[1]));return new THREE.LatheGeometry(pts,28);};
- if(o.crop){mesh(lathe(-.29,1),skin,0,hipY+.33,0,root).scale.z=.62;mesh(lathe(-.1,1.04),shirt,0,hipY+.33,0,root).scale.z=.64;}
- else{mesh(lathe(-.29,1),shirt,0,hipY+.33,0,root).scale.z=.62;}
+ const shirt=o.shirtMap?new THREE.MeshStandardMaterial({map:o.shirtMap,roughness:.85,flatShading:true}):M(o.shirt,{roughness:.85});
+ const pants=M(o.pants,{roughness:.85}),shoe=M(o.shoes||0x2a2522,{roughness:.5}),hair=M(o.hair||0x3a2a1e,{roughness:.9}),sole=M(0x1b1714,{roughness:.9});
+ const hipY=.9,legs=[],arms=[],bA=o.buff?1.28:o.slim?.88:1,bT=o.buff?1.1:o.slim?.92:1;
+ // legs
+ for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(.1*s,hipY,0);root.add(hip);sph(.12,pants,0,-.02,0,hip,8,6);
+  if(o.shorts){cyl(.125,.115,.3,pants,0,-.15,0,hip,8);cyl(.127,.127,.04,pants,0,-.285,0,hip,8);cyl(.098,.088,.18,skin,0,-.37,0,hip,8);}else cyl(.122,.102,.46,pants,0,-.23,0,hip,8);
+  const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);const leg=o.shorts?skin:pants;sph(.09,leg,0,0,0,knee,8,6);cyl(.096,.074,.42,leg,0,-.21,0,knee,8);
+  if(o.socks)cyl(.08,.08,.13,M(o.socks),0,-.3,0,knee,8);if(o.cuffs&&!o.shorts)cyl(.104,.108,.07,M(o.cuffs),0,-.335,0,knee,8);
+  mesh(roundBox(.155,.12,.32,.045,[2,2,3]),shoe,0,-.4,.055,knee);box(.16,.03,.33,sole,0,-.458,.055,knee);legs.push({hip,knee});}
+ const waist=cyl(.19*bT,.205*bT,.2,pants,0,hipY+.02,0,root,10);waist.scale.z=.66;
+ // torso: lathe profile (waist → chest → shoulders), flattened front-to-back
+ const TP=[[.19,-.29],[.196,-.2],[.2,-.1],[.214,0],[.232,.1],[.24,.17],[.234,.225],[.205,.262],[.145,.285],[.06,.295],[0,.297]];
+ const lathe=(y0,k)=>{const pts=TP.filter(p=>p[1]>=y0-1e-6).map(p=>new THREE.Vector2(p[0]*k*bT,p[1]));return new THREE.LatheGeometry(pts,12);};
+ if(o.crop){mesh(lathe(-.29,.96),skin,0,hipY+.33,0,root).scale.z=.62;mesh(lathe(-.1,1.02),shirt,0,hipY+.33,0,root).scale.z=.64;}
+ else{mesh(lathe(-.29,1),shirt,0,hipY+.33,0,root).scale.z=.64;}
  let sleeve=o.tank?skin:o.jacket?M(o.jacket,{roughness:.85}):o.shirtMap&&!o.sleeve?shirt:M(o.sleeve||o.shirt,{roughness:.85});
- if(o.jacket){const j=mesh(new THREE.CylinderGeometry(.215,.178,.58,24,1,true,.5,Math.PI*2-1),new THREE.MeshStandardMaterial({color:col(o.jacket),roughness:.85,side:THREE.DoubleSide}),0,hipY+.33,0,root);j.scale.z=.66;}
- // arms: shoulder ball, tapered upper arm, elbow, forearm, mitten hand with an actual thumb (humans have those; it's very unfair)
- for(const s of [-1,1]){const sh=new THREE.Group();sh.position.set(.245*s,hipY+.56,0);root.add(sh);sph(.074,sleeve,0,0,0,sh,12,10);cyl(.06,.05,.31,sleeve,0,-.155,0,sh,16);
-  const el=new THREE.Group();el.position.y=-.31;sh.add(el);const fore=(o.short||o.tank)?skin:sleeve;sph(.05,fore,0,0,0,el,10,6);cyl(.05,.039,.27,fore,0,-.135,0,el,16);
-  const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);sph(.047,skin,0,-.02,0,hand,10,8).scale.set(.72,1.2,.95);sph(.019,skin,-s*.03,-.005,.028,hand,8,6).scale.set(1,1.7,1);arms.push({sh,el,hand});}
- cyl(.05,.058,.12,skin,0,hipY+.66,0,root,16);
- const head=new THREE.Group();head.position.y=hipY+.8;root.add(head);const hd=sph(.118,skin,0,0,0,head,24,16);hd.scale.set(.92,1.08,1);
- for(const s of [-1,1])sph(.028,skin,s*.104,-.005,-.005,head,8,6).scale.set(.45,1,.75);
+ if(o.jacket){const j=mesh(new THREE.CylinderGeometry(.252*bT,.198*bT,.58,12,1,true,.5,Math.PI*2-1),new THREE.MeshStandardMaterial({color:col(o.jacket),roughness:.85,side:THREE.DoubleSide,flatShading:true}),0,hipY+.33,0,root);j.scale.z=.68;}
+ // collar: a ring at the neck plus two flaps (polos, button-ups, uniforms)
+ if(!o.tank&&!o.crop&&!o.collarTab&&o.collar!==false){const cm=o.jacket?M(o.jacket,{roughness:.85}):shirt;const r=cyl(.074,.092,.05,cm,0,hipY+.635,0,root,8);r.scale.z=.85;
+  for(const s of [-1,1]){const f=box(.075,.012,.07,cm,s*.042,hipY+.62,.075,root);f.rotation.set(.55,s*-.45,s*.3);}}
+ // arms: no shoulder puff (dome = arm radius), sleeve hem on short sleeves, chunky mitten with a thumb (humans have those; it's very unfair)
+ for(const s of [-1,1]){const sh=new THREE.Group();sh.position.set(.245*s,hipY+.56,0);root.add(sh);sph(.074*bA,sleeve,0,0,0,sh,8,6).scale.set(1,.75,1);cyl(.074*bA,.063*bA,.33,sleeve,0,-.15,0,sh,8);
+  if(o.short&&!o.tank)cyl(.072*bA,.075*bA,.04,sleeve,0,-.29,0,sh,8);
+  const el=new THREE.Group();el.position.y=-.31;sh.add(el);const fore=(o.short||o.tank)?skin:sleeve;sph(.063*bA,fore,0,0,0,el,8,6);cyl(.063*bA,.05*bA,.27,fore,0,-.135,0,el,8);
+  const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);mesh(roundBox(.085,.12,.065,.026,[2,2,2]),skin,0,-.055,0,hand);const th=mesh(roundBox(.03,.06,.032,.013,[1,2,1]),skin,-s*.04,-.03,.035,hand);th.rotation.z=s*.35;arms.push({sh,el,hand});}
+ cyl(.058,.066,.12,skin,0,hipY+.66,0,root,8);
+ // head: low-poly skull + broad jaw, scaled up 15% at the end (accessories scale with it)
+ const head=new THREE.Group();head.position.y=hipY+.8;root.add(head);sph(.118,skin,0,0,0,head,12,9).scale.set(.92,1.08,1);sph(.088,skin,0,-.055,.012,head,10,6).scale.set(1.05,.75,1.05);
+ for(const s of [-1,1])sph(.03,skin,s*.106,-.005,-.005,head,6,4).scale.set(.45,1,.75);
  const st=o.hairStyle||'short';
- if(st==='bald'){mesh(new THREE.CylinderGeometry(.122,.118,.07,16,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshStandardMaterial({color:col(o.hair||0xdddddd),roughness:.9,side:THREE.DoubleSide}),0,-.005,0,head);}
- else{const hc=mesh(new THREE.SphereGeometry(.126,18,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.015,-.012,head);hc.rotation.x=-.2;}
- if(st==='curly'){for(let i=0;i<9;i++){const a=i/9*Math.PI*2;sph(.052,hair,Math.cos(a)*.1,.06+Math.sin(i*2.1)*.02,Math.sin(a)*.09-.02,head,8,6);}sph(.07,hair,0,.11,-.02,head,8,6);}
+ if(st==='bald'){mesh(new THREE.CylinderGeometry(.122,.118,.07,12,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshStandardMaterial({color:col(o.hair||0xdddddd),roughness:.9,side:THREE.DoubleSide,flatShading:true}),0,-.005,0,head);}
+ else{const hc=mesh(new THREE.SphereGeometry(.126,12,7,0,Math.PI*2,0,Math.PI*.5),hair,0,.015,-.012,head);hc.rotation.x=-.2;}
+ if(st==='curly'){for(let i=0;i<9;i++){const a=i/9*Math.PI*2;sph(.052,hair,Math.cos(a)*.1,.06+Math.sin(i*2.1)*.02,Math.sin(a)*.09-.02,head,6,5);}sph(.07,hair,0,.11,-.02,head,7,5);}
  if(st==='mullet'){box(.2,.26,.06,hair,0,-.12,-.1,head);box(.22,.08,.07,hair,0,-.26,-.11,head);}
  if(st==='long'){box(.22,.42,.05,hair,0,-.17,-.1,head);for(const s of [-1,1])box(.04,.3,.06,hair,.11*s,-.12,-.03,head);}
- if(o.bun)sph(.06,hair,0,.04,-.12,head);if(o.pony){const p=cyl(.035,.02,.25,hair,0,-.05,-.14,head,8);p.rotation.x=.4;}
- {const ey=M(0x1a1a1a,{roughness:.3}),wh=M(0xf4f1ea,{roughness:.35}),brow=M(o.brows||o.hair||0x3a2a1e,{roughness:.9});
-  for(const s of [-1,1]){sph(.019,wh,.042*s,.02,.103,head,12,8).scale.set(1,1,.6);sph(.0095,ey,.042*s,.02,.112,head,10,8);const b=box(.036,.008,.01,brow,.043*s,.05,.11,head,false);b.rotation.z=-s*.12;}
-  sph(.02,skin,0,-.012,.117,head,10,8).scale.set(.8,1,1.1);box(.038,.007,.01,M(0x7a3b34,{roughness:.6}),0,-.05,.11,head,false);}
- if(o.glasses){const gm=M(o.glasses,{roughness:.3});for(const s of [-1,1])mesh(new THREE.TorusGeometry(.03,.006,6,14),gm,.043*s,.022,.112,head);box(.026,.006,.006,gm,0,.026,.115,head);}
- if(o.sunglasses){const sm=M(0x0d0d0d,{roughness:.08,metalness:.6});for(const s of [-1,1])box(.056,.034,.012,sm,.042*s,.022,.116,head);box(.03,.008,.008,sm,0,.03,.118,head);}
+ if(st==='bob'){mesh(new THREE.SphereGeometry(.137,12,8,Math.PI/2+.8,Math.PI*2-1.6,0,Math.PI*.7),hair,0,.005,-.01,head);sph(.075,hair,0,.09,.02,head,8,5).scale.set(1.5,.55,1.2);}
+ if(o.bun)sph(.06,hair,0,.04,-.12,head,8,6);if(o.pony){const p=cyl(.035,.02,.25,hair,0,-.05,-.14,head,6);p.rotation.x=.4;}
+ // face: small dark eyes, heavy brows, big nose, mouth by mood ('grump' default, 'neutral', 'smile')
+ {const mood=o.mood||'grump',ey=M(0x1a1a1a,{roughness:.3}),wh=M(0xf4f1ea,{roughness:.35}),brow=M(o.brows||o.hair||0x3a2a1e,{roughness:.9}),tilt=mood==='grump'?.3:mood==='smile'?-.14:.06;
+  for(const s of [-1,1]){sph(.017,wh,.04*s,.017,.101,head,8,6).scale.set(1,1.1,.55);sph(.01,ey,.04*s,.015,.109,head,6,5);const b=box(.05,.014,.018,brow,.043*s,.05,.107,head,false);b.rotation.z=s*tilt;}
+  sph(.027,skin,0,-.012,.118,head,6,5).scale.set(.85,1.15,1.2);const mm=M(0x3a2220,{roughness:.7});
+  if(mood==='neutral')box(.04,.009,.012,mm,0,-.06,.106,head,false);else{const t=mesh(new THREE.TorusGeometry(.021,.0045,4,8,Math.PI),mm,0,mood==='smile'?-.05:-.068,.104,head,false);if(mood==='smile')t.rotation.z=Math.PI;}}
+ if(o.glasses){const gm=M(o.glasses,{roughness:.3});for(const s of [-1,1])mesh(new THREE.TorusGeometry(.03,.007,4,10),gm,.043*s,.02,.113,head);box(.026,.007,.007,gm,0,.025,.116,head);}
+ if(o.sunglasses){const sm=M(0x0d0d0d,{roughness:.08,metalness:.6});for(const s of [-1,1])box(.056,.034,.012,sm,.042*s,.02,.117,head);box(.03,.008,.008,sm,0,.028,.119,head);}
  if(o.headShades){const pm=M(0xff5fa8,{roughness:.2});for(const s of [-1,1]){const b=box(.05,.03,.01,pm,.04*s,.13,.06,head);b.rotation.x=-.9;}}
- if(o.mustache)box(.09,.022,.025,M(o.mustache),0,-.035,.112,head);
- if(o.beard){const b=sph(.1,hair,0,-.06,.03,head,12,8);b.scale.set(.95,.8,.9);}
- if(o.cap){const c=mesh(new THREE.SphereGeometry(.13,16,10,0,Math.PI*2,0,Math.PI*.5),M(o.cap),0,.03,0,head);const b=box(.18,.02,.13,M(o.cap),0,.035,o.capBack?-.17:.17,head);if(o.capLogo)box(.05,.03,.01,M(0xffffff),0,.08,.122,head);}
- if(o.tie)box(.05,.32,.02,M(o.tie),0,hipY+.4,.125,root);
- if(o.vest){const v=cyl(.212,.172,.4,M(o.vest,{roughness:.6,emi:o.vest,emissiveIntensity:.15}),0,hipY+.38,0,root,14);v.scale.z=.65;if(o.vestStripes)for(const y of [.3,.46]){const r=cyl(.214,.2,.035,M(0xd8dde2,{metalness:.6,roughness:.3}),0,hipY+y,0,root,14);r.scale.z=.66;}}
- if(o.apron)box(.32,.6,.02,M(o.apron),0,hipY+.2,.13,root);
- if(o.suspenders){const sm=M(o.suspenders);for(const s of [-1,1]){box(.035,.52,.012,sm,.08*s,hipY+.36,.122,root);box(.035,.52,.012,sm,.08*s,hipY+.36,-.122,root);}}
- if(o.belt){const b=cyl(.168,.168,.045,M(0x3a2618),0,hipY+.1,0,root,14);b.scale.z=.64;box(.08,.055,.012,M(o.belt,{metalness:.9,roughness:.25}),0,hipY+.1,.11,root);}
- if(o.pearls){const pr=mesh(new THREE.TorusGeometry(.07,.012,6,18),M(0xf6f2ea,{roughness:.2}),0,hipY+.6,.015,root);pr.rotation.x=Math.PI/2-.3;pr.scale.y=.75;}
- if(o.collarTab){cyl(.056,.056,.035,M(0x111111),0,hipY+.66,0,root,10);box(.03,.028,.008,M(0xffffff),0,hipY+.66,.056,root);}
- if(o.lanyard){const l=mesh(new THREE.TorusGeometry(.09,.006,4,16,Math.PI),M(0x2e6fd6),0,hipY+.52,.11,root);l.rotation.z=Math.PI;box(.06,.08,.006,M(0xf4f4f4),0,hipY+.42,.13,root);}
- if(o.badge)box(.04,.045,.008,M(0xd4a62a,{metalness:1,roughness:.3}),.085,hipY+.48,.126,root);
+ if(o.mustache)box(.1,.03,.032,M(o.mustache),0,-.036,.114,head);
+ if(o.beard){const b=sph(.1,hair,0,-.06,.03,head,8,6);b.scale.set(.95,.8,.9);}
+ if(o.cap){const c=mesh(new THREE.SphereGeometry(.13,12,7,0,Math.PI*2,0,Math.PI*.5),M(o.cap),0,.03,0,head);const b=box(.18,.02,.13,M(o.cap),0,.035,o.capBack?-.17:.17,head);if(o.capLogo)box(.05,.03,.01,M(0xffffff),0,.08,.122,head);}
+ head.scale.setScalar(1.3);
+ // clothing details sit on the (stockier) torso surface
+ if(o.tie)box(.05,.32,.02,M(o.tie),0,hipY+.4,.152,root);
+ if(o.vest){const v=cyl(.248*bT,.2*bT,.4,M(o.vest,{roughness:.6,emi:o.vest,emissiveIntensity:.15}),0,hipY+.38,0,root,12);v.scale.z=.67;if(o.vestStripes)for(const y of [.3,.46]){const r=cyl(.25*bT,.215*bT,.035,M(0xd8dde2,{metalness:.6,roughness:.3}),0,hipY+y,0,root,12);r.scale.z=.68;}}
+ if(o.apron)box(.34,.6,.02,M(o.apron),0,hipY+.2,.155,root);
+ if(o.suspenders){const sm=M(o.suspenders);for(const s of [-1,1]){box(.035,.52,.012,sm,.08*s,hipY+.36,.152,root);box(.035,.52,.012,sm,.08*s,hipY+.36,-.152,root);}}
+ if(o.belt){const b=cyl(.208*bT,.208*bT,.05,M(0x2a1a10,{roughness:.6}),0,hipY+.1,0,root,10);b.scale.z=.67;box(o.bigBuckle?.11:.06,o.bigBuckle?.075:.05,.016,M(o.belt,{metalness:.9,roughness:.25}),0,hipY+.1,.14*bT,root);}
+ if(o.pearls){const pr=mesh(new THREE.TorusGeometry(.078,.013,5,14),M(0xf6f2ea,{roughness:.2}),0,hipY+.61,.02,root);pr.rotation.x=Math.PI/2-.3;pr.scale.y=.75;}
+ if(o.collarTab){cyl(.066,.066,.035,M(0x111111),0,hipY+.66,0,root,10);box(.03,.028,.008,M(0xffffff),0,hipY+.66,.066,root);}
+ if(o.lanyard){const l=mesh(new THREE.TorusGeometry(.1,.006,4,14,Math.PI),M(0x2e6fd6),0,hipY+.53,.135,root);l.rotation.z=Math.PI;box(.06,.08,.006,M(0xf4f4f4),0,hipY+.42,.158,root);}
+ if(o.badge)box(.04,.045,.008,M(0xd4a62a,{metalness:1,roughness:.3}),.09,hipY+.48,.152,root);
  if(o.scale)g.scale.setScalar(o.scale);
  g.traverse(x=>{if(x.isMesh)x.castShadow=true;});
  humanMerge(g);scene.add(g);return {g,root,legs,arms,head,ph:Math.random()*6,slipK:0};
@@ -837,27 +848,27 @@ const AUD=[[-10.2,33.2],[-8.8,32.8],[-7.2,32.8],[-5.8,33.2]];const aud=(i,f='wat
 const camGround=CAMDATA.map(c=>[c[1]+Math.sin(c[4])*.7,c[3]+Math.cos(c[4])*.7,3,c[4]+Math.PI]);
 function addCast(id,name,role,look,sched,routes,o={}){const first=routes[sched.find(s=>!routes[s[1]].some(w=>w[4]==='in'))?.[1]||sched[0][1]];const n=addNPC(id,name,role,look,first,o);n.sched=sched;n.routes=routes;return n;}
 // --- the notable residents ---
-const GARY=addCast('gary','Gary','watch',{skin:0xe9b892,shirt:0x7c8288,short:true,pants:0xb5a27a,shorts:true,socks:0xf6f6f6,shoes:0x161616,hair:0x5a3a22,cap:0x1a1a1a,capLogo:true,glasses:0x111111,mustache:0x5a3a22,vest:0xd9f21f,vestStripes:true},
+const GARY=addCast('gary','Gary','watch',{belt:0x8a8a8a,skin:0xe9b892,shirt:0x7c8288,short:true,pants:0xb5a27a,shorts:true,socks:0xf6f6f6,shoes:0x161616,hair:0x5a3a22,cap:0x1a1a1a,capLogo:true,glasses:0x111111,mustache:0x5a3a22,vest:0xd9f21f,vestStripes:true},
  [[7,'patrol'],[11,'meet'],[13.5,'patrol'],[21,'home']],{patrol:[[25.5,-30.6,0],[34,-30.6,5,0,'look'],[40.5,-30.6,0],[40.5,-14,5,-Math.PI/2,'look'],[40.5,-30.6,0],[12,-30.6,5,0,'look'],[-10,-30.6,5,0,'look'],[-30,-30.6,5,0,'look'],[25.5,-30.6,0]],meet:chair(0),home:goHome(HOMES.gary)},{speed:1.35,run:4,tol:3,afterMeet:'patrol'});
-const BARBARA=addCast('barbara','Linda','hoa',{skin:0xf2d0b5,shirt:0xf4f1ea,jacket:0xf0a0b8,pants:0xcbb998,shoes:0xf4f4f4,hair:0xe3c77a,hairStyle:'curly',glasses:0x5a1a2a,pearls:true},
+const BARBARA=addCast('barbara','Linda','hoa',{hairStyle:'bob',skin:0xf2d0b5,shirt:0xf4f1ea,jacket:0xf0a0b8,pants:0xcbb998,shoes:0xf4f4f4,hair:0xe3c77a,glasses:0x5a1a2a,pearls:true},
  [[7,'rounds'],[11.25,'table'],[13.5,'rounds'],[17.5,'table'],[19.5,'rounds'],[21,'home']],{rounds:[[-4.6,-13,8],[-4.6,-20.5,0],[-25,-20.5,4],[-4.6,-20.5,0],[20,-20.5,4],[-4.6,-20.5,0]],table:[[-4,-12.9,1e9,0]],home:[[-4.6,-20.5,0],[-6.5,-30.6,0],[-6.5,-36.4,0,0,'in']]},{speed:1.2,run:3.2,tol:4,afterMeet:'rounds'});
-const TODD=addCast('todd','T-Bone','celebrity',{skin:0xe2a77e,shirtMap:tankTex(),tank:true,pants:0x3e5f9a,shoes:0x5a3a22,hair:0x6b3f1f,hairStyle:'mullet',sunglasses:true,mustache:0x5a3418,belt:0xd4a62a,scale:1.06},
+const TODD=addCast('todd','T-Bone','celebrity',{buff:true,bigBuckle:true,skin:0xe2a77e,shirtMap:tankTex(),tank:true,pants:0x3e5f9a,shoes:0x5a3a22,hair:0x6b3f1f,hairStyle:'mullet',sunglasses:true,mustache:0x5a3418,belt:0xd4a62a,scale:1.06},
  [[8.5,'garage'],[9.4,'set'],[11.1,'meet'],[13.5,'recruit'],[17.3,'set'],[21.5,'home']],{garage:[[-36.4,34.6,1e9,Math.PI]],set:[[STAGE.x,STAGE.z,1e9,Math.PI,'sing']],meet:chair(3),recruit:[[-20,30.6,6],[0,30.6,4],[10,21,5],[-10,21,6],[-30,21,4]],home:goHome(HOMES.todd)},{speed:1.3,run:3.8,tol:7,afterMeet:'recruit'});
-const HANK=addCast('hank','Dennis','hardware',{skin:0xe6b08e,shirtMap:plaidTex('#a3241e','#5a0f0c','#1a1a1a'),pants:0x2f4f7f,shoes:0x5a3a22,hair:0xe8e8e8,hairStyle:'bald',mustache:0xe8e8e8,suspenders:0x1e1e1e,scale:1.03},
+const HANK=addCast('hank','Dennis','hardware',{cuffs:0x4f73a8,belt:0x9a9a9a,skin:0xe6b08e,shirtMap:plaidTex('#a3241e','#5a0f0c','#1a1a1a'),pants:0x2f4f7f,shoes:0x5a3a22,hair:0xe8e8e8,hairStyle:'bald',mustache:0xe8e8e8,suspenders:0x1e1e1e,scale:1.03},
  [[7,'yard'],[19,'karaoke'],[21,'home']],{yard:[[52,17.4,6],[56,21,6],[55.4,15.2,8,-Math.PI/2],[48,15,5],[53,23,6]],karaoke:aud(3),home:[[50,15,0],[55.5,15,0,0,'in']]},{speed:1.15,run:3.4,tol:6});
-const TYLER=addCast('tyler','Britt','teen',{skin:0xf0c4a0,shirt:0xc9a0e8,crop:true,short:true,pants:0x7aa0d0,shorts:true,shoes:0xf6f6f6,hair:0xf0d58a,hairStyle:'long',headShades:true},
+const TYLER=addCast('tyler','Britt','teen',{mood:'smile',skin:0xf0c4a0,shirt:0xc9a0e8,crop:true,short:true,pants:0x7aa0d0,shorts:true,shoes:0xf6f6f6,hair:0xf0d58a,hairStyle:'long',headShades:true},
  [[8,'content'],[17.3,'karaoke'],[22,'home']],{content:[[14.5,12.6,10,0,'selfie'],[20,6,6],[10,-14,8,2,'selfie'],[0,12,8,3,'selfie'],[-12,-14,6,1,'selfie']],karaoke:aud(2,'selfie'),home:goHome(HOMES.britt)},{speed:1.2,run:3.6,tol:9});
-const FRANK=addCast('frank','Frank','janitor',{skin:0xe8b996,shirt:0x9a9a88,jacket:0x2f5fa8,pants:0x5a3e2a,hair:0xf2f2f2,mustache:0xf2f2f2},
+const FRANK=addCast('frank','Frank','janitor',{belt:0x9a9a9a,skin:0xe8b996,shirt:0x9a9a88,jacket:0x2f5fa8,pants:0x5a3e2a,hair:0xf2f2f2,mustache:0xf2f2f2},
  [[7,'bench'],[19,'home']],{bench:[[0,-21,1e9,0,'sit',0]],home:goHome(HOMES.frank)},{speed:1,run:2,tol:999});
-const BIXBY=addCast('bixby','Kevin','it',{skin:0xf0c9a8,shirt:0x8fb8e0,short:true,pants:0x6b4a2b,hair:0x3a2a1e,glasses:0x1a1a1a,lanyard:true},
+const BIXBY=addCast('bixby','Kevin','it',{mood:'neutral',slim:true,belt:0x9a9a9a,skin:0xf0c9a8,shirt:0x8fb8e0,short:true,pants:0x6b4a2b,hair:0x3a2a1e,glasses:0x1a1a1a,lanyard:true},
  [[8,'commute'],[10,'rounds'],[11,'work'],[15,'rounds'],[16,'work'],[17.3,'karaoke'],[21,'home']],{commute:[[-38.5,-30.6,0],[40.5,-30.6,0],[40.5,0,0],[45.6,0,0,0,'in']],rounds:[...camGround,[40.5,0,0],[45.6,0,0,0,'in']],work:[[42.5,0,0],[45.6,0,0,0,'in']],karaoke:aud(1),home:goHome(HOMES.bixby)},{speed:1.25,run:3.3,tol:6});
 const DORIS=addCast('doris','Marlene','neighbor',{skin:0xf2d0b5,shirtMap:floralTex(),pants:0x7d5bb5,shoes:0xf4f4f4,hair:0xc8c8c8,hairStyle:'curly',glasses:0x111111},
  [[8,'porch'],[11,'meet'],[13.5,'porch'],[21,'home']],{porch:[[-23.6,-36.65,1e9,0,'sit',.27]],meet:chair(1),home:[[-22.5,-36.4,0,0,'in']]},{speed:1,run:2.4,tol:7,afterMeet:'porch'});
-const EARL=addCast('earl','Earl','neighbor',{skin:0xe8b996,shirtMap:plaidTex('#3f6fa8','#d9822b','#1d2b44'),pants:0x6b4a2b,shoes:0x3a2a1e,hair:0xbdbdbd,cap:0x2a2f3a,mustache:0xbdbdbd,suspenders:0x2a2a2a},
+const EARL=addCast('earl','Earl','neighbor',{belt:0x9a9a9a,skin:0xe8b996,shirtMap:plaidTex('#3f6fa8','#d9822b','#1d2b44'),pants:0x6b4a2b,shoes:0x3a2a1e,hair:0xbdbdbd,cap:0x2a2f3a,mustache:0xbdbdbd,suspenders:0x2a2a2a},
  [[8,'porch'],[11,'meet'],[13.5,'porch'],[21,'home']],{porch:[[-21.3,-36.65,1e9,0,'sit',.27]],meet:chair(2),home:[[-22.5,-36.4,0,0,'in']]},{speed:1,run:2.6,tol:6,afterMeet:'porch'});
-const PATRICK=addCast('patrick','Father Patrick','priest',{skin:0xe9b892,shirt:0x161616,pants:0x161616,shoes:0x0d0d0d,hair:0x2a1d14,collarTab:true},
+const PATRICK=addCast('patrick','Father Patrick','priest',{mood:'neutral',skin:0xe9b892,shirt:0x161616,pants:0x161616,shoes:0x0d0d0d,hair:0x2a1d14,collarTab:true},
  [[7,'church'],[10.6,'meet'],[13.5,'church'],[21,'home']],{church:[[-44.2,.2,6,-Math.PI/2],[-43,-3.4,5],[-43.5,4.5,6],[-50,7,6],[-44.2,.2,4,Math.PI/2]],meet:chair(4),home:[[-44.4,0,0],[CHURCH.door[0],CHURCH.door[1],0,0,'in']]},{speed:1.15,run:3.5,tol:99,afterMeet:'church'});
-const DALE=addNPC('dale','Chad','animal',{skin:0xe2b08a,shirt:0xc8b48a,short:true,pants:0x4b5236,cap:0xa08a5c,badge:true},[[70,-28,0]],{speed:1.5,run:4.5,active:false,tol:99});
+const DALE=addNPC('dale','Chad','animal',{belt:0x9a9a9a,skin:0xe2b08a,shirt:0xc8b48a,short:true,pants:0x4b5236,cap:0xa08a5c,badge:true},[[70,-28,0]],{speed:1.5,run:4.5,active:false,tol:99});
 DALE.h.g.visible=false;
 // --- everyone else in town ---
 const ED=addCast('ed','Ed','bench',{skin:0xe0b18f,shirt:0xa63a2e,sleeve:0xa63a2e,pants:0x34506e,hair:0x6b4a2f,beard:true},[[7,'bench'],[19,'home']],{bench:[[9.45,-3.45,1e9,-Math.PI/2,'sit',0]],home:goOff(62,-40,[[30.5,-3,0]])},{tol:4});
@@ -866,7 +877,7 @@ const MARCUS=addCast('marcus','Marcus','guard',{skin:0x7a4e33,shirt:0x1c2530,pan
 const LINDA=addCast('linda','Deb','grocer',{skin:0xe8b996,shirt:0xf2f2f2,pants:0x2b2b2b,hair:0x5a3418,bun:true,apron:0x2f6b49},[[7,'work'],[21,'home']],{work:[[12.5,40.6,4],[19,40.6,0],[19,44.6,0],[25,44.6,5],[19,44.6,0],[13,44.6,5],[19,44.6,0],[19,40.6,0]],home:[[19,44.6,0],[28.5,49.5,0,0,'in']]},{speed:1.2,run:3.6,tol:5});
 const ROSA=addCast('rosa','Rosa','mail',{skin:0xb57d55,shirt:0x6d8fb3,pants:0x1f2f4f,cap:0x1f2f4f,hair:0x1a1410,pony:true},[[8,'mail'],[17,'home']],{mail:[[-40.5,-30.5,0],[-35.7,-30.5,2],[-19.7,-30.5,2],[-3.7,-30.5,2],[12.3,-30.5,2],[28.3,-30.5,2],[40.5,-30.5,0],[40.5,30.5,0],[-28.3,30.5,2],[-40.5,30.5,0]],home:goOff(70,-28,[[40.5,-30.5,0]])},{speed:1.4,run:3.8,tol:5});
 const KEVIN=addCast('kevin','Brad','jogger',{skin:0xf0c9a8,shirt:0x24c28a,pants:0x222222,hair:0xc9a040,shoes:0xff4a4a,short:true},[[6,'jog'],[10,'home'],[17,'jog'],[19.25,'karaoke'],[21,'home']],{jog:[[40.5,-30.5,0],[40.5,30.5,0],[-40.5,30.5,0],[-40.5,-30.5,0]],karaoke:aud(0),home:goOff(70,30,[[40.5,30.5,0]])},{speed:3.3,run:4.6,tol:6});
-const MIA=addCast('mia','Mia','kid',{skin:0xe8b996,shirt:0xffb6c8,pants:0x5b7bd6,hair:0x5a3418,pony:true,scale:.62},[[9,'play'],[18,'home']],{play:[[2.5,-9,6],[5,-6,5],[-1,-7,6]],home:goOff(-62,32,[[-30.5,20.5,0]])},{speed:1.2,run:3.2,tol:12,h2:1.2});
+const MIA=addCast('mia','Mia','kid',{mood:'smile',skin:0xe8b996,shirt:0xffb6c8,pants:0x5b7bd6,hair:0x5a3418,pony:true,scale:.62},[[9,'play'],[18,'home']],{play:[[2.5,-9,6],[5,-6,5],[-1,-7,6]],home:goOff(-62,32,[[-30.5,20.5,0]])},{speed:1.2,run:3.2,tol:12,h2:1.2});
 const DAN=addNPC('dan','Officer Dan','police',{skin:0x8a5a3c,shirt:0x1d2b4a,pants:0x1d2b4a,cap:0x1d2b4a,shoes:0x111111,badge:true},[[42.6,-14,10],[42.6,10,10]],{speed:1.1,run:3.1,tol:6,voice:115});
 // --- the rest of greater Westhaven ---
 const TOWNIES=[
@@ -878,7 +889,7 @@ const TOWNIES=[
  ['dottie','Dottie','attendant',{skin:0xe8b996,shirt:0xc0201e,pants:0x2b2b2b,cap:0xc0201e,hair:0xe3c77a,pony:true},[[103,-92,6],[117,-92,6],[130,-96,0]],{vkey:'grunt_f',vidx:0,voice:235}],
  ['joe','Farmer Joe','farmer',{skin:0xe2a77e,shirtMap:plaidTex('#3f6fa8','#d9822b','#1d2b44'),pants:0x3e5f9a,suspenders:0x2a2a2a,cap:0xd9c27a,mustache:0x8a6a4a,shoes:0x5a3a22},[[-98,46,6],[-98,70,4],[-72,76,4],[-90,44,6]],{speed:1,vkey:'grunt_m',vidx:4,vrate:.8}],
  ['ms_k','Ms. Kowalski','teacher',{skin:0xf2d0b5,shirt:0x2f6b49,pants:0x4a4a4a,hair:0x6b3f1f,bun:true,glasses:0x222222},[[-110,-63,6],[-92,-63,6],[-84,-76,4]],{speed:1.1,vkey:'grunt_f',vidx:4,voice:225}],
- ['tim','Timmy','kid',{skin:0xf0c9a8,shirt:0x27ae60,pants:0x2c5fa8,hair:0xc9a040,scale:.6},[[-82,-80,3],[-76,-72,2],[-86,-70,3],[-72,-66,2]],{speed:1.4,run:3.2,tol:12,h2:1.2,vkey:'grunt_kid',vidx:0,vrate:1.3,voice:340}],
+ ['tim','Timmy','kid',{mood:'smile',skin:0xf0c9a8,shirt:0x27ae60,pants:0x2c5fa8,hair:0xc9a040,scale:.6},[[-82,-80,3],[-76,-72,2],[-86,-70,3],[-72,-66,2]],{speed:1.4,run:3.2,tol:12,h2:1.2,vkey:'grunt_kid',vidx:0,vrate:1.3,voice:340}],
  ['randy','Randy','trailer',{skin:0xe6b08e,shirt:0xf2f2f2,tank:true,pants:0x3e5f9a,hair:0x6b4a2f,hairStyle:'mullet',cap:0x2b2b2b,mustache:0x6b4a2f},[[10,100.5,8],[70,100.5,8]],{speed:.9,vkey:'grunt_m',vidx:6,vrate:.85}],
  ['brenda','Brenda','acofficer',{skin:0xb57d55,shirt:0xc8b48a,short:true,pants:0x4b5236,cap:0xa08a5c,badge:true,hair:0x1a1410,pony:true},[[-44,107,8],[-22,107,8]],{speed:1.1,tol:99,vkey:'grunt_f',vidx:1,voice:215}],
  ['gus','Gus','cook',{skin:0xe0b18f,shirt:0xf6f6f6,pants:0x2b2b2b,apron:0xf6f6f6,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14},[[86,-14,6],[86,-3,6]],{speed:1,vkey:'grunt_m',vidx:3,vrate:.9}],
