@@ -547,7 +547,7 @@ occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,1
 
 // ground cover: tall grass, wildflower patches, loose bushes, dirt patches; hill forests. All instanced.
 {const inCL=(x,z,m)=>CL.some(c=>c.h>0&&x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);const nearHouse=(x,z)=>HOUSES.some(h=>Math.abs(h.x-x)<7.5&&Math.abs(h.z-z)<12);
- const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z);
+ const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5);
  const tg=[0x6f9e45,0x7fae4e,0x5d8a3a,0x8fb85a,0x77a24a];let n=0;
  for(let i=0;i<12000&&n<3000;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_Z+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
   for(let k=0;k<5;k++){const s=rand(.018,.032),h=rand(.28,.6),lx=rand(-.5,.5),lz=rand(-.5,.5);inst('tuft',GEO.tuft,tuftM,x+rand(-.12,.12),h/2,z+rand(-.12,.12),lx*.5,rand(0,3),lz*.5,s,h,s,c);}}
@@ -1908,6 +1908,8 @@ const DOT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;con
 const FLAME=(()=>{const g=new THREE.BufferGeometry();const pos=new Float32Array(FPN*3).fill(-50),colA=new Float32Array(FPN*3);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(colA,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({size:1.1,map:DOT,vertexColors:true,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));pts.frustumCulled=false;scene.add(pts);return {pts,pos,col:colA,vel:[...Array(FPN)].map(()=>V()),life:new Float32Array(FPN),i:0};})();
 const SMOKE=(()=>{const n=220;const g=new THREE.BufferGeometry();const pos=new Float32Array(n*3).fill(-50);g.setAttribute('position',new THREE.BufferAttribute(pos,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({size:2.4,map:DOT,color:0x2e2a28,transparent:true,opacity:.45,depthWrite:false}));pts.frustumCulled=false;scene.add(pts);return {n,pts,pos,vel:[...Array(n)].map(()=>V()),life:new Float32Array(n),i:0};})();
 const fireLight=new THREE.PointLight(0xff7a2a,0,18,1.6);scene.add(fireLight);
+// one explosion light, always in the scene (adding/removing lights recompiles every material: a big hitch)
+const explLight=new THREE.PointLight(0xffb04a,0,45,1.6);scene.add(explLight);
 const charM=M(0x1c1a18,{roughness:1});
 const FCM=[new THREE.MeshBasicMaterial({color:0xff5a10,transparent:true,opacity:.92,toneMapped:false,depthWrite:false}),new THREE.MeshBasicMaterial({color:0xffb020,transparent:true,opacity:.9,toneMapped:false,depthWrite:false})];
 const FCG=new THREE.ConeGeometry(.5,1.6,7,1,true);FCG.translate(0,.8,0);
@@ -1934,7 +1936,7 @@ function carFuse(c,f,dt){if(c.exploded||!c.parts)return;if(c.fuse===undefined)c.
 function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=c.pos.z,dg=Math.hypot(goose.pos.x-x,goose.pos.z-z);
  G.shake=Math.max(G.shake||0,1.1*clamp(1-dg/70,.15,1));
  sNoise(c.pos,{len:1.8,type:'lowpass',f:420,vol:1,a:.002});sNoise(c.pos,{len:.45,type:'bandpass',f:1100,q:.8,vol:.7,a:.002});sTone(c.pos,95,28,1.1,'sine',.55);
- const L=new THREE.PointLight(0xffb04a,30,45,1.6);L.position.set(x,2.2,z);scene.add(L);
+ const L=explLight;L.position.set(x,2.2,z);L.intensity=30;
  for(let j=0;j<90;j++){const i2=FLAME.i=(FLAME.i+1)%FPN;FLAME.life[i2]=rand(.5,1.1);FLAME.pos[i2*3]=x+rand(-1,1);FLAME.pos[i2*3+1]=rand(.6,1.8);FLAME.pos[i2*3+2]=z+rand(-1,1);const a=rand(0,6.28),s=rand(3,9);FLAME.vel[i2].set(Math.cos(a)*s,rand(3,9),Math.sin(a)*s);FLAME.col[i2*3]=1;FLAME.col[i2*3+1]=rand(.25,.7);FLAME.col[i2*3+2]=rand(0,.1);}
  for(let j=0;j<16;j++){const i3=SMOKE.i=(SMOKE.i+1)%SMOKE.n;SMOKE.life[i3]=rand(3,5);SMOKE.pos[i3*3]=x+rand(-1.5,1.5);SMOKE.pos[i3*3+1]=rand(1,2.5);SMOKE.pos[i3*3+2]=z+rand(-1.5,1.5);SMOKE.vel[i3].set(rand(-1.5,1.5),rand(2,4),rand(-1.5,1.5));}
  // the goose was still in it
@@ -1950,7 +1952,7 @@ function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=
  // what's left is a burnt shell; the fire burns on a little longer without a target
  if(f){charTarget(f);f.target=null;f.life=Math.min(f.life,f.t+14);f.int=1;}}
 function explUpdate(dt){for(let i=EXPL.length-1;i>=0;i--){const e=EXPL[i];e.t+=dt;const y=Math.max(0,4.2*e.t-6*e.t*e.t);e.c.g.position.y=y;if(y>0){e.c.g.rotation.x=e.rx*y;e.c.g.rotation.z=e.rz*y;}
- e.L.intensity=30*Math.exp(-5*e.t);if(e.t>1.4){scene.remove(e.L);tiltCar(e.c);EXPL.splice(i,1);}}}
+ if(e===EXPL[EXPL.length-1])e.L.intensity=30*Math.exp(-5*e.t);if(e.t>1.4){if(EXPL.length===1)e.L.intensity=0;tiltCar(e.c);EXPL.splice(i,1);}}}
 function fireUpdate(dt){let near=null,nd=1e9;explUpdate(dt);
  for(let i=FIRES.length-1;i>=0;i--){const f=FIRES[i];f.t+=dt;if(f.target&&f.target.pos){f.x=f.target.pos.x;f.z=f.target.pos.z;}if(f.kind==='car'&&f.target&&!f.out)carFuse(f.target,f,dt);
   if(!f.out)f.int=Math.min(1,f.int+dt*.22);
@@ -2519,6 +2521,7 @@ function camUpdate(dt){const aimOn=aimActive();if(aimOn&&dt>0){goose.h+=cam.yaw;
  const want=V(tgt.x+Math.sin(a)*Math.cos(cam.pitch)*dd,tgt.y+Math.sin(cam.pitch)*dd+.4,tgt.z+Math.cos(a)*Math.cos(cam.pitch)*dd);
  const dir=want.clone().sub(tgt);const len=dir.length();dir.normalize();ray.set(tgt,dir);ray.far=len;const hit=ray.intersectObjects(blockers,false);if(hit.length)want.copy(tgt).addScaledVector(dir,Math.max(.6,hit[0].distance-.35));
  want.y=Math.max(want.y,groundY(want.x,want.z)+.3);
+ if(INSIDE&&INSIDE.w&&!dc){const I=INSIDE;want.x=clamp(want.x,I.X(-I.w/2+.35),I.X(I.w/2-.35));want.z=clamp(want.z,I.Z(-I.d/2+.35),I.Z(I.d/2+.2));want.y=Math.min(want.y,2.85);}
  // over-the-shoulder: pivot just above the goose's right shoulder, camera 2.3 m behind it along the aim direction
  let look=tgt;const e=AIM.k*AIM.k*(3-2*AIM.k);
  if(e>0&&!dc){const A=goose.h+cam.yaw,ap=cam.pitch-.25,cp=Math.cos(ap);AIM.fwd.set(Math.sin(A)*cp,-Math.sin(ap),Math.cos(A)*cp);
@@ -3073,7 +3076,9 @@ function dlgPick(i){if(!DLG)return;const o=DLG.opts[i-1];if(!o)return;closeDlg()
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pdopts button');if(!b)return;const i=b.dataset.i;if(i==='x')closeDlg();else dlgPick(+i+1);});
 /* ---------- talking (T) ---------- */
 function nearestActor(r){let b=null,bd=r;for(const a of PR.actors){const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}return b;}
-function prisonTalk(){const P=G.prison,a=nearestActor(3);if(!a){toast('<em>Nobody here.</em>Walk up to someone and press T.');return;}a.rot=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);
+// talking prefers the people who matter (gang leaders, Weasel, Moses…) over whoever happens to be standing closest
+function talkTarget(){let b=null,bd=4.2;for(const a of PR.actors){if(!(a.leader||a.role))continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}return b||nearestActor(3);}
+function prisonTalk(){const P=G.prison,a=talkTarget();if(!a){toast('<em>Nobody here.</em>Walk up to someone and press T.');return;}a.rot=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);
  if(a===PR.weasel)return weaselShop(a);
  if(a===PR.moses)return showDlg('Moses',mosesTip(),P.inv.phone?[['Use the smuggled phone',prisonUse]]:[]);
  if(a===PR.hoot){const can=P.sentence-P.served>4;return showDlg('Prof. Hoot','For six bread, I file a motion. Four hours off your sentence. Motions are my passion.',can?[['Pay 6 bread',()=>{if(P.bread<6){sayText(a,'No bread, no motion. Hoo.',true);return;}P.bread-=6;P.sentence-=4;sTone(null,500,800,.2,'sine',.2);toast('<em>Motion granted.</em>4 hours off your sentence.');sayText(a,'Motion granted! I love the law.',true);}]]:[]);}
@@ -3081,7 +3086,7 @@ function prisonTalk(){const P=G.prison,a=nearestActor(3);if(!a){toast('<em>Nobod
  if(a===PR.polly)return showDlg('Polly','SQUAWK! Pretty bird! Polly sees everything! Polly tells the guards everything! SQUAWK!',[]);
  if(a===PR.tank)return tankTalk(a);
  if(a.guard){if(a===PR.warden)return showDlg('Warden Grimsby','This is a correctional facility, not a petting zoo. Serve your time quietly and you’ll be out before you know it. Cause trouble and I’ll make it longer.',[]);return showDlg(a.name,pick(['Move along, inmate.','I’ve got my eye on you, goose.','Keep it moving.']),[]);}
- if(a.gang){const gg=GANGS[a.gang];if(!a.leader)return showDlg(a.name+' · '+gg.name,P.gang===a.gang?'You’re family. Talk to '+gg.leader.name+' if you need somethin’.':pick(a.lines),[]);return gangTalk(a,gg);}
+ if(a.gang){const gg=GANGS[a.gang];if(!a.leader)return showDlg(a.name+' · '+gg.name,P.gang===a.gang?'You’re family. Talk to '+gg.leader.name+' if you need somethin’.':pick(a.lines),[[`“Take me to ${gg.leader.name}.”`,()=>{gg.leader.rot=Math.atan2(goose.pos.x-gg.leader.pos.x,goose.pos.z-gg.leader.pos.z);sayText(a,`Boss. Fish wants a word.`,true);sayText(gg.leader,'Let him through.',true);const f=Math.atan2(gg.leader.pos.x-goose.pos.x,gg.leader.pos.z-goose.pos.z);goose.pos.set(gg.leader.pos.x-Math.sin(f)*1.4,0,gg.leader.pos.z-Math.cos(f)*1.4);goose.h=f;setTimeout(()=>gangTalk(gg.leader,gg),400);}]]);return gangTalk(a,gg);}
  sayText(a,pick(a.lines||['…']),true);}
 function mosesTip(){const P=G.prison,left=Math.max(0,P.sentence-P.served);const T=[`You’ve got about ${Math.ceil(left)} hours left. Or you could leave early. I’m not saying. I’m just saying.`];
  if(!P.inv.spoon)T.push('A spoon and a lot of patience. That poster’s been on our wall a long time. Weasel sells spoons.');else T.push('Dig behind the poster. Click at the wall, over and over. The guards don’t check during the day.');
@@ -3199,7 +3204,7 @@ function prisonHud(){const P=G.prison;const left=Math.max(0,P.sentence-P.served)
  $('day').textContent='COUNTY DETENTION · '+PNAMES[per];}
 
 function prisonPrompt(){const P=G.prison,x=goose.pos.x-PX,z=goose.pos.z-PZ;if(P.inBin)return '<span class="kbd">V</span> Climb out of the laundry bin';
- const a=nearestActor(2.6);if(a)return `<span class="kbd">T</span> Talk to ${esc(a.name)}`;
+ const a=talkTarget();if(a)return `<span class="kbd">T</span> Talk to ${esc(a.name)}`;
  if(Math.abs(x-(MYCELL.x+.9))<1.3&&z<-44.4&&z>-46)return P.inv.spoon?(P.dig>=100?'<span class="kbd">Click</span> Crawl into the tunnel':'<span class="kbd">Click</span> Dig behind the poster'):'The wall behind the poster sounds hollow…';
  if(prisonInBed()&&!goose.sit)return 'Your bunk. <span class="kbd">Z</span> sleep (time passes faster)';
  if(Math.hypot(x-PR.bin.x,z-PR.bin.z)<2)return '<span class="kbd">V</span> Hide in the laundry bin';
@@ -3256,6 +3261,9 @@ function buildRoom(I,w,d,wallHex,floorHex,parts){const bg=new THREE.Group();scen
  const wm=new THREE.MeshStandardMaterial({color:col(wallHex),roughness:.9});const wall=(x0,x1,z0,z1,hh=h)=>{const g=new THREE.BoxGeometry(x1-x0,hh,z1-z0);mesh(g,wm,X((x0+x1)/2),hh/2,Z((z0+z1)/2),bg);addCol(X(x0),X(x1),Z(z0),Z(z1),hh+.2);};
  wall(-w/2,w/2,-d/2-t,-d/2);wall(-w/2-t,-w/2,-d/2,d/2);wall(w/2,w/2+t,-d/2,d/2);wall(-w/2,-1.2,d/2,d/2+t);wall(1.2,w/2,d/2,d/2+t);box(2.4,.8,t,wm,X(0),h-.4,Z(d/2+t/2),bg);
  for(const p of parts||[])wall(...p);
+ {const cg=new THREE.PlaneGeometry(w+.6,d+.6);const cm=mesh(cg,new THREE.MeshStandardMaterial({color:col(wallHex).lerp(col(0xffffff),.35),emissive:col(wallHex).lerp(col(0xffffff),.35),emissiveIntensity:.35,roughness:.95}),X(0),h,Z(0),bg,false);cm.rotation.x=Math.PI/2;cm.receiveShadow=false;
+  for(const fx of [-w/4,w/4]){const lp=mesh(new THREE.CircleGeometry(.35,16),new THREE.MeshStandardMaterial({color:col(0xfff6e0),emissive:col(0xfff0d0),emissiveIntensity:.9}),X(fx),h-.01,Z(0),bg,false);lp.rotation.x=Math.PI/2;}}
+ I.w=w;I.d=d;
  const mat=mesh(new THREE.PlaneGeometry(1.8,1),new THREE.MeshStandardMaterial({color:col(0xb84a3a),roughness:1}),X(0),.06,Z(d/2-.7),bg,false);mat.rotation.x=-Math.PI/2;
  I.exit={x:X(0),z:Z(d/2+1.1)};I.spawn={x:X(0),z:Z(d/2-1.4)};I.bg=bg;I.X=X;I.Z=Z;return bg;}
 function furn(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.Group();g.position.set(X(x),0,Z(z));g.rotation.y=rot;bg.add(g);let cw=1,cd=1,ch=1;
@@ -3377,6 +3385,19 @@ const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.
  cyl(.22,.18,.4,M(0xb5651d),I.X(5.3),.2,I.Z(-3.8),I.bg,10);sph(.45,M(0x3f7a3a,{roughness:.9}),I.X(5.3),.85,I.Z(-3.8),I.bg,8,6);
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
+// City Hall: you can walk in now. The clerk does jury duty, taxes and house closings.
+const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-55.4},out:{x:132,z:-53.8,h:0}});
+{const I=CHI;buildRoom(I,16,11,0xe8e2d4,0x9a8a7a);furn(I,'counter',-3,-2.6);furn(I,'counter',3.6,-2.6);furn(I,'shelf',-7.3,-4.6,Math.PI/2);furn(I,'shelf',7.3,-4.6,-Math.PI/2);
+ for(const x of [-5,-2,2,5])furn(I,'sofa',x,2.8,Math.PI);
+ const sign=(txt,x,z,w)=>{const t=signTex(txt,'#1d2b44','#f4efe4',1024,140,'800 64px Georgia');mesh(new THREE.PlaneGeometry(w,w*140/1024),new THREE.MeshStandardMaterial({map:t}),I.X(x),2.5,I.Z(z),I.bg,false);};
+ sign('CLERK · JURY DUTY · TAXES',-3,-5.47,3.4);sign('TITLES & DEEDS',3.6,-5.47,2.6);
+ {const t=ctex(128,160,(g,w,h)=>{g.fillStyle='#d8c9a8';g.fillRect(0,0,w,h);g.fillStyle='#e9b892';g.beginPath();g.arc(64,64,30,0,7);g.fill();g.fillStyle='#1d2b4a';g.fillRect(28,96,72,64);g.fillStyle='#c0392b';g.fillRect(60,100,8,40);g.fillStyle='#c8c8c8';g.fillRect(36,30,56,14);g.fillStyle='#222';g.font='bold 12px Georgia';g.textAlign='center';g.fillText('MAYOR PEMBROOKE',64,154);},false);
+  box(1.1,1.4,.06,M(0x8a6a3a),I.X(0),2,I.Z(-5.45),I.bg);mesh(new THREE.PlaneGeometry(.95,1.2),new THREE.MeshStandardMaterial({map:t}),I.X(0),2,I.Z(-5.41),I.bg,false);}
+ for(const x of [-7.4,7.4]){cyl(.03,.03,2.4,M(0xc9a03a,{metalness:.7}),I.X(x),1.2,I.Z(4.6),I.bg,6);const f=mesh(new THREE.PlaneGeometry(.9,.6),new THREE.MeshStandardMaterial({color:col(0x2c5fa8),side:THREE.DoubleSide}),I.X(x+(x<0?.45:-.45)),2.1,I.Z(4.6),I.bg,false);}
+ mergeStatic(I.bg);}
+const CLERK={h:makeHuman({skin:0xb57d55,shirt:0xf4f4f4,vest:0x5a4a3a,pants:0x2b2b2b,hair:0x2a1d14,glasses:0x222222,shoes:0x111111}),pos:V(CHI.X(-3),0,CHI.Z(-3.5)),rot:0,name:'Clerk Ramirez',h2:1.9,sayCD:0,bubbleT:0};
+const DEEDS={h:makeHuman({skin:0xf2d0b5,shirt:0x8e44ad,pants:0x2b2b2b,hair:0xd8d8d8,hairStyle:'bob',glasses:0x9b59b6,shoes:0x111111}),pos:V(CHI.X(3.6),0,CHI.Z(-3.5)),rot:0,name:'Deeds Office',h2:1.9,sayCD:0,bubbleT:0};
+for(const k of [CLERK,DEEDS]){k.h.g.position.copy(k.pos);}
 const CANDICE={h:makeHuman({skin:0xf2d0b5,shirt:0xf4f4f4,jacket:0xc0392b,pants:0x2b2b2b,hair:0xe3c77a,hairStyle:'bob',shoes:0x111111}),pos:V(0,0,0),rot:0,name:'Candice Sterling',h2:1.9,sayCD:0,bubbleT:0,vkey:'grunt_f',vidx:1,voice:220};
 CANDICE.h.g.position.copy(CANDICE.pos);
 function candiceAt(x,z,rot){CANDICE.pos.set(x,0,z);CANDICE.rot=rot||0;CANDICE.h.g.position.copy(CANDICE.pos);CANDICE.h.g.rotation.y=CANDICE.rot;}
@@ -3419,13 +3440,15 @@ function reInBed(){const I=INSIDE;return !!(reHomeInside()&&I.bed&&Math.hypot(go
 function reCanEnter(I){const L=I.listing;if(HOME.own===L.id)return true;return RE.showing===L.id&&Math.hypot(CANDICE.pos.x-I.door.x,CANDICE.pos.z-I.door.z)<4;}
 function reEnter(I){const L=I.listing;if(RE.showing===L.id){candiceAt(I.X(1.6),I.Z(L.d/2-2),Math.PI);if(L.floor)toast(`<em>Elevator.</em>${L.floor} floors. You pressed every button. Candice did not say anything. Candice’s face did.`);}}
 function reExit(I){if(RE.showing===I.listing.id){RE.showing=null;candiceHome();wpClear&&wpClear(true);}}
-function reUpdate(dt){reSigns();CANDICE.sayCD-=dt;animHuman(CANDICE.h,dt,'idle',0,G.t);CANDICE.h.g.rotation.y=CANDICE.rot;
+function reUpdate(dt){reSigns();if(INSIDE===CHI)for(const k of [CLERK,DEEDS])animHuman(k.h,dt,'idle',0,G.t);CANDICE.sayCD-=dt;animHuman(CANDICE.h,dt,'idle',0,G.t);CANDICE.h.g.rotation.y=CANDICE.rot;
  if(INSIDE===REOFFICE&&!RE.showing&&dist(CANDICE.pos,goose.pos)<6&&CANDICE.sayCD<=0&&Math.random()<dt*.15){sayText(CANDICE,pick(['Every goose deserves a home.','Have you considered owning instead of trespassing?','Come in, come in. Mind the carpet. Actually, no, it’s fine.']));}}
-function rePrompt(){if(INSIDE&&INSIDE.kind==='home'){if(RE.showing===INSIDE.listing.id&&dist(CANDICE.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Candice (make an offer)';if(reHomeInside()&&reInBed())return '<span class="kbd">Z</span> Sleep in your bed';return null;}
+function rePrompt(){if(INSIDE===CHI){if(dist(DEEDS.pos,goose.pos)<2.8)return '<span class="kbd">T</span> Titles & Deeds'+(reClosingDue()?' (your closing)':'');if(dist(CLERK.pos,goose.pos)<2.8)return '<span class="kbd">T</span> Clerk: jury duty, taxes';return null;}
+ if(INSIDE&&INSIDE.kind==='home'){if(RE.showing===INSIDE.listing.id&&dist(CANDICE.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Candice (make an offer)';if(reHomeInside()&&reInBed())return '<span class="kbd">Z</span> Sleep in your bed';return null;}
  if(dist(CANDICE.pos,goose.pos)<2.8)return '<span class="kbd">T</span> Talk to Candice (Sterling Realty)';
  for(const L of LISTINGS){const I=REI[L.id];if(Math.hypot(goose.pos.x-I.door.x,goose.pos.z-I.door.z)<2.4){const st=reState(L.id).st;return HOME.own===L.id?'Your front door':st==='sale'?`${esc(L.kind)}, for sale. Book a showing at Sterling Realty, downtown.`:'Sold.';}}
  const c=reClosingDue();if(c&&Math.hypot(goose.pos.x-CITYHALL.x,goose.pos.z-CITYHALL.z)<5)return '<span class="kbd">T</span> Closing on '+esc(c[0].name);return null;}
-function reTalkAny(){if(INSIDE&&INSIDE.kind==='home'){if(RE.showing===INSIDE.listing.id&&dist(CANDICE.pos,goose.pos)<3){reOfferDlg(INSIDE.listing);return true;}return false;}
+function reTalkAny(){if(INSIDE===CHI){if(dist(DEEDS.pos,goose.pos)<2.8){if(reClosingDue())return reClose();showDlg('Titles & Deeds','“Nothing on file for you. Buying a home? Sterling Realty is downtown, by the Tower. Closings happen here.”',[]);return true;}if(dist(CLERK.pos,goose.pos)<2.8){cityHallTalk();return true;}return false;}
+ if(INSIDE&&INSIDE.kind==='home'){if(RE.showing===INSIDE.listing.id&&dist(CANDICE.pos,goose.pos)<3){reOfferDlg(INSIDE.listing);return true;}return false;}
  if(dist(CANDICE.pos,goose.pos)<2.8){reTalk();return true;}if(Math.hypot(goose.pos.x-CITYHALL.x,goose.pos.z-CITYHALL.z)<5&&reClosingDue())return reClose();return false;}
 if(SAVE.home&&REI[SAVE.home]){HOME.own=SAVE.home;const I=REI[SAVE.home];FO.x=I.fo.x;FO.z=I.fo.z;}
 // break-in marks (glass) on the real houses
@@ -3439,7 +3462,7 @@ function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,
  for(const n of NPCS)if(['chase','film','escort','follow'].includes(n.state))toRoute(n);
  const hm=I.home;if(hm){const night=G.time<6.5||G.time>22;const home=night||(Math.random()<.35&&SAVE.tipEmpty!==G.day);hm.state=home?(night?'sleep':'sit'):'away';hm.h.g.visible=home;if(home){if(night){hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.pos.set(I.X(-7),0,I.Z(0));hm.rot=Math.PI/2;}}
   if(how==='win'){chaos(18,`Broke into ${I.name}`,V(I.win.x,0,I.win.z));}if(hm.state==='sit'){hm.state='chase';sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house? Again?']),true);}}
- qev('enter',{id:I.id});if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
+ qev('enter',{id:I.id});if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
 function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
 // shopkeepers
 const VIC={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b2b2b,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14,glasses:0x111111}),pos:V(PAWN.X(0),0,PAWN.Z(-2.6)),rot:0,name:'Vic',h2:1.9,sayCD:0,bubbleT:0};
@@ -3605,9 +3628,9 @@ function mapQuests(P2){sbMap(P2);for(const a of WILD.concat([{id:'gerald',pos:V(
 function renderQuestTab(){const rows=[];const nm=g=>WILDID[g]?WILDID[g].name:g;
  for(const q of QUESTS){const st=qState(q);if(st!=='active'&&st!=='ready')continue;const r=SAVE.q[q.id];const need=q.p.n||q.p.t||q.p.pts||1;const gp=questGiverPos(q.g);rows.push(`<div class="mi"><h4>${esc(q.t)}${st==='ready'?' · DONE':''}</h4><p>${esc(q.a)}</p><div class="rw">${esc(nm(q.g))} · ${st==='ready'?'Go collect your bread':(need>1?`${Math.floor(r.n||0)}/${need} · `:'')+'Reward: '+q.r+' bread'}</div>${gp?`<button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-wpq="${q.id}">Waypoint to ${esc(nm(q.g))}</button>`:''}</div>`);}
  for(const [i,d] of (SAVE.duty||[]).entries()){const jury=d.k==='jury';const when=jury?(d.day===G.day?(G.time<9?'today, 9 AM to noon':G.time<12?'NOW, until noon':'missed (you’ll be fined)'):'day '+d.day+', 9 AM to noon'):'any time';
-  rows.push(`<div class="mi"><h4>${jury?'Jury duty':'File your taxes'}</h4><p>${jury?'Report to the City Hall steps and press T.':'Go to City Hall and press T. Lionel will be there. Unfortunately.'}</p><div class="rw">From your mail · ${esc(when)}${jury?' · Pay: $15':''}</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-wpc="${i}">Waypoint to City Hall</button></div>`);}
+  rows.push(`<div class="mi"><h4>${jury?'Jury duty':'File your taxes'}</h4><p>${jury?'Go into City Hall and talk to the clerk.':'Go into City Hall and talk to the clerk. Lionel will be there. Unfortunately.'}</p><div class="rw">From your mail · ${esc(when)}${jury?' · Pay: $15':''}</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-wpc="${i}">Waypoint to City Hall</button></div>`);}
  if(SAVE.fugitive){const F=SAVE.fugitive;rows.push(`<div class="mi"><h4>On the run</h4><p>${F.jump?'✓ Jumpsuit ditched':'• Ditch the orange jumpsuit (Wardrobe: O, or buy clothes at Feathers & Threads). While you wear it, the heat dies down at half speed.'}<br>${G.level<=1?'✓ The heat is off':`• Lie low until your menace drops to level 1 (now level ${G.level}). Hide, swim or sleep to cool off faster.`}</p><div class="rw">Reward: 30 bread and whatever’s in the jumpsuit pocket</div></div>`);}
- {const c=reClosingDue();if(c){const [L,st]=c;rows.push(`<div class="mi"><h4>Closing: ${esc(L.name)}</h4><p>Go to City Hall and press T. Bring ${money(st.offer-st.dep)} in cash.</p><div class="rw">Sterling Realty · day ${st.day}, 9 AM to 5 PM${G.day>st.day?' (late, but they’ll still take your money)':''}</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-wpc="x">Waypoint to City Hall</button></div>`);}}
+ {const c=reClosingDue();if(c){const [L,st]=c;rows.push(`<div class="mi"><h4>Closing: ${esc(L.name)}</h4><p>Go into City Hall, Titles & Deeds desk. Bring ${money(st.offer-st.dep)} in cash.</p><div class="rw">Sterling Realty · day ${st.day}, 9 AM to 5 PM${G.day>st.day?' (late, but they’ll still take your money)':''}</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-wpc="x">Waypoint to City Hall</button></div>`);}}
  const done=QUESTS.filter(q=>qState(q)==='done').length;const avail=[...new Set(QUESTS.filter(q=>qState(q)==='avail').map(q=>nm(q.g)))];
  $('qlist').onclick=e=>{const c2=e.target.closest('[data-wpc]');if(c2){wpSet(CITYHALL.x,CITYHALL.z,'City Hall');toggleTab();return;}const b=e.target.closest('[data-wpq]');if(!b)return;const q=QUESTS.find(x=>x.id===b.dataset.wpq),p=q&&questGiverPos(q.g);if(p){wpSet(p.x,p.z,q.t);toggleTab();}};
  $('qlist').innerHTML=`<p class="note" style="margin:0 0 8px">${done} of ${QUESTS.length} side quests done · ${SAVE.bread} bread · Nest: ${NESTTIERS[SAVE.nest][0]}</p>`+(rows.join('')||'<p class="note">No side quests in progress. Animals with a gold ! on the map have jobs for you.</p>')+(avail.length?`<p class="note">Who has work: ${esc(avail.join(', '))}</p>`:'');}
@@ -3659,9 +3682,9 @@ function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  if(!g.sleep){LF.hunger-=gh*11*act;LF.energy-=gh*6*(g.air?1.3:1)*(G.time<6||G.time>22?1.25:1);}
  else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
  if(G.prison){if(['breakfast','lunch','dinner'].includes(G.prison.period)&&pIn('mess'))LF.hunger=Math.min(100,LF.hunger+dt*4);LF.hyg=Math.min(100,LF.hyg+dt*.05);}
- else{if(g.swim){LF.hyg=LF.hyg<70?LF.hyg+dt*3:LF.hyg;for(const k in SAVE.equip)if(SAVE.equip[k])SAVE.dirt[k]=(SAVE.dirt[k]||0)+dt*.5;}
-  else LF.hyg-=gh*2.5;if(g.hidden&&!g.swim){LF.hyg-=dt*.5;}for(const f of FIRES)if(Math.hypot(f.x-g.pos.x,f.z-g.pos.z)<5)LF.hyg-=dt*.4;}
- for(const k in SAVE.equip)if(SAVE.equip[k]&&k!=='jumpsuit'){const before=SAVE.dirt[k]||0;SAVE.dirt[k]=before+dt*.15;if(before<100&&SAVE.dirt[k]>=100){const w=WARD.find(x=>x.id===k);toast(`<em>Filthy.</em>Your ${esc(w?w.name:k)} is too dirty to work. Its bonus stopped. Do laundry.`,'bad');}}
+ else{if(g.swim){LF.hyg=LF.hyg<70?LF.hyg+dt*3:LF.hyg;for(const k in SAVE.equip)if(SAVE.equip[k])SAVE.dirt[k]=(SAVE.dirt[k]||0)+gh*6;}
+  else LF.hyg-=gh*.95;if(g.hidden&&!g.swim){LF.hyg-=gh*4;}for(const f of FIRES)if(Math.hypot(f.x-g.pos.x,f.z-g.pos.z)<5)LF.hyg-=gh*10;}
+ for(const k in SAVE.equip)if(SAVE.equip[k]&&k!=='jumpsuit'){const before=SAVE.dirt[k]||0;SAVE.dirt[k]=before+gh*1.4;if(before<100&&SAVE.dirt[k]>=100){const w=WARD.find(x=>x.id===k);toast(`<em>Filthy.</em>Your ${esc(w?w.name:k)} is too dirty to work. Its bonus stopped. Do laundry.`,'bad');}}
  LF.hunger=clamp(LF.hunger,0,110);LF.energy=clamp(LF.energy,0,100);LF.hyg=clamp(LF.hyg,0,100);
  // waking up
  if(lastWake&&!g.sleep){const t=SAVE.nest+(SAVE.furn.includes('comforter')?1:0);if(t<=1&&!G.prison)buff('groggy',90);else if(t>=3)buff('rested',300);}lastWake=g.sleep;
@@ -3795,7 +3818,7 @@ function mailText(m){const sbm=sbMail(m);if(sbm)return sbm;switch(m.k){
  case 'catalog':return ['NESTIA CATALOG','The new NESTIA catalog has arrived.'];
  case 'paper':return ['THE WESTHAVEN GAZETTE',(POSTS.slice(-1)[0]||{text:'No news.'}).text.toUpperCase()];}return ['MAIL',''];}
 /* the mailbox: new mail, the pile, every letter you've already read, and the catalog (you keep it now) */
-const CITYHALL={x:120,z:-55};
+const CITYHALL={x:132,z:-55};
 function mailDone(){const m=SAVE.mail.shift();if(m){SAVE.mailOld=SAVE.mailOld||[];SAVE.mailOld.unshift(Object.assign({},m,{readDay:G.day}));if(SAVE.mailOld.length>40)SAVE.mailOld.length=40;}persist();return m;}
 function mailboxDlg(){const M0=SAVE.mail,old=(SAVE.mailOld||[]).length,U=SAVE.unpaid.length;const opts=[];
  if(M0.length)opts.push([`Read new mail (${M0.length})`,()=>setTimeout(mailRead,60)]);if(U)opts.push([`The pile (${U} unpaid)`,()=>setTimeout(unpaidDlg,60)]);
@@ -4217,7 +4240,7 @@ function heistPay(k){const c0=SAVE.heist['c0'+k]!==undefined?SAVE.heist['c0'+k]:
 
 /* ---------------- car radio ---------------- */
 const RADIO={st:1,gain:null,next:0,cap:'',capT:0,beat:0,talkI:0,on:false};
-const STATIONS=[{n:'Off'},{n:'KWST 98.7 · Smooth',k:'smooth'},{n:'WHVN 1340 AM · Talk',k:'talk'},{n:'WPUB 89.1 · News',k:'news'},{n:'K-ROAD 104.1 · Country',k:'country'},{n:'WCLS 94.3 · Classical',k:'classical'}];
+const STATIONS=[{n:'Off'},{n:'KWST 98.7 · Smooth',k:'smooth'},{n:'WHVN 1340 AM · Talk',k:'talk'},{n:'WPUB 89.1 · News',k:'news'},{n:'K-ROAD 104.1 · Country',k:'country'},{n:'WCLS 94.3 · Classical',k:'classical'},{n:'KRCK 101.5 · Classic Rock',k:'rock'},{n:'WBRD 97.3 · The Flock (Hip-Hop)',k:'hiphop'},{n:'KJAZ 88.5 · Jazz',k:'jazz'},{n:'WAVE 106.9 · Electronic',k:'electro'},{n:'KYAH 92.7 · Reggae',k:'reggae'},{n:'LOFI 77.7 · Beats to Peck To',k:'lofi'},{n:'WHNK 66.6 · Honkcore (Metal)',k:'metal'}];
 const TALK=[['RON','You’re listening to Ron in the Afternoon. Lines are open.'],['CALLER','Hi Ron, long time listener. The light on Elm is still broken.'],['RON','It is. I drove through it today.'],['CALLER','Okay. That’s all I had.'],['RON','Next caller, go ahead.'],['CALLER','Yeah, I saw a goose driving a car on Pond Road.'],['RON','Okay.'],['CALLER','Was it legal?'],['RON','I don’t know. Next caller.'],['CALLER','Hi Ron. My neighbor’s sprinkler runs at two in the morning.'],['RON','That’s a lot of water.'],['CALLER','It is a lot of water.'],['RON','We’ll be right back after this from Pemberton Law.'],['AD','Arrested? Accused? Call Lionel Pemberton, Esquire. 1-800-555-0199. Results not typical.'],['RON','And we’re back. Talking about the new parking meters.'],['CALLER','I think they’re fine.'],['RON','Okay. Thanks.']];
 function radioCtx(){if(!AC)return null;if(!RADIO.gain){RADIO.gain=AC.createGain();RADIO.gain.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;RADIO.gain.connect(lp);lp.connect(master);}return RADIO.gain;}
 function rNote(t,f,len,type,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g);g.connect(RADIO.gain);o.start(t);o.stop(t+len+.05);}
@@ -4225,7 +4248,8 @@ function rBabble(t,n,pitch){for(let i=0;i<n;i++){const o=AC.createOscillator(),f
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const SMOOTH=[[50,53,57,60,64],[43,53,57,59,64],[48,52,55,59,62],[45,49,55,57,61]];const COUNTRY=[[43,55,59,62],[48,55,60,64],[50,54,57,62],[43,55,59,62]];
 function radioSchedule(){const st=STATIONS[RADIO.st];const t0=Math.max(AC.currentTime+.05,RADIO.next);
- if(st.k==='smooth'){RADIO.next=t0+musSmooth(t0,RADIO.beat++);}
+ if(MUSIC[st.k]){if(RADIO.beat%28===27&&DJ[st.k]){const L=pick(DJ[st.k]);const d=radioSpeak(t0,'DJ'+st.k,L);RADIO.cap='DJ: '+L;RADIO.beat++;RADIO.next=t0+d+.4;return;}RADIO.next=t0+MUSIC[st.k](t0,RADIO.beat++);}
+ else if(st.k==='smooth'){RADIO.next=t0+musSmooth(t0,RADIO.beat++);}
  else if(st.k==='country'){RADIO.next=t0+musCountry(t0,RADIO.beat++);}
  else if(st.k==='classical'){RADIO.next=t0+musClassical(t0,RADIO.beat++);}
  else if(st.k==='talk'){const L=TALK[RADIO.talkI%TALK.length];RADIO.talkI++;const d=radioSpeak(t0,L[0],L[1]);RADIO.cap=`${L[0]==='AD'?'AD':L[0]}: ${L[1]}`;RADIO.next=t0+d+.55;}
@@ -4448,6 +4472,46 @@ const CL_CH=[[48,[60,64,67]],[45,[57,60,64]],[41,[57,60,65]],[43,[55,59,62,65]]]
 function musClassical(t0,bar){const [root,ch]=CL_CH[bar%4];const B=2.2,e=B/8;const alb=[ch[0],ch[2]||ch[1],ch[1],ch[2]||ch[1]];
  iPluck(t0,mtof2(root),B*.9,.2,'triangle');for(let i=0;i<8;i++)iPluck(t0+i*e,mtof2(alb[i%4]),e*1.6,.08,'triangle');
  const R=rngS(bar*31+5);let n=ch[ch.length-1]+12;for(let i=0;i<4;i++){n+=[-2,-1,1,2,0][Math.floor(R()*5)];iPluck(t0+i*2*e,mtof2(n),e*2.2,.13,'triangle');}return B;}
+/* more stations */
+let DISTC=null;function distCurve(){if(DISTC)return DISTC;const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*6);}return DISTC=c;}
+function iGuitar(t,notes,len,vol){const ws=AC.createWaveShaper();ws.curve=distCurve();const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.setValueAtTime(vol,t+len*.75);g.gain.linearRampToValueAtTime(0,t+len);
+ ws.connect(lp);lp.connect(g);g.connect(RADIO.gain);for(const f of notes){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=rand(-8,8);const og=AC.createGain();og.gain.value=.5;o.connect(og);og.connect(ws);o.start(t);o.stop(t+len+.03);}}
+function iSnare(t,vol=.18){iNoise(t,1800,.7,.16,vol);const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(140,t+.06);g.gain.setValueAtTime(vol*.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g);g.connect(RADIO.gain);o.start(t);o.stop(t+.1);}
+function iHat(t,vol=.04,open){iNoise(t,8000,1,open?.18:.04,vol,'highpass');}
+function iBass(t,f,len,vol,glide){const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f,t);if(glide)o.frequency.exponentialRampToValueAtTime(glide,t+len*.8);lp.type='lowpass';lp.frequency.value=420;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(lp);lp.connect(g);g.connect(RADIO.gain);o.start(t);o.stop(t+len+.05);}
+function i808(t,f,len,vol){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f*2.2,t);o.frequency.exponentialRampToValueAtTime(f,t+.06);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(RADIO.gain);o.start(t);o.stop(t+len+.05);}
+function iLead(t,f,len,vol,type='square'){const o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter(),lf=AC.createOscillator(),lg=AC.createGain();o.type=type;o.frequency.value=f;lf.frequency.value=5;lg.gain.value=f*.008;lf.connect(lg);lg.connect(o.frequency);lp.type='lowpass';lp.frequency.value=f*5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.setValueAtTime(vol,t+len*.7);g.gain.linearRampToValueAtTime(0,t+len);o.connect(lp);lp.connect(g);g.connect(RADIO.gain);o.start(t);lf.start(t);o.stop(t+len+.05);lf.stop(t+len+.05);}
+function iHonk(t,rate,vol){const a=SND.honk;if(!a||!a.length)return;const s2=AC.createBufferSource();s2.buffer=a[0];s2.playbackRate.value=rate;const g=AC.createGain();g.gain.value=vol;s2.connect(g);g.connect(RADIO.gain);s2.start(t);}
+const ROCK_CH=[40,47,49,45];// E B C# A (I V vi IV)
+function musRock(t0,bar){const B=1.9,e=B/8,r=ROCK_CH[bar%4];for(let i=0;i<8;i++){iHat(t0+i*e,.035);iGuitar(t0+i*e,[mtof2(r),mtof2(r+7),mtof2(r+12)],e*.9,.07);}iKick(t0,.45);iKick(t0+4*e,.45);iKick(t0+5*e,.3);iSnare(t0+2*e);iSnare(t0+6*e);for(let i=0;i<8;i++)iBass(t0+i*e,mtof2(r-12),e*.9,.2);
+ if(bar%8>=4){const R=rngS(bar*13);for(let i=0;i<4;i++)iLead(t0+i*2*e,mtof2(r+24+[0,3,5,7,10][Math.floor(R()*5)]),e*2,.05,'sawtooth');}return B;}
+const HH_CH=[[45,[57,60,64]],[41,[57,60,65]],[43,[55,59,62]],[40,[55,59,64]]];
+function musHipHop(t0,bar){const B=2.6,s16=B/16,[r,ch]=HH_CH[bar%4];const kick=[0,7,10];for(const k of kick)iKick(t0+k*s16,.5);iSnare(t0+4*s16,.2);iSnare(t0+12*s16,.2);
+ for(let i=0;i<16;i++){if(bar%4===3&&i>=12){iHat(t0+i*s16,.03);iHat(t0+i*s16+s16/2,.025);}else iHat(t0+i*s16+(i%2?s16*.12:0),i%2?.02:.035);}
+ i808(t0,mtof2(r-12),B*.45,.4);i808(t0+10*s16,mtof2(r-12+(bar%2?3:-2)),B*.3,.35);if(bar%2===0)for(const m of ch)iEP(t0,mtof2(m),B*.8,.03);return B;}
+const JZ_CH=[[50,[53,57,60,64]],[43,[53,57,59,64]],[48,[52,55,59,62]],[45,[52,55,58,61]]];// ii V I VI
+function musJazz(t0,bar){const B=2.4,q=B/4,sw=q*.66,[r,ch]=JZ_CH[bar%4];const walk=[r,r+4,r+7,r+(bar%2?9:6)];for(let i=0;i<4;i++)iPluck(t0+i*q,mtof2(walk[i]-12),q*.9,.22,'triangle');
+ for(let i=0;i<4;i++){iNoise(t0+i*q,7500,2,.4,.025,'highpass');if(i%2)iNoise(t0+i*q+sw,7500,2,.12,.018,'highpass');}iEP(t0+sw,mtof2(ch[0]),q*1.4,.03);for(const m of ch.slice(1))iEP(t0+sw,mtof2(m),q*1.4,.025);
+ const R=rngS(Math.floor(bar/2)*53+bar);if(bar%4<3)for(let i=0;i<4;i++)if(R()<.7)iLead(t0+i*q+(R()<.5?sw:0),mtof2(ch[Math.floor(R()*4)]+12+(R()<.3?2:0)),q*.9,.045,'sawtooth');return B;}
+const EL_CH=[45,41,48,43];
+function musElectro(t0,bar){const B=1.875,s16=B/16,r=EL_CH[bar%4];for(let i=0;i<4;i++){iKick(t0+i*4*s16,.5);iHat(t0+i*4*s16+2*s16,.04,true);iBass(t0+i*4*s16+2*s16,mtof2(r-12),s16*1.8,.24);}if(bar%2)iSnare(t0+4*s16,.12);iSnare(t0+12*s16,.12);
+ const arp=[0,7,12,15,12,7,3,7];for(let i=0;i<16;i++)iLead(t0+i*s16,mtof2(r+12+arp[i%8]),s16*.8,.03,'square');return B;}
+const RG_CH=[[43,[55,59,62]],[48,[55,60,64]],[50,[54,57,62]],[48,[55,60,64]]];
+function musReggae(t0,bar){const B=2.4,e=B/8,[r,ch]=RG_CH[bar%4];iKick(t0+4*e,.45);iSnare(t0+4*e,.1);for(let i=0;i<8;i++)iHat(t0+i*e,.02);
+ for(const k of [1,3,5,7])for(const m of ch)iPluck(t0+k*e,mtof2(m),e*.4,.04,'square');const bl=[r,r,r+7,r+5,r+3,r,r-2,r];for(let i=0;i<8;i++)if(i!==1&&i!==5)iBass(t0+i*e,mtof2(r-12+[0,0,7,5,3,0,-2,0][i]),e*.9,.24);return B;}
+const LF_CH=[[50,[53,57,60,64]],[45,[52,55,60,64]],[43,[53,57,59,64]],[48,[52,55,59,62]]];
+function musLofi(t0,bar){const B=3.2,q=B/4,[r,ch]=LF_CH[bar%4];iKick(t0,.32);iKick(t0+q*2.5,.25);iSnare(t0+q,.09);iSnare(t0+q*3,.09);for(let i=0;i<8;i++)iHat(t0+i*q/2+(i%2?.04:0),.018);iNoise(t0,3000,.3,B,.006);
+ for(const m of ch)iEP(t0+rand(0,.03),mtof2(m)*1.003,B*.95,.03);iPluck(t0,mtof2(r-12),B*.6,.15,'sine');return B;}
+function musMetal(t0,bar){const B=1.6,s16=B/16,r=[40,40,43,38][bar%4];for(let i=0;i<16;i++){iKick(t0+i*s16,.32);if(i%4!==3)iGuitar(t0+i*s16,[mtof2(r),mtof2(r+7)],s16*.85,.08);}iSnare(t0+4*s16,.2);iSnare(t0+12*s16,.2);iHat(t0,.06,true);
+ if(bar%4===3){iHonk(t0+8*s16,.8,.5);iHonk(t0+12*s16,.7,.5);}else if(bar%2)iHonk(t0+12*s16,1,.35);return B;}
+const MUSIC={rock:musRock,hiphop:musHipHop,jazz:musJazz,electro:musElectro,reggae:musReggae,lofi:musLofi,metal:musMetal};
+const DJ={rock:['KRCK 101.5. Classic rock. Classic. Rock. That’s all we know.','That was a song. Here’s another one. Rock on, Westhaven.'],
+ hiphop:['WBRD 97.3, The Flock. Shout out to the goose on Elm Street. You know who you are.','The Flock. Westhaven’s number one hip-hop station. Westhaven’s only hip-hop station.'],
+ jazz:['KJAZ 88.5. That was... something in B flat. Probably.','You’re listening to KJAZ. Please hold your applause until the end of the solo. The solo has no end.'],
+ electro:['WAVE 106.9. The drop is coming. It’s always coming.','WAVE. Non-stop beats until the Mayor makes us stop.'],
+ reggae:['KYAH 92.7. Irie vibes for the whole pond.','KYAH. Slow down, Westhaven. Even the goose is slowing down. No he isn’t.'],
+ lofi:['LOFI 77.7. Beats to peck to. Stay hydrated.','Lo-fi beats for studying, relaxing, and committing light vandalism.'],
+ metal:['WHNK 66.6. HONKCORE. TURN IT UP.','THAT WAS “TALONS OF THE POND” BY BEAKSPLITTER. NEXT UP: MORE HONKING.']};
 function newsChime(t0){[[76,0],[72,.22],[79,.44]].forEach(([m,d])=>iEP(t0+d,mtof2(m),1.2,.07));return .9;}
 
 /* =====================================================================
