@@ -461,7 +461,7 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  bldg(bg,41,51,-43,-31,6,0xd8c3a5,{sign:"SUNNY'S DINER",signBg:'#c0392b',awning:0xc0392b});
  bldg(bg,52,62,-43,-31,5,0xb79a7d,{sign:'PAWN & LOAN',signBg:'#1b1b1b',signFg:'#f2c230',awning:0x2a2a2a});
  bldg(bg,63,75,-43,-31,6,0xc2c7cc,{map:TX.siding,sign:'WESTHAVEN CYCLES',signBg:'#e67e22',awning:0xe67e22,label:'CYCLES'});
- bldg(bg,76,86,-43,-31,5,0xcdb7a0,{sign:'BARBER',signBg:'#f6f6f6',signFg:'#c0392b',awning:0x2c5fa8});
+ bldg(bg,76,86,-43,-31,5,0xe9d9e6,{sign:'FEATHERS & THREADS',signBg:'#e84393',signFg:'#ffffff',awning:0xe84393,label:'CLOTHES'});
  strip(40,86,-66,-48,.013,asph,8);
  bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER'});
  bldg(bg,68,86,-112,-94,15,0xa2876c,{windows:true,sign:'HARBOR APARTMENTS',signY:4.5,label:'APTS'});
