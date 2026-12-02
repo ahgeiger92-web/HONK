@@ -539,6 +539,7 @@ const ACHQ={x:-32,z:97};
  for(let i=0;i<10;i++){const s=1-i/12;box(.12,3,.12,M(0xc0201e),118+(-1.2*s),1.5+i*3,100+(-1.2*s),bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100-1.2*s,bg);box(.12,3,.12,M(0xc0201e),118-1.2*s,1.5+i*3,100+1.2*s,bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100+1.2*s,bg);}
  addCol(116.6,119.4,98.6,101.4,30).noStand=true;occupy(115,121,97,103);
  mergeStatic(bg);}
+occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(64,87,2,26);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 {let n=0;for(let i=0;i<2600&&n<330;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_Z,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
@@ -570,7 +571,7 @@ function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)retu
 function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
 // ground cover: tall grass, wildflower patches, loose bushes, dirt patches; hill forests. All instanced.
 {const inCL=(x,z,m)=>CL.some(c=>c.h>0&&x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);const nearHouse=(x,z)=>HOUSES.some(h=>Math.abs(h.x-x)<7.5&&Math.abs(h.z-z)<12);
- const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2);
+ const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&!(x>93&&x<149&&z>77&&z<119)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2);
  const tg=[0x6f9e45,0x7fae4e,0x5d8a3a,0x8fb85a,0x77a24a];let n=0;
  for(let i=0;i<12000&&n<3000;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_Z+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
   for(let k=0;k<5;k++){const s=rand(.018,.032),h=rand(.28,.6),lx=rand(-.5,.5),lz=rand(-.5,.5);inst('tuft',GEO.tuft,tuftM,x+rand(-.12,.12),h/2,z+rand(-.12,.12),lx*.5,rand(0,3),lz*.5,s,h,s,c);}}
@@ -595,7 +596,7 @@ const CARMAT={};function carMats(){if(!CARMAT.bump){CARMAT.bump=M(0x1c1c1e,{roug
 function makeCar(type,hex){if(type==='moto'||type==='moped'||type==='bike')return makeBike(type,hex);
  const g=new THREE.Group();const paint=M(hex,{roughness:.3,metalness:.55});const glass=M(0x16222b,{roughness:.05,metalness:.7});const dark=M(0x161616,{roughness:.85});const chrome=M(0xd0d0d0,{metalness:.9,roughness:.25});const CM=carMats();
  let L=4.5,Wd=1.85,lowH=.68,lowY=.6;const wheels=[],parts=[],glassM=[];let body,cabF,cabB;
- if(type==='suv'){L=4.8;lowH=.85;lowY=.72;}else if(type==='pickup'){L=5.3;lowH=.8;lowY=.7;}else if(type==='van'){L=5.6;Wd=2;}else if(type==='bus'){L=9.5;Wd=2.45;}
+ if(type==='suv'){L=4.8;lowH=.85;lowY=.72;}else if(type==='sports'){L=4.3;lowH=.5;lowY=.48;Wd=1.92;}else if(type==='limo'){L=7.4;lowH=.66;lowY=.58;}else if(type==='pickup'){L=5.3;lowH=.8;lowY=.7;}else if(type==='van'){L=5.6;Wd=2;}else if(type==='bus'){L=9.5;Wd=2.45;}
  const big=type==='van'||type==='bus',bus=type==='bus',top=lowY+lowH/2;
  // part(name, kind, hp, local x/z centre, local x/z half-footprint, make(), extra)
  const part=(n,k,hp,x,z,hx,hz,make,o)=>{const p=Object.assign({n,k,hp,hp0:hp,x,z,hx,hz,make,off:false},o||{});if(k!=='virt'&&make){p.m=make();p.pos0=p.m.position.clone();p.rot0=p.m.rotation.clone();}parts.push(p);return p;};
@@ -607,10 +608,10 @@ function makeCar(type,hex){if(type==='moto'||type==='moped'||type==='bike')retur
  else{body=mesh(roundBox(Wd,lowH,L,.13,[6,4,16]),paint,0,lowY,0,g);box(Wd-.06,.1,L-.2,dark,0,lowY-lowH/2+.03,0,deco);
   if(type==='pickup'){glassM.push(mesh(roundBox(Wd-.1,.62,1.9,.08,[4,4,6]),glass,0,top+.3,.6,g));box(Wd-.06,.06,1.8,paint,0,top+.63,.6,g);cabF=1.55;cabB=-.35;
    part('tailgate','panel',18,0,-L/2+.04,Wd/2,.08,()=>box(Wd,.4,.08,paint,0,top+.2,-L/2+.04,g),{up:1});for(const s of [-1,1])box(.08,.4,2.3,paint,s*(Wd/2-.04),top+.2,-1.25,g);}
-  else{const cl=type==='suv'?3.1:2.4,cz=type==='suv'?-.4:-.25;glassM.push(mesh(roundBox(Wd-.14,type==='suv'?.68:.55,cl,.09,[4,4,8]),glass,0,top+(type==='suv'?.34:.27),cz,g));mesh(roundBox(Wd-.16,.07,cl-.25,.03,[3,1,4]),paint,0,top+(type==='suv'?.7:.57),cz,g);cabF=cz+cl/2;cabB=cz-cl/2;}
+  else{const cl=type==='suv'?3.1:type==='sports'?1.8:type==='limo'?4.6:2.4,cz=type==='suv'?-.4:type==='sports'?-.45:type==='limo'?-.5:-.25,gh=type==='suv'?.68:type==='sports'?.4:.55;glassM.push(mesh(roundBox(Wd-.14,gh,cl,.09,[4,4,8]),glass,0,top+gh/2,cz,g));mesh(roundBox(Wd-.16,.07,cl-.25,.03,[3,1,4]),paint,0,top+gh+.02,cz,g);cabF=cz+cl/2;cabB=cz-cl/2;}
   const hl=L/2-cabF-.08,hz=(cabF+L/2)/2;
   part('hood','virt',24,0,hz,Wd/2,hl/2+.05,()=>box(Wd-.04,.05,hl,paint,0,top+.02,hz,g),{up:1,hole:()=>box(Wd-.34,.07,hl-.25,CM.engine,0,top+.01,hz,g)});
-  if(type==='sedan'){const tl=cabB+L/2-.08,tz=(cabB-L/2)/2;part('trunk','virt',22,0,tz,Wd/2,tl/2+.05,()=>box(Wd-.04,.05,tl,paint,0,top+.02,tz,g),{up:1,hole:()=>box(Wd-.34,.07,tl-.2,CM.hole,0,top+.01,tz,g)});}
+  if(type==='sedan'||type==='sports'||type==='limo'){const tl=cabB+L/2-.08,tz=(cabB-L/2)/2;part('trunk','virt',22,0,tz,Wd/2,tl/2+.05,()=>box(Wd-.04,.05,tl,paint,0,top+.02,tz,g),{up:1,hole:()=>box(Wd-.34,.07,tl-.2,CM.hole,0,top+.01,tz,g)});}
   const dl=type==='pickup'?1.3:(cabF-cabB)*.72,dz=type==='pickup'?.75:(cabF+cabB)/2+.1;
   for(const s of [-1,1])part(s>0?'doorL':'doorR','virt',20,s*Wd/2,dz,.08,dl/2,()=>box(.06,lowH-.14,dl,paint,s*(Wd/2+.02),lowY+.03,dz,g),{hole:()=>box(.04,lowH-.18,dl-.1,CM.hole,s*(Wd/2+.006),lowY+.03,dz,g)});
   for(const s of [-1,1])part('mirror'+s,'panel',7,s*(Wd/2+.1),cabF-.2,.12,.06,()=>box(.16,.1,.08,paint,s*(Wd/2+.1),top+.16,cabF-.2,g));}
@@ -2099,13 +2100,13 @@ function nearestStealable(){let best=null,bd=1e9;for(const c of ALLCARS()){if(c=
 function carLabel(c){if(c.label)return c.label;return c.isTruck?'the Animal Control truck':c.type==='bus'?'the school bus':c.type==='van'?'a delivery van':c.type==='pickup'?'a pickup truck':c.type==='suv'?'an SUV':'a sedan';}
 function enterCar(c){c.vel=null;c.yawV=0;c.driftT=0;if(goose.holding)dropHeld(true);standUp();goose.air=false;goose.vy=0;DRV.car=c;c.hd=c.parked||c.stolen?c.hd??c.g.rotation.y:Math.atan2(c.dir.x,c.dir.z);if(c.hd===undefined)c.hd=c.g.rotation.y;c.sp=0;
  if(!c.parked&&!c.stolen&&!c.isTruck){c.stolen=true;ejectDriver(c);}unparkCar(c);c.parked=false;c.v=0;
- const key=c.isTruck?'truck':(c.lane||c.tr?'car'+cars.indexOf(c):'parked'+PARKED.indexOf(c));const fresh=!DRV.stolen.has(key);DRV.stolen.add(key);if(fresh)qev('steal',{});
- sTone(c.pos,220,180,.1,'square',.2);setTimeout(()=>sTone(c.pos,90,140,.5,'sawtooth',.2),200);chaos(fresh?42:15,`GRAND THEFT AUTO: stole ${carLabel(c)}`,c.pos);if(c.resp){c.resp.lost=true;complete('codethree');sayText(c.resp.crew[0],pick(['Did the goose just take our—','THAT IS A GOVERNMENT VEHICLE!','…this is going to be a whole thing.']),true);}
+ const key=c.isTruck?'truck':(c.lane||c.tr?'car'+cars.indexOf(c):'parked'+PARKED.indexOf(c));const fresh=!c.owned&&!DRV.stolen.has(key);if(!c.owned)DRV.stolen.add(key);if(fresh)qev('steal',{});
+ sTone(c.pos,220,180,.1,'square',.2);setTimeout(()=>sTone(c.pos,90,140,.5,'sawtooth',.2),200);if(!c.owned)chaos(fresh?42:15,`GRAND THEFT AUTO: stole ${carLabel(c)}`,c.pos);if(c.lotModel&&!c.owned){const D=DEALER[CARMODELS.find(m=>m.id===c.lotModel).lot];sayText(D,'HEY! That’s a DISPLAY MODEL!',true);}if(c.resp){c.resp.lost=true;complete('codethree');sayText(c.resp.crew[0],pick(['Did the goose just take our—','THAT IS A GOVERNMENT VEHICLE!','…this is going to be a whole thing.']),true);}
  if(c.isTruck){complete('gtg');if(DALE.active)sayText(DALE,'THAT IS A MUNICIPAL VEHICLE!',true);if(fresh)post('Chad Reynolds','The goose has the truck. Repeat: the goose has the truck.');}
  if(DRV.stolen.size>=3)complete('joyride');if(fresh&&DRV.stolen.size===1)post('Westhaven Neighbors (Admin)','Did anyone else just see a goose driving a car?? Gary has footage.');
  if(!G.driveTip){G.driveTip=1;toast('<em>Driving</em>W/S drive · A/D steer · Space brake · Q horn · V get out');}}
 function exitCar(){const c=DRV.car;if(!c)return;DRV.car=null;c.parked=true;c.v=0;c.sp=0;c.dir={x:Math.sin(c.hd),z:Math.cos(c.hd)};parkCar(c);const lx=c.W/2+.8;goose.pos.set(c.pos.x+Math.cos(c.hd)*lx,0,c.pos.z-Math.sin(c.hd)*lx);goose.h=c.hd;goose.speed=0;goose.sit=false;goose.air=false;goose.vy=0;collide(goose.pos,.32,0);sTone(c.pos,220,180,.1,'square',.2);}
-function driveUpdate(dt){const c=DRV.car,k=keys,input=!(G.cut>0);const fast=(EQ('leatherjacket')?1.3:1)*(1+.02*skLv('driving'));const max=(c.type==='moto'?28:c.type==='moped'?14:c.type==='bike'?10:c.type==='bus'?14:c.type==='van'?18:c.lr?26:c.isTruck?22:c.type==='suv'?21:22)*fast;
+function driveUpdate(dt){const c=DRV.car,k=keys,input=!(G.cut>0);const fast=(EQ('leatherjacket')?1.3:1)*(1+.02*skLv('driving'))*(c.perf||1);const max=(c.type==='moto'?28:c.type==='moped'?14:c.type==='bike'?10:c.type==='bus'?14:c.type==='van'?18:c.lr?26:c.isTruck?22:c.type==='suv'?21:22)*fast;
  const thr=input&&(k.KeyW||k.ArrowUp),brk=input&&(k.KeyS||k.ArrowDown),steer=input?((k.KeyA||k.ArrowLeft?1:0)-(k.KeyD||k.ArrowRight?1:0)):0;
  if(c.flatN)c.sp=Math.min(c.sp,c.flatN>=3?2:6);
  if(!c.vel)c.vel=V(Math.sin(c.hd)*c.sp,0,Math.cos(c.hd)*c.sp);const hb=input&&k.Space;
@@ -2632,7 +2633,7 @@ function mapMarkInteriors(){if(G.mapMarked)return;G.mapMarked=1;const g=base.get
  const paint=(x0,x1,z0,z1,home)=>{g.fillStyle=home?'#e7a64a':'#d98c3a';g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);g.strokeStyle='#fff3d6';g.lineWidth=3;g.strokeRect(X(x0)+1.5,X(z0)+1.5,(x1-x0)*k-3,(z1-z0)*k-3);};
  for(const I of INTL){const d=I.door;if(!d)continue;const b=BLDR.find(b=>d.x>b[0]-2.5&&d.x<b[1]+2.5&&d.z>b[2]-2.5&&d.z<b[3]+2.5);
   if(b)paint(b[0],b[1],b[2],b[3],I.kind==='home');else{const h=HOUSES.find(h=>Math.abs(h.x-d.x)<6&&Math.abs(h.z-d.z)<7);if(h)paint(h.x-5,h.x+5,h.z-4,h.z+4,I.kind==='home');}}
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';for(const L of [LOTS.used,LOTS.new,PGAR]){g.fillStyle=L===PGAR?'#8a8478':'#7a7a76';g.fillRect(X(L.x0),X(L.z0),(L.x1-L.x0)*k,(L.z1-L.z0)*k);}g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('USED CARS',X(107),X(90)+7);g.fillText('MOTORS',X(134),X(88)+7);g.fillText('PARKING',X(134),X(109.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
  for(const p of POOLS){g.fillStyle='#3fb6d8';g.fillRect(X(p.x0),X(p.z0),(p.x1-p.x0)*k,(p.z1-p.z0)*k);}for(const q of GARAGES){g.fillStyle='#8a8478';g.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*k,(q.z1-q.z0)*k);}}
 /* big map zoom & pan: wheel or +/- buttons zoom (towards the cursor), drag to pan, ⌖ recentres on the goose */
 const MAPV={zoom:1,cx:null,cz:null,drag:null};
@@ -3677,7 +3678,7 @@ function pauletteTalk(page=0){const list=SHOPWEAR.filter(([id])=>WARD.find(w=>w.
  const opts=sl.map(([id,pr])=>{const w=WARD.find(x=>x.id===id);const own=unlockedW(id);return [own?`${w.name} — owned`:`${w.name} — $${priceOf(pr)} · ${w.fx}`,()=>{if(own){toast('<em>Already yours.</em>Equip it in the Wardrobe (Tab).');return;}if(!spendCash(pr,'Paulette'))return;SAVE.found.push(id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[id]=true;persist();applyLook();qev('buy',{id});toast(`<em>Bought: ${esc(w.name)}</em>You’re wearing it. ${esc(w.fx)}`);sayText(PAULETTE,pick(['Stunning.','It suits you.']),true);}];});
  if(page===0)opts.push(['Rob the register',()=>robStore('threads',PAULETTE)]);if(list.length>(page+1)*per)opts.push(['More…',()=>setTimeout(()=>pauletteTalk(page+1),50)]);else if(page>0)opts.push(['Back to the start',()=>setTimeout(()=>pauletteTalk(0),50)]);
  opts.unshift(['Use the fitting room',()=>setTimeout(()=>wrOpen(true),60)]);showDlg('Paulette · Feathers & Threads',`Welcome to Feathers & Threads. Everything here has a bonus. We take cash. You have $${SAVE.cash}.`,opts);}
-function townTalk(){if(reTalkAny())return true;if(INSIDE===CLUB){if(dist(VINNIE.pos,goose.pos)<3){clubTalk();return true;}return false;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
+function townTalk(){if(reTalkAny())return true;if(!INSIDE&&lotsTalk())return true;if(INSIDE===CLUB){if(dist(VINNIE.pos,goose.pos)<3){clubTalk();return true;}return false;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
  let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){giverTalk(b);return true;}return false;}
 /* ---------- the incompetent lawyer ---------- */
 const LIONEL_BLUNDERS=['I entered a plea of “extremely guilty.”','I called you as a character witness. Against yourself.','I objected to my own opening statement. Sustained.','I brought a duck to court as your alibi. It was a different duck. The judge noticed.','I asked the jury if they’d ever been chased by a goose. All twelve raised their hands.','I left my notes in the car. The car was towed.','I argued the case was moot. It was not moot. I looked it up afterward.','I accidentally read the prosecution’s closing argument. It was very good.','I requested a trial by combat. Request granted. You lost. You weren’t there.','I subpoenaed the pond.'];
@@ -3689,13 +3690,13 @@ function econTick(dt){if(G.breadAcc>=1){const n=Math.floor(G.breadAcc);G.breadAc
  for(const l of LOAVES){if(l.taken)continue;l.g.rotation.y+=dt*1.5;l.g.position.y=.45+Math.sin(G.t*2+l.x)*.08;if(!DRV.car&&Math.abs(goose.pos.x-l.x)<1.1&&Math.abs(goose.pos.z-l.z)<1.1&&goose.pos.y<1.5){l.taken=true;l.g.visible=false;l.glow.visible=false;addBread(EQ('visor')?6:3,'Found a loaf of bread');puff(V(l.x,.5,l.z),6,0xf0d090);}}}
 function fugitiveTick(){const F=SAVE.fugitive;if(!F||G.prison)return;if(!F.jump&&!EQ('jumpsuit')){F.jump=true;persist();toast('<em>Jumpsuit ditched.</em>You look like a regular goose again. Nobody can tell geese apart anyway.');}
  if(!F.low&&F.jump&&G.level<=1){F.low=true;SAVE.fugitive=null;addBread(30,'Clean getaway');addCash(40,'Found in the jumpsuit pocket: someone’s commissary money');persist();banner('CLEAN GETAWAY','The heat is off','County Animal Detention has listed you as “probably a different goose.”');post('County Animal Detention','The escaped goose has not been found. We have stopped looking. It bit three of us.');}}
-function interiorsTick(dt){reUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
+function interiorsTick(dt){reUpdate(dt);lotsUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
  if(k==='door'&&I.kind==='club'){if(clubOpen())enterInterior(I,'door');else if(G.t>(G.clubTip||0)){G.clubTip=G.t+20;toast('<em>Locked.</em>A small sign: “OPEN 8 PM – 4 AM. KNOCK TWICE. HONK ONCE.”');}}
  else if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
  if(I.hits>=3){I.broken=true;SAVE.broken[I.id]=1;persist();glassBroken(I);sNoise(V(I.win.x,1.9,I.win.z),{len:.6,type:'highpass',f:2600,vol:.7});puff(V(I.win.x,1.9,I.win.z),8,0xcfe6f0);chaos(15,`Smashed a window at ${I.name}`,V(I.win.x,0,I.win.z));toast('<em>Crash.</em>Walk through the window to get in.');}
  else toast(`<em>Tap.</em>The glass cracks (${I.hits}/3).`);return true;}
-function townPrompt(){{const rp=rePrompt();if(rp)return rp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
+function townPrompt(){{const rp=rePrompt();if(rp)return rp;}if(!INSIDE){const lp=lotsPrompt();if(lp)return lp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
   if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return '<span class="kbd">T</span> Shop with Paulette';if(Math.hypot(goose.pos.x-INSIDE.exit.x,goose.pos.z-INSIDE.exit.z)<3)return 'Walk out the door to leave';return null;}
  if(!DRV.car){const nd=nearDoorOf();if(nd){const [I,k]=nd;if(k==='door')return I.kind==='shop'?(shopOpen()?null:`${esc(I.name)} is closed. Opens at 7 AM.`):`${esc(I.name)}. Locked. You peck the doorknob. It doesn’t turn. The window next to it looks breakable.`;return I.broken?'Walk through the broken window':'<span class="kbd">Click</span> Peck the window (3 times)';}
   let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){const qs=questsFor(b.id);const st=qs.find(q=>qState(q)==='ready')?' (quest done!)':qs.find(q=>qState(q)==='avail')?' (has a job)':'';return `<span class="kbd">T</span> Talk to ${esc(b.name)}${st}`;}}return null;}
@@ -4127,6 +4128,63 @@ function vaultUpdate(dt){if(VAULT.crack>0){VAULT.crack-=dt;if(INSIDE===BANK&&ROC
  if(INSIDE===BANK)animHuman(TELLER.h,dt,'idle',0,G.t);
  const o=goose.holding;if(o&&o.kind==='moneybag'&&!INSIDE){const rc=ROCCO.follow&&dist(ROCCO.pos,goose.pos)<8;const fee=rc?Math.round(o.cash*.15):0;dropHeld(true);o.gone=true;o.mesh.visible=false;
   showDlg('Counting',rc?`Rocco counts it. $${o.cash}. He keeps $${fee}.`:`You try to count it. The bills keep sticking to your beak. You give up. It’s $${o.cash}.`,[[`Take $${o.cash-fee}`,()=>addCash(o.cash-fee,'The bank’s money (now yours)')]]);}}
+/* ---------- car lots and the parking garage ----------
+   Honest Hank's Used Cars and Westhaven Motors (new and luxury) share the empty block in the south-east.
+   Cars you buy are yours: no menace for getting in, and Dmitri won't take them. They live in the parking garage next door:
+   drive in and stop to store one, or ask the attendant to bring one out. */
+const CARMODELS=[
+ {id:'rust',lot:'used',name:'1994 Rustbucket',type:'sedan',hex:0x8a6a4a,price:150,perf:.85,blurb:'Runs. Mostly. The radio only gets talk.'},
+ {id:'scoot',lot:'used',name:'Zippy Scooter',type:'moped',hex:0x7fd1c7,price:120,perf:1,blurb:'Top speed: brisk walk.'},
+ {id:'wagon',lot:'used',name:'Grandpa’s Wagon',type:'suv',hex:0xc9b48a,price:300,perf:.9,blurb:'Smells like butterscotch. Always will.'},
+ {id:'work',lot:'used',name:'Work Truck',type:'pickup',hex:0xe8e8e0,price:450,perf:1,blurb:'Has a bed. For hauling. Or napping.'},
+ {id:'party',lot:'used',name:'The Party Van',type:'van',hex:0x8e44ad,price:520,perf:.95,blurb:'Shag carpet. Questions not answered.'},
+ {id:'comet',lot:'new',name:'Westhaven Comet',type:'sedan',hex:0x2e86c1,price:1200,perf:1.12,blurb:'Brand new. Five-star safety rating. Zero stars for goose-proofing.'},
+ {id:'mallard',lot:'new',name:'Mallard SUV',type:'suv',hex:0x1f6e43,price:2100,perf:1.15,blurb:'Seats seven. Honks louder than you.'},
+ {id:'thunder',lot:'new',name:'Thunderhonk 900',type:'moto',hex:0xc0392b,price:1800,perf:1.25,blurb:'Wings not included. You have your own.'},
+ {id:'gt',lot:'new',name:'Gooseberry GT',type:'sports',hex:0xe84393,price:6500,perf:1.45,blurb:'0 to 60 in a honk.'},
+ {id:'limo',lot:'new',name:'Swan Royale Limousine',type:'limo',hex:0x111114,price:9500,perf:1.1,blurb:'Comes with a minibar. The minibar is bread.'},
+ {id:'gold',lot:'new',name:'Golden Gander',type:'sports',hex:0xd4a62a,price:22000,perf:1.62,blurb:'Solid gold paint. Not solid gold. We checked.'}];
+const LOTS={used:{name:'Honest Hank’s Used Cars',x0:96,x1:118,z0:80,z1:100,sign:'HONEST HANK’S USED CARS',bg:'#c0392b',fg:'#f2c230'},new:{name:'Westhaven Motors',x0:122,x1:146,z0:80,z1:100,sign:'WESTHAVEN MOTORS',bg:'#1d2b44',fg:'#f4f4f4'}};
+const PGAR={x0:122,x1:146,z0:103,z1:116,slots:[]};
+{const pav=M(0x5a5a58,{roughness:.95});
+ for(const k in LOTS){const L=LOTS[k];const g=new THREE.Group();scene.add(g);box(L.x1-L.x0,.04,L.z1-L.z0,pav,(L.x0+L.x1)/2,.02,(L.z0+L.z1)/2,g);
+  for(let x=L.x0+3;x<L.x1-1;x+=4)box(.1,.01,4,M(0xf4f4f4),x,.05,L.z0+5,g);
+  // a little office / showroom at the back, sign on a pole out front
+  const ox=(L.x0+L.x1)/2,oz=L.z1-3.5;if(k==='new'){box(12,4.2,.3,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.35,roughness:.05,metalness:.6}),ox,2.1,oz-2.8,g);box(12.4,.3,6.4,M(0xf4f4f4),ox,4.3,oz,g);for(const sx of [-6,6])box(.3,4.2,6,M(0xf4f4f4),ox+sx,2.1,oz,g);box(12,.06,6,M(0xe8e3d8,{roughness:.2}),ox,.06,oz,g);addCol(ox-6.2,ox-5.8,oz-3,oz+3,4.2);addCol(ox+5.8,ox+6.2,oz-3,oz+3,4.2);addCol(ox-6,ox+6,oz+2.8,oz+3.2,4.2);box(12,4.2,.3,M(0xf4f4f4),ox,2.1,oz+3,g);}
+  else{box(6,3,4,M(0xe8dcc0),ox,1.5,oz,g);addCol(ox-3,ox+3,oz-2,oz+2,3);for(let i=0;i<14;i++){const f=mesh(new THREE.ConeGeometry(.18,.4,3),M(pick([0xc0392b,0xf2c230,0x2e86c1,0x27ae60])),L.x0+1+i*1.5,3.4-Math.abs(i-7)*.08,L.z0+.6,g,false);f.rotation.x=Math.PI;}box(L.x1-L.x0,.02,.02,M(0x333333),ox,3.6,L.z0+.6,g);}
+  for(const sx of [-1,1])cyl(.08,.08,5,M(0x666666),ox+sx*3,2.5,L.z0+1,g,8);const t=signTex(L.sign,L.bg,L.fg,1024,150,`900 ${L.sign.length>20?58:74}px Impact, Arial`);mesh(new THREE.PlaneGeometry(6.4,.94),new THREE.MeshStandardMaterial({map:t}),ox,4.6,L.z0+1.06,g,false).rotation.y=Math.PI;
+  BLDR.push([L.x0,L.x1,L.z0,L.z1,0x9a9a96]);}
+ // parking garage: two decks you can climb (stairs on the east side), ground level for cars
+ {const g=new THREE.Group();scene.add(g);const P=PGAR,cx=(P.x0+P.x1)/2,cz=(P.z0+P.z1)/2,w=P.x1-P.x0,d=P.z1-P.z0,cm=M(0xb8b4aa,{roughness:.9});
+  box(w,.05,d,M(0x6a6a66,{roughness:.95}),cx,.03,cz,g);for(const y of [3.2,6.4]){box(w,.3,d,cm,cx,y,cz,g);PLAT.push({x0:P.x0,x1:P.x1,z0:P.z0,z1:P.z1,y:y+.15});for(const zz of [P.z0+.15,P.z1-.15])box(w,1,.2,cm,cx,y+.65,zz,g);}
+  for(let x=P.x0+.4;x<P.x1;x+=5.8)for(const z of [P.z0+.4,P.z1-.4]){box(.5,6.6,.5,cm,x,3.3,z,g);addCol(x-.25,x+.25,z-.25,z+.25,6.6);}
+  for(let i=0;i<10;i++){const y=.3+i*.32;box(1.4,.18,.6,cm,P.x1+.9,y,P.z0+1+i*.62,g);PLAT.push({x0:P.x1+.2,x1:P.x1+1.6,z0:P.z0+.7+i*.62,z1:P.z0+1.3+i*.62,y:y+.09});}
+  const t=signTex('PARKING · RESIDENTS & GEESE','#2c5fa8','#ffffff',1024,140,'900 60px Arial');mesh(new THREE.PlaneGeometry(6,.82),new THREE.MeshStandardMaterial({map:t}),cx,2.5,P.z0-.02,g,false).rotation.y=Math.PI;
+  for(let i=0;i<4;i++){const sx=P.x0+3+i*5.6;P.slots.push({x:sx,z:cz+1.5,hd:0});box(.1,.01,4.6,M(0xf4f4f4),sx+2.8,.06,cz+1.5,g);}
+  BLDR.push([P.x0,P.x1,P.z0,P.z1,0x8a8478]);}
+ occupy(94,148,78,118);}
+const DEALER={used:{h:makeHuman({skin:0xe6b08e,shirt:0xf4f4f4,jacket:0xd35400,pants:0x5a4a3a,hair:0x6b4a2f,mustache:0x6b4a2f,tie:0xf2c230,shoes:0x111111}),name:'Honest Hank',lot:'used'},
+ new:{h:makeHuman({skin:0x8a5a3c,shirt:0xf4f4f4,jacket:0x1d2b44,pants:0x1d2b44,hair:0x111111,tie:0xc0392b,glasses:0x222222,shoes:0x111111}),name:'Monique (sales)',lot:'new'},
+ park:{h:makeHuman({skin:0xf0c9a8,shirt:0xf2c230,pants:0x2b3138,cap:0x2b3138,hair:0x3a2a1e,shoes:0x111111}),name:'Lot attendant',lot:'park'}};
+{const at={used:[107,96.5],new:[134,94],park:[147.4,104.2]};for(const k in DEALER){const D=DEALER[k];D.pos=V(at[k][0],0,at[k][1]);D.rot=Math.PI;D.h2=1.9;D.sayCD=0;D.bubbleT=0;D.h.g.position.copy(D.pos);D.h.g.rotation.y=D.rot;}}
+// show cars on the lots
+const LOTCARS=[];{const spots={used:[],new:[]};for(const k of ['used','new']){const L=LOTS[k];for(let i=0;i<6;i++)spots[k].push([L.x0+3+i*(k==='used'?3.6:4)-(k==='new'?0:0),L.z0+5]);}
+ const by={used:0,new:0};for(const m of CARMODELS){const s=spots[m.lot][by[m.lot]++];if(!s)continue;const c=addParked(s[0],s[1],Math.PI,m.type,m.hex,{label:'the '+m.name,lotModel:m.id,perf:m.perf});LOTCARS.push(c);}}
+function ownedSpawn(m,x,z,hd){const c=addParked(x,z,hd,m.type,m.hex,{label:'your '+m.name,owned:true,perf:m.perf,model:m.id});return c;}
+// cars you own come back after a reload, parked in the garage
+{SAVE.cars=SAVE.cars||[];SAVE.cars.forEach((id,i)=>{const m=CARMODELS.find(q=>q.id===id);const sl=PGAR.slots[i%PGAR.slots.length];if(m)ownedSpawn(m,sl.x+(i>=4?0:0),sl.z+(i>=4?-4:0),0);});}
+function dealerTalk(k){const D=DEALER[k];if(k==='park')return parkTalk();const list=CARMODELS.filter(m=>m.lot===k);
+ const opts=list.map(m=>[`${m.name} · ${money(m.price)}${(SAVE.cars||[]).includes(m.id)?' (you own one)':''}`,()=>setTimeout(()=>dealerCar(k,m),60)]);
+ showDlg(D.name,k==='used'?'“Honest Hank! Every car on this lot has been driven exactly once, by a little old lady, to church, in a hurricane. What’ll it be?”':'“Welcome to Westhaven Motors. Everything here is new, financing is not available, and the goose discount is zero percent.”',opts);}
+function dealerCar(k,m){const D=DEALER[k];showDlg(`${D.name} · ${m.name}`,`${m.blurb} ${money(m.price)}. You have ${money(SAVE.cash)}.`,[[`Buy it (${money(m.price)})`,()=>{if(SAVE.cash<m.price){sayText(D,k==='used'?'Come back with cash, friend.':'Perhaps something more… attainable.',true);return;}SAVE.cash-=m.price;SAVE.cars=SAVE.cars||[];SAVE.cars.push(m.id);persist();
+   const L=LOTS[k];const c=ownedSpawn(m,(L.x0+L.x1)/2,L.z0-2.2,Math.PI/2);sTone(null,600,900,.3,'triangle',.1);toast(`<em>It’s yours.</em>${esc(m.name)} is parked at the curb. The keys are… somewhere. Press ${relabel('<span class="kbd">V</span>')} to get in. It lives in the parking garage next door.`);
+   post(k==='used'?'Honest Hank’s Used Cars':'Westhaven Motors',`SOLD: one ${m.name}, to a goose. ${k==='used'?'No refunds. Especially not to geese.':'We are as surprised as you are.'}`);}],['Just looking',()=>{}]]);}
+function parkTalk(){const mine=PARKED.filter(c=>c.owned&&c.g.visible!==false);const opts=mine.map(c=>[`Bring out ${c.label.replace(/^your /,'')}`,()=>{c.pos.set(PGAR.x0-2.5,0,PGAR.z0+2);c.hd=-Math.PI/2;c.dir={x:Math.sin(c.hd),z:Math.cos(c.hd)};c.g.position.copy(c.pos);c.g.rotation.y=c.hd;parkCar(c);sayText(DEALER.park,'Right out front. Mind the curb.',true);}]);
+ showDlg('Lot attendant · Parking garage',mine.length?'“Your cars are all here. Which one?” (Drive in and stop on a spot to park one.)':'“You don’t have any cars here. Westhaven Motors and Honest Hank’s are right next door.”',opts);}
+function lotsUpdate(dt){for(const k in DEALER){const D=DEALER[k];if(dist(D.pos,goose.pos)<40)animHuman(D.h,dt,'idle',0,G.t);}
+ const c=DRV.car;if(c&&c.owned&&Math.abs(c.sp||0)<.6&&c.pos.x>PGAR.x0&&c.pos.x<PGAR.x1&&c.pos.z>PGAR.z0&&c.pos.z<PGAR.z1&&!c.parkedToast){c.parkedToast=true;toast('<em>Parked.</em>Your car is safe in the garage. Get out with V.');}if(c&&!(c.pos.x>PGAR.x0&&c.pos.x<PGAR.x1&&c.pos.z>PGAR.z0&&c.pos.z<PGAR.z1))c.parkedToast=false;}
+function lotsTalk(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&!DRV.car){dealerTalk(k);return true;}return false;}
+function lotsPrompt(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&!DRV.car)return `<span class="kbd">T</span> ${esc(DEALER[k].name)}${k==='park'?': your cars':': buy a car'}`;return null;}
 /* ---------- more businesses ----------
    Dmitri's Auto Salvage (illegal): drive a car you stole into the bay at the junkyard and stop. He makes an offer.
    Burger Barn deliveries (legal): Gus gives you an order and an address. Get there before it's cold.
