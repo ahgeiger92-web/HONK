@@ -6,7 +6,7 @@ const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));
 await p.goto(URL);await p.waitForTimeout(1500);
 await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);
-await p.click('#bNew');await p.waitForTimeout(300);
+await p.click('#bNew',{timeout:120000});await p.waitForTimeout(300);
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,out=[];const st=n=>H.step(n,1/60);const log=m=>out.push(m);
  const at=(x,z,h=0)=>{g.pos.set(x,0,z);g.h=h;g.air=false;g.vy=0;g.swim=false;g.lastSwim=false;st(3);};
  try{

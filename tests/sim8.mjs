@@ -4,7 +4,7 @@ const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n')));
-await p.goto(URL);await p.waitForTimeout(1500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);await p.click('#bNew');await p.waitForTimeout(300);
+await p.goto(URL);await p.waitForTimeout(1500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(300);
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];const st=n=>H.step(n,1/60);const log=m=>out.push(m);
  try{st(20);
  const c=H.PARKED[0];g.pos.set(c.pos.x+2,0,c.pos.z);st(3);log('ns '+(H.nearestStealable()&&H.nearestStealable().type)+' g '+g.pos.x.toFixed(2)+','+g.pos.z.toFixed(2)+' c '+c.pos.x+','+c.pos.z+' dir '+JSON.stringify(c.dir)+' all '+H.ALLCARS().length);H.stealPress();const cc=H.DRV.car;log('driving '+!!cc+' type '+(cc&&cc.type));

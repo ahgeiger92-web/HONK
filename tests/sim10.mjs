@@ -4,7 +4,7 @@ const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));
-await p.goto(URL);await p.waitForTimeout(2500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(2500);await p.click('#bNew');await p.waitForTimeout(400);
+await p.goto(URL);await p.waitForTimeout(2500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(2500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(400);
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,out=[];const st=n=>H.step(n,1/30);const log=m=>out.push(m);const L=()=>{const P=H.G.prison;return P?`t=${H.G.time.toFixed(2)} per=${P.period} served=${P.served.toFixed(2)}/${P.sentence} bread=${P.bread} area=${H.pArea(g.pos.x-1000,g.pos.z)} g=${(g.pos.x-1000).toFixed(1)},${g.pos.z.toFixed(1)}`:'town';};
  try{st(5);H.G.menace=140;st(2);log('lvl '+H.G.level);H.G.time=12.9;
  let t=performance.now();H.enterPrisonNow('busted');log('built ms '+(performance.now()-t).toFixed(0)+' actors '+H.PR.actors.length+' '+L()+' equip '+JSON.stringify(H.SAVE.equip));

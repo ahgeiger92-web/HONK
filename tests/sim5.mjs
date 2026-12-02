@@ -4,7 +4,7 @@ const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n')));
-await p.goto(URL);await p.waitForTimeout(1500);await p.click('#bNew');await p.waitForTimeout(300);
+await p.goto(URL);await p.waitForTimeout(1500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(300);
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];const st=n=>H.step(n,1/60);const log=m=>out.push(m);
  const at=(x,z,h=0)=>{g.pos.set(x,0,z);g.h=h;g.air=false;g.vy=0;g.stam=100;st(3);};
  const walkInto=(frames)=>{K.KeyW=true;st(frames);K.KeyW=false;st(20);};

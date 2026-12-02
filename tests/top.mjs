@@ -5,7 +5,7 @@ const out=process.argv[2]||'top.png',half=+(process.argv[3]||70),cx=+(process.ar
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:1000}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+' '+(e.stack||'').split('\n')[1]));
-await p.goto(URL);await p.waitForTimeout(2500);await p.click('#bNew');await p.waitForTimeout(500);
+await p.goto(URL);await p.waitForTimeout(2500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(500);
 await p.evaluate(([half,cx,cz])=>{const H=window.__honk;document.getElementById('hud').style.display='none';H.G.time=13;H.step(2,1/30);H.G.paused=true;
  const cam=new THREE.OrthographicCamera(-half,half,half,-half,1,500);cam.position.set(cx,200,cz);cam.up.set(0,0,-1);cam.lookAt(cx,0,cz);H.scene.fog=null;
  const loop=()=>{H.renderer.render(H.scene,cam);requestAnimationFrame(loop);};

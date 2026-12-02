@@ -105,7 +105,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 #pdopts button:hover{background:rgba(240,122,26,.25)}
 #pdopts button b{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:6px;font-size:12px}
 #pdopts .dx{opacity:.7}
-#mapwrap.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:10px}
+#mapwrap.big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;padding:10px;pointer-events:auto;cursor:crosshair}
 #maplegend{display:none;flex-wrap:wrap;gap:6px 14px;max-width:min(64vh,600px);padding:10px 4px 2px;font-size:13px}
 #mapwrap.big #maplegend{display:flex}
 #maplegend span{display:flex;align-items:center;gap:6px}
@@ -184,6 +184,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
     <div id="obj" class="panel"></div>
   </div>
   <div id="mapwrap" class="panel"><canvas id="minimap" width="380" height="380"></canvas><div id="maplegend"></div></div>
+  <div id="wphud" class="panel" style="display:none;position:absolute;right:18px;bottom:222px;width:202px;padding:7px 10px;font-size:12px;line-height:1.4;border-left:3px solid #4fc3ff"></div>
   <div id="prompt" class="panel hidden"></div>
   <div id="hint" class="panel">Click the town to steer the camera with your mouse · <span class="kbd">Tab</span> missions · <span class="kbd">Esc</span> pause</div>
   <div id="banner"><small id="bsmall">MISSION COMPLETE</small><strong id="btitle"></strong><span id="bsub"></span></div>
@@ -235,7 +236,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
         <span class="kbd">I</span><span>Your bag. Press it while holding something to put it away. Number keys take things out</span>
         <span class="kbd">R</span><span>Eat what you’re holding. Hunger, sleep and hygiene matter (the Life tab explains)</span>
         <span class="kbd">Mouse</span><span>Look around (click the town first) · wheel zooms</span>
-        <span class="kbd">` / ~</span><span>Big map (helpful characters are marked). M works too.</span>
+        <span class="kbd">` / ~</span><span>Big map (helpful characters are marked). M works too. Click the big map to set a waypoint and follow the blue route; right-click or K clears it</span>
         <span class="kbd">Tab</span><span>Missions, wardrobe, neighborhood feed</span>
         <span class="kbd">Esc</span><span>Pause</span>
       </div>
@@ -249,6 +250,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
     <div class="row" style="margin-bottom:22px">
       <button class="btn primary" id="bResume">Resume</button>
       <button class="btn" id="bRestart">Restart town</button>
+      <button class="btn" id="bKeys">Controls</button>
     </div>
     <div class="set" id="settings">
       <h3>SETTINGS</h3>
@@ -262,6 +264,15 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
   </div>
 </div>
 
+<div id="keysp" class="overlay hidden" style="z-index:25">
+  <div class="card">
+    <h2>Controls</h2>
+    <p class="note" style="margin-top:0">Click an action, then press the key you want. Taking a key another action uses swaps them. Number keys, Esc and the arrows are fixed. Your mouse: right button aims, click pecks.</p>
+    <div class="wgrid" id="keylist"></div>
+    <p class="note" id="keysmsg"></p>
+    <div class="row"><button class="btn primary" id="bKeysBack">Done</button><button class="btn" id="bKeysReset">Reset to defaults</button></div>
+  </div>
+</div>
 <div id="tabp" class="overlay hidden">
   <div class="card">
     <div class="tabs" id="tabbtns">

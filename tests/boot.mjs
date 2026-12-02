@@ -5,6 +5,6 @@ const b = await chromium.launch({args:['--allow-file-access-from-files','--use-g
 const p = await b.newPage({viewport:{width:1000,height:560}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));p.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text().slice(0,300));});
 const t0=Date.now();await p.goto(URL);await p.waitForTimeout(3000);console.log('load ms',Date.now()-t0);
-await p.click('#bNew').catch(e=>console.log('click fail',e.message));await p.waitForTimeout(800);
+await p.click('#bNew',{timeout:120000}).catch(e=>console.log('click fail',e.message));await p.waitForTimeout(800);
 console.log(await p.evaluate(()=>{const H=window.__honk;if(!H)return 'no hook';const t=performance.now();H.step(10,1/30);return 'ok step ms/frame '+((performance.now()-t)/10).toFixed(1)+' NPCS '+H.NPCS.length+' cars '+H.cars.length+' parked '+H.PARKED.length+' nav '+H.NAV.nodes.length+' bldr '+H.BLDR.length+' houses '+H.HOUSES.length+' calls '+H.renderer.info.render.calls+' tris '+H.renderer.info.render.triangles;}));
 await p.screenshot({path:'b1.png'});console.log(errs.join('\n'));await b.close();

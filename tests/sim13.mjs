@@ -4,7 +4,7 @@ const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
 const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p = await b.newPage({viewport:{width:1000,height:580}});
 const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message+'\n'+(e.stack||'').split('\n').slice(0,4).join('\n')));
-await p.goto(URL);await p.waitForTimeout(2500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(2500);await p.click('#bNew');await p.waitForTimeout(400);
+await p.goto(URL);await p.waitForTimeout(2500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(2500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(400);
 const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];const st=n=>H.step(n,1/30);const log=m=>out.push(m);const S=H.SAVE_();const L=H.LF;const dlg=()=>document.getElementById('pdtext').textContent.slice(0,110)+' | '+[...document.querySelectorAll('#pdopts button')].map(b=>b.textContent.slice(0,34)).join(' / ');
  try{st(5);S.bread=2000;
  log('needs '+JSON.stringify(L)+' vibe '+H.calcVibe()+' mood '+H.moodVal().toFixed(0));

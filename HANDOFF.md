@@ -245,3 +245,18 @@ All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `si
 ## 9. Character models from Blender
 
 `blender/honk_characters.py` builds and rigs the main cast. `tools/pack_humans.py` packs the `.glb` files into `game/humans-model.js`, and `applyHumanModel()` in `game.js` swaps the procedural body for the model, binding it to the existing rig groups. Animation, ragdolls and props are unchanged. See `blender/README.md`. To test the script headless, `pip install bpy` (5.x needs Python 3.13); `bpy.app.background` runs the export-only path.
+
+## 10. Third pass (player's list)
+
+| Feature | Where in game.js | Notes |
+|---|---|---|
+| Rebindable keys | `KEYACT`, `KEYB`, `kTrans`, `keyAssign`, `keysUI` | `kTrans` is a capture listener that re-dispatches keys under their default code, so the rest of the game still checks `KeyQ` etc. Stored in `localStorage['honk-keys']`. `relabel()` rewrites `<span class="kbd">` hints in toasts and prompts. Digits, Esc and arrows are fixed. |
+| Magazine | `MAG`, `MAGART`, `MAGPAGES`, `magazineOpen`, `magBuy` | Replaces the catalog dialog (`catalogDlgOld` kept). Buying goes through `buyFurn`. |
+| Bag weight, bread | `bagMass`, `bagMul`, `bagRattle`, `breadEat`, `BREADMEAL` | 40 slots (60 with backpack), 5 kg per-item limit. Weight scales goose speed and sprint drain; metal items clank on each step. |
+| Witnesses | `witnesses(pos)`, `WITNESSK` in `chaos` | Unseen crimes count ×0.07; robbery floors lowered. |
+| Calm town | `post()` gate, `watchR`, notice/hail/Gary/camera cooldowns | Goose talk only at level ≥ 3. |
+| Waypoints, sharper map | `WP`, `wpSet`, `wpRoute`, `wpUpdate`, `MAPK=4` | Click the big map (M) to set, right-click or K to clear; mission and quest tabs have waypoint buttons. |
+| Footsteps | `STEP`, `stepUpdate`, `stepSound` | Fires on GLB foot-bone landings (lift/land hysteresis); `STEP.n` counts steps. |
+| Exploding cars | `carFuse`, `carExplode`, `explUpdate`, `EXPL` | 7–12 s fuse; speed burns it up to ~3× faster; `carDamage` on a burning car cuts it (≥20 damage = now). Chain ignition of cars within 4.5 m. |
+
+`tests/sim18.mjs` covers all of these.
