@@ -1541,7 +1541,7 @@ function doHonk(power){if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,
  else if(near)chaos(power*2+near,near>1?`Honked at ${near} people`:'Honked at someone',goose.pos);
  if(goose.inStore)chaos(2,'Honked inside the grocery store',goose.pos);
  if(P.honkSet.size>=5&&G.t-P.honkT<=120)complete('honk');}
-function doHiss(){standUp();goose.hissT=.9;sHiss();let any=false;disrupt();
+function doHiss(){standUp();goose.hissT=.9;sHiss();if(G.prison&&fightHiss())return;let any=false;disrupt();
  for(const n of NPCS){if(n.active===false)continue;const d=dist(n.pos,goose.pos);if(d<4.5*(EQ('gangband')?2:1)){any=true;if(n.role==='guard'||n.role==='animal'){say(n,'hiss')||say(n,'annoyed');n.annoy+=1;}else if(n.role==='teen'){startFilm(n);}else if(n.sit){say(n,'annoyed');n.annoy+=1.5;}else{n.state='flee';n.stateT=2.5;sayText(n,pick(['Nope. Nope nope nope.','Whoa! Okay! Okay!','It hissed at me!']));n.annoy+=1;}}}
  if(dist(DOG.pos,goose.pos)<7)provokeDog();for(const b of BIRDS)if(dist(b.pos,goose.pos)<6)scare(b);
  if(any)chaos(3,'Hissed at a resident',goose.pos);}
@@ -1606,7 +1606,7 @@ function useTool(){const o=goose.holding;goose.peckT=.25;const sc=EQ('scarf')?2:
  if(o.kind==='wrench'){const h=HYD.find(h=>Math.hypot(h.x-goose.pos.x,h.z-goose.pos.z)<1.8);if(h){if(h.on<=0){h.on=22;sNoise(h,{len:1.2,type:'lowpass',f:1500,vol:.6});chaos(10,'Opened a fire hydrant',goose.pos);if(!G.hydPost){G.hydPost=1;post('Westhaven Water Dept.','We are investigating an open hydrant. Reports of "a goose with a wrench" are being taken seriously.');}}}else toast('<em>Clank.</em>Wrenches open fire hydrants. Look for a red one on a sidewalk.');return;}}
 function sawReact(){if(G.t<(G.sawCD||0))return;G.sawCD=G.t+4;chaos(4,'Revved a chainsaw',goose.pos);for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit)continue;if(dist(n.pos,goose.pos)<18&&n.state!=='slip'){say(n,'chainsaw',true);if(n.id==='hank'&&!EQ('vest')&&goose.holding&&goose.holding.owner==='hank')startChase(n,'retrieve',goose.holding);else{n.state='flee';n.stateT=3;}}}}
 function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}return b;}
-function peck(){standUp();if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
+function peck(){standUp();if(G.prison&&fightPeck())return;if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
  {const bx=goose.pos.x+f.x*.5,bz=goose.pos.z+f.z*.5,by=goose.pos.y+1;for(const c of CAMS){if(!c.broken&&Math.hypot(c.x-bx,c.z-bz)<.95&&Math.abs(c.y-by)<.85){breakCam(c);return;}}
   if(Math.hypot(CHURCH.rope.x-bx,CHURCH.rope.z-bz)<.8){ringBell();return;}
   if(TRAIN.state!=='derailed'&&TRAIN.cars.some(c=>Math.hypot(c.g.position.x-bx,c.g.position.z-bz)<.45)){derail();return;}}
@@ -2340,13 +2340,13 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
  const fw=input&&(k.KeyW||k.ArrowUp),bk=input&&(k.KeyS||k.ArrowDown);
  if((turn||fw||bk)&&g.sit)standUp();
  const sprint=input&&(k.ShiftLeft||k.ShiftRight)&&fw&&!g.tired&&!g.crouch;G.chefT=Math.max(0,(G.chefT||0)-dt);
- if(sprint&&Math.abs(g.speed)>2){g.stam-=22*dt*(EQ('cap')?.75:1)*(1+bagMass()*.05);if(g.stam<=0){g.stam=0;g.tired=true;toast('<em>Winded.</em>Out of stamina.','bad');}}else g.stam=Math.min(100,g.stam+(g.sit?25:13)*dt*(EQ('headphones')?2:1)*(has('swole')?1.5:1)*(LF.hunger<20?.5:1));
+ if(sprint&&Math.abs(g.speed)>2){g.stam-=22*dt*(EQ('cap')?.75:1)*(1+bagMass()*.05)/(1+.07*skLv('stamina'));if(!g.swim)skXP('stamina',dt*.35);if(g.stam<=0){g.stam=0;g.tired=true;toast('<em>Winded.</em>Out of stamina.','bad');}}else g.stam=Math.min(100,g.stam+(g.sit?25:13)*dt*(1+.05*skLv('stamina'))*(EQ('headphones')?2:1)*(has('swole')?1.5:1)*(LF.hunger<20?.5:1));
  if(g.tired&&g.stam>30)g.tired=false;
  g.h+=turn*(g.swim?2:2.7)*dt*(EQ('skates')&&!g.swim?.6:1);
  if(locked&&fw&&!turn&&G.t-cam.lastMouse<3){const tr=cam.yaw*Math.min(1,4*dt);g.h+=tr;cam.yaw-=tr;}
  G.fireT=Math.max(0,(G.fireT||0)-dt);if(G.fireT>0&&Math.random()<dt*12)puff(V(g.pos.x+fwd().x*.6,g.pos.y+.6,g.pos.z+fwd().z*.6),1,0xff5a2a);
  const mul=bagMul()*lifeSpeedMul()*(EQ('sneakers')?1.25:1)*(EQ('skates')?1.6:1)*(G.chefT>0?1.35:1)*(G.fireT>0?1.45:1);
- let tgt=0;if(fw)tgt=(sprint?5.7*(EQ('cowboy')?1.1:1):g.crouch&&!EQ('hoodie')?1.3:2.5)*mul;if(bk)tgt=-1.1;if(g.swim)tgt*=(sprint?.62:.8)*(EQ('goggles')?1.6:1)*(EQ('snorkel')?1.3:1)/(EQ('skates')?1.6:1);if(g.sit||g.eatT>0||G.sawing)tgt=0;
+ let tgt=0;if(fw)tgt=(sprint?5.7*(EQ('cowboy')?1.1:1):g.crouch&&!EQ('hoodie')?1.3:2.5)*mul;if(bk)tgt=-1.1;if(g.holding&&(g.holding.mass||0)>=1&&Math.abs(g.speed)>1)skXP('strength',dt*.08);if(g.crouch&&Math.abs(g.speed)>.4&&NPCS.some(n=>n.active!==false&&dist(n.pos,g.pos)<7))skXP('stealth',dt*.15);if(g.swim){tgt*=1+.05*skLv('swimming');if(Math.abs(g.speed)>.5)skXP('swimming',dt*.2);}if(g.swim)tgt*=(sprint?.62:.8)*(EQ('goggles')?1.6:1)*(EQ('snorkel')?1.3:1)/(EQ('skates')?1.6:1);if(g.sit||g.eatT>0||G.sawing)tgt=0;
  g.speed=approach(g.speed,tgt,(Math.abs(tgt)>Math.abs(g.speed)?7:10)*dt);
  const f=fwd();g.pos.x+=(f.x*g.speed+g.push.x)*dt;g.pos.z+=(f.z*g.speed+g.push.z)*dt;g.push.multiplyScalar(Math.exp(-4*dt));
  let gy=surfaceY(g.pos.x,g.pos.z,g.pos.y);g.jet=false;g.onCar=null;
@@ -3059,7 +3059,7 @@ function enterPrisonNow(reason){buildPrison();if(DRV.car)exitCar();if(goose.hold
  post('Westhaven PD','The goose has been transferred to County Animal Detention. Westhaven can breathe again. For now.');
  if(!SAVE.found.includes('jumpsuit_seen'))SAVE.found.push('jumpsuit_seen');persist();}
 function leavePrison(how){const P=G.prison;if(!P)return;showLoader(how==='escape'?'ESCAPED':'RELEASED',how==='escape'?'Back to Westhaven. Every cop in town is looking for you.':'Time served. Westhaven, here you come.',()=>leavePrisonNow(how));}
-function leavePrisonNow(how){const P=G.prison;if(!P)return;qev('jailed',{});G.prison=null;$('mapwrap').classList.remove('prison');closeDlg();
+function leavePrisonNow(how){const P=G.prison;if(!P)return;if(FIGHT.a)fightEnd(FIGHT.a);fightUI(null);qev('jailed',{});G.prison=null;$('mapwrap').classList.remove('prison');closeDlg();
  for(const o of PR.acorns)if(!o.gone){o.gone=true;o.mesh.visible=false;}if(goose.holding)dropHeld(true);
  SAVE.equip=P.townEquip;if(how==='escape'){for(const w of WARD)if(w.slot==='body')delete SAVE.equip[w.id];SAVE.equip.jumpsuit=true;}applyLook();
  if(how==='escape'){goose.pos.set(-60,0,114);goose.h=Math.PI;G.menace=135;G.lastChaos=G.t;complete('shawshank');SAVE.fugitive={jump:false,low:false};setTimeout(()=>toast('<em>You’re on the run.</em>Ditch the orange jumpsuit (Wardrobe: O) and lie low until the heat dies down. It’s in your side quests.'),2500);post('Channel 5 News','BREAKING: The Westhaven goose has ESCAPED from County Animal Detention. Police say it is “wearing a little orange jumpsuit.”');}
@@ -3076,6 +3076,57 @@ function dlgPick(i){if(!DLG)return;const o=DLG.opts[i-1];if(!o)return;closeDlg()
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pdopts button');if(!b)return;const i=b.dataset.i;if(i==='x')closeDlg();else dlgPick(+i+1);});
 /* ---------- talking (T) ---------- */
 function nearestActor(r){let b=null,bd=r;for(const a of PR.actors){const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}return b;}
+/* ---------- fighting (in jail) ----------
+   Click to peck (3 quick pecks = a wing smash), sprint into them for a body slam, hold C to block, F (hiss) to stagger.
+   They wind up before they swing ("!"): back off, or hit them during the wind-up for a counter. Knock them out and they leave you alone. */
+const FIGHT={a:null,lastHit:-9,combo:0,slamT:0,hissT:0};
+function fightStats(a){if(a===PR.tank)return {hp:150,dmg:15,spd:3.3};if(a.leader)return {hp:95,dmg:12,spd:3.4};return {hp:55,dmg:9,spd:3.4};}
+function fightStart(a,why){if(a.guard||!G.prison)return;if(FIGHT.a&&FIGHT.a!==a&&FIGHT.a.fight&&FIGHT.a.fight.st!=='down')FIGHT.a.fight=null;const s=fightStats(a);a.fight={hp:s.hp,max:s.hp,dmg:s.dmg,spd:s.spd,st:'approach',t:0,why};FIGHT.a=a;FIGHT.combo=0;a.state='fight';a.path=[];
+ sayText(a,pick(a===PR.tank?['Oh, you wanna GO?','Finally.','I’ve been waiting for this, fish.']:['You picked the wrong goose. Wait.','Let’s dance, feathers.','Oh, it’s ON.']),true);
+ toast(`<em>Fight!</em>${relabel('<span class="kbd">Click</span>')} peck · 3 fast pecks = wing smash · sprint into them = body slam · hold ${relabel('<span class="kbd">C</span>')} to block · ${relabel('<span class="kbd">F</span>')} hiss to stagger. Watch for the “!”`);}
+function fightEnd(a){if(!a||!a.fight)return;a.fight=null;a.state='go';if(FIGHT.a===a)FIGHT.a=null;const s=spotFor(a,G.prison?G.prison.period||'free':'free');planTo(a,s[0],s[1]);a.mesh.g.rotation.x=0;a.mesh.g.rotation.z=0;}
+function fightHit(a,dmg,kb,label){const F=a.fight;if(!F||F.st==='down')return;let d=dmg*(typeof skillMul==='function'?skillMul('strength'):1);let counter=false;if(F.st==='wind'){d*=1.5;counter=true;}F.hp-=d;
+ const ang=Math.atan2(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);a.pos.x+=Math.sin(ang)*kb;a.pos.z+=Math.cos(ang)*kb;collide(a.pos,.3,0);puff(V(a.pos.x,.5,a.pos.z),counter?6:3,0xe9e3d6);
+ sTone(a.pos,counter?300:420,140,.12,'square',.12);sNoise(a.pos,{len:.08,type:'bandpass',f:900,vol:.25,a:.002});G.shake=Math.max(G.shake||0,counter?.25:.1);if(typeof skillXP==='function')skillXP('strength',counter?3:1.5);
+ if(counter)sayText(a,'OOF!',true);
+ if(F.hp<=0){F.st='down';F.t=6;F.hp=0;fightWin(a);return;}F.st='stagger';F.t=counter?.8:.35;}
+function fightWin(a){const P=G.prison;FIGHT.a=null;sTone(null,500,900,.3,'triangle',.12);
+ if(a===PR.tank){P.tank=1;complete('standup');sayText(a,'…Okay. OKAY. Respect, goose. Respect.',true);toast('<em>Knocked out Tank.</em>Nobody in the yard will bother you now.');}
+ else if(a.gang){P.rep[a.gang]=Math.max(P.rep[a.gang]||0,1);sayText(a,pick(['…Turf toll’s waived. For you.','Okay, okay! You win!','I’m just gonna lie here a minute.']),true);P.bread+=2;toast(`<em>You won.</em>+2 bread from their pocket. The ${GANGS[a.gang].name} will think twice.`);}
+ else{sayText(a,pick(['Ow.','Fine! FINE.','Uncle! Uncle!']),true);P.bread+=1;toast('<em>You won.</em>+1 bread.');}
+ for(const b of PR.inmates)if(b!==a&&dist(b.pos,goose.pos)<10&&b.sayCD<=0)sayText(b,pick(['OHHH!','Did you see that?!','The goose can FIGHT.','New fish has hands. Wings. Whatever.']));}
+function fightLose(a){const P=G.prison;FIGHT.a=null;const take=Math.min(P.bread,a===PR.tank?6:2);P.bread-=take;sayText(a,a===PR.tank?'Stay down, fish.':'Pay up next time.',true);toast(`<em>You lost the fight.</em>${take?`They took ${take} bread. `:''}Rest up, then try again. Block (C) when you see the “!”.`,'bad');
+ const ang=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);goose.push.set(Math.sin(ang)*6,0,Math.cos(ang)*6);goose.vy=3;goose.air=true;a.fight=null;fightEnd(a);}
+function fightActor(a,dt){const F=a.fight,gd=dist(a.pos,goose.pos);F.t-=dt;const face=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);
+ if(F.st==='down'){a.spd=0;if(F.t<=0)fightEnd(a);return;}
+ if(G.cut>0||goose.rag){a.spd=0;return;}
+ a.rot+=clamp(angD(a.rot,face),-8*dt,8*dt);
+ if(F.st==='stagger'){a.spd=0;if(F.t<=0){F.st='approach';}return;}
+ if(F.st==='approach'){if(gd>1.05){F.stk=(F.lastD!==undefined&&gd>F.lastD-dt*.4)?(F.stk||0)+dt:0;F.lastD=gd;if(F.stk>.8&&!F.plan){F.plan=true;planTo(a,goose.pos.x-PX,goose.pos.z-PZ);}if(F.plan&&a.path.length>1){aWalk(a,F.spd,dt);}else{F.plan=false;a.path=[[goose.pos.x-PX,goose.pos.z-PZ]];aWalk(a,F.spd,dt);}}else{a.spd=0;F.st='wind';F.t=a===PR.tank?.6:.5;a.bubbleT=0;sayText(a,'!',true);sTone(a.pos,180,240,.15,'sawtooth',.05);}if(gd>16)fightEnd(a);return;}
+ if(F.st==='wind'){a.spd=0;if(F.t<=0){const front=Math.abs(angD(a.rot,face))<.9;if(gd<1.55&&front&&!goose.air){const blk=goose.crouch;hurtGoose(F.dmg*(blk?.3:1),'fight');goose.push.set(Math.sin(a.rot)*(blk?2:5),0,Math.cos(a.rot)*(blk?2:5));sNoise(goose.pos,{len:.1,type:'bandpass',f:blk?2400:700,vol:.35,a:.002});if(blk)toast('<em>Blocked.</em>');if(typeof skillXP==='function')skillXP('toughness',1);}
+   else{sNoise(a.pos,{len:.12,type:'highpass',f:3000,vol:.12});}F.st='recover';F.t=rand(.9,1.5)*(a===PR.tank?.85:1);F.lunge=.18;}return;}
+ if(F.st==='recover'){F.lunge=Math.max(0,(F.lunge||0)-dt);if(gd<.9){const ang=Math.atan2(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);a.pos.x+=Math.sin(ang)*dt*1.5;a.pos.z+=Math.cos(ang)*dt*1.5;}if(F.t<=0)F.st='approach';}}
+function fightPose(a){const F=a.fight,m=a.mesh;if(!F){m.g.rotation.x=0;m.g.rotation.z=0;return;}
+ if(F.st==='down'){m.g.rotation.z=1.45;m.g.position.y+=.12;return;}m.g.rotation.z=F.st==='stagger'?Math.sin(G.t*40)*.18:0;m.g.rotation.x=F.st==='wind'?-.35-Math.sin(G.t*30)*.05:F.lunge>0?.45:0;}
+// the goose's side
+function fightPeck(){if(!G.prison)return false;const f=fwd();let tgt=null,bd=1.75;
+ const cand=FIGHT.a?[FIGHT.a]:PR.actors;for(const a of cand){if(a.fight&&a.fight.st==='down')continue;const dx=a.pos.x-goose.pos.x,dz=a.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*f.x+dz*f.z)/(d||1)>.35){bd=d;tgt=a;}}
+ if(!tgt)return false;if(G.t-FIGHT.lastHit<.3)return true;goose.peckT=.3;sPeck(goose.pos);
+ if(tgt.guard){if(!tgt.perim)caughtInPrison(tgt,'Assaulting a guard');return true;}
+ if(!tgt.fight)fightStart(tgt,'you started it');
+ FIGHT.combo=G.t-FIGHT.lastHit<.75?FIGHT.combo+1:1;FIGHT.lastHit=G.t;
+ if(FIGHT.combo>=3){FIGHT.combo=0;fightHit(tgt,20,.9,'smash');goose.flapT=.4;toast('<em>Wing smash!</em>');}else fightHit(tgt,8,.25,'peck');return true;}
+function fightUpdate(dt){const a=FIGHT.a;fightUI(a);if(!a||!a.fight)return;const F=a.fight;
+ if(!G.prison||G.cut>0){fightEnd(a);return;}
+ // body slam: sprint into them
+ FIGHT.slamT-=dt;if(FIGHT.slamT<=0&&Math.abs(goose.speed)>4.3&&F.st!=='down'&&dist(a.pos,goose.pos)<1.1){FIGHT.slamT=1.1;fightHit(a,16,1.2,'slam');toast('<em>Body slam!</em>');}
+ // losing
+ if(HP.v<22&&F.st!=='down'){fightLose(a);return;}
+ // a guard who sees it breaks it up
+ for(const g of PR.guards){if(g.perim||g===PR.warden||g.state==='chase')continue;if(dist(g.pos,goose.pos)<11&&Math.random()<dt*.5){g.state='chase';g.alert=8;sayText(g,'HEY! Break it up!',true);}}}
+function fightHiss(){const a=FIGHT.a;if(!a||!a.fight||a.fight.st==='down'||G.t<FIGHT.hissT||dist(a.pos,goose.pos)>3)return false;FIGHT.hissT=G.t+4;a.fight.st='stagger';a.fight.t=.9;sayText(a,'*flinches*',true);return true;}
+function fightUI(a){let e=$('fightbar');if(!e){e=document.createElement('div');e.id='fightbar';e.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(360px,80vw);padding:6px 12px 8px;border-radius:10px;background:rgba(18,20,26,.85);color:#fff;font:800 13px Inter,Arial;z-index:41;display:none;text-align:center';e.innerHTML='<div></div><div style="height:7px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden"><i style="display:block;height:100%;background:#e0484b;width:100%"></i></div>';document.body.appendChild(e);}
+ if(!a||!a.fight){e.style.display='none';return;}const F=a.fight;e.style.display='block';e.firstChild.textContent=`${a.name}${a.gang?' · '+GANGS[a.gang].name:''}${F.st==='wind'?'  !':''}${F.st==='down'?'  (down)':''}`;e.querySelector('i').style.width=Math.max(0,F.hp/F.max*100)+'%';}
 // talking prefers the people who matter (gang leaders, Weasel, Moses…) over whoever happens to be standing closest
 function talkTarget(){let b=null,bd=4.2;for(const a of PR.actors){if(!(a.leader||a.role))continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}return b||nearestActor(3);}
 function prisonTalk(){const P=G.prison,a=talkTarget();if(!a){toast('<em>Nobody here.</em>Walk up to someone and press T.');return;}a.rot=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);
@@ -3097,7 +3148,7 @@ function weaselShop(a){const P=G.prison;const opts=PRSHOP.map(([id,nm,price,desc
   if(dist(PR.polly.pos,goose.pos)<9){sayText(PR.polly,'SQUAWK! CONTRABAND! CONTRABAND!',true);const g=nearestGuard();if(g){g.state='chase';g.alert=8;sayText(g,'What’s this about contraband?!',true);}}}]);
  showDlg('Weasel · the fixer',`Psst. You need somethin’? I can get you things. You got ${P.bread} bread.`,opts);}
 function tankTalk(a){const P=G.prison;if(P.tank>=1)return showDlg('Tank','…We good, goose. We good.',[]);
- showDlg('Tank','New fish. Your bread. Hand it over.',[['Hand it over',()=>{P.bread-=Math.min(P.bread,12);P.tank=.5;sayText(a,'Smart fish.',true);}],['Honk in his face (honk 3 times, fast)',()=>{P.tankFight={t:5,n:0};sayText(a,'Oh, you wanna go?',true);toast('<em>Standoff!</em>HONK (Q) three times before he loses patience.');}]]);}
+ showDlg('Tank','New fish. Your bread. Hand it over.',[['Hand it over',()=>{P.bread-=Math.min(P.bread,12);P.tank=.5;sayText(a,'Smart fish.',true);}],['Fight him',()=>{setTimeout(()=>fightStart(a,'tank'),60);}],['Honk in his face (honk 3 times, fast)',()=>{P.tankFight={t:5,n:0};sayText(a,'Oh, you wanna go?',true);toast('<em>Standoff!</em>HONK (Q) three times before he loses patience.');}]]);}
 function gangTalk(a,gg){const P=G.prison;const k=a.gang;if(P.gang===k)return showDlg(a.name+' · '+gg.name,'Family. Need anything? We got your back in the yard. Here, your cut.',P.favor['cut'+P.day+k]?[]:[['Take your cut (+2 bread)',()=>{P.favor['cut'+P.day+k]=1;P.bread+=2;}]]);
  const f=gg.favor;const done=favorDone(k);if(done)return showDlg(a.name+' · '+gg.name,'You came through. You want in?',[['Join the '+gg.name,()=>joinGang(k)],['Maybe later',()=>{}]]);
  const opts=[];if(f==='snack'&&P.inv.snack)opts.push(['Hand over a contraband snack',()=>{P.inv.snack--;P.favor[k]=1;sayText(a,'Ooh. The good stuff.',true);setTimeout(()=>gangTalk(a,gg),50);}]);
@@ -3129,7 +3180,7 @@ function caughtInPrison(g,why){const P=G.prison;if(G.cut>0)return;G.cut=1.2;cons
  const h=P.escape?4:2;setTimeout(()=>{if(goose.holding)dropHeld(true);addTime(h,why||'Out of bounds');if(P.escape){if(P.escape.kind==='tunnel'){P.dig=0;PR.hole.visible=false;PR.poster.rotation.z=0;P.inv.spoon=0;toast('<em>Tunnel found.</em>They filled it in and took your spoon.','bad');}P.escape=null;}
   P.inBin=false;goose.pos.set(PX+MYCELL.x+.6,0,PZ+MYCELL.z+.3);goose.speed=0;goose.push.set(0,0,0);P.lockT=1.2;P.alarm=0;for(const a of PR.guards){a.state='idle';a.alert=0;a.path=[];}f.style.opacity=0;banner('SOLITARY','Locked in your cell','For a while. Think about what you did.');},600);}
 /* ---------- the big update ---------- */
-function prisonUpdate(dt){pMarkUpdate();const P=G.prison;const t=G.time;const per=pPeriod(t);const dh=((t-P.lastT)+24)%24;P.lastT=t;if(dh<2){P.served+=dh;}
+function prisonUpdate(dt){pMarkUpdate();fightUpdate(dt);const P=G.prison;const t=G.time;const per=pPeriod(t);const dh=((t-P.lastT)+24)%24;P.lastT=t;if(dh<2){P.served+=dh;}
  if(per!==P.period){const prev=P.period;P.period=per;if(prev){banner('COUNTY DETENTION',PNAMES[per],PANN[per]);sTone(null,660,660,.18,'sine',.12);setTimeout(()=>sTone(null,520,520,.3,'sine',.12),220);}if(per==='wake'){P.day++;P.foldBread=0;spawnAcorns();}
   for(const a of PR.inmates){a.state='go';const s=spotFor(a,per);if(per==='lockdown'&&dist(a.pos,goose.pos)>14){a.pos.set(PX+s[0],0,PZ+s[1]);a.path=[];}else{planTo(a,s[0],s[1]);a.wait=a.role?rand(0,3):rand(0,per==='lockdown'?6:22);}}}
  if(P.served>=P.sentence&&!P.leaving){P.leaving=true;banner('TIME SERVED','You’re free to go','The guards walk you to the gate.');setTimeout(()=>leavePrison('release'),1500);return;}
@@ -3188,15 +3239,16 @@ function actorUpdate(a,dt,per,legal,area){const P=G.prison;a.sayCD-=dt;a.t-=dt;l
    else if(a.wait>0){a.wait-=dt;a.spd=0;}else{if(!a.path.length){a.pi=(a.pi+1)%a.patrol.length;const p=a.patrol[a.pi];planTo(a,p[0],p[1]);}if(aWalk(a,1.3,dt))a.wait=rand(2,5);}}
   a.h.g.position.set(a.pos.x,Math.max(0,surfaceY(a.pos.x,a.pos.z,.1)),a.pos.z);a.h.g.rotation.y=a.rot;animHuman(a.h,dt,a.spd>.2?'walk':'idle',a.spd,G.t);return;}
  // inmates
- if(a.state==='shake'){const gd=dist(a.pos,goose.pos);a.path=[[goose.pos.x-PX,goose.pos.z-PZ]];aWalk(a,3.4,dt);
+ if(a.fight){fightActor(a,dt);}
+ else if(a.state==='shake'){const gd=dist(a.pos,goose.pos);a.path=[[goose.pos.x-PX,goose.pos.z-PZ]];aWalk(a,3.4,dt);
   if(P.gang){const mine=PR.inmates.find(b=>b.gang===P.gang&&dist(b.pos,a.pos)<6);if(mine){a.state='go';const s=spotFor(a,per);planTo(a,s[0],s[1]);sayText(mine,'Back off. The goose is with us.',true);puff(a.pos,4,0xa8906a);}}
-  if(gd<.9&&a.state==='shake'){P.bread=Math.max(0,P.bread-1);hurtGoose(12,'fight');goose.push.set(Math.sin(a.rot)*5,0,Math.cos(a.rot)*5);sayText(a,'That’s the turf toll. Now scram.',true);a.state='go';const s=spotFor(a,per);planTo(a,s[0],s[1]);}if(a.t<=0){a.state='go';const s=spotFor(a,per);planTo(a,s[0],s[1]);}}
+  if(gd<1.2&&a.state==='shake'){if(P.bread>=1&&FIGHT.a){P.bread-=1;sayText(a,'That’s the turf toll. Now scram.',true);a.state='go';const s=spotFor(a,per);planTo(a,s[0],s[1]);}else fightStart(a,'toll');}if(a.t<=0){a.state='go';const s=spotFor(a,per);planTo(a,s[0],s[1]);}}
  else if(a===PR.tank&&per==='rec'&&P.tank===0&&!P.tankFight&&!DLG){const gd=dist(a.pos,goose.pos);if(area==='yard'&&gd<14){a.path=[[goose.pos.x-PX,goose.pos.z-PZ]];aWalk(a,2.6,dt);if(gd<2.2){a.spd=0;tankTalk(a);}}else if(aWalk(a,1.2,dt)){a.wait=rand(2,5);}}
  else{if(a.wait>0){a.wait-=dt;a.spd=0;}else if(aWalk(a,(a===PR.moses?1.1:a.path.length>1?2.8:1.5)*(a.pace||1),dt)){if(per!=='lockdown'&&per!=='wake'&&!['breakfast','lunch','dinner'].includes(per)&&Math.random()<.5){const s=spotFor(a,per);planTo(a,s[0],s[1]);a.wait=rand(3,9);}else a.wait=rand(5,12);}}
  if(a.sayCD<=0&&dist(a.pos,goose.pos)<5&&Math.random()<dt*.15)sayText(a,pick(a.lines));
  // look at the goose when close
  const gd=dist(a.pos,goose.pos);if(gd<4&&a.spd<.1)a.rot+=clamp(angD(a.rot,Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z)),-3*dt,3*dt);
- const m=a.mesh;m.g.position.set(a.pos.x,Math.max(0,surfaceY(a.pos.x,a.pos.z,.1)),a.pos.z);m.g.rotation.y=a.rot;const sw=Math.sin(G.t*a.spd*7)*.6*Math.min(1,a.spd);m.legs.forEach((l,i)=>l.rotation.x=(i%2?sw:-sw)*(m.legs.length===2?1:(i<2?1:-1)));m.g.position.y+=Math.abs(Math.sin(G.t*a.spd*7))*.04*Math.min(1,a.spd);m.head.rotation.x=a.spd<.1&&per.match(/fast|lunch|dinner/)?.3+Math.sin(G.t*3+a.cell)*.15:0;}
+ const m=a.mesh;m.g.position.set(a.pos.x,Math.max(0,surfaceY(a.pos.x,a.pos.z,.1)),a.pos.z);m.g.rotation.y=a.rot;const sw=Math.sin(G.t*a.spd*7)*.6*Math.min(1,a.spd);m.legs.forEach((l,i)=>l.rotation.x=(i%2?sw:-sw)*(m.legs.length===2?1:(i<2?1:-1)));m.g.position.y+=Math.abs(Math.sin(G.t*a.spd*7))*.04*Math.min(1,a.spd);m.head.rotation.x=a.spd<.1&&per.match(/fast|lunch|dinner/)?.3+Math.sin(G.t*3+a.cell)*.15:0;fightPose(a);}
 function spawnAcorns(){for(const o of PR.acorns)if(!o.gone&&!o.heldBy){o.gone=true;o.mesh.visible=false;}PR.acorns=PR.acorns.filter(o=>!o.gone);for(let i=PR.acorns.length;i<5;i++){const a=rand(0,6.28),r=rand(1.2,3.2);const o=addObj('acorn','Acorn',PX-1+Math.cos(a)*r,0,PZ+3+Math.sin(a)*r,'none',{});PR.acorns.push(o);}}
 function prisonHud(){const P=G.prison;const left=Math.max(0,P.sentence-P.served);$('lvname').textContent='INMATE · '+(P.gang?GANGS[P.gang].name:'New fish');pips.forEach(p=>p.className='pip');$('mbar').firstChild.style.width=clamp(P.served/P.sentence*100,0,100)+'%';
  const per=P.period||pPeriod(G.time);const inv=Object.entries(P.inv).filter(([k,v])=>v>0).map(([k])=>PRSHOP.find(s=>s[0]===k)[1]).join(', ');
@@ -3913,7 +3965,7 @@ function shiftHonk(){if(!SHIFT.on)return;for(const c of SHIFT.pool)if(c.h.g.visi
 const GYM={x:-86,z:72,on:false,t:0,reps:0};{const g=new THREE.Group();g.position.set(GYM.x,0,GYM.z);scene.add(g);box(1.6,.35,.5,M(0x2a2a2a),0,.3,0,g);box(1.9,.05,.05,M(0xb8bec4,{metalness:.8}),0,1,.0,g);for(const s of [-1,1]){cyl(.25,.25,.08,M(0x111111),s*.85,1,0,g,14).rotation.z=Math.PI/2;box(.06,1,.06,M(0x555555),s*.6,.5,-.2,g);}addCol(GYM.x-.8,GYM.x+.8,GYM.z-.25,GYM.z+.25,.48);
  const t=signTex('BESSIE’S BARNYARD GYM','#2a2a2a','#f2c230',1024,150,'900 86px Impact, Arial');const p=mesh(new THREE.PlaneGeometry(3,.45),new THREE.MeshStandardMaterial({map:t}),GYM.x,1.9,GYM.z-.6,scene,false);box(.06,1.9,.06,M(0x5a4a3a),GYM.x-1.4,.95,GYM.z-.62);box(.06,1.9,.06,M(0x5a4a3a),GYM.x+1.4,.95,GYM.z-.62);}
 function gymStart(){GYM.on=true;GYM.t=10;GYM.reps=0;goose.pos.set(GYM.x,0,GYM.z+.9);goose.h=Math.PI;toast('<em>Bench press.</em>Mash Space. 10 seconds.');const b=WILDID.bessie;if(b)sayText(b,'I’ve got you. Spiritually.',true);}
-function gymFlap(){GYM.reps++;goose.wingsT=.3;sTone(null,200+GYM.reps*8,220+GYM.reps*8,.05,'triangle',.06);puff(V(goose.pos.x,1,goose.pos.z),1,0xffffff);if(GYM.reps%5===0){const b=WILDID.bessie;if(b)sayText(b,pick(['Light weight. Philosophically.','Feel the burn. The burn is a construct.','Moo! (That means “one more”.)']),true);}}
+function gymFlap(){GYM.reps++;skXP('strength',.7);skXP('stamina',.35);goose.wingsT=.3;sTone(null,200+GYM.reps*8,220+GYM.reps*8,.05,'triangle',.06);puff(V(goose.pos.x,1,goose.pos.z),1,0xffffff);if(GYM.reps%5===0){const b=WILDID.bessie;if(b)sayText(b,pick(['Light weight. Philosophically.','Feel the burn. The burn is a construct.','Moo! (That means “one more”.)']),true);}}
 function gymUpdate(dt){if(!GYM.on)return;GYM.t-=dt;goose.speed=0;if(GYM.t<=0){GYM.on=false;LF.hunger-=12;LF.energy-=10;if(GYM.reps>=15){buff('swole',300);showDlg('Bessie','That was '+GYM.reps+' reps. You are now swole. Being swole is temporary. Like everything. Moo.',[]);}else showDlg('Bessie',`${GYM.reps} reps. That’s not lifting. That’s waving.`,[]);}}
 const SPA={x:124.5,z:-86};
 function spaDlg(){showDlg('The Westhaven Inn · Day Spa','Full treatment: mud bath, massage, cucumber eye mask. $30.',[[`Treat yourself ($${priceOf(30)})`,()=>{if(!spendCash(30,'The spa'))return;const f=$('fade');f.style.opacity=1;setTimeout(()=>{f.style.opacity=0;LF.hyg=100;LF.energy=Math.min(100,LF.energy+30);LF.hunger=Math.min(100,LF.hunger+12);buff('relaxed',600,true);showDlg('Day Spa','They placed cucumber slices over your eyes. You ate them. They placed two more. You ate those too. Treatment complete.',[]);},900);}]]);}
@@ -3992,8 +4044,8 @@ function tryPickpocket(){if(goose.holding||DRV.car||G.prison||INSIDE)return fals
  if(n.role==='kid'){toast('<em>No.</em>You can’t pickpocket a child.');return true;}
  if(G.t<(n.pickT||0)){sayText(n,'You already got me. I have nothing left. Except my dignity. Don’t.',true);return true;}n.pickT=G.t+150;
  const nf={x:Math.sin(n.rot),z:Math.cos(n.rot)};const behind=((goose.pos.x-n.pos.x)*nf.x+(goose.pos.z-n.pos.z)*nf.z)<-.1;
- let ch=(behind?.6:.12)+(goose.crouch?.2:0)+(n.sit?.1:0)+(VIBEID==='work'?.08:0)-(LF.hyg<30?.25:0)-(VIBEID==='criminal'?.15:0);
- if(Math.random()<ch){const cash=Math.round(rand(4,26)*(['shopper','neighbor'].includes(n.role)?1.4:1)*(n.id==='gary'||n.id==='barbara'?2:1));const o=addObj('wallet',`${n.name}’s wallet`,goose.pos.x,.5,goose.pos.z,'none',{cash,from:n.name});o.heldBy=goose;o.rest=false;goose.holding=o;sPop();
+ let ch=(behind?.6:.12)+(goose.crouch?.2:0)+(n.sit?.1:0)+(VIBEID==='work'?.08:0)-(LF.hyg<30?.25:0)-(VIBEID==='criminal'?.15:0)+skLv('stealth')*.025;
+ if(Math.random()<ch){skXP('stealth',4);const cash=Math.round(rand(4,26)*(['shopper','neighbor'].includes(n.role)?1.4:1)*(n.id==='gary'||n.id==='barbara'?2:1));const o=addObj('wallet',`${n.name}’s wallet`,goose.pos.x,.5,goose.pos.z,'none',{cash,from:n.name});o.heldBy=goose;o.rest=false;goose.holding=o;sPop();
   toast('<em>Wallet.</em>You can’t get it open. Rocco might be able to.');chaos(4,null);for(const q of qActive('pick'))qProgress(q,1);}
  else{n.annoy+=4;n.sayCD=0;sayText(n,behind?pick(['Did that goose just… reach into my pocket?!','HEY. That’s my pocket!','Excuse me. EXCUSE me.']):pick(['I can SEE you. You’re right in front of me.','That’s not how pickpocketing works, goose.']),true);chaos(6,`Botched pickpocketing ${n.name}`,n.pos);if(!n.sit)startChase(n,'shoo');}
  return true;}
@@ -4081,11 +4133,13 @@ function heat(){return RESP.some(r=>r.car&&r.car.g.visible&&r.state!=='leave');}
 function onFoot(){return !DRV.car&&!INSIDE&&!G.prison;}
 
 /* ---------------- skills ---------------- */
-const SKN={driving:'Driving',lockpick:'Lockpicking',cooking:'Cooking',charm:'Charm'};
-const SKFX={driving:'Top speed and grip improve with each level.',lockpick:'The sweet spot gets wider with each level.',cooking:'Fewer burnt meals. More recipes.',charm:'People warm up to you faster.'};
+const SKN={strength:'Strength',stamina:'Stamina',toughness:'Toughness',swimming:'Swimming',stealth:'Stealth',driving:'Driving',lockpick:'Lockpicking',cooking:'Cooking',charm:'Charm'};
+const SKFX={strength:'Harder hits in a fight, and heavy things in your bag slow you down less.',stamina:'Sprint longer and catch your breath faster.',toughness:'Every hit hurts a little less.',swimming:'Swim faster.',stealth:'Better pickpocketing, and people notice you a little less.',driving:'Top speed and grip improve with each level.',lockpick:'The sweet spot gets wider with each level.',cooking:'Fewer burnt meals. More recipes.',charm:'People warm up to you faster.'};
 function skLv(k){return Math.min(10,Math.floor(Math.sqrt((SAVE.sk[k]||0)/10)));}
 function skProg(k){const l=skLv(k);if(l>=10)return 1;const a=l*l*10,b=(l+1)*(l+1)*10;return clamp(((SAVE.sk[k]||0)-a)/(b-a),0,1);}
-function skXP(k,n){const a=skLv(k);SAVE.sk[k]=(SAVE.sk[k]||0)+n;const b=skLv(k);if(b>a){persist();toast(`<em>${SKN[k]}: level ${b}</em>${SKFX[k]}`);sTone(null,660,990,.25,'triangle',.1);}}
+function skillMul(k){return 1+.06*skLv(k);}
+function skillXP(k,n){skXP(k,n);}
+function skXP(k,n){if(!SAVE.sk)SAVE.sk={};const a=skLv(k);SAVE.sk[k]=(SAVE.sk[k]||0)+n;const b=skLv(k);if(b>a){persist();toast(`<em>${SKN[k]}: level ${b}</em>${SKFX[k]}`);sTone(null,660,990,.25,'triangle',.1);}}
 
 /* ---------------- relationships ---------------- */
 const TIERS=[[-999,'Enemy'],[-40,'Wary'],[-10,'Stranger'],[10,'Acquaintance'],[30,'Friend'],[60,'Close friend']];
@@ -4802,7 +4856,7 @@ function invMaxMass(){return 5;}
 /* the bag has no real size limit, but everything in it has weight: it slows you down, and metal things rattle */
 const BAGMETAL=/^(wrench|trophy|toolbox|dumbbell|goldbar|paintcan|toaster|wateringcan|roadsign|chainsaw|soup|rake|megaphone|mic|jewelry|moneybag)$/;
 function bagMass(){let m=0;for(const o of INV.items)m+=o.mass||.5;return m;}
-function bagMul(){return clamp(1/(1+bagMass()*.09),.45,1);}
+function bagMul(){return clamp(1/(1+bagMass()*.09/skillMul('strength')),.45,1);}
 function bagRattle(spd){let n=0;for(const o of INV.items)if(BAGMETAL.test(o.kind))n+=o.kind==='jewelry'||o.kind==='moneybag'?.4:1;if(!n||!AC)return;const v=Math.min(.16,.035*Math.sqrt(n))*clamp(spd/3,.5,1.4);
  for(let i=0;i<Math.min(3,Math.ceil(n));i++)sTone(goose.pos,rand(1400,3600),rand(900,2400),rand(.04,.09),Math.random()<.5?'square':'triangle',v*rand(.6,1));sNoise(goose.pos,{len:.05,type:'highpass',f:4000,vol:v*.8,a:.003});}
 const BREADMEAL=2;
@@ -4870,7 +4924,7 @@ function hpEl(){let o=$('goosed');if(o)return o;const st=document.createElement(
 #hpbar i{background:#e0484b}#hpbar.low i{animation:hplow .8s infinite}@keyframes hplow{50%{opacity:.35}}
 #c.goosed{filter:grayscale(.85) contrast(1.1) brightness(.85);transition:filter 1.2s}`;document.head.appendChild(st);
  o=document.createElement('div');o.id='goosed';o.innerHTML='<h1>GOOSED</h1><p id="goosedwhy"></p>';document.body.appendChild(o);const f=document.createElement('div');f.id='hurtfx';document.body.appendChild(f);return o;}
-function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
+function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt/=skillMul('toughness');skXP('toughness',Math.min(3,amt*.12));if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
  HP.v=Math.max(0,HP.v-amt);HP.lastHit=G.t;hpEl();const f=$('hurtfx');f.style.transition='none';f.style.opacity=String(clamp(.25+amt/40,.3,1));void f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity='0';
  if(amt>6)sTone(goose.pos,620,300,.12,'sawtooth',.06);if(HP.v<=0)goosed(why);}
 function healGoose(n){if(HP.dead)return;HP.v=Math.min(100,HP.v+n);}
