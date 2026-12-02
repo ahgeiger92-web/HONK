@@ -2528,13 +2528,13 @@ const DAY={top:new THREE.Color(0x4f86d0),bot:new THREE.Color(0xdbe7ee)},DUSK={to
 const _c1=new THREE.Color(),_c2=new THREE.Color();
 function fmtTime(t){const h=Math.floor(t)%24,m=Math.floor((t%1)*60);return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;}
 /* ---------- time speed: 1 game minute = 2 real seconds at 1x; 2x, 3x and 5x like the Sims ---------- */
-const TSPEEDS=[1,2,3,120];// the last one is fast-forward: 1 game hour per real secondG.speed=1;
+const TSPEEDS=[1,2,3,120];/* the last one is fast-forward: 1 game hour per real second */G.speed=1;
 function setSpeed(v){v=TSPEEDS.includes(v)?v:1;if(v===G.speed)return;G.speed=v;tspeedUI();sTone(null,500+v*80,600+v*90,.06,'triangle',.06);}
 function speedStep(d){const i=TSPEEDS.indexOf(G.speed);setSpeed(TSPEEDS[clamp(i+d,0,TSPEEDS.length-1)]);}
 function tspeedUI(){let e=$('tspeed');if(!e){e=document.createElement('div');e.id='tspeed';$('clock').appendChild(e);const st=document.createElement('style');st.textContent=`#clock{flex-wrap:wrap;row-gap:6px}#tspeed{flex-basis:100%;display:flex;gap:4px;align-items:center}#tspeed button{flex:1;min-height:0;padding:3px 0;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f3ece0;font:800 12px Inter,Arial;cursor:pointer;pointer-events:auto}#tspeed button.on{background:#f2c230;color:#1a1a1a;border-color:#f2c230}#tspeed small{font:700 10px Inter,Arial;color:var(--dim);margin-right:2px}`;document.head.appendChild(st);
   e.addEventListener('mousedown',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-sp]');if(b)setSpeed(+b.dataset.sp);});}
  e.innerHTML=`<small>SPEED</small>`+TSPEEDS.map(v=>`<button data-sp="${v}" class="${v===G.speed?'on':''}" title="${v>3?'Fast forward: 1 game hour per second':v+'× speed'}">${v>3?'▶▶▶▶':'▶'.repeat(v)}</button>`).join('');}
-function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}const rate=G.speed/120;G.hourRate=rate;G.time=(G.time+dt*rate)%24;const t=G.time;const ang=(t-6)/12*Math.PI;const el=Math.sin(ang);
+function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEEDS.includes(G.speed))G.speed=1;if(!isFinite(G.time))G.time=7.5;const rate=G.speed/120;G.hourRate=rate;G.time=(G.time+dt*rate)%24;const t=G.time;const ang=(t-6)/12*Math.PI;const el=Math.sin(ang);
  const day=clamp(el*2.2+.15,0,1),dusk=clamp(1-Math.abs(el)*3.2,0,1)*(el>-.25?1:0);
  _c1.copy(NIGHT.top).lerp(DAY.top,day).lerp(DUSK.top,dusk*.6);_c2.copy(NIGHT.bot).lerp(DAY.bot,day).lerp(DUSK.bot,dusk*.75);skyU.top.value.copy(_c1);skyU.bot.value.copy(_c2);scene.fog.color.copy(_c2).convertSRGBToLinear();
  const sd=el>-.05?V(-Math.cos(ang),Math.max(el,.06),.45).normalize():V(.3,.8,-.4).normalize();skyU.sunDir.value.copy(sd);
