@@ -1,6 +1,8 @@
 # Run the character builder with the pip "bpy" module instead of a Blender install:
 #   pip install bpy   (Blender 5.x needs Python 3.13)
-#   python3.13 tools/run_blender_headless.py --out /path/to/folder [--only gary]
-import sys, runpy
-sys.argv=['blender','--']+sys.argv[1:]
-runpy.run_path('__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','blender','honk_characters.py')', run_name='__main__')
+#   python3.13 tools/run_blender_headless.py --out /path/to/folder [--only gary] [--smooth]
+import os, runpy, sys
+
+sys.argv = ['blender', '--'] + sys.argv[1:]
+script = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'blender', 'honk_characters.py')
+runpy.run_path(script, run_name='__main__')
