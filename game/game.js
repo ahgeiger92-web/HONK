@@ -1372,12 +1372,14 @@ addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')qDown=-1;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;G.aim=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab)return;initAudio();canvas.focus();if(e.button===2&&!DRV.car)G.aim=true;if(DRV.car&&locked)return;
+document.addEventListener('contextmenu',e=>{if(G.started&&!G.paused&&!G.tab&&!e.target.closest('button,input,select,textarea,a'))e.preventDefault();});
+document.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab||DRV.car||e.target.closest('button,input,select,textarea,a'))return;if(e.button===2||(e.button===0&&e.ctrlKey)){G.aim=true;G.aimCtrl=e.button===0;}},true);
+canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab||(e.button===0&&e.ctrlKey))return;initAudio();canvas.focus();if(e.button===2&&!DRV.car)G.aim=true;if(DRV.car&&locked)return;
  if(e.button===2){drag={x:e.clientX,y:e.clientY,moved:true,btn:2};return;}
  if(!locked){drag={x:e.clientX,y:e.clientY,moved:false,btn:0};if(!G.lockFailed){try{const r=canvas.requestPointerLock&&canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{G.lockFailed=true;});}catch(err){G.lockFailed=true;}}return;}
  clickAct();});
 function clickAct(){if(aimActive()&&goose.holding&&!goose.holding.worn)throwHeld();else peck();}
-addEventListener('mouseup',e=>{if(e.button===2)G.aim=false;if(drag&&drag.btn===0&&!drag.moved&&!locked&&G.lockFailed&&G.started&&!G.paused&&!G.tab)clickAct();drag=null;});
+addEventListener('mouseup',e=>{if(e.button===2||(e.button===0&&G.aimCtrl)){G.aim=false;G.aimCtrl=false;}if(drag&&drag.btn===0&&!drag.moved&&!locked&&G.lockFailed&&G.started&&!G.paused&&!G.tab)clickAct();drag=null;});
 document.addEventListener('pointerlockerror',()=>{G.lockFailed=true;$('hint').innerHTML='Drag with the mouse to look around · Click to peck · <span class="kbd">Tab</span> missions · <span class="kbd">Esc</span> pause';});
 addEventListener('mousemove',e=>{if(!G.started||G.paused||G.tab)return;let mx=0,my=0;if(locked){mx=e.movementX;my=e.movementY;}else if(drag){mx=e.clientX-drag.x;my=e.clientY-drag.y;if(Math.abs(mx)+Math.abs(my)>2)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;}else return;
  cam.yaw-=mx*.0026*S.sens;cam.pitch=clamp(cam.pitch+my*.0022*S.sens*(S.inv?-1:1),aimActive()?-.7:-.15,1.2);cam.lastMouse=G.t;});
@@ -2275,7 +2277,7 @@ const cam={yaw:0,pitch:.34,lastMouse:-9,pos:V(0,30,40)};const ray=new THREE.Rayc
    While holding something, the launch angle is solved so the throw lands on the crosshair, and the arc is previewed. */
 const AIM={k:0,fwd:V(0,0,1),pt:V(),sol:null,dots:null,ring:null,N:48};
 const _aD=new THREE.Vector3(),_aP=new THREE.Vector3(),_aL=new THREE.Vector3(),_aS=new THREE.Vector3(),_aV=new THREE.Vector3();
-function aimActive(){return !!G.aim&&G.started&&!DRV.car&&!goose.rag&&!G.paused&&!G.dlg&&!G.tab&&!(G.cut>0)&&!goose.sleep;}
+function aimActive(){return !!(G.aim||keys.KeyB)&&G.started&&!DRV.car&&!goose.rag&&!G.paused&&!G.dlg&&!G.tab&&!(G.cut>0)&&!goose.sleep;}
 function aimSolid(p){if(p.y<=groundY(p.x,p.z))return true;for(const c of CL){if(c.h<=0||p.x<c.x0||p.x>c.x1||p.z<c.z0||p.z>c.z1)continue;if(p.y<colTop(c,p.x,p.z))return true;}return false;}
 function aimWho(p){for(const n of NPCS){if(n.active===false)continue;if(Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.45&&p.y>n.pos.y&&p.y<n.pos.y+(n.h2||1.85))return n;}return null;}
 function aimThrowSpeed(o){const k=(EQ('sweatband')?1.9:1)/(1+Math.max(0,o.mass-.4)*.35),fris=o.kind==='frisbee';
