@@ -68,6 +68,9 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 #obj .m b{display:block;font-size:14px}
 #obj .m span{color:#cfd5d2}
 #obj .m:last-child{margin-bottom:0}
+#chatfeed{position:absolute;left:18px;bottom:18px;width:270px;display:flex;flex-direction:column;gap:4px}
+#chatfeed .toast{font-size:11.5px;font-weight:500;line-height:1.3;padding:4px 9px 0;border-bottom:4px solid transparent;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;opacity:.82;border-left-width:2px}
+#chatfeed .toast em{margin-right:5px}
 #mapwrap{position:absolute;right:18px;bottom:18px;padding:6px;border-radius:50%}
 #minimap{display:block;width:190px;height:190px;border-radius:50%}
 #wallet{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:6px;color:#f4e2b8}
@@ -83,7 +86,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 .lic{margin-top:12px;max-width:420px;border-radius:12px;background:linear-gradient(135deg,#e9f0f5,#c9d8e4);color:#1d2b44;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .lic .lh{font-weight:900;font-size:11px;letter-spacing:.14em;color:#2c5fa8;border-bottom:2px solid #2c5fa8;padding-bottom:4px;margin-bottom:8px}
 .lic .lb{display:flex;gap:12px;font-size:12px;line-height:1.55}.lic b{font-size:10px;letter-spacing:.08em;color:#5a6a7a;margin-right:4px}
-.lic .lp{width:70px;height:88px;border-radius:6px;background:#f4f4f4 radial-gradient(circle at 50% 70%,#fff 34%,transparent 35%),radial-gradient(circle at 50% 30%,#fff 16%,transparent 17%);background-color:#9ab;flex:none}
+.lic .lp{width:70px;height:88px;border-radius:4px;overflow:hidden;flex:none}
 #loader{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#f4f1ea;text-align:center;padding:24px;
  background:linear-gradient(rgba(10,12,16,.72),rgba(10,12,16,.92)),repeating-linear-gradient(90deg,#2a2e35 0 14px,#14171c 14px 74px),#14171c}
 #loader.show{display:flex}
@@ -150,7 +153,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 .post time{color:var(--dim);font-size:12px;margin-left:8px}
 .post p{margin:4px 0 0;color:#dfe3e0}
 #err{position:fixed;inset:auto 20px 20px 20px;z-index:50;background:#3a1010;border:1px solid #a33;padding:14px;border-radius:10px;font-size:13px;white-space:pre-wrap}
-@media(max-width:900px){#feed{display:none}#tr{width:240px}#menace{width:230px}}
+@media(max-width:900px){#feed{display:none}#chatfeed{display:none}#tr{width:240px}#menace{width:230px}}
 </style>
 </head>
 <body>
@@ -169,6 +172,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
     <div id="moodl"></div><div id="vibel"></div>
   </div>
   <div id="feed"></div>
+  <div id="chatfeed"></div>
   <div id="tr">
     <div id="clock" class="panel"><b id="time">7:30 AM</b><span id="day">WESTHAVEN · SUNNY</span></div>
     <div id="obj" class="panel"></div>
@@ -211,14 +215,21 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
         <span class="kbd">Click</span><span>Peck, or use what you're holding (throw, spray, pour, wear, light things on fire with a tiki torch…)</span>
         <span class="kbd">X</span><span>Throw what you're holding</span>
         <span class="kbd">G</span><span>Spread your wings (hold to glide)</span>
-        <span class="kbd">T</span><span>Talk: friends, animals with side quests (gold ! on the map), shopkeepers, inmates</span>
+        <span class="kbd">T</span><span>Talk: anyone in town (friends do favors), animals with side quests, shopkeepers, inmates. At a locked door: pick the lock (Space sets each pin)</span>
         <span class="kbd">V</span><span>Steal a car, motorcycle, moped or bike (and get back out)</span>
         <span class="kbd">C</span><span>Crouch / sneak</span>
-        <span class="kbd">P</span><span>Your phone (buy a burner from Vic). Call Rocco: he has thumbs</span>
-        <span class="kbd">Click</span><span>Behind a person (crouch with C): pickpocket. Bread is for animals. Humans want cash</span>
-        <span class="kbd">R</span><span>Eat what you're holding</span>
-        <span class="kbd">Z</span><span>Sit down. In your nest: sleep. On a park bench: feed pigeons</span>
-        <span class="kbd">R</span><span>Eat what you’re holding. You get hungry, tired and smelly now. The Life tab (Tab) explains how</span>
+        <span class="kbd">P</span><span>Your phone (buy a burner from Vic). Rocco, the realtor, appliance repair</span>
+        <span class="kbd">N</span><span>Car radio: change station while driving</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">B</span><span>Near your nest: build mode. Rearrange your furniture</span>
+        <span class="kbd">Click</span><span>Behind a person (crouch with C): pickpocket. Human stores take cash, not bread</span>
+                <span class="kbd">Z</span><span>Sit down. In your nest: sleep. On a park bench: feed pigeons</span>
+        <span class="kbd">R</span><span>Eat what you’re holding. Hunger, sleep and hygiene matter (the Life tab explains)</span>
         <span class="kbd">Mouse</span><span>Look around (click the town first) · wheel zooms</span>
         <span class="kbd">` / ~</span><span>Big map (helpful characters are marked). M works too.</span>
         <span class="kbd">Tab</span><span>Missions, wardrobe, neighborhood feed</span>
