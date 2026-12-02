@@ -1569,7 +1569,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -1591,8 +1591,11 @@ function flap(){if(GYM.on){gymFlap();return;}if(has('coma')&&!goose.swim){if(G.t
 function wingsDisplay(){if(G.t<(G.wingCD||0))return;G.wingCD=G.t+1.2;disrupt();goose.flapT=Math.max(goose.flapT,.15);sFlap();let any=0;
  for(const n of NPCS){if(n.active===false||n.role==='animal'||n.state==='slip')continue;if(dist(n.pos,goose.pos)<4.5){any++;n.annoy+=.6;say(n,'wings');if(!n.sit&&n.state!=='chase'){n.state='flee';n.stateT=1.6;}}}
  for(const b of BIRDS)if(dist(b.pos,goose.pos)<7)scare(b);if(dist(DOG.pos,goose.pos)<5)provokeDog();if(any)chaos(2+any,'Spread your wings menacingly',goose.pos);}
-function friendInteract(){if(G.prison){prisonTalk();return;}if(sbPre())return;if(moneyTalk())return;if(lifeTalk())return;if(townTalk())return;if(sbTalk())return;let b=null,bd=2.8;for(const f of FRIENDS){const d=dist(f.pos,goose.pos);if(d<bd){bd=d;b=f;}}if(!b){if(FRANK.active!==false&&dist(FRANK.pos,goose.pos)<2.6)frankTalk();return;}b.follow=!b.follow;if(b===DUNCAN)playFile('quack',b.pos,.9);
- if(b.follow){const used=FRIENDS.filter(f=>f.follow&&f!==b).map(f=>f.slot);b.slot=[0,1,2].find(s=>!used.includes(s));sayText(b,b.join,true);toast(`<em>Friend</em>${esc(b.name)} is hanging out with you.`);sTone(null,600,900,.12,'sine',.15);}
+function friendInteract(){if(G.prison){prisonTalk();return;}if(sbPre())return;if(moneyTalk())return;if(lifeTalk())return;if(townTalk())return;if(sbTalk())return;let b=null,bd=2.8;for(const f of FRIENDS){const d=dist(f.pos,goose.pos);if(d<bd){bd=d;b=f;}}
+ if(biscuitNear()&&dist(DOG.pos,goose.pos)<bd){biscuitToggle();return;}
+ if(b&&!b.follow&&crewMeet(b,b.id,on=>{if(!on)return;const used=FRIENDS.filter(f=>f.follow).map(f=>f.slot);b.slot=[0,1,2].find(s=>!used.includes(s));b.follow=true;toast(`<em>Friend</em>${esc(b.name)} is hanging out with you.`);}))return;
+ if(!b){if(FRANK.active!==false&&dist(FRANK.pos,goose.pos)<2.6)frankTalk();return;}b.follow=!b.follow;if(b===DUNCAN)playFile('quack',b.pos,.9);
+ if(b.follow){const used=FRIENDS.filter(f=>f.follow&&f!==b).map(f=>f.slot);b.slot=[0,1,2].find(s=>!used.includes(s));sayText(b,SAVE.met['crew_'+b.id]&&Math.random()<.6?pick(CREWTX[b.id].again):b.join,true);toast(`<em>Friend</em>${esc(b.name)} is hanging out with you.`);sTone(null,600,900,.12,'sine',.15);}
  else{sayText(b,b.stay,true);b.carryObj=null;}}
 function frankTalk(){const m=MISSIONS.find(m=>!SAVE.done.includes(m.id));sayText(FRANK,m?HINTS[m.id]||'Mm.':'Nothing left to teach you. There you go again.',true);
  if(G.frankGift!==G.day){G.frankGift=G.day;const f=fwd();setTimeout(()=>{addObj('roll','Dinner roll',goose.pos.x-f.x*.2+.3,0,goose.pos.z-f.z*.2,'none',{food:true}).rest=false;sayText(FRANK,'Here. Stale. Like me.',true);},2200);}}
@@ -1624,7 +1627,7 @@ function grabDrop(){standUp();if(goose.holding){dropHeld(true);return;}const o=g
  const owner=NPCS.find(n=>n.id===o.owner);
  if(o.product&&goose.inStore)o.fromStore=true;
  if(owner){if(prev===owner||!o.stolenOnce||dist(o.pos,o.home)<1.5){o.stolenOnce=true;const near=dist(owner.pos,goose.pos)<20;chaos(o.headOf?14:o.deco?9:o.food?8:6,`Stole ${o.name}`,goose.pos);
-  owner.enc++;if((near||prev===owner)&&!(owner.id==='hank'&&EQ('vest'))){startChase(owner,'retrieve',o);say(owner,'stolen',true);}else if(owner.id==='hank'&&near)sayText(owner,'Oh, you with the crew? Go ahead, kid. Not the plastic stuff.',true);
+  owner.enc++;if((near||prev===owner)&&!(owner.id==='hank'&&EQ('vest'))){startChase(owner,'retrieve',o);say(owner,'stolen',true);crewSee('steal');}else if(owner.id==='hank'&&near)sayText(owner,'Oh, you with the crew? Go ahead, kid. Not the plastic stuff.',true);
   if(o.kind==='chainsaw')playFile('chainsaw_rev',goose.pos,.9);if(o.kind==='clipboard'&&G.meeting)adjourn();if(o.kind==='burrito'){P.burritoSeen=false;}if(o.kind==='wafers')post('Father Patrick',"To whoever took the communion bread: I forgive you. Return it anyway.");if(o.kind==='mic')post('T-Bone Henderson','Show’s on hold. A goose took the mic. Honestly? Respect.');
   if(o.kind==='mailbag')post('Rosa (USPS)','If your mail is late today, it is because a goose has it.');if(o.kind==='chainsaw')post('Dennis Kowalski','Has anyone seen my chainsaw. Not a cordless one. I would never own a cordless one.');
   if(o.headOf)post('Gary Pritchard','If anyone finds a black cap: it was taken by a goose. I have footage. Somewhere.');
@@ -1688,7 +1691,7 @@ function useItem(){const o=goose.holding;const f=fwd();const ax=goose.pos.x+f.x*
 function itemLabel(o){if(o.headOf)return o.worn?'Take it off':'Wear it';switch(o.kind){case 'frisbee':return 'Throw the frisbee';case 'ball':return 'Kick it';case 'wateringcan':return 'Spray water';case 'coffee':return o.empty?'Throw the cup':'Splash coffee';case 'paintcan':return (o.pours||0)<3?'Pour paint':'Throw the can';case 'roll':return 'Scatter crumbs';case 'bread':case 'baguette':return 'Scatter crumbs';case 'rubberduck':return 'Squeak it';case 'mic':return 'Honk into the mic';}return 'Throw it';}
 function dogFetch(o){const d=DOG;if(PRIYA.active===false||d.state!=='heel'||d.cd>0)return;if(!(o.kind==='frisbee'||o.kind==='ball'||EQ('dogtag')))return;if(dist(d.pos,o.pos)>36||inPond(o.pos.x,o.pos.z,1))return;d.state='fetch';d.fobj=o;sBark(d.pos);sayText(d,'*ZOOMIES*',true);if(Math.random()<.6)setTimeout(()=>say(PRIYA,'dog',true),700);}
 function scare(b){if(b.state==='fly')return;b.state='fly';b.t=3;b.vel.set(rand(-3,3),rand(3,4.5),rand(-3,3));sNoise(b.pos,{len:.3,type:'bandpass',f:1500,q:1,vol:.25});}
-function provokeDog(){if(DOG.state==='chase'||DOG.state==='fetch'||DOG.state==='bring'||DOG.cd>0)return;if(EQ('bandana')||EQ('dogtag')){if(DOG.sayCD<=0)sayText(DOG,'*happy tail wags*',true);return;}DOG.state='chase';DOG.chaseT=0;DOG.caught=false;P.dogOn=true;sBark(DOG.pos);chaos(5,'Provoked Biscuit',goose.pos);say(PRIYA,'dog',true);PRIYA.state='chaseDog';PRIYA.stateT=14;}
+function provokeDog(){if(DOG.follow)return;if(DOG.state==='chase'||DOG.state==='fetch'||DOG.state==='bring'||DOG.cd>0)return;if(EQ('bandana')||EQ('dogtag')){if(DOG.sayCD<=0)sayText(DOG,'*happy tail wags*',true);return;}DOG.state='chase';DOG.chaseT=0;DOG.caught=false;P.dogOn=true;sBark(DOG.pos);chaos(5,'Provoked Biscuit',goose.pos);say(PRIYA,'dog',true);PRIYA.state='chaseDog';PRIYA.stateT=14;}
 
 /* ---------- NPC brain ---------- */
 function toRoute(n){n.state=n.id==='dale'?'hunt':'route';if(n.id==='dale'&&!n.cmode)n.cmode='hunt';n.h.slipK=0;restoreCarry(n);n.target=null;n.chaseT=0;n.lostT=0;}
@@ -1808,8 +1811,9 @@ const TRUCKSPOTS=[[44.6,-18],[-44.6,18],[-44.6,-18]];
 function spawnDale(){if(DALE.active)return;const sp=TRUCKSPOTS.slice().sort((a,b)=>Math.hypot(b[0]-goose.pos.x,b[1]-goose.pos.z)-Math.hypot(a[0]-goose.pos.x,a[1]-goose.pos.z))[0];DALE.leaveT=0;if(DRV.car!==TRUCK){unparkCar(TRUCK);TRUCK.pos.set(sp[0],0,sp[1]);TRUCK.hd=0;TRUCK.dir={x:0,z:1};TRUCK.g.position.copy(TRUCK.pos);TRUCK.g.rotation.y=0;TRUCK.g.visible=true;TRUCK.parked=true;TRUCK.v=0;parkCar(TRUCK);}DALE.truck=sp;DALE.active=true;DALE.h.g.visible=true;DALE.pos.set(sp[0]+(sp[0]>0?-1.6:1.6),0,sp[1]);DALE.speedUp=1+Math.min(.25,(G.chadShame||0)*.05);DALE.state='hunt';DALE.cmode='hunt';say(DALE,'spawn',true);toast('<em>Animal Control</em>is in Westhaven. Swim or hide to lose them.','bad');}
 
 /* ---------- dog ---------- */
-function dogUpdate(dt){const d=DOG;if(PRIYA.active===false&&d.state!=='chase'){d.g.visible=false;d.leash.visible=false;d.pos.copy(PRIYA.pos);return;}d.g.visible=true;d.cd-=dt;d.barkCD-=dt;let tx,tz,sp;const gd=dist(d.pos,goose.pos);
- if(d.state==='heel'){const p=PRIYA.pos;const a=PRIYA.rot;tx=p.x-Math.sin(a)*1.3+Math.cos(a)*.5;tz=p.z-Math.cos(a)*1.3-Math.sin(a)*.5;sp=Math.max(PRIYA.spd*1.4,dist(d.pos,{x:tx,z:tz})*2);
+function dogUpdate(dt){const d=DOG;if(PRIYA.active===false&&d.state!=='chase'&&!d.follow){d.g.visible=false;d.leash.visible=false;d.pos.copy(PRIYA.pos);return;}d.g.visible=true;d.cd-=dt;d.barkCD-=dt;let tx,tz,sp;const gd=dist(d.pos,goose.pos);
+ if(d.follow){const inNest=goose.sit&&Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<2;if(inNest){tx=NEST.x-1.4;tz=NEST.z;}else{const ang=goose.h+Math.PI+1.2;tx=goose.pos.x+Math.sin(ang)*1.9;tz=goose.pos.z+Math.cos(ang)*1.9;}const dd=Math.hypot(tx-d.pos.x,tz-d.pos.z);if(dd>45)d.pos.set(tx,0,tz);sp=dd>4?5:dd<.6?0:2.6;if(dd<.6){tx=d.pos.x;tz=d.pos.z;}if(d.sayCD!==undefined)d.sayCD-=dt;}
+ else if(d.state==='heel'){const p=PRIYA.pos;const a=PRIYA.rot;tx=p.x-Math.sin(a)*1.3+Math.cos(a)*.5;tz=p.z-Math.cos(a)*1.3-Math.sin(a)*.5;sp=Math.max(PRIYA.spd*1.4,dist(d.pos,{x:tx,z:tz})*2);
   if(gd<3.2&&!goose.hidden&&d.cd<=0&&Math.random()<dt*.35)provokeDog();}
  else if(d.state==='chase'){d.chaseT+=dt;P.dogT=d.chaseT;tx=goose.pos.x;tz=goose.pos.z;sp=5.1;if(d.barkCD<=0){d.barkCD=.55;sBark(d.pos);}
   const lost=goose.swim||goose.hidden;
@@ -2757,7 +2761,7 @@ function hudUpdate(dt){const lv=G.level;$('lvname').textContent=LEVELS[lv][1];pi
  if(G.prison)prisonHud();$('breadn').textContent=SAVE.bread;$('cashn').textContent='$'+SAVE.cash;lifeHud();
  hudT-=dt;if(hudT<=0){hudT=.25;renderObj();}
  // prompt
- let pr='';const fr=DRV.car?null:FRIENDS.find(f=>dist(f.pos,goose.pos)<2.8);const sc=DRV.car?null:(goose.holding?null:nearestStealable());
+ let pr='';const fr=DRV.car?null:(FRIENDS.find(f=>dist(f.pos,goose.pos)<2.8)||(biscuitNear()?DOG:null));const sc=DRV.car?null:(goose.holding?null:nearestStealable());
  if(DRV.car)pr='<span class="kbd">W/S</span> Drive &nbsp; <span class="kbd">A/D</span> Steer &nbsp; <span class="kbd">Space</span> Brake &nbsp; <span class="kbd">Q</span> Horn &nbsp; <span class="kbd">V</span> Get out';
  else if(sc&&!fr)pr=`<span class="kbd">V</span> Steal ${esc(carLabel(sc))}`;
  else 
@@ -3143,7 +3147,7 @@ function enterPrisonNow(reason){buildPrison();if(DRV.car)exitCar();if(goose.hold
  post('Westhaven PD','The goose has been transferred to County Animal Detention. Westhaven can breathe again. For now.');
  if(!SAVE.found.includes('jumpsuit_seen'))SAVE.found.push('jumpsuit_seen');persist();}
 function leavePrison(how){const P=G.prison;if(!P)return;showLoader(how==='escape'?'ESCAPED':'RELEASED',how==='escape'?'Back to Westhaven. Every cop in town is looking for you.':'Time served. Westhaven, here you come.',()=>leavePrisonNow(how));}
-function leavePrisonNow(how){const P=G.prison;if(!P)return;if(FIGHT.a)fightEnd(FIGHT.a);fightUI(null);qev('jailed',{});G.prison=null;$('mapwrap').classList.remove('prison');closeDlg();
+function leavePrisonNow(how){const P=G.prison;if(!P)return;setTimeout(lionelRelease,2600);if(FIGHT.a)fightEnd(FIGHT.a);fightUI(null);qev('jailed',{});G.prison=null;$('mapwrap').classList.remove('prison');closeDlg();
  for(const o of PR.acorns)if(!o.gone){o.gone=true;o.mesh.visible=false;}if(goose.holding)dropHeld(true);
  SAVE.equip=P.townEquip;if(how==='escape'){for(const w of WARD)if(w.slot==='body')delete SAVE.equip[w.id];SAVE.equip.jumpsuit=true;}applyLook();
  if(how==='escape'){goose.pos.set(-60,0,114);goose.h=Math.PI;G.menace=135;G.lastChaos=G.t;complete('shawshank');SAVE.fugitive={jump:false,low:false};setTimeout(()=>toast('<em>You’re on the run.</em>Ditch the orange jumpsuit (Wardrobe: O) and lie low until the heat dies down. It’s in your side quests.'),2500);post('Channel 5 News','BREAKING: The Westhaven goose has ESCAPED from County Animal Detention. Police say it is “wearing a little orange jumpsuit.”');}
@@ -3662,7 +3666,7 @@ function wildUpdate(dt){const cp=camera.position;for(const a of WILD){const dc=M
   if(a.giver&&gd<4&&a.spd<.1)face(a,goose.pos.x,goose.pos.z,dt);
   if(Math.hypot(a.pos.x-a.home.x,a.pos.z-a.home.z)>18&&a.flee<=0){a.pos.x=lerp(a.pos.x,a.home.x,.02);a.pos.z=lerp(a.pos.z,a.home.z,.02);}
   const m=a.mesh;m.g.position.set(a.pos.x,Math.max(0,a.pos.y||0)+(a.sp==='pigeon'&&a.flee>0?1.2+Math.sin(G.t*20)*.1:0),a.pos.z);m.g.rotation.y=a.rot;const sw=Math.sin(G.t*a.spd*8)*.6*Math.min(1,a.spd);m.legs.forEach((l,i)=>l.rotation.x=(i%2?sw:-sw)*(m.legs.length===2?1:(i<2?1:-1)));
-  if(a.giver&&a.sayCD<=0&&gd<5&&G.t>(a.hailT||0)&&Math.random()<dt*.5){a.hailT=G.t+180;const qs=questsFor(a.id);const avail=qs.find(q=>qState(q)==='avail');const ready=qs.find(q=>qState(q)==='ready');sayText(a,ready?'You did it! Come here, press T.':avail?pick(['Psst. I have a job for you.','Hey. You. Come here.','I need a favor.']):a.crew?pick(CREWCHAT[a.id]||['…']):'…');a.sayCD=8;}}}
+  if(a.giver&&a.sayCD<=0&&gd<5&&G.t>(a.hailT||0)&&Math.random()<dt*.5){a.hailT=G.t+180;const qs=questsFor(a.id);const avail=qs.find(q=>qState(q)==='avail');const ready=qs.find(q=>qState(q)==='ready');sayText(a,ready?'You did it! Come here, press T.':avail?pick(['Psst. I have a job for you.','Hey. You. Come here.','I need a favor.']):a.crew?pick(CREWCHAT[a.id]||['…']):GIVAMB[a.id]?pick(GIVAMB[a.id]).split('|')[0]:'…');a.sayCD=8;}}}
 function wildScare(R){for(const a of WILD){if(a.giver)continue;if(dist(a.pos,goose.pos)<R)a.flee=3;}}
 const CREWCHAT={gloria:['Did you hear about the Mayor’s toupee? I didn’t either. I’m starting it.','Coo. Coo. That’s gossip in pigeon.'],pistachio:['GOOSE! GOOSE! HI! HI GOOSE!','I buried a nut here. Or there. Or EVERYWHERE.'],bev:['Your nest is structurally… a choice.','I can upgrade that nest for you. Press T. Bring bread.'],whiskers:['Oh. It’s you.','I’ve been awake for nine minutes and I hate it.'],bessie:['Have you ever thought about grass? Like, really thought about it?','Moo. Which is to say: why.']};
 /* ---------- side quests ---------- */
@@ -3748,24 +3752,24 @@ function questTick(dt){for(const q of qActive('goto')){const p=q.p;if(Math.hypot
  for(const q of qActive('level'))if(G.level>=q.p.n)qProgress(q,0,q.p.n);
  for(const q of qActive('swim')){const r=SAVE.q[q.id];if(goose.swim){r.sw=(r.sw||0)+dt;if(r.sw>=q.p.t)qProgress(q,0,q.p.t);}}
  for(const q of qActive('sitroad')){const r=SAVE.q[q.id];if(goose.sit&&onRoad(goose.pos.x,goose.pos.z)){r.sr=(r.sr||0)+dt;if(r.sr>=q.p.t)qProgress(q,0,q.p.t);}else r.sr=0;}}
-function giverTalk(a){if(a.therapist)return therapyDlg(a);const qs=questsFor(a.id);const ready=qs.find(q=>qState(q)==='ready');const active=qs.find(q=>qState(q)==='active');const avail=qs.find(q=>qState(q)==='avail');const hold=goose.holding;
+function giverTalk(a){if(meetFirst(a.id,a.id==='gerald'?'Gerald':a.name,()=>giverTalk(a)))return true;if(a.therapist)return therapyDlg(a);const qs=questsFor(a.id);const ready=qs.find(q=>qState(q)==='ready');const active=qs.find(q=>qState(q)==='active');const avail=qs.find(q=>qState(q)==='avail');const hold=goose.holding;
  const extra=a.id==='bev'?[[`Upgrade the nest${SAVE.nest<4?` → ${NESTTIERS[SAVE.nest+1][0]} (${priceOf(NESTTIERS[SAVE.nest+1][1])} bread)`:' (it’s already a mansion)'}`,()=>nestShop(a)]]:[];
  if(ready){const human=a.id==='gerald'||a.cash;return showDlg(a.name,ready.d,[[human?`Collect $${ready.r}`:`Collect ${ready.r} bread`,()=>{SAVE.q[ready.id].s='done';if(human)addCash(ready.r,'Quest: '+ready.t);else addBread(ready.r,'Quest: '+ready.t);persist();sFanfare();const nx=qs.find(q=>qState(q)==='avail');if(nx)setTimeout(()=>giverTalk(a),80);}],...extra]);}
  if(active){if(active.type==='bring'&&hold&&active.p.kinds.includes(hold.kind)&&(!active.p.names||active.p.names.includes(hold.name)))return showDlg(a.name,'Is that… for me?',[['Hand it over',()=>{const o=goose.holding;dropHeld(true);o.gone=true;o.mesh.visible=false;qProgress(active,1);if(qState(active)==='ready')setTimeout(()=>giverTalk(a),80);}],...extra]);
   const r=SAVE.q[active.id];const need=active.p.n||active.p.t||active.p.pts||1;return showDlg(a.name+' · '+active.t,active.a+(need>1?`  (${Math.floor(r.n||0)}/${need})`:''),[['Drop this quest',()=>{delete SAVE.q[active.id];persist();}],...extra]);}
  if(avail)return showDlg(a.name+' · '+avail.t,avail.a,[[(a.id==='gerald'||a.cash)?`Accept ($${avail.r})`:`Accept (${avail.r} bread)`,()=>{SAVE.q[avail.id]={s:'active',n:0};persist();if(avail.type==='courier')setTimeout(()=>courierSpawn(avail),120);toast(`<em>New side quest</em>${esc(avail.t)}`);sTone(null,520,780,.15,'sine',.15);}],['Not now',()=>{}],...extra]);
- showDlg(a.name,a.crew?(a.bio+' '+pick(CREWCHAT[a.id]||[''])):pick(['That’s all I’ve got. Go be a menace.','Nothing else. I’m retired now.','We’re square, goose.']),extra);}
+ showDlg(a.name,a.crew?(a.bio+' '+pick(CREWCHAT[a.id]||[''])):GIVAMB[a.id]&&Math.random()<.6?scriptTx(pick(GIVAMB[a.id])):pick(['That’s all I’ve got. Go be a menace.','Nothing else. I’m retired now.','We’re square, goose.']),extra);}
 function nestShop(a){if(SAVE.nest>=4)return showDlg('Bev · contractor','It’s a mansion. I put a fountain in a nest. I have nothing left to give.',[]);const nx=NESTTIERS[SAVE.nest+1];
  showDlg('Bev · contractor',`${nx[0]}: ${nx[2]} That’ll be ${priceOf(nx[1])} bread. Plus tax. There is no tax. I just like saying it.`,[[`Build it (${priceOf(nx[1])} bread)`,()=>{if(!spend(nx[1]))return;SAVE.nest++;persist();nestApply();puff(V(NEST.x,.5,NEST.z),14,0xc9a96a);banner('NEST UPGRADED',nx[0],nx[2]);sayText(a,'Done. Don’t look at the receipts.',true);}]]);}
-function vicTalk(){const o=goose.holding;if(!o)return showDlg('Vic · Pawn & Loan','You want to sell something, you bring it in your mouth. Those are the rules. I made them up just now.',vicBuyOpts());if(o.kind==='wallet')return showDlg('Vic · Pawn & Loan','I don’t buy wallets. That’s a different kind of crime. Get your raccoon to open it.',[]);if(o.kind==='moneybag')return showDlg('Vic · Pawn & Loan','Is that… a bag of money? Don’t tell me. Count it outside. Not in my store.',[]);
+function vicTalk(){if(meetFirst('vic','Vic · Pawn & Loan',vicTalk))return true;const o=goose.holding;if(!o)return showDlg('Vic · Pawn & Loan','You want to sell something, you bring it in your mouth. Those are the rules. I made them up just now.',vicBuyOpts());if(o.kind==='wallet')return showDlg('Vic · Pawn & Loan','I don’t buy wallets. That’s a different kind of crime. Get your raccoon to open it.',[]);if(o.kind==='moneybag')return showDlg('Vic · Pawn & Loan','Is that… a bag of money? Don’t tell me. Count it outside. Not in my store.',[]);
  const v=Math.max(1,Math.round((VALUE[o.kind]||3)*(EQ('tuxedo')?1.3:1)*(VIBEID==='criminal'?1.1:1)*(o.name.includes('Mayor')||o.name.includes('Key')?1.5:1)));
  showDlg('Vic · Pawn & Loan',`${o.name}. Hm. ${pick(['I’ll give you','Best I can do is','My final offer, also my first offer:'])} $${v}. Cash. Not bread. This is a business.`,[[`Sell for $${v}`,()=>{const h=goose.holding;if(!h)return;dropHeld(true);h.gone=true;h.mesh.visible=false;addCash(v,'Sold: '+h.name);qev('sell',{kind:h.kind});}],['Keep it',()=>{}]]);}
-function pauletteTalk(page=0){const list=SHOPWEAR.filter(([id])=>WARD.find(w=>w.id===id));const per=7;const sl=list.slice(page*per,page*per+per);
+function pauletteTalk(page=0){if(!page&&meetFirst('paulette','Paulette · Feathers & Threads',()=>pauletteTalk(0)))return true;const list=SHOPWEAR.filter(([id])=>WARD.find(w=>w.id===id));const per=7;const sl=list.slice(page*per,page*per+per);
  const opts=sl.map(([id,pr])=>{const w=WARD.find(x=>x.id===id);const own=unlockedW(id);return [own?`${w.name} — owned`:`${w.name} — $${priceOf(pr)} · ${w.fx}`,()=>{if(own){toast('<em>Already yours.</em>Equip it in the Wardrobe (Tab).');return;}if(!spendCash(pr,'Paulette'))return;SAVE.found.push(id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[id]=true;persist();applyLook();qev('buy',{id});toast(`<em>Bought: ${esc(w.name)}</em>You’re wearing it. ${esc(w.fx)}`);sayText(PAULETTE,pick(['Stunning.','It suits you.']),true);}];});
  if(page===0)opts.push(['Rob the register',()=>robStore('threads',PAULETTE)]);if(list.length>(page+1)*per)opts.push(['More…',()=>setTimeout(()=>pauletteTalk(page+1),50)]);else if(page>0)opts.push(['Back to the start',()=>setTimeout(()=>pauletteTalk(0),50)]);
  opts.unshift(['Use the fitting room',()=>setTimeout(()=>wrOpen(true),60)]);showDlg('Paulette · Feathers & Threads',`Welcome to Feathers & Threads. Everything here has a bonus. We take cash. You have $${SAVE.cash}.`,opts);}
 function townTalk(){if(bizTalkAny())return true;if(reTalkAny())return true;if(!INSIDE&&lotsTalk())return true;if(!INSIDE&&chopTalk())return true;if(mgTalk())return true;if(INSIDE===CLUB){if(dist(VINNIE.pos,goose.pos)<3){clubTalk();return true;}return false;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
- let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){giverTalk(b);return true;}return false;}
+ let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){giverTalk(b);return true;}return npcChat();}
 /* ---------- the incompetent lawyer ---------- */
 const LIONEL_BLUNDERS=['I entered a plea of “extremely guilty.”','I called you as a character witness. Against yourself.','I objected to my own opening statement. Sustained.','I brought a duck to court as your alibi. It was a different duck. The judge noticed.','I asked the jury if they’d ever been chased by a goose. All twelve raised their hands.','I left my notes in the car. The car was towed.','I argued the case was moot. It was not moot. I looked it up afterward.','I accidentally read the prosecution’s closing argument. It was very good.','I requested a trial by combat. Request granted. You lost. You weren’t there.','I subpoenaed the pond.'];
 function lionelHearing(sentence){const n=SAVE.convictions;const blunder=pick(LIONEL_BLUNDERS);const extra=3+n*4+Math.floor(Math.random()*3);return {extra,text:`Lionel Pemberton, Esq. here. Your lawyer. Court-appointed. Self-appointed, technically. Good news: we had a trial. Bad news: ${blunder} The judge gave you ${sentence} hours, and then added ${extra} more “for the lawyer.” ${n?`That’s conviction number ${n+1}. I’m getting worse at this. Statistically.`:'First offense! I’ll do better next time. I will not.'}`};}
@@ -3790,7 +3794,7 @@ function carHud(){let e=$('carhud');const c=DRV.car;if(!c||G.prison){if(e)e.styl
  const f=c.fuel===undefined?100:c.fuel,fx=360,fy=190,fr=60;g.fillStyle='rgba(18,20,26,.82)';g.beginPath();g.arc(fx,fy,fr+16,Math.PI,0);g.lineTo(fx+fr+16,fy+40);g.lineTo(fx-fr-16,fy+40);g.closePath();g.fill();
  g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.15)';g.beginPath();g.arc(fx,fy,fr,Math.PI,0);g.stroke();g.strokeStyle=f<15?'#e0484b':f<35?'#f2c230':'#7ed97e';g.beginPath();g.arc(fx,fy,fr,Math.PI,Math.PI+f/100*Math.PI);g.stroke();
  g.fillStyle='#fff';g.font='800 20px Inter, Arial';g.fillText(Math.round(f)+'%',fx,fy-4);g.font='700 13px Inter, Arial';g.fillStyle='#aaa';g.fillText('E',fx-fr,fy+24);g.fillText('F',fx+fr,fy+24);g.fillText('⛽ FUEL',fx,fy+30);}
-function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
+function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);chatUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
  if(k==='door'&&I.kind==='club'){if(clubOpen())enterInterior(I,'door');else if(G.t>(G.clubTip||0)){G.clubTip=G.t+20;toast('<em>Locked.</em>A small sign: “OPEN 8 PM – 4 AM. KNOCK TWICE. HONK ONCE.”');}}
  else if(k==='door'&&I.kind==='biz')bizDoor(I);else if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
@@ -3799,7 +3803,7 @@ function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!
 function townPrompt(){{const bp=bizPrompt();if(bp)return bp;}{const rp=rePrompt();if(rp)return rp;}{const mp=mgPrompt();if(mp)return mp;}if(!INSIDE){const lp=lotsPrompt();if(lp)return lp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
   if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return '<span class="kbd">T</span> Shop with Paulette';if(Math.hypot(goose.pos.x-INSIDE.exit.x,goose.pos.z-INSIDE.exit.z)<3)return 'Walk out the door to leave';return null;}
  if(!DRV.car){const nd=nearDoorOf();if(nd){const [I,k]=nd;if(k==='door')return I.kind==='shop'?(shopOpen()?null:`${esc(I.name)} is closed. Opens at 7 AM.`):`${esc(I.name)}. Locked. You peck the doorknob. It doesn’t turn. The window next to it looks breakable.`;return I.broken?'Walk through the broken window':'<span class="kbd">Click</span> Peck the window (3 times)';}
-  let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){const qs=questsFor(b.id);const st=qs.find(q=>qState(q)==='ready')?' (quest done!)':qs.find(q=>qState(q)==='avail')?' (has a job)':'';return `<span class="kbd">T</span> Talk to ${esc(b.name)}${st}`;}}return null;}
+  let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){const qs=questsFor(b.id);const st=qs.find(q=>qState(q)==='ready')?' (quest done!)':qs.find(q=>qState(q)==='avail')?' (has a job)':'';return `<span class="kbd">T</span> Talk to ${esc(b.name)}${st}`;}}return npcChatPrompt();}
 function mapQuests(P2){sbMap(P2);for(const a of WILD.concat([{id:'gerald',pos:V(PAWN.door.x,0,PAWN.door.z),giver:true}],BIZOWN.map(o=>({id:o.id,pos:o.door?V(o.door.x,0,o.door.z+(o.I?-1.5:0)):o.pos,giver:true})))){if(!a.giver)continue;const qs=questsFor(a.id);let b=null;if(qs.some(q=>qState(q)==='ready'))b=['✓','#27ae60'];else if(qs.some(q=>qState(q)==='avail'))b=['!','#f2c230'];else if(a.id==='bev')b=['N','#8a5a3a'];else if(a.crew)b=['♥','#2f9e5a'];if(!b)continue;const [px,pz]=P2(a.pos.x,a.pos.z);mapBadge(px,pz,b[0],b[1]);}
  {const [px,pz]=P2(PAWN.door.x-2,PAWN.door.z);mapBadge(px,pz,'$','#c9a03a');}{const [px,pz]=P2(BANK.door.x,BANK.door.z);mapBadge(px,pz,'¢','#2c5fa8');}{const [px,pz]=P2(THREADS.door.x,THREADS.door.z);mapBadge(px,pz,'W','#e84393');}
  for(const I of INTL)if(I.kind==='house'){const [px,pz]=P2(I.door.x,I.door.z);mg.fillStyle=I.broken?'#c0392b':'#f2f2f2';mg.fillRect(px-3,pz-3,6,6);}}
@@ -4127,7 +4131,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2){laundryDlg();return true;}
  if(SAVE.furn.includes('tv')&&Math.hypot(g.x-FPX('tv',-7.6,.6),g.z-FPZ('tv',-7.6,.6))<2){tvDlg();return true;}
  if(SAVE.furn.includes('table')&&Math.hypot(g.x-FPX('table',-6.5,-1.5),g.z-FPZ('table',-6.5,-1.5))<2.2){showDlg('Dining table','Host a dinner party for the crew? Costs 20 bread in floor bread.',[['Host a dinner party',hostParty],['Not tonight',()=>{}]]);return true;}
- if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){showDlg('Gus · Burger Barn',gusIntro(),[['Clock in',startShift],[DELIV.on?'(You’re already on a delivery)':'Do a delivery run ($12 + tips)',()=>{if(!DELIV.on)deliveryStart();}],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
+ if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){showDlg('Gus · Burger Barn',(SAVE.met.gus?'':(SAVE.met.gus=1,scriptTx(CHAT.gus.first)+'\n\n'))+gusIntro(),[['Clock in',startShift],[DELIV.on?'(You’re already on a delivery)':'Do a delivery run ($12 + tips)',()=>{if(!DELIV.on)deliveryStart();}],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
  if(Math.hypot(g.x-GYM.x,g.z-GYM.z)<2.2&&!GYM.on){gymStart();return true;}
  if(Math.hypot(g.x-SPA.x,g.z-SPA.z)<2.6){spaDlg();return true;}
  if(Math.hypot(g.x-120,g.z-(-55))<5){cityHallTalk();return true;}
@@ -4220,7 +4224,7 @@ function bankTalk(){const g=goose.pos;
   if(VAULT.crack>0){showDlg('The vault','Rocco is working on the dial.',[]);return true;}
   if(ROCCO.follow&&dist(ROCCO.pos,goose.pos)<10){showDlg('The vault','A combination dial. Rocco cracks his knuckles.',[['“Rocco. Do the thing.”',()=>{VAULT.crack=8;sayText(ROCCO,'*click… click… click…*',true);}]]);return true;}
   showDlg('The vault','A combination dial. You grip it with your beak and turn. It moves one click, then slips back. You try again. One click. It slips back. (Rocco could do this. Call him with P.)',sbVaultOpts());return true;}
- if(dist(TELLER.pos,goose.pos)<3.2){showDlg('Gwendolyn · Teller','Welcome to Westhaven Savings & Loan. Do you have an account with us? I’ll just need you to fill out this form, and sign here.',[['Make a deposit (bread)',()=>setTimeout(()=>showDlg('Gwendolyn','Sir, I can’t deposit bread. Please remove it from the slot.',[]),60)],['Rob the teller',()=>robStore('bank',TELLER)]]);return true;}
+ if(dist(TELLER.pos,goose.pos)<3.2){showDlg('Gwendolyn · Teller',(SAVE.met.gwendolyn?'':(SAVE.met.gwendolyn=1,scriptTx(MEET.gwendolyn)+'\n\n'))+'Welcome to Westhaven Savings & Loan. Do you have an account with us? I’ll just need you to fill out this form, and sign here.',[['Make a deposit (bread)',()=>setTimeout(()=>showDlg('Gwendolyn','Sir, I can’t deposit bread. Please remove it from the slot.',[]),60)],['Rob the teller',()=>robStore('bank',TELLER)]]);return true;}
  return false;}
 function vaultUpdate(dt){if(VAULT.crack>0){VAULT.crack-=dt;if(INSIDE===BANK&&ROCCO.follow){walk(ROCCO,VAULT.x-.4,VAULT.z+.6,3,dt);}if(VAULT.crack<=0){VAULT.open=true;VAULT.day=G.day;VAULT.col.h=-1;sNoise(V(VAULT.x,1,VAULT.z),{len:1,type:'lowpass',f:300,vol:.6});sayText(ROCCO,'*cracks it*',true);toast('<em>The vault is open.</em>You can carry one bag at a time.');robHeat('bank',EQ('robbermask'));for(const q of qActive('vault'))qProgress(q,1);}}
  if(VAULT.door)VAULT.door.rotation.y=lerp(VAULT.door.rotation.y,VAULT.open?-1.9:0,1-Math.exp(-2*dt));
@@ -4383,7 +4387,7 @@ function golfNext(){{GOLF.h++;if(GOLF.h>=GOLF.holes.length){const tot=GOLF.total
 // ===== glue =====
 function mgUpdate(dt){bbUpdate(dt);pbUpdate(dt);golfUpdate(dt);}
 function mgClick(){if(MG.on==='bb'){bbShoot();return true;}if(MG.on==='pb')return pbClick();if(MG.on==='golf')return golfClick();return false;}
-function mgTalk(){if(MG.on||DRV.car||INSIDE)return false;const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14){showDlg('Dre',`“Wanna shoot around? 60 seconds. Twos and threes.” Best: ${SAVE.bbBest||0}.`,[['Shootaround',()=>setTimeout(bbStart,60)]]);return true;}
+function mgTalk(){if(MG.on||DRV.car||INSIDE)return false;const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14){showDlg('Dre',(SAVE.met.dre?'':(SAVE.met.dre=1,scriptTx(CHAT.dre.first)+'\n\n'))+`“Wanna shoot around? 60 seconds. Twos and threes.” Best: ${SAVE.bbBest||0}.`,[['Shootaround',()=>setTimeout(bbStart,60)]]);return true;}
  if(BB.hoops.some(h=>Math.hypot(goose.pos.x-h.x,goose.pos.z-(h.z-h.f*.9))<2.2)){bbStart();return true;}
  if(dist(PAT.pos,goose.pos)<3){showDlg('Pat',`“Pickleball? First to seven. I’ll go easy on you.” (Pat will not go easy on you.)`,[['Play Pat',()=>setTimeout(pbStart,60)]]);return true;}
  if(Math.hypot(goose.pos.x-GOLF.sign.x,goose.pos.z-GOLF.sign.z)<3){showDlg('Putt-Putt Paradise',`Three holes, par 3 each. The third one has a windmill. $3. Best: ${SAVE.golfBest||'—'}.`,[['Play ($3)',()=>setTimeout(golfStart,60)]]);return true;}return false;}
@@ -4475,7 +4479,7 @@ function wallSign(I,text,bg,fg,x,z,w=4,y=2.5,rot=0){const t=signTex(text,bg,fg,1
 const MALL=[];
 function mallShop(id,name,x,hours,hello,face){const I=interior(id,{name,kind:'biz',hours,door:{x:x+5.6,z:70.4},out:{x:x+5.6,z:71.3,h:0},face,hello});MALL.push(I);return I;}
 const BAKERY=mallShop('bakery','Rise & Shine Bakery',12,[6,18],'Warm. Smells like bread. Bernadette is behind the counter (T).',1);
-const DONUT=mallShop('donut','Holy Donut',20,[5,22],'Two police officers look up from their crullers. They look back down. Deb is at the counter (T).',2.2);
+const DONUT=mallShop('donut','Holy Donut',20,[5,22],'Two police officers look up from their crullers. They look back down. Donna is at the counter (T).',2.2);
 const PHARM=mallShop('pharmacy','Quack’s Pharmacy',28,[8,21],'Fluorescent lights and a faint hum. Dr. Quack is at the pharmacy counter (T).',1);
 const LAUNDRY=mallShop('laundry','Suds City',36,[6,23],'Rows of washers. One is thumping. Mr. Park is at the counter (T).',2.2);
 const SALON=mallShop('salon','Plume & Ink',44,[9,19],'Half salon, half tattoo parlor. Jade does both (T).',1);
@@ -4490,7 +4494,7 @@ const BERN=bizOwner('bern','Bernadette','Bernadette · Rise & Shine Bakery',{ski
  for(let i=0;i<6;i++){const d=mesh(new THREE.TorusGeometry(.1,.05,6,12),M(pick([0xe84393,0xf2c230,0x8a5a3a,0xf4f1ea])),I.X(-.4+i*.6),1.06,I.Z(-1.8),I.bg);d.rotation.x=Math.PI/2;}
  wallSign(I,'HOLY DONUT','#e84393','#ffffff',0,-3.95,4);mergeStatic(I.bg);
  DONUT.cops=[sitHuman({skin:0xe0b18f,shirt:0x1d2b4a,pants:0x1d2b4a,cap:0x1d2b4a,belly:.6,hair:0x3a2a1e,mustache:0x3a2a1e},I,-4.2,.6,Math.PI/2),sitHuman({skin:0x8d5a3b,shirt:0x1d2b4a,pants:0x1d2b4a,cap:0x1d2b4a,belly:.3,hair:0x111111},I,-1.8,2.6,-Math.PI/2)];}
-const DEBBIE=bizOwner('deb','Deb','Deb · Holy Donut',{skin:0xc68b59,shirt:0xe84393,pants:0x2b2b2b,hair:0x1a1410,hairStyle:'curly'},DONUT,1.2,-2.9,0);
+const DEBBIE=bizOwner('donna','Donna','Donna · Holy Donut',{skin:0xc68b59,shirt:0xe84393,pants:0x2b2b2b,hair:0x1a1410,hairStyle:'curly'},DONUT,1.2,-2.9,0);
 // pharmacy
 {const I=bizRoom(PHARM,10,8,0xe8f0ea,0xcfd6d2);bizCounter(I,2.2,-2.4,3.4,0xf4f4f4);for(const x of [-3.6,-2])for(const z of [-.6,1.4])furn(I,'shelf',x,z,Math.PI/2);furn(I,'shelf',2.2,-3.6);
  const cr=new THREE.MeshStandardMaterial({color:col(0x2e8b57),emissive:col(0x2e8b57),emissiveIntensity:.8});box(.7,.22,.06,cr,I.X(2.2),2.6,I.Z(-3.9),I.bg);box(.22,.7,.06,cr,I.X(2.2),2.6,I.Z(-3.9),I.bg);wallSign(I,'PHARMACY','#2e8b57','#ffffff',-2,-3.95,3.2);mergeStatic(I.bg);}
@@ -4576,7 +4580,7 @@ function bizTalk(o){const cq=courierFor(o);if(cq){const h=goose.holding;dropHeld
  const B=o.menu?o.menu():[[],'…'];bizStd(o,B[0],B[1]);}
 BERN.menu=()=>[[bizBuy('A dozen loaves, wholesale',5,'Bernadette',()=>{addBread(12,'Bernadette’s wholesale bread');}),bizBuy('Croissant',2,'Bernadette',()=>spawnFood('roll','Croissant (it’s a roll)')),bizBuy('Baguette',4,'Bernadette',()=>spawnFood('baguette','Fresh baguette')),bizBuy('Birthday cake',14,'Bernadette',()=>spawnFood('cake','Birthday cake (blank: “HAPPY ___”)')),['Rob the register',()=>robStore('bakery',BERN)]],
  G.time<9?'“Morning, sweetie. Everything’s fresh. The bread, the rolls, me.”':'“Everything’s baked today. The day-old stuff goes to the pigeons. That’s where your bread comes from, by the way.”'];
-DEBBIE.menu=()=>[[bizBuy('Coffee, black',3,'Deb',()=>{buff('caff',300);LF.energy=Math.min(100,LF.energy+15);qev('coffee');sayText(DEBBIE,'Careful, it’s hot. It’s actually hot.',true);}),bizBuy('Box of donuts',6,'Deb',()=>spawnFood('donuts','Box of Holy Donuts')),bizBuy('Coffee to go (to carry)',3,'Deb',()=>spawnFood('coffee','Large black coffee (to go)')),
+DEBBIE.menu=()=>[[bizBuy('Coffee, black',3,'Donna',()=>{buff('caff',300);LF.energy=Math.min(100,LF.energy+15);qev('coffee');sayText(DEBBIE,'Careful, it’s hot. It’s actually hot.',true);}),bizBuy('Box of donuts',6,'Deb',()=>spawnFood('donuts','Box of Holy Donuts')),bizBuy('Coffee to go (to carry)',3,'Deb',()=>spawnFood('coffee','Large black coffee (to go)')),
  ['Rob the register',()=>{robStore('donut',DEBBIE);setTimeout(()=>{chaos(25,'Tried to rob a donut shop full of cops',goose.pos);G.menace=Math.max(G.menace,62);for(const h of DONUT.cops)h.g.rotation.x=-.1;toast('<em>…In front of two cops.</em>They put down their crullers. Slowly.','bad');},700);}]],
  '“What can I get you, hon? The officers are regulars. Don’t mind them. They don’t mind you. They’ve got crullers.”'];
 QUACK.menu=()=>[[bizBuy('Bandages (+35 health)',8,'Dr. Quack',()=>{healGoose(35);toast('<em>Bandaged.</em>Dr. Quack wrapped you like a burrito. You look ridiculous. You feel better.');}),bizBuy('Painkillers (hurt 40% less, 3 min)',12,'Dr. Quack',()=>{buff('numb',180);qev('pharm');}),
@@ -4694,9 +4698,9 @@ QUESTS.push(
  {id:'bz_b1',g:'bern',t:'The Wake',a:'Murphy at the tavern ordered a rum cake. For a wake. Or a birthday. He was vague, and then he cried. Carry it over. Don’t eat it.',d:'He cried again. Good crying, I think. Here’s your cut.',type:'courier',p:{to:'murphy',kind:'cake',name:'Bernadette’s rum cake'},r:20},
  {id:'bz_b2',g:'bern',t:'Pigeon Problem',a:'The pigeons out back have unionized. Go honk at the wildlife until a dozen of them reconsider their position.',d:'They’ve dispersed. The union is in shambles. I feel terrible. Here.',type:'scare',p:{n:12},r:25,req:'bz_b1'},
  {id:'bz_b3',g:'bern',t:'Bread Wars',a:'Those food carts sell pretzels and tortillas. That’s bread that made bad choices. Knock over two carts. I don’t want to know which.',d:'I heard. Everyone heard. Have a croissant. Have money.',type:'ev',p:{ev:'cartknock',n:2},r:40,req:'bz_b2'},
- {id:'bz_d1',g:'deb',t:'Coffee Run',a:'Rhonda at the mod shop on the south road takes her coffee black, hot and delivered by a bird. Today that’s you.',d:'She texted me a thumbs up. Rhonda doesn’t text. Here.',type:'courier',p:{to:'rhonda',kind:'coffee',name:'Rhonda’s large black coffee'},r:15},
- {id:'bz_d2',g:'deb',t:'Regulars',a:'Officers Dan and Reyes haven’t been in all week. Go honk at them. Remind them we exist. Gently.',d:'They came in! Startled, but they came in. Bought six crullers.',type:'honkat',p:{who:['dan','reyes'],n:2},r:30,req:'bz_d1'},
- {id:'bz_d3',g:'deb',t:'Box Drop',a:'Buy a box of donuts and leave it on the police station steps. Anonymous. Like a guardian angel with sprinkles.',d:'They think it was the Mayor. Let them. Here’s your cut.',type:'dropAt',p:{kinds:['donuts'],n:1,x:107,z:-34.5,r:6},r:35,req:'bz_d2'},
+ {id:'bz_d1',g:'donna',t:'Coffee Run',a:'Rhonda at the mod shop on the south road takes her coffee black, hot and delivered by a bird. Today that’s you.',d:'She texted me a thumbs up. Rhonda doesn’t text. Here.',type:'courier',p:{to:'rhonda',kind:'coffee',name:'Rhonda’s large black coffee'},r:15},
+ {id:'bz_d2',g:'donna',t:'Regulars',a:'Officers Dan and Reyes haven’t been in all week. Go honk at them. Remind them we exist. Gently.',d:'They came in! Startled, but they came in. Bought six crullers.',type:'honkat',p:{who:['dan','reyes'],n:2},r:30,req:'bz_d1'},
+ {id:'bz_d3',g:'donna',t:'Box Drop',a:'Buy a box of donuts and leave it on the police station steps. Anonymous. Like a guardian angel with sprinkles.',d:'They think it was the Mayor. Let them. Here’s your cut.',type:'dropAt',p:{kinds:['donuts'],n:1,x:107,z:-34.5,r:6},r:35,req:'bz_d2'},
  {id:'bz_m1',g:'murphy',t:'Last Call',a:'Someone has to throw the first punch tonight and it isn’t going to be me. Bad shoulder. Start a bar fight. Win it.',d:'Beautiful. Nothing broken. Well. Something broken. Not the mirror.',type:'ev',p:{ev:'barfight'},r:30},
  {id:'bz_m2',g:'murphy',t:'Bullseye',a:'Nobody’s scored eighty on that board in one round since 1987. It was me. Your turn. Hold C to steady.',d:'Eighty. On a Tuesday. By a goose. I need to sit down.',type:'ev',p:{ev:'darts',min:80},r:30},
  {id:'bz_m3',g:'murphy',t:'Clean Towels',a:'Take my bar towels to Mr. Park at Suds City. Don’t smell them. Don’t ask about the stain.',d:'Park says they’re the worst towels he’s ever seen. He sounded thrilled.',type:'courier',p:{to:'park',kind:'basket',name:'Murphy’s bar towels'},r:20,req:'bz_m1'},
@@ -4719,19 +4723,168 @@ QUESTS.push(
  {id:'bz_e1',g:'esteban',t:'Queso Emergency',a:'I’m out of cheese. The market has cheese. You have a mouth. Go.',d:'Cheese. Beautiful cheese. You saved the queso.',type:'bring',p:{kinds:['cheese'],n:1},r:15},
  {id:'bz_e2',g:'esteban',t:'Catering',a:'Marty at the Honk Hole ordered a burrito for before his set. Extra hot. Deliver it.',d:'He says it’s the funniest thing on the menu. I don’t know what that means. Here.',type:'courier',p:{to:'marty',kind:'burrito',name:'Marty’s burrito (extra hot)'},r:20,req:'bz_e1'},
  {id:'bz_e3',g:'esteban',t:'Turf War',a:'Ruthie parked her hot dog cart on MY sidewalk. Tip it over. Respectfully.',d:'I heard the crash from here. I feel bad. I feel good. I feel both.',type:'ev',p:{ev:'cartknock',id:'ruthie'},r:30,req:'bz_e2'},
- {id:'bz_u1',g:'ruthie',t:'Taste Test',a:'Deb at the donut shop says donuts beat hot dogs. Take her this dog. Watch her face.',d:'She ate the whole thing? In front of the cops? I WIN.',type:'courier',p:{to:'deb',kind:'hotdog',name:'Ruthie’s Famous Dog'},r:15},
+ {id:'bz_u1',g:'ruthie',t:'Taste Test',a:'Donna at the donut shop says donuts beat hot dogs. Take her this dog. Watch her face.',d:'She ate the whole thing? In front of the cops? I WIN.',type:'courier',p:{to:'donna',kind:'hotdog',name:'Ruthie’s Famous Dog'},r:15},
  {id:'bz_u2',g:'ruthie',t:'Payback',a:'Esteban told everyone my dogs are boiled. They ARE boiled. That’s not the POINT. Tip his cart.',d:'Tacos on the sidewalk. Justice is a dish served boiled.',type:'ev',p:{ev:'cartknock',id:'esteban'},r:30,req:'bz_u1'},
  {id:'bz_o1',g:'marty',t:'Tough Room',a:'Open mic tonight, 7 PM to 1 AM. Get two laughs. Two. My mother got two once. She was heckling.',d:'Two laughs! You’re funnier than my mother. Don’t tell her.',type:'ev',p:{ev:'comedy',min:2},r:25},
  {id:'bz_o2',g:'marty',t:'Material',a:'Comedy is observation. Go honk at Linda from the HOA and Gary from the neighborhood watch. Observe them. Write it down. You can’t write.',d:'Linda filed a complaint about you with the HOA. That’s a bit. That’s a whole bit.',type:'honkat',p:{who:['barbara','gary'],n:2},r:30,req:'bz_o1'},
  {id:'bz_o3',g:'marty',t:'Headliner',a:'Five for five. A perfect set. Do that and you headline Saturday. We don’t have Saturdays. We have a Tuesday that runs long.',d:'A perfect set. I’m putting your name on the sign. Well. “GOOSE.”',type:'ev',p:{ev:'comedy',min:5},r:60,req:'bz_o2'});
 for(const q of QUESTS)if(q.id.startsWith('bz_'))(QBY[q.g]=QBY[q.g]||[]).push(q);
 
+/* ---------- talking to Westhaven (dialogue bible, pass 1) ----------
+   T near a townsperson: the first time plays their first-meeting scene, after that a repeat or ambient line.
+   Their street reactions (honked at, robbed, seeing you again, you getting close) use the bible’s lines too.
+   The crew (Sheldon, Rocco, Duncan and now Biscuit) have first meetings, repeat lines and react when you honk or steal.
+   Script text: lines split on |, stage directions in *stars*. */
+if(!SAVE.met)SAVE.met={};
+const JAILED=()=>(SAVE.convictions||0)>0;
+const CHAT={
+ gus:{t:'Gus · Burger Barn',first:`You can’t come in here.|*You honk.*|I know you’re a goose. I have eyes.|We have a strict no-waterfowl policy.|It’s not personal. Last time we let one in, it took a whole tray of onion rings and bit a customer.`,
+  amb:[`I used to want to be a chef. Now I make food for people who put ketchup on eggs.`,`You’re not ordering. You’re looking at the menu like you’re going to order. You don’t have money. You don’t have a wallet. You don’t even have pants.`],
+  lines:{stolen:[`HEY! That’s a double cheeseburger! I just made that!`,`You can’t just take food because you have a beak!`],near:[`You’re not ordering. You’re looking at the menu like you’re going to order.`,`You don’t even have pants.`]}},
+ linda:{t:'Deb · Westhaven Market',first:`Oh! Hello there.|You’re the goose everyone’s been talking about.|I hope you’re not here to cause trouble.|*You honk.*|That’s exactly what trouble would say.`,
+  amb:[`Welcome to Westhaven Market. Produce is on your left. Dairy is in the back. The security cameras are mostly decorative.|I probably shouldn’t have told you that.`],
+  lines:{stolen:[`Put that back. I saw you.`,`I don’t know how you got it under your wing, but I saw you.`],near:[`Produce on your left. Dairy in the back. Cameras are mostly decorative.`,`I probably shouldn’t have told you that.`]}},
+ hank:{t:'Dennis · Kowalski Hardware',first:`Can I help you find something?|*You honk.*|We don’t carry birdseed.|Try the feed store.`,
+  amb:[`People buy a drill and suddenly think they’re contractors.|Then they come back because they drilled through a water pipe.`],
+  lines:{near:[`Careful with those. That’s a reciprocating saw. It’s not a toy.`],stolen:[`I feel like I’m being ignored.`,`That’s a reciprocating saw. It’s not a toy!`]}},
+ dottie:{t:'Dottie · Gas-N-Go',first:`Welcome to Gas-N-Go.|Pump six is broken. The bathroom is worse. The coffee is technically coffee.|What can I do for you?|*You honk.*|We don’t accept honks as payment.`,
+  amb:[`The chips are two for one. The beef jerky is buy one, get one. The hot dogs are a gamble. I personally wouldn’t.`],
+  lines:{annoyed:[`Well, that’s happening.`,`I’m going to need you to stop. Or at least do it outside.`],honk:[`We don’t accept honks as payment.`],near:[`The hot dogs are a gamble. I personally wouldn’t.`]}},
+ rosa:{t:'Rosa · Mail carrier',first:`Well, hello.|You must be the goose.|I’ve heard about you from the whole route.|Mostly from people who don’t want to admit they left their trash cans open.`,
+  amb:[`You know, you’re not supposed to follow the mail carrier.|It’s unsettling. Especially when you walk behind me without making a sound.`],
+  lines:{stolen:[`Excuse me. That is someone’s private correspondence.`,`You can steal a sandwich. You can steal a garden hose. But mail? That’s a federal matter.`],near:[`You’re not supposed to follow the mail carrier. It’s unsettling.`]}},
+ patrick:{t:'Father Patrick',first:`Good afternoon.|You look like you’ve had a difficult journey.|*You honk.*|I see.|Well, there’s a pew inside if you’d like to sit.|Though I suspect you won’t.`,
+  amb:[`If you need help, you can simply ask.`,`Don’t let it go to your head.`],
+  lines:{honk:[`A powerful contribution. Not quite the hymn we were expecting, but we’ll work with it.`],stolen:[`I would prefer that you didn’t. The collection is for people who need help.`,`If you need help, you can simply ask.`]}},
+ frank:{t:'Frank · Janitor',first:`No.|*You honk.*|Whatever you’re planning. No.|I just cleaned this floor.`,
+  amb:[`People think cleaning is easy.|Then they leave a birthday party in a room with glitter.`],
+  lines:{annoyed:[`I knew this would happen.`,`I had a feeling when I woke up. I should have called in sick.`],first:[`No.`,`Whatever you’re planning. No.`]}},
+ bixby:{t:'Kevin · IT',first:`Oh. Hi.|Are you... supposed to be here?|*You honk.*|Okay. That’s fine.|I’m just going to keep working.`,
+  amb:[`Have you tried turning it off and on again?|No, not you. The printer.`,`Please don’t touch that. That’s the server.|Well, technically it’s a desktop computer acting as a server.|But it’s very important.`],
+  lines:{near:[`Please don’t touch that. That’s the server.`,`Well, technically it’s a desktop computer acting as a server.`],first:[`Oh. Hi. Are you... supposed to be here?`]}},
+ marcus:{t:'Marcus · Security',first:`Halt.|This area is restricted.|*You honk.*|I need you to identify yourself.|*You honk again.*|That is not an acceptable form of identification.`,
+  amb:[`I saw that.|I want it understood that I saw that.|I’m not necessarily going to stop you.|But I saw it.`],
+  lines:{honk:[`That is not an acceptable form of identification.`],first:[`Halt. This area is restricted.`],again:[`I saw that. I want it understood that I saw that.`]}},
+ sal:{t:'Sal · Westhaven Fire',first:`Hey there.|You lost?|*You honk.*|No? Just wandering around?|Well, stay away from the trucks.`,
+  amb:[`That’s the third false alarm this week.|Last time it was a raccoon. The time before that, it was a toaster.`],
+  lines:{alarm:[`You have got to be kidding me.`,`That’s the third false alarm this week.`,`Last time it was a raccoon. The time before that, a toaster.`],first:[`Hey there. You lost?`],near:[`Stay away from the trucks.`]}},
+ ms_k:{t:'Ms. Kowalski',first:`Hello there.|Are you supposed to be on school property?|*You honk.*|I see.|Well, let’s keep our beak to ourselves, shall we?`,
+  amb:[`Class, we have a visitor.|Please don’t feed it. And please don’t name it.|We had a situation last year.`],
+  lines:{honk:[`Let’s keep our beak to ourselves, shall we?`],first:[`Are you supposed to be on school property?`]}},
+ joe:{t:'Farmer Joe',first:`You lost?|*You honk.*|Well, don’t go near the chickens.|They’ve had a rough week.`,
+  amb:[`People think farming is peaceful.|Those people have never tried to move a pig.`,`I told you. You see that one? That’s Henrietta.|She’s got a temper.`],
+  lines:{first:[`You lost? Don’t go near the chickens.`],annoyed:[`I told you. That’s Henrietta. She’s got a temper.`],again:[`They’ve had a rough week. Don’t make it worse.`]}},
+ randy:{t:'Randy · Trailer park',first:`Well, I’ll be.|A goose.|Haven’t seen one of those around here since the incident.|*You honk.*|No, not that incident.|The other one.`,
+  amb:[`Watch your step. That pile is important.|I don’t know what it is yet, but it’s important.`],
+  lines:{first:[`Well, I’ll be. A goose.`],honk:[`No, not that incident. The other one.`]}},
+ todd:{t:'T-Bone',first:`Whoa, whoa, whoa!|Everybody stay calm.|Is that the goose?|The goose from the news?|I love your work.|*You honk.*|And I love that you’re staying in character.`,
+  amb:[`You want a picture?|Of course you do. Everybody wants a picture with T-Bone.|That’s why I charge.`],
+  lines:{first:[`Is that the goose? The goose from the news? I love your work.`],honk:[`And I love that you’re staying in character.`]}},
+ tyler:{t:'Britt',first:`No way.|You’re the goose.|My friend said you were fake.|I’m going to get so many views.`,
+  amb:[`Do it again.|No, louder.|Wait. I wasn’t recording.`],
+  lines:{honk:[`Do it again. No, louder.`,`Wait. I wasn’t recording.`],first:[`No way. You’re the goose. My friend said you were fake.`]}},
+ tim:{t:'Timmy',first:`MOM!|THERE'S A GOOSE!|Can I keep it?`,
+  amb:[`It talked! I knew animals could talk.|Dad says they can’t, but Dad also thinks the moon is following the car.`],
+  lines:{first:[`MOM! THERE'S A GOOSE!`,`Can I keep it?`],honk:[`It talked! I knew animals could talk.`,`Dad says they can’t, but Dad also thinks the moon is following the car.`]}},
+ mia:{t:'Mia',first:`You’re not supposed to feed geese bread.|It makes them sick.|I learned that at school.|*You honk.*|You probably already knew that.`,
+  amb:[`I think you’re trying to tell me something.|Or you’re just a goose.|It’s hard to know.`],
+  lines:{honk:[`I think you’re trying to tell me something. Or you’re just a goose.`,`It’s hard to know.`]}},
+ kevin:{t:'Brad',first:`Whoa!|Watch where you’re going!|I’m on a timed run.`,
+  amb:[`Seriously? I’ve got a personal best on the line.|Do you know how long it takes to get into a rhythm?`],
+  lines:{block:[`Seriously? I’ve got a personal best on the line.`,`Do you know how long it takes to get into a rhythm?`],first:[`Whoa! Watch where you’re going! I’m on a timed run.`]}},
+ jojo:{t:'Jo',first:`Hey, little guy.|You out for a run too?|*You honk.*|Nice pace.|A little aggressive, but nice pace.`,
+  amb:[`Don’t mind Brad.|He thinks every run is the Olympics.|Last week he tried to overtake a stroller.`],
+  lines:{first:[`Hey, little guy. You out for a run too?`],honk:[`Nice pace. A little aggressive, but nice pace.`],brad:[`Don’t mind Brad. He thinks every run is the Olympics.`,`Last week Brad tried to overtake a stroller.`]}},
+ priya:{t:'Priya · Dog walker',first:`Oh, hello.|Are you friendly?|*You honk.*|That’s not a yes.`,
+  amb:[`Easy, everyone.|No chasing the goose.|And no eating things off the ground.|I’m looking at you, Pickles.`],
+  lines:{near:[`Easy, everyone. No chasing the goose.`,`And no eating things off the ground. I’m looking at you, Pickles.`],honk:[`That’s not a yes.`]}},
+ nan:{t:'Nan',first:`Well, aren’t you a sight.|You look like trouble.|*You honk.*|That’s what I thought.`,
+  amb:[`Don’t shout at me.|I’m old, not deaf.`],
+  lines:{honk:[`Don’t shout at me. I’m old, not deaf.`],first:[`Well, aren’t you a sight. You look like trouble.`]}},
+ margo:{t:'Margo',first:`Oh, hello.|Are you someone’s pet?|*You honk.*|No? Well, that’s probably for the best.`,
+  amb:[`Eggs, flour, something for the cat... eggs, flour...`],
+  lines:{stolen:[`Excuse me! I need those apples! I was making a pie!`,`You can’t just take someone’s pie ingredients!`],first:[`Oh, hello. Are you someone’s pet?`]}},
+ otis:{t:'Otis',first:`Morning.|*You honk.*|Yep.|*Long pause.*|That’s a goose.`,
+  amb:[`You’re in the way.|*Pause.*|I can wait.`],
+  lines:{block:[`You’re in the way.`,`...I can wait.`],honk:[`Yep.`,`...That’s a goose.`]}},
+ dre:{t:'Dre',first:`Yo!|You play?|*You honk.*|I respect the confidence.|You got a name?|*You honk.*|I’ll call you Goose.`,
+  amb:[`Hey! That’s out of bounds!|You can’t just run onto the court!|Actually, you can. You’re a goose.`],
+  lines:{first:[`Yo! You play?`],annoyed:[`Hey! That’s out of bounds!`,`You can’t just run onto the court! ...Actually, you can. You’re a goose.`]}},
+ gary:{t:'Gary · Neighborhood Watch'},barbara:{t:'Linda · HOA'},doris:{t:'Marlene'},earl:{t:'Earl'},ed:{t:'Ed'},dan:{t:'Officer Dan'},reyes:{t:'Officer Reyes'},brenda:{t:'Brenda · Animal Control'},lou:{t:'Lou'}};
+// the shops and offices
+const MEET={
+ vic:`Welcome to Vic’s Pawn & Loan.|We buy, sell, trade, and occasionally ask where you got something.|*You honk.*|You looking to buy or sell?|Actually, never mind. I don’t think we have a system for geese.`,
+ gerald:`Vic says you’re useful.|I don’t know if that’s true yet.|But I like to give people a chance.|*You honk.*|Good. You don’t talk too much.`,
+ paulette:`Oh, my.|Look at you.|Such a strong natural silhouette.|A little rough around the edges, perhaps.|But there’s potential.`,
+ gwendolyn:`Good afternoon. Welcome to Westhaven Savings.|How may I help you?|*You honk.*|I’m sorry, I didn’t quite catch that.|*You honk louder.*|I’m still not able to process that.`,
+ featherstone:`Come in.|Take a seat.|*You stand in the middle of the room.*|Or don’t.|I’m not here to judge your seating preferences.`,
+ ribbington:`Ah. A visitor.|You may address me as Lord Ribbington.|*You honk.*|Yes, I know. It is a great deal of title for such a small creature.|But nobility is not measured in inches.`,
+ corvus:`You’re the goose.|I’ve heard things.|Most of them are true.|The rest are better.`,
+ gustavo:`Psst. Goose.|You look like someone who appreciates a bargain.|I have bargains.|Some are even legal.`,
+ doreen:`Oh, hello.|Please don’t startle me.|*You honk.*|That was a little startling.`,
+ henrietta:`Who are you?|*You honk.*|I know what you are.|I’ve seen your type.|Stay away from my eggs.`,
+ vincent:`Well, well.|The famous goose.|I’ve been meaning to meet you.|Not for any particular reason.|I just enjoy meeting interesting people.`,
+ fernando:`Ah! A fellow outsider.|People judge us too quickly.|They see the feathers. They see the stripes.|They make assumptions.|*You honk.*|Exactly.`,
+ lenny:`Hey! Goose!|You know Rocco?|*You honk.*|That’s my cousin.|Well, probably.|Our families don’t really keep records.`,
+ waddles:`ATTENTION!|Identify your vessel.|*You honk.*|A goose.|Unconventional.|But not entirely without merit.`,
+ lazarus:`Oh.|You’re alive.|That’s nice.|I’m trying not to be.`,
+ flapula:`Who dares enter my domain?|*You honk.*|A goose?|How unexpected.|How... damp.`};
+const GIVAMB={gerald:[`Need a favor? I don’t ask what people do with the things I find. And they don’t ask where I find them.`],
+ corvus:[`People talk. They think birds aren’t listening. Birds are listening.`,`Especially when people are talking about birds.`],gustavo:[`You are now part of a very exclusive delivery network. There are three of us. And one of us is a cat.`],
+ henrietta:[`I don’t trust ducks. I don’t trust geese.`,`And I definitely don’t trust anyone who says they’re just here to look.`],ribbington:[`You shall be remembered in my court. Which currently consists of me.`],
+ waddles:[`Your service will be entered into the record. The record is a napkin. But it is official.`],flapula:[`I shall remember this favor. Unless I forget. Which is entirely possible.`],
+ lazarus:[`I shall return to my natural state. *He lies down.* Goodbye.`],vincent:[`If anyone asks, we never met.`],fernando:[`Earthy. Bold. Unforgettable. Much like myself.`],lenny:[`If Rocco asks, I never saw you.`],doreen:[`They’re very sweet. And very hungry.`],
+ featherstone:[`I hear a lot of frustration. Possibly some unresolved anger.`,`Or you just want me to open the door.`]};
+// the crew
+const CREWTX={
+ turtle:{first:()=>(JAILED()?`Oh. You’re back.|I heard you were getting out today. I would have come to the gate, but it takes me a while to get places.`:`Oh. You’re here.|I heard you were coming by. I would have come to meet you, but it takes me a while to get places.`)+`|I brought you something.|*He slides a single lettuce leaf forward.*|It’s not much. But it’s fresh. I checked.|*You honk.*|`+(JAILED()?`Yes. I heard about the prison thing. Terrible business.`:`Yes. I heard about the trouble in town. Terrible business.`)+`|Anyway. Welcome home.`,
+  again:[`Hello again.`,`I was just thinking about you. Not in a strange way.`,`Well. Not an especially strange way.`],honk:[`That’s a good point.`,`I don’t know what the point was, but it sounded convincing.`],
+  steal:[`You know, technically, taking something that doesn’t belong to you is stealing.`,`*Pause.* I suppose you already know that.`],
+  odd:[`People are always asking how things happened.`,`Usually, the answer is that somebody knew something they shouldn’t have.`,`I find it’s best not to ask too many questions.`]},
+ raccoon:{first:()=>`Well, look what the pond dragged in.|The famous goose. The criminal. The legend. The cautionary tale.|I thought you’d be taller.|*You honk.*|Don’t take it personally. I thought the same thing about the mayor.|Name’s Rocco. I acquire things.|Legally? Depends on the thing.`,
+  again:[`You need something? I have a guy.`,`I always have a guy. Sometimes the guy is me.`],honk:[`Third, I don’t appreciate the tone.`,`I have a guy for that.`],
+  steal:[`Okay, first of all, I was holding it for someone.`,`Second, that someone was me.`,`Legally? Depends on the thing.`]},
+ duck:{first:()=>`Oh, hey! You’re the goose!|`+(JAILED()?`I thought you were in jail.|*You honk.*|You were? Wow. That must have been awful.`:`I heard you were in big trouble.|*You honk.*|You are? Wow. That must be awful.`)+`|I’m Duncan, by the way.|People keep saying we look alike.|I don’t see it. You’re much more... goose-shaped.`,
+  again:[`Hey, brother!`,`Right. Sorry. Not brothers. It’s just easier than explaining it to people.`],honk:[`Right. Sorry. Not brothers.`,`*QUACK*`],
+  steal:[`Are we allowed to do that?`,`Oh, okay. So it’s one of those things where we’re not allowed, but we’re doing it anyway.`]},
+ biscuit:{first:()=>`GOOSE!|`+(JAILED()?`You’re back!|I knew you’d come back.|I smelled you yesterday.|You smell different. More... prison.`:`You’re here!|I knew you’d come.|I smelled you yesterday.|You smell like pond. I love pond.`)+`|*Priya sighs and unclips the leash.* "Fine. She’s on your crew now. Bring her back by dinner."`,
+  again:[`Are we doing something?`,`I like doing things.`,`Especially if there’s food after.`],honk:[`WOOF!`,`Are we doing something?`],
+  steal:[`Good find.`,`Is it for us? ...I knew it.`]}};
+function scriptTx(s){return s.split('|').join('\n');}
+const CHATT={};
+for(const n of NPCS){const C=CHAT[n.id];if(!C||!C.lines)continue;n.lines=n.lines||{};for(const k in C.lines)n.lines[k]=(n.lines[k]||[]).concat(C.lines[k]);if(!n.lines.first)n.lines.first=[C.first.split('|')[0]];}
+function npcFacing(r){const f=fwd();let b=null,bd=r;for(const n of NPCS){if(n.active===false||n.rag||!CHAT[n.id]||['chase','escort','film','retrieve'].includes(n.state))continue;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*f.x+dz*f.z)/(d||1)>.2){bd=d;b=n;}}return b;}
+function npcChat(){if(INSIDE||DRV.car||G.prison)return false;const n=npcFacing(2.4);if(!n)return false;for(const f of [...FRIENDS,DOG])if(dist(f.pos,goose.pos)<dist(n.pos,goose.pos))return false;
+ const C=CHAT[n.id];n.rot=Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z);
+ if(C.first&&!SAVE.met[n.id]){SAVE.met[n.id]=1;persist();sayText(n,C.first.split('|')[0],true);showDlg(C.t,scriptTx(C.first),[]);return true;}
+ const pool=(C.amb||[]).concat((n.lines&&n.lines.again)||[]).concat((n.lines&&n.lines.first)||[]);const line=pick(pool.length?pool:['Huh. A goose.']);sayText(n,line.split('|')[0],true);showDlg(C.t,scriptTx(line),[]);return true;}
+function npcChatPrompt(){if(INSIDE||DRV.car||G.prison)return null;const n=npcFacing(2.4);if(!n)return null;return `<span class="kbd">T</span> Talk to ${esc(n.name)}${SAVE.met[n.id]?'':' (first time)'}`;}
+function meetFirst(id,title,then){if(SAVE.met[id]||!MEET[id])return false;SAVE.met[id]=1;persist();showDlg(title,scriptTx(MEET[id]),then?[['Go on',()=>setTimeout(then,60)]]:[]);return true;}
+// street reactions that need their own triggers: getting close, the market door, the vault, Brad nearby
+const NEAR={};let chatT=0;
+function chatUpdate(dt){chatT-=dt;if(chatT>0||G.prison)return;chatT=.5;
+ if(!INSIDE&&!DRV.car)for(const n of NPCS){if(n.active===false||!n.lines||!n.lines.near||n.state!=='route'||n.sayCD>0)continue;if(dist(n.pos,goose.pos)<2.6&&G.t>(NEAR[n.id]||0)){NEAR[n.id]=G.t+150;say(n,'near',true);break;}}
+ const jo=NPCS.find(n=>n.id==='jojo'),br=NPCS.find(n=>n.id==='kevin');if(jo&&br&&jo.active!==false&&dist(jo.pos,goose.pos)<6&&dist(br.pos,jo.pos)<14&&G.t>(NEAR.brad||0)){NEAR.brad=G.t+200;say(jo,'brad',true);}
+ if(INSIDE===BANK&&Math.hypot(goose.pos.x-VAULT.x,goose.pos.z-VAULT.z)<3.5&&!VAULT.open&&G.t>(NEAR.vault||0)){NEAR.vault=G.t+60;sayText(TELLER,pick(['That area is restricted. Please step away from the door.','I’m going to ask you one more time.']),true);}
+ if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<5&&G.t>(NEAR.pau||0)&&Math.random()<.2){NEAR.pau=G.t+120;sayText(PAULETTE,pick(['Please don’t touch the merchandise with your beak. I just steamed that.','Such a strong natural silhouette.']),true);}
+ // the crew: Sheldon says something odd now and then
+ if(SHELDON.follow&&SHELDON.sayCD<=0&&G.t>(NEAR.shel||0)&&Math.random()<.02){NEAR.shel=G.t+600;sayText(SHELDON,pick(CREWTX.turtle.odd),true);}}
+function crewSee(k){const C=[...FRIENDS.filter(f=>f.follow).map(f=>[f,CREWTX[f.id]]),...(DOG.follow?[[DOG,CREWTX.biscuit]]:[])];if(!C.length||G.t<(NEAR.crew||0))return;if(k==='honk'&&Math.random()<.6)return;NEAR.crew=G.t+(k==='honk'?14:5);const [f,T]=pick(C);if(T&&T[k])sayText(f,pick(T[k]),true);}
+function crewMeet(f,id,then){if(SAVE.met['crew_'+id])return false;SAVE.met['crew_'+id]=1;persist();const T=CREWTX[id];showDlg(f.name,scriptTx(T.first()),[['Hang out',()=>then(true)],['Later',()=>then(false)]]);return true;}
+// Lionel at the gate, the first time you get out
+function lionelRelease(){if(SAVE.met.lionel)return;SAVE.met.lionel=1;persist();showDlg('Lionel Pemberton, Esq.',scriptTx(`Ah! There you are.|My client. My friend. My greatest professional disappointment.|We lost, but we lost together.|*You honk.*|Yes. A moving moment.|Now, before we become emotional, I have prepared your final invoice.|*He presents an enormous bill.*|I accept cash, check, or a series of increasingly valuable favors.`),[['Take the invoice',()=>toast('<em>Final invoice: Lionel Pemberton, Esq.</em>$4,880. Itemized. Line one: “Sighing.”')],['Honk',()=>sayText(goose,'HONK',true)]]);}
+// Biscuit on the crew: follows like the others when you ask her to
+DOG.follow=false;
+function biscuitNear(){return !INSIDE&&!G.prison&&(DOG.follow||(PRIYA.active!==false&&['heel','return'].includes(DOG.state)))&&dist(DOG.pos,goose.pos)<2.8;}
+function biscuitToggle(){const d=DOG;if(!SAVE.met.crew_biscuit){crewMeet(d,'biscuit',on=>{SAVE.biscuitCrew=1;persist();if(on)biscuitFollow(true);});return;}biscuitFollow(!d.follow);}
+function biscuitFollow(on){const d=DOG;d.follow=on;if(on){d.state='crew';d.leash.visible=false;if(PRIYA.active!==false)setTimeout(()=>sayText(PRIYA,pick(['Biscuit! …Fine. Bring her back by dinner.','She’ll come back. She always comes back. Eventually.']),true),900);sayText(d,pick(CREWTX.biscuit.again),true);toast('<em>Friend</em>Biscuit is hanging out with you.');sTone(null,600,900,.12,'sine',.15);sBark(d.pos);}else{d.state='return';sayText(d,'*trots back to Priya, looking back twice*',true);}}
+
 /* ---------- other registers: Burger Barn & the Gas-N-Go ---------- */
 function moneyTalk(){if(G.prison)return false;const o=goose.holding;
  if(o&&o.kind==='wallet'){const lenny=WILDID.lenny;if(dist(ROCCO.pos,goose.pos)<3){openWallet(ROCCO);return true;}if(lenny&&dist(lenny.pos,goose.pos)<3){openWallet(lenny);return true;}}
  if(INSIDE)return false;
  if(Math.hypot(goose.pos.x-ATM.x,goose.pos.z-ATM.z)<1.8){showDlg('ATM','PLEASE INSERT CARD. You peck the screen. PLEASE INSERT CARD. You peck it again. PLEASE SEE A TELLER.',[]);return true;}
- const dot=NPCS.find(n=>n.id==='dottie');if(dot&&dot.active!==false&&dist(dot.pos,goose.pos)<2.6){showDlg('Dottie · Gas-N-Go','Pump 3 is broken. Pump 1 is also broken. What do you want.',[['Buy a hot dog ($4)',()=>{if(!spendCash(4,'Dottie'))return;const f=fwd();addObj('hotdog','Gas station hot dog',goose.pos.x+f.x,0,goose.pos.z+f.z,'none',{food:true}).rest=false;toast('<em>Gas station hot dog.</em>It has been rotating since 2019.');}],['Rob the register',()=>robStore('gas',dot)]]);return true;}
+ const dot=NPCS.find(n=>n.id==='dottie');if(dot&&dot.active!==false&&dist(dot.pos,goose.pos)<2.6){showDlg('Dottie · Gas-N-Go',SAVE.met.dottie?pick(['Pump 3 is broken. Pump 1 is also broken. What do you want.',scriptTx(CHAT.dottie.amb[0])]):(SAVE.met.dottie=1,scriptTx(CHAT.dottie.first)),[['Buy a hot dog ($4)',()=>{if(!spendCash(4,'Dottie'))return;const f=fwd();addObj('hotdog','Gas station hot dog',goose.pos.x+f.x,0,goose.pos.z+f.z,'none',{food:true}).rest=false;toast('<em>Gas station hot dog.</em>It has been rotating since 2019.');}],['Rob the register',()=>robStore('gas',dot)]]);return true;}
  return false;}
 /* ---------- prompts & tick ---------- */
 function moneyPrompt(){if(G.prison||DRV.car)return null;const o=goose.holding;const g=goose.pos;
