@@ -773,7 +773,7 @@ function humanMerge(g){const groups=[];g.traverse(o=>{if(!o.isMesh)groups.push(o
   for(const o of kids){o.updateMatrix();let ge=o.geometry.clone().applyMatrix4(o.matrix);if(ge.index)ge=ge.toNonIndexed();const c=o.material.color,cnt=ge.attributes.position.count,ca=new Float32Array(cnt*3);for(let i=0;i<cnt;i++){ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b;}parts.push([ge,ca]);n+=cnt;cast=cast||o.castShadow;grp.remove(o);o.geometry.dispose();}
   const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let k=0;for(const [ge,ca] of parts){P.set(ge.attributes.position.array,k*3);N.set(ge.attributes.normal.array,k*3);C.set(ca,k*3);k+=ge.attributes.position.count;ge.dispose();}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('color',new THREE.BufferAttribute(C,3));bg.computeBoundingSphere();
-  const m=new THREE.Mesh(bg,HUMAN_VC);m.castShadow=cast;m.receiveShadow=true;grp.add(m);}}
+  const m=new THREE.Mesh(bg,HUMAN_VC);m.castShadow=cast;m.receiveShadow=true;m.userData.proc=true;grp.add(m);}}
 function makeHuman(o){
  const g=new THREE.Group(),root=new THREE.Group();g.add(root);
  // stylised low-poly (flat-shaded, ~16–24 segments). Body shape per character:
@@ -851,7 +851,7 @@ function makeHuman(o){
  if(o.lanyard){const l=mesh(new THREE.TorusGeometry(.1,.006,6,18,Math.PI),M(0x2e6fd6),0,hipY+.53,fz(.2)-.01,root);l.rotation.z=Math.PI;box(.06,.08,.006,M(0xf4f4f4),0,hipY+.42,fz(.1)+.005,root);}
  if(o.badge)box(.04,.045,.008,M(0xd4a62a,{metalness:1,roughness:.3}),.09,hipY+.48,fz(.15),root);
  g.scale.setScalar((o.scale||1)*B.ht);
- g.traverse(x=>{if(x.isMesh)x.castShadow=true;});
+ g.traverse(x=>{if(x.isMesh){x.castShadow=true;x.userData.proc=true;}});
  humanMerge(g);scene.add(g);return {g,root,legs,arms,head,ph:Math.random()*6,slipK:0};
 }
 function animHuman(h,dt,mode,spd,t){
@@ -1107,6 +1107,37 @@ const GZ=(()=>{const g=new THREE.Group();scene.add(g);
 /* ---------- rigged goose model (goose.glb) ---------- */
 const GLB={ok:false,k:.36};
 function glbPlay(n){if(GLB.cur===n)return;const a=GLB.actions[n];if(!a)return;a.reset();a.setEffectiveWeight(1);a.fadeIn(.18).play();if(GLB.cur&&GLB.actions[GLB.cur])GLB.actions[GLB.cur].fadeOut(.18);GLB.cur=n;}
+/* ---------- character models from Blender (blender/honk_characters.py → tools/pack_humans.py → humans-model.js) ----------
+   A model replaces the procedural body of the NPC with the same id. Its skeleton names match the rig groups below; the
+   game moves its own joints to the model's rest positions, then binds the skinned mesh to them, so animHuman, ragdolls
+   and hand props keep working unchanged. NPCs without a model stay procedural. */
+const HUMANGLB={};
+function humanRigMap(h){return {root:h.root,head:h.head,hip_0:h.legs[0].hip,knee_0:h.legs[0].knee,hip_1:h.legs[1].hip,knee_1:h.legs[1].knee,
+ sh_0:h.arms[0].sh,el_0:h.arms[0].el,hand_0:h.arms[0].hand,sh_1:h.arms[1].sh,el_1:h.arms[1].el,hand_1:h.arms[1].hand};}
+function loadHumanModels(){const src=window.HONK_HUMANS;if(!THREE.GLTFLoader||!src)return;
+ for(const id in src){try{const bin=atob(src[id]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  new THREE.GLTFLoader().parse(u8.buffer,'',gltf=>{HUMANGLB[id]=gltf;for(const n of NPCS)if(n.id===id)applyHumanModel(n);},e=>console.warn('character model',id,e));}catch(e){console.warn('character model',id,e);}}}
+function applyHumanModel(n){const gltf=HUMANGLB[n.id],h=n.h;if(!gltf||!h||h.glb)return;
+ if(n.rag||n.ragBlend){setTimeout(()=>applyHumanModel(n),500);return;}
+ let skel=null;const meshes=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh){meshes.push(o);skel=skel||o.skeleton;}});if(!skel)return;
+ gltf.scene.updateMatrixWorld(true);const wp={};for(const b of skel.bones)wp[b.name]=new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+ const map=humanRigMap(h);if(skel.bones.some(b=>!map[b.name]||!wp[b.name])){console.warn('character model',n.id,'has unexpected bones');return;}
+ // drop the procedural body (props added later, like hats and binoculars, aren't tagged and stay)
+ const old=[];h.g.traverse(o=>{if(o.isMesh&&o.userData.proc)old.push(o);});for(const o of old){o.parent.remove(o);}
+ // rest pose: joints at the model's bone positions, no rotation; then bind
+ const all=Object.values(map),saved=all.map(o=>[o.position.clone(),o.quaternion.clone()]),gs=[h.g.position.clone(),h.g.quaternion.clone(),h.g.scale.clone()];
+ h.g.position.set(0,0,0);h.g.quaternion.identity();h.g.scale.set(1,1,1);h.head.scale.set(1,1,1);
+ const par={root:null,head:'root',hip_0:'root',knee_0:'hip_0',hip_1:'root',knee_1:'hip_1',sh_0:'root',el_0:'sh_0',hand_0:'el_0',sh_1:'root',el_1:'sh_1',hand_1:'el_1'};
+ for(const k in map){map[k].quaternion.identity();if(par[k])map[k].position.copy(wp[k]).sub(wp[par[k]]);else map[k].position.set(0,0,0);}
+ h.g.updateMatrixWorld(true);const sk=new THREE.Skeleton(skel.bones.map(b=>map[b.name]));
+ for(const m of meshes){m.parent.remove(m);m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);h.g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);
+  m.castShadow=m.receiveShadow=true;m.frustumCulled=false;if(h.g._far)m.layers.set(1);}
+ // keep the new rest positions; restore only the animated rotations
+ all.forEach((o,i)=>{o.quaternion.copy(saved[i][1]);});map.root.position.y=saved[0][0].y;h.g.position.copy(gs[0]);h.g.quaternion.copy(gs[1]);
+ let faceted=false;gltf.scene.traverse(o=>{if(o.userData&&o.userData.honk_style==='faceted')faceted=true;});
+ for(const m of meshes)for(const mt of Array.isArray(m.material)?m.material:[m.material]){if(faceted)mt.flatShading=true;
+  if(mt.map&&/palette/.test(mt.name||'')){mt.map.magFilter=mt.map.minFilter=THREE.NearestFilter;mt.map.generateMipmaps=false;mt.map.needsUpdate=true;}mt.needsUpdate=true;}
+ h.glb=true;h.hatY=.15;}
 function loadGooseModel(){if(!THREE.GLTFLoader||!window.GOOSE_GLB)return;try{const bin=atob(window.GOOSE_GLB);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);new THREE.GLTFLoader().parse(u8.buffer,'',gltf=>{try{
  const root=gltf.scene;root.scale.setScalar(GLB.k);const bones={},mats=[];root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;mats.push(o.material);}});
  if(!bones.Head||!bones.Body)return;
@@ -1628,7 +1659,7 @@ function objUpdate(o,dt){if(o.gone){if(o.respawn&&G.t>o.respawn){o.gone=false;o.
  m.scale.setScalar(1);
  if(o.heldBy===goose){const t=billTip();o.pos.set(t.x,t.y-o.h*.45,t.z);m.position.copy(o.pos);m.rotation.set(0,goose.h+(o.kind==='baguette'||o.kind==='paper'?Math.PI/2:0),0);return;}
  if(o.heldBy&&(o.heldBy.isFriend||o.heldBy===DOG)){const f=o.heldBy;o.pos.set(f.pos.x+Math.sin(f.rot)*(f===DOG?.5:.38),f===DOG?.32:.2,f.pos.z+Math.cos(f.rot)*(f===DOG?.5:.38));m.position.copy(o.pos);m.rotation.set(0,f.rot,0);return;}
- if(o.heldBy){const n=o.heldBy;if(o.headOf&&n.carry!==o){n.h.head.updateMatrixWorld(true);_w.set(0,.09,-.01).applyMatrix4(n.h.head.matrixWorld);m.position.copy(_w);m.rotation.set(n.h.head.rotation.x,n.rot,0);o.pos.copy(_w);}else{n.h.arms[1].hand.updateMatrixWorld(true);_w.setFromMatrixPosition(n.h.arms[1].hand.matrixWorld);o.pos.set(_w.x,_w.y-o.h*.5,_w.z);m.position.copy(o.pos);m.rotation.set(0,n.rot,0);}return;}
+ if(o.heldBy){const n=o.heldBy;if(o.headOf&&n.carry!==o){n.h.head.updateMatrixWorld(true);_w.set(0,n.h.hatY||.09,-.01).applyMatrix4(n.h.head.matrixWorld);m.position.copy(_w);m.rotation.set(n.h.head.rotation.x,n.rot,0);o.pos.copy(_w);}else{n.h.arms[1].hand.updateMatrixWorld(true);_w.setFromMatrixPosition(n.h.arms[1].hand.matrixWorld);o.pos.set(_w.x,_w.y-o.h*.5,_w.z);m.position.copy(o.pos);m.rotation.set(0,n.rot,0);}return;}
  const gd=dist(o.pos,goose.pos);
  if(o.tipped){o.tip=Math.min(1,o.tip+dt*4);m.rotation.set(Math.cos(o.tipDir)*o.tip*Math.PI/2,0,-Math.sin(o.tipDir)*o.tip*Math.PI/2);m.position.set(o.pos.x,o.pos.y+o.tip*.3,o.pos.z);if(G.t-o.tipAt>90&&gd>25){o.tipped=false;o.tip=0;}return;}
  // bump from goose
@@ -2447,7 +2478,7 @@ $('bNew').onclick=()=>{initAudio();$('menu').classList.add('hidden');$('hud').cl
 $('bResume').addEventListener('click',()=>{if(!G.started){$('pause').classList.add('hidden');G.paused=false;}});
 
 /* ---------- main loop ---------- */
-applyLook();renderObj();loadGooseModel();
+applyLook();renderObj();loadGooseModel();loadHumanModels();
 let last=performance.now();
 /* ---------- road graph for emergency vehicles ---------- */
 const NAV=(()=>{const nodes=[],adj=[];const find=(x,z)=>{for(let i=0;i<nodes.length;i++){if(Math.abs(nodes[i].x-x)<2.6&&Math.abs(nodes[i].z-z)<2.6)return i;}nodes.push({x,z});adj.push([]);return nodes.length-1;};

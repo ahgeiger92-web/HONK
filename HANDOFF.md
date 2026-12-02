@@ -241,3 +241,7 @@ All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `si
 - Ragdolls don't push debris (separate collision group).
 - Frisbees landing on wall tops then slide off (old `objUpdate` behaviour), so wall-top aims are approximate.
 - Some textures are cloned from `TX.*`; normal maps are matched by image, so they still apply.
+
+## 9. Character models from Blender
+
+`blender/honk_characters.py` builds and rigs the main cast. `tools/pack_humans.py` packs the `.glb` files into `game/humans-model.js`, and `applyHumanModel()` in `game.js` swaps the procedural body for the model, binding it to the existing rig groups. Animation, ragdolls and props are unchanged. See `blender/README.md`. To test the script headless, `pip install bpy` (5.x needs Python 3.13); `bpy.app.background` runs the export-only path.
