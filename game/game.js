@@ -1272,7 +1272,7 @@ const MISSIONS=[
  {id:'mistaken',name:'Mistaken Identity',desc:'Bring Duncan along when Animal Control comes for you, and let them grab the wrong bird.',reward:'tophat'},
 ];
 const WARD=[
- {id:'cowboy',name:'Tiny cowboy hat',slot:'head',fx:'Sprint 10% faster. Yeehaw.'},
+ {id:'cowboy',name:'Tiny cowboy hat',slot:'head',fx:'Sprint 10% faster.'},
  {id:'hardhat',name:'Construction hard hat',slot:'head',fx:'Cars and falling trees can’t knock you around.'},
  {id:'cap',name:'Baseball cap',slot:'head',fx:'Sprinting uses 25% less stamina.'},
  {id:'viking',name:'Viking helmet',slot:'head',fx:'Honks reach 50% farther.'},
@@ -1280,7 +1280,7 @@ const WARD=[
  {id:'chef',name:"Chef's hat",slot:'head',fx:'Eating food gives you a 10-second speed boost.'},
  {id:'headphones',name:'Headphones',slot:'head',fx:'Stamina recovers twice as fast.'},
  {id:'tophat',name:'Top hat',slot:'head',fx:'Half the time, people film you instead of chasing you.'},
- {id:'crown',name:'Royal crown',slot:'head',fx:'Menace builds 30% faster. Long live the goose.'},
+ {id:'crown',name:'Royal crown',slot:'head',fx:'Menace builds 30% faster.'},
  {id:'shades',name:'Sunglasses',slot:'eyes',fx:'Menace cools off 50% faster.'},
  {id:'ninja',name:'Ninja mask',slot:'eyes',fx:'Crouch and hold still to turn invisible.'},
  {id:'monocle',name:'Monocle',slot:'eyes',fx:'Your beak reaches 50% farther.'},
@@ -1297,17 +1297,17 @@ const WARD=[
  {id:'skates',name:'Roller skates',slot:'feet',fx:'60% faster, but you turn wide.'},
  {id:'boots',name:'Rain boots',slot:'feet',fx:'Paint stays on your feet 3× longer.'},
  {id:'vest',name:'Hi-vis vest',slot:'body',fx:'Cars stop for you from farther away. Dennis thinks you work here.'},
- {id:'hawaiian',name:'Hawaiian shirt',slot:'body',fx:'People get annoyed 40% slower. Very relaxing.'},
- {id:'mullet',name:"T-Bone's mullet",slot:'head',fx:'Every honk is a power ballad: people stop and stare instead of chasing.'},
- {id:'conductor',name:'Conductor hat',slot:'head',fx:'Toot toot: honking makes nearby cars stop for 5 seconds.'},
- {id:'halo',name:'Halo',slot:'head',fx:'Forgiven. Menace cools 25% faster.'},
+ {id:'hawaiian',name:'Hawaiian shirt',slot:'body',fx:'People get annoyed 40% slower.'},
+ {id:'mullet',name:"T-Bone's mullet",slot:'head',fx:'When you honk, people stop and stare instead of chasing you.'},
+ {id:'conductor',name:'Conductor hat',slot:'head',fx:'Honking makes nearby cars stop for 5 seconds.'},
+ {id:'halo',name:'Halo',slot:'head',fx:'Menace cools 25% faster.'},
  {id:'heartglasses',name:'Heart sunglasses',slot:'eyes',fx:"Britt's videos earn double followers (and double menace)."},
  {id:'lanyard',name:'Municipal lanyard',slot:'neck',fx:'Security cameras think you are staff and ignore you.'},
  {id:'collar',name:'Clerical collar',slot:'neck',fx:'People feel bad chasing you. They give up twice as fast.'},
  {id:'binoculars',name:'Tiny binoculars',slot:'neck',fx:'Your minimap zooms out to show the whole town.'},
  {id:'hoodie',name:'Hacker hoodie',slot:'body',fx:'Sneak (C) as fast as you walk.'},
  {id:'overalls',name:'Denim overalls',slot:'body',fx:'You bump into things twice as hard.'},
- {id:'aviators',name:'Aviator sunglasses',slot:'eyes',fx:'Animal Control runs 20% slower. Chad needs a minute.'},
+ {id:'aviators',name:'Aviator sunglasses',slot:'eyes',fx:'Animal Control runs 20% slower.'},
  {id:'leatherjacket',name:'Leather jacket',slot:'body',fx:'Stolen vehicles go 30% faster.'},
  {id:'snorkel',name:'Snorkel',slot:'eyes',fx:'Swim 30% faster.'},
  {id:'robbermask',name:'Robber mask',slot:'eyes',fx:'Security cameras can’t identify you during robberies.'},
@@ -1318,9 +1318,9 @@ const WARD=[
  {id:'fannypack',name:'Fanny pack',slot:'body',fx:'Chaos pays 50% more bread.'},
  {id:'rainboots',name:'Rain boots',slot:'feet',fx:'Fire can’t push you around.'},
  {id:'tuxedo',name:'Tuxedo',slot:'body',fx:'Vic at the pawn shop pays 30% more.'},
- {id:'jumpsuit',name:'Orange jumpsuit',slot:'body',fx:'Fugitive chic. You build menace 20% faster.'},
- {id:'inmatetag',name:'Inmate ID tag',slot:'neck',fx:'Time served. Police and agents lose track of you 30% faster.'},
- {id:'gangband',name:'Gang colors',slot:'neck',fx:'Respect. Your hiss reaches twice as far.'},
+ {id:'jumpsuit',name:'Orange jumpsuit',slot:'body',fx:'You build menace 20% faster.'},
+ {id:'inmatetag',name:'Inmate ID tag',slot:'neck',fx:'Police and agents lose track of you 30% faster.'},
+ {id:'gangband',name:'Gang colors',slot:'neck',fx:'Your hiss reaches twice as far.'},
  {id:'tattoo',name:'Wing tattoo',slot:'back',fx:'It says MOM. Your honks reach 25% farther.'},
  {id:'firehelmet',name:'Firefighter helmet',slot:'head',fx:'Fire can’t push you around.'},
  {id:'sirenhat',name:'Siren hat',slot:'head',fx:'A tiny flashing siren. Traffic pulls over for you from far away.'},
@@ -1331,7 +1331,7 @@ const SLOTS=[['head','Head'],['eyes','Face'],['neck','Neck'],['back','Back'],['f
 const FOUND=[['skates',59,0,26,'At the hardware yard'],['propeller',25,0,48,'On the market roof. You will need to fly.'],['chef',28.4,0,50,'Somewhere inside the market'],['headphones',-58,0,-22,'In the woods west of town'],['monocle',-6,0,2,'Floating in the pond'],['scarf',-30,0,46.2,'In a backyard on the south side'],['vest',57,0,14,'Near the porta-potty'],['hawaiian',34.5,0,36,'On the roof of a parked car']];
 const EQ=id=>!!SAVE.equip[id]&&!(SAVE.dirt&&SAVE.dirt[id]>=100&&id!=='jumpsuit');
 function unlockedW(id){const m=MISSIONS.find(m=>m.reward===id);return (m&&SAVE.done.includes(m.id))||SAVE.found.includes(id);}
-const FEATHER_OPTS=[['white','Embden white',0],['grey','Greylag grey',3],['toulouse','Toulouse slate',6],['black','Black swan cosplay',10]];
+const FEATHER_OPTS=[['white','Embden white',0],['grey','Greylag grey',3],['toulouse','Toulouse slate',6],['black','Dyed black',10]];
 const HONK_OPTS=[['classic','Classic honk',0],['foghorn','Foghorn',2],['squeak','Squeaky',5],['kazoo','Kazoo',8]];
 const P={fires:0,stolenCars:0,beaned:new Set(),fetches:0,disrupt:0,duet:0,cams:new Set(),bells:0,burritoSeen:false,honkSet:new Set(),honkT:0,home:new Set(),groc:new Set(),dogT:0,dogOn:false,legendArmed:false,traffic:0,tires:0,trees:0,megaBest:0,slipped:new Set(),soaked:new Set(),prints:0,gang:0};
 function complete(id){if(SAVE.done.includes(id))return;SAVE.done.push(id);const m=MISSIONS.find(x=>x.id===id);const w=WARD.find(x=>x.id===m.reward);
@@ -1374,7 +1374,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;G.aim=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>{if(G.started&&!G.paused&&!G.tab&&!e.target.closest('button,input,select,textarea,a'))e.preventDefault();});
 document.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab||DRV.car||e.target.closest('button,input,select,textarea,a'))return;if(e.button===2||(e.button===0&&e.ctrlKey)){G.aim=true;G.aimCtrl=e.button===0;}},true);
-canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab||(e.button===0&&e.ctrlKey))return;initAudio();canvas.focus();if(DRV.car&&locked)return;if(fbClick(e))return;
+canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab||WR.on||(e.button===0&&e.ctrlKey))return;initAudio();canvas.focus();if(DRV.car&&locked)return;if(fbClick(e))return;
  if(e.button===2){drag={x:e.clientX,y:e.clientY,moved:true,btn:2};return;}
  if(!locked){drag={x:e.clientX,y:e.clientY,moved:false,btn:0};if(!G.lockFailed){try{const r=canvas.requestPointerLock&&canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{G.lockFailed=true;});}catch(err){G.lockFailed=true;}}return;}
  clickAct();});
@@ -2277,7 +2277,7 @@ const cam={yaw:0,pitch:.34,lastMouse:-9,pos:V(0,30,40)};const ray=new THREE.Rayc
    While holding something, the launch angle is solved so the throw lands on the crosshair, and the arc is previewed. */
 const AIM={k:0,fwd:V(0,0,1),pt:V(),sol:null,dots:null,ring:null,N:48};
 const _aD=new THREE.Vector3(),_aP=new THREE.Vector3(),_aL=new THREE.Vector3(),_aS=new THREE.Vector3(),_aV=new THREE.Vector3();
-function aimActive(){return !!(G.aim||keys.KeyH)&&!FB.on&&G.started&&!DRV.car&&!goose.rag&&!G.paused&&!G.dlg&&!G.tab&&!(G.cut>0)&&!goose.sleep;}
+function aimActive(){return !!(G.aim||keys.KeyH)&&!FB.on&&!WR.on&&G.started&&!DRV.car&&!goose.rag&&!G.paused&&!G.dlg&&!G.tab&&!(G.cut>0)&&!goose.sleep;}
 function aimSolid(p){if(p.y<=groundY(p.x,p.z))return true;for(const c of CL){if(c.h<=0||p.x<c.x0||p.x>c.x1||p.z<c.z0||p.z>c.z1)continue;if(p.y<colTop(c,p.x,p.z))return true;}return false;}
 function aimWho(p){for(const n of NPCS){if(n.active===false)continue;if(Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.45&&p.y>n.pos.y&&p.y<n.pos.y+(n.h2||1.85))return n;}return null;}
 function aimThrowSpeed(o){const k=(EQ('sweatband')?1.9:1)/(1+Math.max(0,o.mass-.4)*.35),fris=o.kind==='frisbee';
@@ -2454,14 +2454,14 @@ function renderTab(){$('mlist').innerHTML=MISSIONS.map(m=>{const w=WARD.find(x=>
  const n=SAVE.done.length;
  const wb=w=>{const un=unlockedW(w.id);const m=MISSIONS.find(m=>m.reward===w.id);const fd=FOUND.find(f=>f[0]===w.id);return `<button class="wi${SAVE.equip[w.id]?' on':''}" data-w="${w.id}" ${un?'':'disabled'}><b>${esc(w.name)}</b><small>${un?esc(w.fx)+(SAVE.equip[w.id]?' · Wearing':''):m?'Mission: '+esc(m.name):'Lost & Found: '+esc(fd?fd[4]:'somewhere in town')}</small></button>`;};
  const cnt=WARD.filter(w=>unlockedW(w.id)).length;
- $('wgrid').innerHTML=`<p class="note" style="grid-column:1/-1;margin:0">${cnt} of ${WARD.length} items unlocked. One item per slot; bonuses stack across slots.</p>`+SLOTS.map(([sl,lab])=>`<h4 style="grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;color:var(--bill2)">${lab.toUpperCase()}</h4>`+WARD.filter(w=>w.slot===sl).map(wb).join('')).join('')
+ $('wgrid').innerHTML=`<button class="wi on" data-open="1" style="grid-column:1/-1"><b>Open the dressing room (O)</b><small>See it on him before you commit. Save outfits.</small></button><p class="note" style="grid-column:1/-1;margin:0">${cnt} of ${WARD.length} items unlocked. One item per slot; bonuses stack across slots.</p>`+SLOTS.map(([sl,lab])=>`<h4 style="grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;color:var(--bill2)">${lab.toUpperCase()}</h4>`+WARD.filter(w=>w.slot===sl).map(wb).join('')).join('')
   +'<h4 style="grid-column:1/-1;margin:10px 0 0;font-size:12px;letter-spacing:.06em;color:var(--bill2)">FEATHERS & HONK</h4>'
   +FEATHER_OPTS.map(f=>`<button class="wi${SAVE.feather===f[0]?' on':''}" data-f="${f[0]}" ${n>=f[2]?'':'disabled'}><b>${esc(f[1])}</b><small>${n>=f[2]?'Feathers':'Finish '+f[2]+' missions'}</small></button>`).join('')
   +HONK_OPTS.map(f=>`<button class="wi${SAVE.honk===f[0]?' on':''}" data-h="${f[0]}" ${n>=f[2]?'':'disabled'}><b>${esc(f[1])}</b><small>${n>=f[2]?'Honk sound':'Finish '+f[2]+' missions'}</small></button>`).join('');
  $('reslist').innerHTML=RES.map(([id,nm,role,bio,rel])=>{const n=NPCS.find(q=>q.id===id);const where=n.id==='dale'?(n.active?'In town. Hunting you.':'Waiting for a call'):n.active===false?'Indoors':(WHERE[n.blockKey]||'Around town');const mood=n.enc>=3||n.annoy>3?'Remembers you. Not fondly.':n.met?'Has met you':'Hasn’t met you yet';return `<div class="mi"><h4>${esc(nm)}</h4><p><b>${esc(role)}.</b> ${esc(bio)}</p><div class="rw">${esc(rel)} · ${esc(mood)} · Now: ${esc(where)}</div></div>`;}).join('');
  renderQuestTab();renderLifeTab();renderSBTab();
  $('posts').innerHTML=POSTS.length?POSTS.map(p=>`<div class="post"><b>${esc(p.author)}</b><time>${esc(p.tm)}</time><p>${esc(p.text)}</p></div>`).join(''):'<p class="note">Nothing yet. The neighbors have not noticed you. Yet.</p>';}
-$('wgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){const w=WARD.find(x=>x.id===b.dataset.w);const on=!SAVE.equip[w.id];for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];if(on)SAVE.equip[w.id]=true;}if(b.dataset.f)SAVE.feather=b.dataset.f;if(b.dataset.h){SAVE.honk=b.dataset.h;initAudio();sHonk(.25,.5);}persist();applyLook();renderTab();});
+$('wgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.open){toggleTab();setTimeout(()=>wrOpen(INSIDE===THREADS),30);return;}if(b.dataset.w){const w=WARD.find(x=>x.id===b.dataset.w);const on=!SAVE.equip[w.id];for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];if(on)SAVE.equip[w.id]=true;}if(b.dataset.f)SAVE.feather=b.dataset.f;if(b.dataset.h){SAVE.honk=b.dataset.h;initAudio();sHonk(.25,.5);}persist();applyLook();renderTab();});
 $('tabbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabSel=b.dataset.t;for(const x of $('tabbtns').children)x.classList.toggle('on',x===b);for(const id of ['missions','quests','life','wardrobe','res','feedp'])$('t-'+id).classList.toggle('hidden',id!==tabSel);});
 function toggleTab(){if(G.paused)return;G.tab=!G.tab;muteLoops();$('tabp').classList.toggle('hidden',!G.tab);if(G.tab){renderTab();unlockPointer();}for(const k in keys)keys[k]=false;}
 function muteLoops(){if(AC)for(const k in LOOPS)setLoop(k,0);}
@@ -3089,7 +3089,7 @@ function vicTalk(){const o=goose.holding;if(!o)return showDlg('Vic · Pawn & Loa
 function pauletteTalk(page=0){const list=SHOPWEAR.filter(([id])=>WARD.find(w=>w.id===id));const per=7;const sl=list.slice(page*per,page*per+per);
  const opts=sl.map(([id,pr])=>{const w=WARD.find(x=>x.id===id);const own=unlockedW(id);return [own?`${w.name} — owned`:`${w.name} — $${priceOf(pr)} · ${w.fx}`,()=>{if(own){toast('<em>Already yours.</em>Equip it in the Wardrobe (Tab).');return;}if(!spendCash(pr,'Paulette'))return;SAVE.found.push(id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[id]=true;persist();applyLook();qev('buy',{id});toast(`<em>Bought: ${esc(w.name)}</em>You’re wearing it. ${esc(w.fx)}`);sayText(PAULETTE,pick(['Stunning.','It suits you.']),true);}];});
  if(page===0)opts.push(['Rob the register',()=>robStore('threads',PAULETTE)]);if(list.length>(page+1)*per)opts.push(['More…',()=>setTimeout(()=>pauletteTalk(page+1),50)]);else if(page>0)opts.push(['Back to the start',()=>setTimeout(()=>pauletteTalk(0),50)]);
- showDlg('Paulette · Feathers & Threads',`Welcome to Feathers & Threads. Everything here has a bonus. We take cash. You have $${SAVE.cash}.`,opts);}
+ opts.unshift(['Use the fitting room',()=>setTimeout(()=>wrOpen(true),60)]);showDlg('Paulette · Feathers & Threads',`Welcome to Feathers & Threads. Everything here has a bonus. We take cash. You have $${SAVE.cash}.`,opts);}
 function townTalk(){if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
  let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){giverTalk(b);return true;}return false;}
 /* ---------- the incompetent lawyer ---------- */
@@ -3785,7 +3785,7 @@ function sbPrompt(){if(LOCK.on)return 'Picking the lock';if(INSIDE===PAWN&&GERAL
  if(ARMOR&&ARMOR.dis&&!ARMOR.opened&&dist(g,armorRear())<2.2)return '<span class="kbd">T</span> Rear doors';
  return null;}
 function sbPromptLow(){if(fbCan()&&dist(goose.pos,NEST)<6)return '<span class="kbd">B</span> Rearrange your furniture';const n=talkNPC(2);if(!n)return null;return `<span class="kbd">T</span> ${esc(n.name)} · ${tierOf(relOf(n))}`;}
-function sbKey(code){if(FB.on||code==='KeyB'){if(fbKey(code))return true;}if(LOCK.on){if(code==='Space'){lockPress();return true;}if(code==='Escape'){LOCK.on=false;lockUI();G.cut=0;return true;}if(code.startsWith('Key')||code.startsWith('Arrow'))return true;}if(code==='KeyN')return radioNext();return false;}
+function sbKey(code){if(!WR.on&&!FB.on&&(code==='KeyI'||INV.open)){if(invKey(code))return true;}if(WR.on||code==='KeyO'){if(wrKey(code))return true;}if(FB.on||code==='KeyB'){if(fbKey(code))return true;}if(LOCK.on){if(code==='Space'){lockPress();return true;}if(code==='Escape'){LOCK.on=false;lockUI();G.cut=0;return true;}if(code.startsWith('Key')||code.startsWith('Arrow'))return true;}if(code==='KeyN')return radioNext();return false;}
 
 /* ---------------- HUD, tabs, map ---------------- */
 function sbObjective(){const e=sbEl('sbobj','position:fixed;left:50%;top:66px;transform:translateX(-50%);max-width:560px;padding:7px 14px;border-radius:10px;background:rgba(18,20,26,.78);color:#f2f2f2;font:600 12px Inter,Arial;z-index:39;display:none;text-align:center');
@@ -3810,7 +3810,7 @@ function sbMap(P2){const b=(x,z,ch,c)=>{const [px,pz]=P2(x,z);mapBadge(px,pz,ch,
 function sbGreet(dt){if(!onFoot()||G.t<(G.sbGreetT||0))return;G.sbGreetT=G.t+1;for(const n of NPCS){if(n.active===false||!n.h.g.visible||n.state!=='route'||G.t<(n.greetT||0))continue;const v=relOf(n);if(Math.abs(v)<30)continue;if(dist(n.pos,goose.pos)>4.5)continue;n.greetT=G.t+90;n.sayCD=0;sayText(n,v>0?pick(['Morning.','Hey!','There he is.','Hi there.']):pick(['Keep walking.','I’m watching you.','Don’t.']),true);if(v<=-40&&Math.random()<.4)chaos(4,`${n.name} called the police on you`,n.pos);break;}}
 function sbUpdate(dt){if(!G.started)return;if(G.t>(G.feedPosT||0)){G.feedPosT=G.t+.5;const m=document.getElementById('menace'),f=document.getElementById('feed');if(m&&f){const b=m.getBoundingClientRect().bottom;if(b>0)f.style.top=(b+8)+'px';}}
  if(DRV.car&&DRV.car.v>6){skXP('driving',dt*.35*(DRV.car.driftT>0?4:1));}
- lockUpdate(dt);fbUpdate(dt);d1Update();cookUpdate(dt);heistUpdate(dt);radioUpdate(dt);debUpdate(dt);flopUpdate(dt);ladderUpdate(dt);sprUpdate(dt);binsUpdate(dt);saleUpdate();sbGreet(dt);sbObjective();}
+ lockUpdate(dt);fbUpdate(dt);d1Update();invUpdate();cookUpdate(dt);heistUpdate(dt);radioUpdate(dt);debUpdate(dt);flopUpdate(dt);ladderUpdate(dt);sprUpdate(dt);binsUpdate(dt);saleUpdate();sbGreet(dt);sbObjective();}
 
 /* =====================================================================
    VOICES & RADIO MUSIC · procedural speech (gibberish with real
@@ -4044,6 +4044,158 @@ function d1Map(b){if(!d1Active()||SAVE.tut===undefined)return;const k=SAVE.tut;
  if(k===4)b(THREADS.door.x,THREADS.door.z,'!','#f2c230');
  if(k===5)b(WINDOW.x,WINDOW.z,'!','#f2c230');if(k===6)b(PAWN.door.x,PAWN.door.z,'!','#f2c230');if(k===8)b(NEST.x,NEST.z,'!','#f2c230');}
 
+/* =====================================================================
+   DRESSING ROOM · full-screen wardrobe: browse, preview on the goose,
+   equip, save outfits. Doubles as the Feathers & Threads fitting room.
+   ===================================================================== */
+const WR={on:false,shop:false,cat:1,sel:0,yaw:0,h0:0,committed:null,light:null,drag:null,naming:-1,keep:null};
+const WRCATS=[['outfits','Outfits'],['head','Head'],['eyes','Face'],['neck','Neck'],['body','Body'],['back','Back'],['feet','Feet'],['feathers','Feathers']];
+const OUTNAMES=['The Commuter','The Arraignment','The Brunch','The Getaway','Business Casual','The Deposition','Sunday Best','The Alibi','The Parole Hearing','Casual Friday','The Open House','The Closing','The Character Witness','The Quarterly Review'];
+function wrOutfits(){if(!SAVE.outfits)SAVE.outfits=[];return SAVE.outfits;}
+function wrShopRaw(id){const s=SHOPWEAR.find(x=>x[0]===id);return s?s[1]:null;}
+function wrShopPrice(id){const s=wrShopRaw(id);return s===null?null:priceOf(s);}
+function wrRows(){const cat=WRCATS[WR.cat][0];
+ if(cat==='outfits')return [{kind:'save',name:'Save current outfit'},...wrOutfits().map((o,i)=>({kind:'outfit',i,name:o.name,o}))];
+ if(cat==='feathers')return FEATHER_OPTS.map(f=>({kind:'feather',id:f[0],name:f[1],own:(SAVE.done||[]).length>=f[2],need:f[2]}));
+ return WARD.filter(w=>w.slot===cat).map(w=>{const own=unlockedW(w.id);const price=WR.shop?wrShopPrice(w.id):null;return {kind:'item',w,id:w.id,name:w.name,own,price};}).sort((a,b)=>(b.own-a.own)||((b.price!==null)-(a.price!==null)));}
+function wrHow(w){const m=MISSIONS.find(m=>m.reward===w.id);if(m)return 'Mission: '+m.name;const f=FOUND.find(f=>f[0]===w.id);if(f)return 'Lost & Found: '+f[4];if(wrShopPrice(w.id)!==null)return 'Sold at Feathers & Threads';return 'Somewhere in town';}
+function wrSnapshot(){return {equip:Object.assign({},SAVE.equip),feather:SAVE.feather};}
+function wrRestore(s){SAVE.equip=Object.assign({},s.equip);SAVE.feather=s.feather;applyLook();}
+/* preview the highlighted row on the goose */
+function wrPreview(){const r=wrRows()[WR.sel];wrRestore(WR.committed);if(!r)return;
+ if(r.kind==='item'&&(r.own||r.price!==null)){for(const x of WARD)if(x.slot===r.w.slot)delete SAVE.equip[x.id];SAVE.equip[r.id]=true;applyLook();}
+ else if(r.kind==='feather'&&r.own){SAVE.feather=r.id;applyLook();}
+ else if(r.kind==='outfit'){SAVE.equip=Object.assign({},r.o.equip);for(const k of Object.keys(SAVE.equip))if(!unlockedW(k))delete SAVE.equip[k];SAVE.feather=r.o.feather||SAVE.feather;applyLook();}}
+function wrAct(){const r=wrRows()[WR.sel];if(!r)return;
+ if(r.kind==='save'){const o=wrOutfits();if(o.length>=12){toast('<em>Wardrobe</em>You can keep 12 outfits. Delete one first (X).','bad');return;}const used=new Set(o.map(x=>x.name));const nm=OUTNAMES.find(n=>!used.has(n))||('Outfit '+(o.length+1));o.push({name:nm,equip:Object.assign({},WR.committed.equip),feather:WR.committed.feather});persist();WR.sel=o.length;sTone(null,660,880,.12,'triangle',.08);wrRender();return;}
+ if(r.kind==='item'){if(!r.own){if(r.price===null)return;if(!spendCash(wrShopRaw(r.id),'Paulette'))return;SAVE.found.push(r.id);qev('buy',{id:r.id});toast(`<em>Bought: ${esc(r.w.name)}</em>${esc(r.w.fx)}`);if(typeof PAULETTE!=='undefined'){PAULETTE.sayCD=0;sayText(PAULETTE,pick(['Stunning.','It suits you.','Good choice.']),true);}}
+  const on=!WR.committed.equip[r.id];for(const x of WARD)if(x.slot===r.w.slot)delete WR.committed.equip[x.id];if(on)WR.committed.equip[r.id]=true;}
+ else if(r.kind==='feather'){if(!r.own)return;WR.committed.feather=r.id;}
+ else if(r.kind==='outfit'){const eq=Object.assign({},r.o.equip);for(const k of Object.keys(eq))if(!unlockedW(k))delete eq[k];WR.committed={equip:eq,feather:r.o.feather||WR.committed.feather};}
+ wrRestore(WR.committed);persist();sTone(null,520,700,.08,'triangle',.07);wrPreview();wrRender();}
+/* camera spot with room to stand back */
+function wrPickHeading(){const p=goose.pos;let best=goose.h,bd=-1;for(let k=0;k<12;k++){const a=goose.h+k*Math.PI/6;let free=0;for(let d=.6;d<=2.6;d+=.4){const x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(CL.some(c=>c.h>.4&&x>c.x0-.15&&x<c.x1+.15&&z>c.z0-.15&&z<c.z1+.15))break;free=d;}if(free>bd+.01){bd=free;best=a;}if(free>=2.6)break;}return best;}
+function wrCanOpen(){return G.started&&!G.paused&&!G.dlg&&!G.tab&&!DRV.car&&!G.prison&&!goose.swim&&!(G.cut>0)&&!FB.on&&!LOCK.on;}
+function wrOpen(shop){if(WR.on||!wrCanOpen())return false;WR.on=true;WR.shop=!!shop;WR.cat=1;WR.sel=0;WR.yaw=0;WR.committed=wrSnapshot();standUp();
+ WR.h0=wrPickHeading();goose.h=WR.h0;GZ.g.rotation.y=WR.h0;for(const k in keys)keys[k]=false;unlockPointer();
+ if(!WR.light){WR.light=new THREE.PointLight(0xfff1dc,1.3,9);scene.add(WR.light);}WR.light.visible=true;
+ const hud=$('hud');if(hud)hud.style.visibility='hidden';wrRender();sTone(null,440,560,.1,'triangle',.06);return true;}
+function wrClose(){if(!WR.on)return;wrRestore(WR.committed);persist();WR.on=false;WR.naming=-1;camera.clearViewOffset();if(WR.light)WR.light.visible=false;const hud=$('hud');if(hud)hud.style.visibility='';const e=$('wrui');if(e)e.style.display='none';canvas.focus();}
+function wrCam(dt){const t=V(goose.pos.x,goose.pos.y+.5,goose.pos.z);const f=V(Math.sin(WR.h0),0,Math.cos(WR.h0));camera.position.set(t.x+f.x*2.2,t.y+.28,t.z+f.z*2.2);camera.lookAt(t.x,t.y-.02,t.z);
+ GZ.g.rotation.y=WR.h0+WR.yaw;GZ.g.position.set(goose.pos.x,goose.pos.y,goose.pos.z);if(!WR.drag)WR.yaw+=dt*.12;if(GLB.ok&&GLB.mixer)GLB.mixer.update(dt);
+ WR.light.position.set(t.x+f.x*1.6+f.z*.8,t.y+1.4,t.z+f.z*1.6-f.x*.8);
+ const w=innerWidth,h=innerHeight;camera.setViewOffset(w,h,-Math.min(w*.2,260),0,w,h);}
+function wrKey(code){if(!WR.on){if(code==='KeyO')return wrOpen(INSIDE===THREADS);return false;}
+ if(WR.naming>=0)return true;const n=wrRows().length;
+ if(code==='KeyW'||code==='ArrowUp'){WR.sel=(WR.sel-1+n)%n;wrPreview();wrRender();}
+ else if(code==='KeyS'||code==='ArrowDown'){WR.sel=(WR.sel+1)%n;wrPreview();wrRender();}
+ else if(code==='KeyA'||code==='ArrowLeft'||code==='KeyQ'){WR.cat=(WR.cat-1+WRCATS.length)%WRCATS.length;WR.sel=0;wrPreview();wrRender();}
+ else if(code==='KeyD'||code==='ArrowRight'||code==='KeyE'){WR.cat=(WR.cat+1)%WRCATS.length;WR.sel=0;wrPreview();wrRender();}
+ else if(code==='Enter'||code==='Space')wrAct();
+ else if(code==='KeyF'){WR.cat=0;WR.sel=0;wrAct();}
+ else if(code==='KeyX'){const r=wrRows()[WR.sel];if(r&&r.kind==='outfit'){wrOutfits().splice(r.i,1);persist();WR.sel=Math.max(0,WR.sel-1);wrPreview();wrRender();}}
+ else if(code==='KeyR'){const r=wrRows()[WR.sel];if(r&&r.kind==='outfit'){WR.naming=r.i;wrRender();}}
+ else if(code==='Escape'||code==='KeyO'||code==='Backspace')wrClose();
+ return true;}
+const WRCSS=`#wrui{position:fixed;inset:0;z-index:70;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#eef1ee}
+#wrui .wp{pointer-events:auto;position:absolute;left:24px;top:24px;bottom:24px;width:330px;display:flex;flex-direction:column}
+#wrui .wt{margin:18px 18px 4px;font:400 34px Anton,Impact,sans-serif;letter-spacing:.02em;line-height:1}
+#wrui .wsub{margin:0 18px 6px;font:700 11px Inter,sans-serif;letter-spacing:.1em;color:var(--bill2)}
+#wrui .wc{display:flex;align-items:center;justify-content:space-between;margin:8px 16px 2px;font:600 13px Inter,sans-serif}
+#wrui .wc b{font:400 20px Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff}
+#wrui .wc button{background:rgba(255,255,255,.06);border:1px solid var(--line);color:#dfe3e0;border-radius:8px;font:800 11px Inter,sans-serif;padding:3px 8px;cursor:pointer}
+#wrui .wd{text-align:center;color:#7d867f;font-size:10px;letter-spacing:3px;margin-bottom:6px}
+#wrui .wl{flex:1;overflow:auto;margin:0 12px;border-top:1px solid var(--line)}
+#wrui .wr{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:4px 0;border:1px solid transparent;border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer;font:600 13.5px Inter,sans-serif}
+#wrui .wr:hover{background:rgba(255,255,255,.08)}
+#wrui .wr.sel{border-color:var(--bill);background:rgba(255,255,255,.1)}
+#wrui .wr.lock{color:#6f7872;cursor:default;font-weight:500}
+#wrui .wr .st{width:14px;color:var(--bill2)}
+#wrui .wr .pr{margin-left:auto;font:700 12px Inter,sans-serif;color:#9fd49f}
+#wrui .wr input{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--bill);border-radius:6px;color:#fff;font:600 13.5px Inter,sans-serif;padding:2px 6px}
+#wrui .wn{margin:6px 16px 0;text-align:right;color:#8a938c;font:600 11px Inter,sans-serif}
+#wrui .wx{margin:10px 16px 18px;min-height:64px;border-top:1px solid var(--line);padding-top:10px;font:500 13px/1.45 Inter,sans-serif;color:#dfe3e0}
+#wrui .wx em{font-style:normal;color:var(--bill2);font-weight:800}
+#wrui .wh{position:absolute;right:24px;bottom:22px;display:flex;flex-direction:column;align-items:flex-end;gap:7px;padding:10px 14px;pointer-events:auto}
+#wrui .wh button{background:none;border:none;color:#eef1ee;font:700 13px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+#wrui .wh button.dim{color:#6f7872;cursor:default}
+#wrui .wtip{position:absolute;right:24px;top:22px;font:600 12px Inter,sans-serif;color:#dfe3e0;padding:6px 11px}`;
+function wrRender(){let e=$('wrui');if(!e){const st=document.createElement('style');st.textContent=WRCSS;document.head.appendChild(st);e=document.createElement('div');e.id='wrui';document.body.appendChild(e);
+  e.addEventListener('mousemove',ev=>{const row=ev.target.closest('.wr');if(!row||!WR.on||WR.naming>=0)return;const i=+row.dataset.i;if(i!==WR.sel&&!row.classList.contains('lock')){WR.sel=i;wrPreview();wrRender();}});
+  e.addEventListener('click',ev=>{if(!WR.on)return;const b=ev.target.closest('[data-a]');if(b){const a=b.dataset.a;if(a==='prev')wrKey('KeyA');if(a==='next')wrKey('KeyD');if(a==='act')wrAct();if(a==='save')wrKey('KeyF');if(a==='back')wrClose();if(a==='del')wrKey('KeyX');if(a==='ren')wrKey('KeyR');return;}const row=ev.target.closest('.wr');if(row&&!row.classList.contains('lock')&&!ev.target.closest('input')){WR.sel=+row.dataset.i;wrPreview();wrAct();}});}
+ if(!WR.on){e.style.display='none';return;}e.style.display='block';
+ const rows=wrRows();WR.sel=Math.min(WR.sel,Math.max(0,rows.length-1));const cur=WR.committed;
+ const isOn=r=>r.kind==='item'?!!cur.equip[r.id]:r.kind==='feather'?cur.feather===r.id:r.kind==='outfit'?JSON.stringify(Object.keys(r.o.equip).sort())===JSON.stringify(Object.keys(cur.equip).sort())&&(r.o.feather||cur.feather)===cur.feather:false;
+ const list=rows.map((r,i)=>{const lock=(r.kind==='item'&&!r.own&&r.price===null)||(r.kind==='feather'&&!r.own);const nm=r.kind==='outfit'&&WR.naming===r.i?`<input id="wrname" maxlength="28" value="${esc(r.name)}">`:esc(r.name);
+  return `<div class="wr${i===WR.sel?' sel':''}${lock?' lock':''}" data-i="${i}"><span class="st">${isOn(r)?'★':r.kind==='save'?'+':''}</span>${nm}${r.kind==='item'&&!r.own&&r.price!==null?`<span class="pr">$${r.price}</span>`:''}${lock?'<span class="pr" style="color:#6f7872">Locked</span>':''}</div>`;}).join('')||'<div class="wr lock">Nothing here yet.</div>';
+ const r=rows[WR.sel];let desc='';
+ if(r){if(r.kind==='item'){const dirty=SAVE.dirt&&SAVE.dirt[r.id];desc=`<em>${esc(r.w.name)}</em><br>${r.own||r.price!==null?esc(r.w.fx):'Not owned. '+esc(wrHow(r.w))+'.'}${dirty?'<br><span style="color:#e07a6a">Needs washing. It won’t do anything until it’s clean.</span>':''}${SAVE.shrunk&&SAVE.shrunk[r.id]?'<br>Shrank in the wash.':''}${SAVE.pinked&&SAVE.pinked[r.id]?'<br>Pink now.':''}`;}
+  else if(r.kind==='feather')desc=r.own?`<em>${esc(r.name)}</em><br>Feather color.`:`<em>${esc(r.name)}</em><br>Finish ${r.need} missions to unlock.`;
+  else if(r.kind==='outfit'){const it=Object.keys(r.o.equip).map(k=>(WARD.find(w=>w.id===k)||{name:k}).name);desc=`<em>${esc(r.name)}</em><br>${it.length?esc(it.join(', ')):'Nothing equipped.'}`;}
+  else desc='Saves everything you’re wearing right now as an outfit you can switch back to.';}
+ const ownedN=WARD.filter(w=>unlockedW(w.id)).length;
+ const act=!r?'':r.kind==='save'?'Save':r.kind==='outfit'?'Wear outfit':r.kind==='item'&&!r.own&&r.price!==null?`Buy ($${r.price})`:isOn(r)?(r.kind==='item'?'Take off':'Equipped'):'Equip';
+ const actDim=!r||(r.kind==='item'&&!r.own&&r.price===null)||(r.kind==='feather'&&!r.own);
+ e.innerHTML=`<div class="wp panel"><div class="wt">${WR.shop?'Fitting room':'Wardrobe'}</div><div class="wsub">${WR.shop?'FEATHERS & THREADS':'TRY IT ON'}</div>
+ <div class="wc"><button data-a="prev">◀ A</button><b>${WRCATS[WR.cat][1]}</b><button data-a="next">D ▶</button></div>
+ <div class="wd">${WRCATS.map((c,i)=>i===WR.cat?'●':'·').join(' ')}</div>
+ <div class="wl">${list}</div><div class="wn">${WR.shop?`$${SAVE.cash} cash`:`${ownedN} of ${WARD.length} items owned`}</div>
+ <div class="wx">${desc}</div></div>
+ <div class="wtip panel">Drag to turn</div>
+ <div class="wh panel">${r&&r.kind==='outfit'?'<button data-a="ren">Rename <span class="kbd">R</span></button><button data-a="del">Delete <span class="kbd">X</span></button>':''}<button data-a="save">Save outfit <span class="kbd">F</span></button><button data-a="act" class="${actDim?'dim':''}">${act} <span class="kbd">Enter</span></button><button data-a="back">Back <span class="kbd">Esc</span></button></div>`;
+ if(WR.naming>=0){const inp=$('wrname');if(inp){inp.focus();inp.select();inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'||ev.key==='Escape'){if(ev.key==='Enter'&&inp.value.trim())wrOutfits()[WR.naming].name=inp.value.trim().slice(0,28);WR.naming=-1;persist();wrRender();}});}}}
+/* drag to turn the goose */
+canvas.addEventListener('pointerdown',e=>{if(!WR.on)return;WR.drag={x:e.clientX,yaw:WR.yaw};});
+addEventListener('pointermove',e=>{if(!WR.on||!WR.drag)return;WR.yaw=WR.drag.yaw+(e.clientX-WR.drag.x)*.012;});
+addEventListener('pointerup',()=>{WR.drag=null;});
+
+/* =====================================================================
+   INVENTORY · stash what you're holding, quick popup (I) to eat or
+   take things back out. Saved between sessions.
+   ===================================================================== */
+const INV={open:false,items:[],loaded:false};
+function invCap(){return EQ('backpack')?12:8;}
+function invMaxMass(){return EQ('backpack')?3.5:1.5;}
+function invRec(o){const r={kind:o.kind,name:o.name};for(const k of ['food','cash','paint','deco','product'])if(o[k]!==undefined&&o[k]!==false)r[k]=o[k];return r;}
+function invLoad(){if(INV.loaded)return;INV.loaded=true;for(const r of (SAVE.inv||[])){try{const extra=Object.assign({},r);delete extra.kind;delete extra.name;const o=addObj(r.kind,r.name,goose.pos.x,-20,goose.pos.z,'none',extra);o.gone=true;o.stashed=true;o.mesh.visible=false;INV.items.push(o);}catch(e){}}}
+function invSave(){SAVE.inv=INV.items.map(invRec);persist();}
+function invStash(){const o=goose.holding;if(!o)return false;if(G.prison){toast('<em>Not here.</em>','bad');return false;}
+ if(INV.items.length>=invCap()){toast(`<em>Bag full.</em>${invCap()} of ${invCap()}.`,'bad');return false;}
+ if((o.mass||1)>invMaxMass()||o.kind==='chainsaw'||o.kind==='megaphone'&&false){toast(`<em>Too big.</em>The ${o.name.toLowerCase()} won’t fit in your bag.`,'bad');return false;}
+ goose.holding=null;o.heldBy=null;o.worn=false;o.gone=true;o.stashed=true;o.respawn=undefined;o.mesh.visible=false;INV.items.push(o);invSave();sTone(null,520,380,.08,'triangle',.07);if(!INV.open)toast(`<em>Put away.</em>${esc(o.name)} (${INV.items.length}/${invCap()}). Press I to open your bag.`);invRender();return true;}
+function invTake(i,thenEat){const o=INV.items[i];if(!o)return;if(DRV.car){toast('<em>Not while driving.</em>','bad');return;}if(goose.holding&&!invStash())return;i=INV.items.indexOf(o);INV.items.splice(i,1);
+ o.gone=false;o.stashed=false;o.mesh.visible=true;o.pos.copy(goose.pos);o.heldBy=goose;o.rest=false;o.worn=false;goose.holding=o;sPop();invSave();if(thenEat)eat();invRender();}
+function invToggle(){if(!INV.open&&(G.prison||!G.started))return false;INV.open=!INV.open;if(INV.open)unlockPointer();invRender();return true;}
+function invKey(code){if(code==='KeyI'){if(!INV.open&&goose.holding&&!DRV.car&&!G.prison){INV.open=true;unlockPointer();invStash();invRender();return true;}return invToggle();}if(!INV.open)return false;
+ if(code==='Escape'){INV.open=false;invRender();return true;}
+ if(code==='KeyE'){if(goose.holding)invStash();return true;}
+ const m=code.match(/^Digit([1-9])$/);if(m){invTake(+m[1]-1);return true;}
+ if(code==='Digit0'){invTake(9);return true;}
+ return false;}
+const INVCSS=`#invui{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:65;width:min(620px,92vw);padding:12px 14px 14px;display:none;font-family:Inter,system-ui,sans-serif;color:#eef1ee}
+#invui .ih{display:flex;align-items:baseline;gap:10px;margin-bottom:9px}
+#invui .ih b{font:400 22px Anton,Impact,sans-serif;letter-spacing:.02em}
+#invui .ih span{font:700 11px Inter,sans-serif;letter-spacing:.08em;color:var(--bill2)}
+#invui .ih .x{margin-left:auto;font:600 11px Inter,sans-serif;color:#9aa39c;letter-spacing:0}
+#invui .ig{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#invui .is{position:relative;min-height:58px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.05);padding:7px 8px 6px;font:700 12.5px Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+#invui .is:hover{border-color:var(--bill);background:rgba(255,255,255,.1)}
+#invui .is.empty{cursor:default;color:#5f6862;font-weight:500;border-style:dashed}
+#invui .is .n{position:absolute;right:6px;top:5px;font:800 10px Inter,sans-serif;color:#8a938c}
+#invui .is .t{font:600 10.5px Inter,sans-serif;color:#9aa39c}
+#invui .is .a{display:flex;gap:5px;margin-top:4px}
+#invui .is button{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;color:#eef1ee;font:700 10.5px Inter,sans-serif;padding:2px 7px;cursor:pointer}
+#invui .is button:hover{border-color:var(--bill)}
+#invui .ip{margin-bottom:9px;display:flex;align-items:center;gap:8px;font:600 12.5px Inter,sans-serif;color:#dfe3e0}
+#invui .ip button{background:rgba(255,255,255,.08);border:1px solid var(--bill);border-radius:8px;color:#fff;font:700 12px Inter,sans-serif;padding:4px 10px;cursor:pointer}`;
+function invTag(o){if(o.kind==='wallet')return 'Wallet';if(o.kind==='moneybag')return 'Cash'+(o.cash?` · $${o.cash}`:'');if(o.food)return 'Food';if(o.deco)return 'Decoration';if(o.product)return 'Merchandise';return 'Item';}
+function invRender(){let e=document.getElementById('invui');if(!e){const st=document.createElement('style');st.textContent=INVCSS;document.head.appendChild(st);e=document.createElement('div');e.id='invui';e.className='panel';document.body.appendChild(e);
+  e.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;if(a==='take')invTake(i);if(a==='eat')invTake(i,true);if(a==='stash')invStash();if(a==='close'){INV.open=false;invRender();}});}
+ if(!INV.open){e.style.display='none';return;}e.style.display='block';const cap=invCap();const h=goose.holding;
+ const slots=[];for(let i=0;i<cap;i++){const o=INV.items[i];slots.push(o?`<div class="is" data-a="take" data-i="${i}"><span class="n">${i<9?i+1:i===9?0:''}</span><div>${esc(o.name)}</div><div><div class="t">${esc(invTag(o))}</div><div class="a"><button data-a="take" data-i="${i}">Hold</button>${o.food?`<button data-a="eat" data-i="${i}">Eat</button>`:''}</div></div></div>`:`<div class="is empty">Empty</div>`);}
+ e.innerHTML=`<div class="ih"><b>Bag</b><span>${INV.items.length} OF ${cap}</span><span class="x"><span class="kbd">1</span>–<span class="kbd">${Math.min(cap,9)}</span> hold · <span class="kbd">I</span> close</span></div>${h?`<div class="ip">In your beak: <b>${esc(h.name)}</b><button data-a="stash">Put it away <span class="kbd">E</span></button></div>`:''}<div class="ig">${slots.join('')}</div>`;}
+function invUpdate(){if(!G.started)return;invLoad();if(INV.open&&(G.prison||WR.on)){INV.open=false;invRender();}if(INV.open){const sig=(goose.holding?goose.holding.name:'')+'|'+INV.items.length+'|'+invCap();if(sig!==INV.sig){INV.sig=sig;invRender();}}}
+
 function update(dt){G.t+=dt;G.rapidCD-=dt;if(G.cut>0)G.cut=Math.max(0,G.cut-dt);
  if(G.started)gooseUpdate(dt);
  gooseAnim(dt);
@@ -4078,8 +4230,8 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;if(G.cut>0)G.cut=Math.max(0,G.cut-dt);
  if(P.honkSet.size&&G.t-P.honkT>120){P.honkSet.clear();}
  updBubbles(dt);hudUpdate(dt);timeUpdate(0);}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
- if(!G.paused&&!G.tab&&!G.dlg&&!G.loading){update(dt);timeUpdate(G.started?dt:0);wxLight();}
- if(G.started)camUpdate(G.paused||G.tab?0:dt);else menuCam(dt);
+ if(!G.paused&&!G.tab&&!G.dlg&&!G.loading&&!WR.on){update(dt);timeUpdate(G.started?dt:0);wxLight();}
+ if(WR.on)wrCam(dt);else if(G.started)camUpdate(G.paused||G.tab?0:dt);else menuCam(dt);
  sky.position.copy(camera.position);renderer.render(scene,camera);}
 applyNormalMaps();
 timeUpdate(0);
