@@ -1199,16 +1199,17 @@ addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes
  if(k==='Space')flap();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyQ')qDown=-1;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;G.aim=false;});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab)return;initAudio();canvas.focus();if(DRV.car&&locked)return;
+canvas.addEventListener('mousedown',e=>{if(!G.started||G.paused||G.tab)return;initAudio();canvas.focus();if(e.button===2&&!DRV.car)G.aim=true;if(DRV.car&&locked)return;
  if(e.button===2){drag={x:e.clientX,y:e.clientY,moved:true,btn:2};return;}
  if(!locked){drag={x:e.clientX,y:e.clientY,moved:false,btn:0};if(!G.lockFailed){try{const r=canvas.requestPointerLock&&canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{G.lockFailed=true;});}catch(err){G.lockFailed=true;}}return;}
- peck();});
-addEventListener('mouseup',e=>{if(drag&&drag.btn===0&&!drag.moved&&!locked&&G.lockFailed&&G.started&&!G.paused&&!G.tab)peck();drag=null;});
+ clickAct();});
+function clickAct(){if(aimActive()&&goose.holding&&!goose.holding.worn)throwHeld();else peck();}
+addEventListener('mouseup',e=>{if(e.button===2)G.aim=false;if(drag&&drag.btn===0&&!drag.moved&&!locked&&G.lockFailed&&G.started&&!G.paused&&!G.tab)clickAct();drag=null;});
 document.addEventListener('pointerlockerror',()=>{G.lockFailed=true;$('hint').innerHTML='Drag with the mouse to look around · Click to peck · <span class="kbd">Tab</span> missions · <span class="kbd">Esc</span> pause';});
 addEventListener('mousemove',e=>{if(!G.started||G.paused||G.tab)return;let mx=0,my=0;if(locked){mx=e.movementX;my=e.movementY;}else if(drag){mx=e.clientX-drag.x;my=e.clientY-drag.y;if(Math.abs(mx)+Math.abs(my)>2)drag.moved=true;drag.x=e.clientX;drag.y=e.clientY;}else return;
- cam.yaw-=mx*.0026*S.sens;cam.pitch=clamp(cam.pitch+my*.0022*S.sens*(S.inv?-1:1),-.15,1.2);cam.lastMouse=G.t;});
+ cam.yaw-=mx*.0026*S.sens;cam.pitch=clamp(cam.pitch+my*.0022*S.sens*(S.inv?-1:1),aimActive()?-.7:-.15,1.2);cam.lastMouse=G.t;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();S.dist=clamp(S.dist+Math.sign(e.deltaY)*.6,3,12);syncSettings();},{passive:false});
 let wantUnlock=false;
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;$('lock').classList.toggle('hidden',!locked);$('hint').classList.toggle('hidden',locked||G.t>40);if(!locked&&G.started&&!G.paused&&!G.tab&&!wantUnlock)setPause(true);wantUnlock=false;});
@@ -1317,7 +1318,7 @@ function tipCan(o,dir){if(o.tipped)return;if(dist(o.pos,goose.pos)<3.5)qev('tip'
  for(const n of NPCS)if(n.active!==false&&dist(n.pos,o.pos)<12&&n.state==='route'){n.state='react';n.stateT=1.5;sayText(n,pick(['Oh, come on.','Who knocked over the— oh.','Really?']));}}
 function throwHeld(){const o=goose.holding;if(!o)return;standUp();goose.holding=null;o.heldBy=null;o.rest=false;o.worn=false;o.tipped=false;const f=fwd();const k=(EQ('sweatband')?1.9:1)/(1+Math.max(0,o.mass-.4)*.35);
  const fris=o.kind==='frisbee';const sp=(fris?12:7.5)*k+Math.max(0,goose.speed)*.7;const t=billTip();o.pos.set(t.x+f.x*.2,Math.max(t.y-.1,.5),t.z+f.z*.2);
- o.vel.set(f.x*sp,(fris?2.2:3.4)*Math.min(1.2,k+.2)+(goose.air?1:0),f.z*sp);o.spin=fris?22:rand(-9,9);o.curve=fris?rand(-.35,.35):0;o.thrown=true;o.thrownT=0;o.hitSet=new Set();o.dropT=G.t;
+ o.vel.set(f.x*sp,(fris?2.2:3.4)*Math.min(1.2,k+.2)+(goose.air?1:0),f.z*sp);o.spin=fris?22:rand(-9,9);o.curve=fris?rand(-.35,.35):0;if(aimActive()&&AIM.sol&&AIM.sol.o===o){o.vel.set(AIM.sol.vx,AIM.sol.vy,AIM.sol.vz);o.curve=0;o.aimed=true;}o.thrown=true;o.thrownT=0;o.hitSet=new Set();o.dropT=G.t;
  goose.peckT=.25;goose.flapT=.25;sNoise(goose.pos,{len:.2,type:'bandpass',f:fris?1400:900,q:1,vol:.3});if(fris&&!G.frisTip){G.frisTip=1;toast('<em>Tip</em>Throw a frisbee or a ball near Biscuit and she might fetch it.');}}
 function bonk(n,o){if(n.role==='kid'){sayText(n,pick(['Again! Again!','Hehe! Catch!']),true);return;}n.hop=.22;if(n.carry)dropFrom(n);n.annoy+=1.5;n.sayCD=0;say(n,'bonk',true);sTone(n.pos,320,160,.12,'triangle',.3);
  if(n.state==='route'&&!n.sit){n.state='react';n.stateT=2;}if(n.id==='dale')chadShame('bonk');chaos(5,`Beaned ${n.name} with ${o.name.replace(/^(.*?)'s /,'')}`,n.pos);P.beaned.add(n.id);if(P.beaned.size>=3)complete('airmail');}
@@ -2098,12 +2099,55 @@ function birdsUpdate(dt){for(const b of BIRDS){b.t-=dt;if(b.state==='ground'){if
 
 /* ---------- camera ---------- */
 const cam={yaw:0,pitch:.34,lastMouse:-9,pos:V(0,30,40)};const ray=new THREE.Raycaster();
-function camUpdate(dt){if(G.t-cam.lastMouse>2.5&&Math.abs(goose.speed)>.5)cam.yaw*=Math.exp(-1.6*dt);
+/* ---------- aiming: hold right mouse for an over-the-shoulder view with a crosshair ----------
+   The crosshair point comes from marching the camera's centre ray through the collision world (CL boxes, people, cars).
+   While holding something, the launch angle is solved so the throw lands on the crosshair, and the arc is previewed. */
+const AIM={k:0,fwd:V(0,0,1),pt:V(),sol:null,dots:null,ring:null,N:48};
+const _aD=new THREE.Vector3(),_aP=new THREE.Vector3(),_aL=new THREE.Vector3(),_aS=new THREE.Vector3(),_aV=new THREE.Vector3();
+function aimActive(){return !!G.aim&&G.started&&!DRV.car&&!goose.rag&&!G.paused&&!G.dlg&&!G.tab&&!(G.cut>0)&&!goose.sleep;}
+function aimSolid(p){if(p.y<=groundY(p.x,p.z))return true;for(const c of CL){if(c.h<=0||p.x<c.x0||p.x>c.x1||p.z<c.z0||p.z>c.z1)continue;if(p.y<colTop(c,p.x,p.z))return true;}return false;}
+function aimWho(p){for(const n of NPCS){if(n.active===false)continue;if(Math.hypot(n.pos.x-p.x,n.pos.z-p.z)<.45&&p.y>n.pos.y&&p.y<n.pos.y+(n.h2||1.85))return n;}return null;}
+function aimThrowSpeed(o){const k=(EQ('sweatband')?1.9:1)/(1+Math.max(0,o.mass-.4)*.35),fris=o.kind==='frisbee';
+ const sp=(fris?12:7.5)*k+Math.max(0,goose.speed)*.7,vy=(fris?2.2:3.4)*Math.min(1.2,k+.2)+(goose.air?1:0);return {S:Math.hypot(sp,vy)*(fris?1:1.6),fris};}
+// same integration as objUpdate's thrown branch. Returns closest approach to the target; fills the preview if asked.
+function aimSim(L,vx,vy,vz,fris,tgt,rec,flat){const p=_aS.copy(L),v=_aV.set(vx,vy,vz),dt=1/60;let best=1e9,who=null,n=0;
+ for(let i=0;i<200;i++){if(fris&&p.y>.08){v.y-=(v.y>0?10:3.2)*dt;v.y=Math.max(v.y,-1.6);v.x*=Math.exp(-.25*dt);v.z*=Math.exp(-.25*dt);v.y+=18*dt;}
+  v.y-=18*dt;p.addScaledVector(v,dt);const d=p.distanceTo(tgt);if(d<best)best=d;
+  if(rec){if(i%3===0&&n<AIM.N)AIM.dots.geometry.attributes.position.setXYZ(n++,p.x,p.y,p.z);if(v.length()>2.5&&(who=aimWho(p)))break;if(aimSolid(p))break;}
+  else if(p.y<=groundY(p.x,p.z))break;}
+ if(rec){AIM.land.copy(p);AIM.who=who;AIM.n=n;}return flat?Math.hypot(p.x-tgt.x,p.z-tgt.z):best;}
+function aimInit(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(AIM.N*3),3));
+ AIM.dots=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.85,depthWrite:false}));AIM.dots.frustumCulled=false;scene.add(AIM.dots);
+ AIM.ring=new THREE.Mesh(new THREE.RingGeometry(.22,.32,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));AIM.ring.rotation.x=-Math.PI/2;scene.add(AIM.ring);AIM.land=V();}
+function aimUpdate(){const on=AIM.k>.6&&aimActive(),xh=$('xhair');xh.classList.toggle('hidden',!on);$('lock').style.visibility=on?'hidden':'';
+ if(!AIM.dots)aimInit();AIM.dots.visible=AIM.ring.visible=false;AIM.sol=null;if(!on)return;
+ camera.getWorldDirection(_aD);const P=AIM.pt.copy(camera.position);let who=null,hit=false;
+ const s0=Math.max(.6,camera.position.distanceTo(goose.pos)-.4);const sh=Math.sin(goose.h),ch=Math.cos(goose.h);for(let s=s0;s<45;s+=.3){P.copy(camera.position).addScaledVector(_aD,s);if((P.x-goose.pos.x)*sh+(P.z-goose.pos.z)*ch<.4)continue;if(aimSolid(P)){hit=true;break;}if((who=aimWho(P)))break;}
+ const o=goose.holding;let far=false;
+ if(o&&!o.worn){const {S,fris}=aimThrowSpeed(o),t=billTip(),f=fwd(),L=_aL.set(t.x+f.x*.2,Math.max(t.y-.1,.5),t.z+f.z*.2);
+  const dx=P.x-L.x,dz=P.z-L.z,dh=Math.hypot(dx,dz)||1,ux=dx/dh,uz=dz/dh,flat=P.y<groundY(P.x,P.z)+.25;let best=null;
+  for(let th=-.4;th<=1.3;th+=.05){const e=aimSim(L,ux*S*Math.cos(th),S*Math.sin(th),uz*S*Math.cos(th),fris,P,false,flat);if(!best||e<best.e-.05)best={e,th};if(e<.25)break;}
+  for(let th=best.th-.045;th<=best.th+.045;th+=.009){const e=aimSim(L,ux*S*Math.cos(th),S*Math.sin(th),uz*S*Math.cos(th),fris,P,false,flat);if(e<best.e)best={e,th};}
+  const c=Math.cos(best.th);AIM.sol={o,vx:ux*S*c,vy:S*Math.sin(best.th),vz:uz*S*c};far=best.e>1.2;
+  aimSim(L,AIM.sol.vx,AIM.sol.vy,AIM.sol.vz,fris,P,true);const pa=AIM.dots.geometry.attributes.position;for(let i=AIM.n;i<AIM.N;i++)pa.setXYZ(i,AIM.land.x,AIM.land.y,AIM.land.z);pa.needsUpdate=true;
+  AIM.dots.visible=true;AIM.ring.visible=true;AIM.ring.position.set(AIM.land.x,Math.max(groundY(AIM.land.x,AIM.land.z),AIM.land.y)+.03,AIM.land.z);if(AIM.who)who=AIM.who;}
+ xh.classList.toggle('on',!!who);xh.classList.toggle('far',far||(!hit&&!who&&!o));AIM.target=who;}
+function camUpdate(dt){const aimOn=aimActive();if(aimOn&&dt>0){goose.h+=cam.yaw;cam.yaw=0;}else cam.pitch=Math.max(cam.pitch,-.15);
+ AIM.k=approach(AIM.k,aimOn?1:0,dt*6);
+ if(!aimOn&&G.t-cam.lastMouse>2.5&&Math.abs(goose.speed)>.5)cam.yaw*=Math.exp(-1.6*dt);
  const dc=DRV.car;const a=(dc?dc.hd:goose.h)+cam.yaw+Math.PI;const tgt=dc?V(dc.pos.x,1.3,dc.pos.z):V(goose.pos.x,goose.pos.y+.75,goose.pos.z);const dd=dc?(dc.type==='bus'?14:9.5):S.dist*(goose.inStore?.7:1);if(dc&&G.t-cam.lastMouse>1.5)cam.yaw*=Math.exp(-3*dt);
  const want=V(tgt.x+Math.sin(a)*Math.cos(cam.pitch)*dd,tgt.y+Math.sin(cam.pitch)*dd+.4,tgt.z+Math.cos(a)*Math.cos(cam.pitch)*dd);
  const dir=want.clone().sub(tgt);const len=dir.length();dir.normalize();ray.set(tgt,dir);ray.far=len;const hit=ray.intersectObjects(blockers,false);if(hit.length)want.copy(tgt).addScaledVector(dir,Math.max(.6,hit[0].distance-.35));
  want.y=Math.max(want.y,groundY(want.x,want.z)+.3);
- cam.pos.lerp(want,1-Math.exp(-9*dt));camera.position.copy(cam.pos);if(G.shake>0){G.shake-=dt;camera.position.x+=rand(-1,1)*G.shake*.4;camera.position.y+=rand(-1,1)*G.shake*.4;}camera.lookAt(tgt);}
+ // over-the-shoulder: pivot just above the goose's right shoulder, camera 2.3 m behind it along the aim direction
+ let look=tgt;const e=AIM.k*AIM.k*(3-2*AIM.k);
+ if(e>0&&!dc){const A=goose.h+cam.yaw,ap=cam.pitch-.25,cp=Math.cos(ap);AIM.fwd.set(Math.sin(A)*cp,-Math.sin(ap),Math.cos(A)*cp);
+  const piv=V(goose.pos.x-Math.cos(A)*.55,goose.pos.y+.95,goose.pos.z+Math.sin(A)*.55),aw=piv.clone().addScaledVector(AIM.fwd,-2.3);
+  const d2=aw.clone().sub(piv),l2=d2.length();d2.normalize();ray.set(piv,d2);ray.far=l2;const h2=ray.intersectObjects(blockers,false);if(h2.length)aw.copy(piv).addScaledVector(d2,Math.max(.3,h2[0].distance-.25));
+  aw.y=Math.max(aw.y,groundY(aw.x,aw.z)+.2);want.lerp(aw,e);look=tgt.clone().lerp(piv.addScaledVector(AIM.fwd,20),e);}
+ cam.pos.lerp(want,1-Math.exp(-(aimOn&&AIM.k>=1?40:e>0?16:9)*dt));camera.position.copy(cam.pos);if(G.shake>0){G.shake-=dt;camera.position.x+=rand(-1,1)*G.shake*.4;camera.position.y+=rand(-1,1)*G.shake*.4;}camera.lookAt(look);
+ const fov=55-14*e;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+ aimUpdate();}
 let menuA=0;function menuCam(dt){menuA+=dt*.05;const r=48;camera.position.set(Math.sin(menuA)*r,24,Math.cos(menuA)*r);camera.lookAt(0,0,0);}
 
 /* ---------- time of day ---------- */

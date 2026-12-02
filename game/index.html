@@ -127,6 +127,12 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 .bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:15}
 #hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;font-size:13px;color:#dfe3e0;text-align:center}
+#xhair{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;pointer-events:none;transition:transform .12s}
+#xhair i{position:absolute;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.8);border-radius:1px}
+#xhair i:nth-child(1),#xhair i:nth-child(2){left:16px;width:2px;height:9px}#xhair i:nth-child(1){top:0}#xhair i:nth-child(2){bottom:0}
+#xhair i:nth-child(3),#xhair i:nth-child(4){top:16px;height:2px;width:9px}#xhair i:nth-child(3){left:0}#xhair i:nth-child(4){right:0}
+#xhair b{position:absolute;left:15px;top:15px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.8)}
+#xhair.on{transform:scale(.8)}#xhair.on i,#xhair.on b{background:#ff4b3e}#xhair.far{opacity:.45}
 #lock{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.6)}
 /* tab panel */
 .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
@@ -179,6 +185,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
   <div id="banner"><small id="bsmall">MISSION COMPLETE</small><strong id="btitle"></strong><span id="bsub"></span></div>
   <div id="bubbles"></div>
   <div id="lock" class="hidden"></div>
+  <div id="xhair" class="hidden"><i></i><i></i><i></i><i></i><b></b></div>
 </div>
 <div id="loader"><div class="lk">NOW LOADING</div><div id="ltitle"></div><div id="lsub"></div><div class="lbw"><div id="lbar"></div></div><div id="ltip"></div></div>
 <div id="pdlg" class="panel"><div id="pdname"></div><div id="pdtext"></div><div id="pdopts"></div></div>
@@ -210,6 +217,7 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
         <span class="kbd">F</span><span>Hiss</span>
         <span class="kbd">Click</span><span>Peck, or use what you're holding (throw, spray, pour, wear, light things on fire with a tiki torch…)</span>
         <span class="kbd">X</span><span>Throw what you're holding</span>
+        <span class="kbd">Right mouse</span><span>Hold to aim over your shoulder. Click or X throws at the crosshair. Harder, too. Aiming is very serious.</span>
         <span class="kbd">G</span><span>Spread your wings (hold to glide)</span>
         <span class="kbd">T</span><span>Talk: friends, animals with side quests (gold ! on the map), shopkeepers, inmates</span>
         <span class="kbd">V</span><span>Steal a car, motorcycle, moped or bike (and get back out)</span>
