@@ -197,3 +197,47 @@ Next ideas, in priority order:
 - Responder vehicles can wedge on houses. They bail out on foot after repeated stuck events, which is by design but looks odd.
 - Prison inmates walk through each other (there's no actor-vs-actor separation).
 - The headless tests are timing-sensitive under load. Run them one at a time if you see `page.click` timeouts.
+
+---
+
+## 8. Done in the second pass (physics, aiming, models)
+
+All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `sim16.mjs` (ragdolls), `sim17.mjs` (aiming).
+
+**Rapier** (`PHYS`). Loads in the background with `import()` from jsdelivr (`@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs`, ~4.3 MB with the WASM inlined). The dev build points `window.RAPIER_URL` at `dev/vendor/rapier.mjs`. If it fails (offline, or a CSP that blocks WASM), debris uses a small built-in integrator and people fall back to the old fake "hurt" knockdown. Nothing waits on it.
+- `physUpdate(dt)` runs a 60 Hz fixed step from `update()`, and does nothing in prison or interiors.
+- Static colliders are synced from `CL` every 0.3 s. Each entry keeps its handle in `c._pc`, so trees falling and doors opening just work.
+- Moving cars near the goose, and the goose itself, are kinematic pushers. Car boxes start 0.3 m up so cars roll over flat debris.
+
+**Breakable cars.** `makeCar()` returns `c.parts` and `c.body`.
+- Parts have a kind: `panel` (real mesh: bumpers, mirrors, grille, tailgate), `virt` (hood, trunk and doors are painted onto the body and only become meshes when they come off, leaving a dark hole), `wheel`, `glass` or `light`.
+- `carDamage(c, worldX, worldZ, amount≈impactSpeed, vx, vz)` damages parts near the impact, crumples body vertices (`dentBody`), and calls `partOff` at 0 hp.
+- `carBlow` is used for fires; `carRepair` is used by the car wash and for traffic that has been out of sight for 150 s.
+- Lost wheels set `c.lostW[i]` and stay flat.
+- Debris: `DEBRIS` (cap 150 on High, 90 on Low; bodies capped at 90/50). Settled pieces get merged into `DBATCH` batches. Glass and light shards come from one 320-instance ring buffer (`SHARD`).
+- Driving into a parked car now damages that car too (`carAt`).
+
+**Ragdolls** (`RAGS`, `ragdollNPC`, `blastNPC`).
+- Each person is 10 bodies driving the existing `makeHuman` joint groups (bone order in `ragBones`). Hips, shoulders and neck are ball joints; knees and elbows are hinges with limits set via `joint.setLimits` (setting them on the `JointData` does nothing).
+- They're visual only. `n.state==='hurt'`, `HURT`, the paramedics and `n.treated` are unchanged. When the bodies settle, the person blends into the old lying pose (`ragBlendStep`).
+- Triggers: `knockNPC` (cars), car fires within 4 m, thrown objects with mass ≥ 1.2 at more than 5 m/s, and mega-honks within 3 m. Kids and animals never ragdoll.
+- The goose is one tumbling body during `wipeout()` (`goose.rag`). `gooseUpdate` and `gooseAnim` hand over to `gooseRagUpdate` and `gooseRagAnim`, and the goose stands back up after 1.6–4.5 s.
+
+**Aiming** (`AIM`, `aimActive`, `aimUpdate`).
+- Hold right mouse for an over-the-shoulder camera (FOV 55→41). The goose turns with the mouse. The crosshair point comes from marching the camera's centre ray through `CL`, people and the ground.
+- Holding something, the launch angle is solved numerically with the same integration as `objUpdate` (frisbee rules included), and the arc and landing ring are previewed. Aimed throws are 1.6× stronger.
+- The crosshair goes red when the arc or ray hits a person, and dims when out of range. Click or X throws.
+
+**Models.**
+- `makeHuman`: lathe torso, rounded shoes, mitten hands with thumbs, faces with eyes, brows, ears and a mouth. Plain-coloured meshes on each joint group are merged into one vertex-coloured mesh (`humanMerge`, `HUMAN_VC`), so a person is about 13 draw calls. Pivots are unchanged.
+- Cars: `roundBox` bodies and cabins, wheel arches and underside merged into one `deco` mesh.
+- Houses: trim and detail go into a `dg` subgroup that is merged per material (`mergeKids`) for the unmerged houses.
+- Trees: a lumpy `GEO.canopy`, 3 blobs per tree.
+- Textures: `ctex` draws at 2× on High (same pattern scale). `applyNormalMaps()` derives normal maps from texture brightness for brick, siding, roof, asphalt, concrete, tile and grass.
+- Net: about 1,430 draw calls (same as before), about 600k triangles in view (was 370k).
+
+**Known gaps.**
+- Traffic is still kinematic when rammed.
+- Ragdolls don't push debris (separate collision group).
+- Frisbees landing on wall tops then slide off (old `objUpdate` behaviour), so wall-top aims are approximate.
+- Some textures are cloned from `TX.*`; normal maps are matched by image, so they still apply.
