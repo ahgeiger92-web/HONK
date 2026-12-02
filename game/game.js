@@ -1451,7 +1451,7 @@ const KEYDEF={};for(const [c] of KEYACT)KEYDEF[c]=c;
 let KEYB=Object.assign({},KEYDEF);try{const s=JSON.parse(localStorage.getItem('honk-keys')||'{}');for(const a in s)if(KEYDEF[a])KEYB[a]=s[a];}catch(e){}
 let KEYREV={};function keyRev(){KEYREV={};for(const a in KEYB)KEYREV[KEYB[a]]=a;}keyRev();
 const KEYFIXED=/^(Digit[1-9]|Escape|Arrow(Up|Down|Left|Right))$/;
-function keyName(c){if(!c)return '—';if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Numpad'))return 'Num '+c.slice(6);
+function keyName(c){if(!c)return '—';if(c.startsWith('Mouse'))return {Mouse1:'Middle mouse',Mouse3:'Mouse back',Mouse4:'Mouse forward',Mouse5:'Mouse 6',Mouse6:'Mouse 7'}[c]||c;if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Numpad'))return 'Num '+c.slice(6);
  return {Space:'Space',ShiftLeft:'Shift',ShiftRight:'R-Shift',ControlLeft:'Ctrl',ControlRight:'R-Ctrl',AltLeft:'Alt',AltRight:'R-Alt',Tab:'Tab',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',
   Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',Enter:'Enter',Backspace:'Bksp',CapsLock:'Caps'}[c]||c;}
 function keyLogical(c){if(KEYREV[c])return KEYREV[c];if(c==='ShiftRight')return KEYB.ShiftLeft==='ShiftLeft'?'ShiftRight':null;if(c==='Backquote'&&KEYB.KeyM==='KeyM')return c;if(KEYDEF[c])return null;return c;}
@@ -1462,12 +1462,19 @@ function kTrans(e){if(e._honk)return;const t=e.target;if(t&&(t.tagName==='INPUT'
  const L=keyLogical(e.code);if(L===e.code)return;e.stopImmediatePropagation();e.preventDefault();if(!L)return;
  const ne=new KeyboardEvent(e.type,{code:L,key:e.key,repeat:e.repeat,bubbles:true,cancelable:true,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey});ne._honk=true;(t||window).dispatchEvent(ne);}
 addEventListener('keydown',kTrans,true);addEventListener('keyup',kTrans,true);
+/* extra mouse buttons (middle, back, forward…) can be bound like keys. Left and right stay peck and aim. */
+const MBTN=b=>b===1||b>=3;
+function mTrans(e){if(!MBTN(e.button))return;const code='Mouse'+e.button;
+ if(KEYREB.on){e.preventDefault();e.stopImmediatePropagation();if(e.type==='mousedown')keyAssign(code);return;}
+ const L=KEYREV[code];if(e.button>=3||L)e.preventDefault();// don't let back/forward leave the page, or middle-click autoscroll
+ if(!L||!G.started)return;e.stopImmediatePropagation();const ne=new KeyboardEvent(e.type==='mousedown'?'keydown':'keyup',{code:L,key:'',bubbles:true,cancelable:true});ne._honk=true;window.dispatchEvent(ne);}
+addEventListener('mousedown',mTrans,true);addEventListener('mouseup',mTrans,true);addEventListener('auxclick',e=>{if(e.button>=3||(e.button===1&&KEYREV.Mouse1))e.preventDefault();},true);
 function keyAssign(code){const a=KEYREB.on;if(code==='Escape'){KEYREB.on=null;keysUI();return;}
  if(KEYFIXED.test(code)){$('keysmsg').textContent=`${keyName(code)} is reserved (dialog choices, Esc and arrows are fixed). Pick another key.`;return;}
  const other=KEYREV[code];if(other&&other!==a)KEYB[other]=KEYB[a];KEYB[a]=code;KEYREB.on=null;keyRev();
  try{localStorage.setItem('honk-keys',JSON.stringify(KEYB));}catch(e){}$('keysmsg').textContent=other&&other!==a?`Swapped: ${KEYACT.find(x=>x[0]===other)[1]} is now ${keyName(KEYB[other])}.`:'';keysUI();relabelStatic();}
 function keysUI(){const el=$('keylist');if(!el)return;el.innerHTML=KEYACT.map(([c,label])=>`<button class="wi${KEYREB.on===c?' on':''}" data-k="${c}"><b>${esc(label)}</b><small><span class="kbd">${KEYREB.on===c?'press a key…':esc(keyName(KEYB[c]))}</span>${KEYB[c]!==c?' &nbsp;(default '+esc(keyName(c))+')':''}</small></button>`).join('');
- el.querySelectorAll('button').forEach(b=>b.onclick=()=>{KEYREB.on=b.dataset.k;$('keysmsg').textContent='Press the new key (Esc cancels).';keysUI();});}
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{KEYREB.on=b.dataset.k;$('keysmsg').textContent='Press the new key or an extra mouse button: middle, back or forward (Esc cancels).';keysUI();});}
 function keysOpen(){$('keysp').classList.remove('hidden');KEYREB.on=null;$('keysmsg').textContent='';keysUI();}
 // key hints in prompts, toasts and the help list follow the bindings
 const KEYLBL={};for(const [c] of KEYACT)KEYLBL[keyName(c)]=c;KEYLBL['Click']=null;
