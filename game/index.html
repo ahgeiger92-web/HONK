@@ -113,7 +113,8 @@ h2{font-family:Anton,Impact,sans-serif;font-size:40px;margin:0 0 14px;font-weigh
 #mapwrap.big #minimap{width:min(64vh,600px);height:min(64vh,600px)}
 
 #prompt{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:9px 16px;font-weight:700;font-size:14px;white-space:nowrap}
-#feed{position:absolute;left:18px;top:170px;width:300px;display:grid;gap:6px}
+#feed{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(460px,70vw);display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none}
+#feed .toast{text-align:center;border-left:none;border-top:3px solid var(--bill)}#feed .toast.bad{border-top-color:var(--red)}
 .toast{padding:7px 11px;font-size:13px;font-weight:600;animation:tin .25s ease-out;border-left:3px solid var(--bill)}
 .toast em{font-style:normal;color:var(--bill2);font-weight:800;margin-right:6px}
 .toast.post{border-left-color:#7fd1ff}
