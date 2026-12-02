@@ -533,7 +533,7 @@ const ACHQ={x:-32,z:97};
  for(let i=0;i<3;i++)box(.12,5,4.4,M(0x6b7178),99.9,2.5,-12+i*8,bg);
  bldg(bg,100,126,20,48,8,0x9c8a72,{map:TX.concrete,rep:6,shop:false,front:'w',sign:'COLD STORAGE',signBg:'#1d3b5a',signY:6.5,label:'COLD STORAGE'});
  // junkyard
- const jm=[0x7a3b2b,0x4a5a6a,0x6a6a3a,0x5a4a5a,0x8a6a3a];for(let i=0;i<14;i++){const x=rand(130,144),z=rand(24,68),n=1+Math.floor(Math.random()*3);for(let j=0;j<n;j++){const b=box(1.8,.9,4,M(pick(jm),{roughness:.8,metalness:.3}),x+rand(-.3,.3),.45+j*.92,z+rand(-.3,.3),bg);b.rotation.y=rand(-.4,.4);}addCol(x-1.1,x+1.1,z-2.1,z+2.1,n*.92);}
+ const jm=[0x7a3b2b,0x4a5a6a,0x6a6a3a,0x5a4a5a,0x8a6a3a];for(let i=0;i<14;i++){const x=rand(130,144),z=rand(24,68),n=1+Math.floor(Math.random()*3);if(z>36&&z<51&&x<140)continue;for(let j=0;j<n;j++){const b=box(1.8,.9,4,M(pick(jm),{roughness:.8,metalness:.3}),x+rand(-.3,.3),.45+j*.92,z+rand(-.3,.3),bg);b.rotation.y=rand(-.4,.4);}addCol(x-1.1,x+1.1,z-2.1,z+2.1,n*.92);}
  const jf=M(0x6b5a4a,{roughness:.9});box(.2,2.6,48,jf,128,1.3,46,bg);addCol(127.9,128.1,22,40,2.6);addCol(127.9,128.1,46,70,2.6);BIG.push({x:137,z:46,name:'JUNKYARD'});occupy(127,147,20,71);
  // radio tower
  for(let i=0;i<10;i++){const s=1-i/12;box(.12,3,.12,M(0xc0201e),118+(-1.2*s),1.5+i*3,100+(-1.2*s),bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100-1.2*s,bg);box(.12,3,.12,M(0xc0201e),118-1.2*s,1.5+i*3,100+1.2*s,bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100+1.2*s,bg);}
@@ -1564,7 +1564,7 @@ function doHonk(power){if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,
  else if(near)chaos(power*2+near,near>1?`Honked at ${near} people`:'Honked at someone',goose.pos);
  if(goose.inStore)chaos(2,'Honked inside the grocery store',goose.pos);
  if(P.honkSet.size>=5&&G.t-P.honkT<=120)complete('honk');}
-function doHiss(){standUp();goose.hissT=.9;sHiss();if(G.prison&&fightHiss())return;let any=false;disrupt();
+function doHiss(){standUp();goose.hissT=.9;sHiss();if((G.prison||INSIDE===CLUB)&&fightHiss())return;let any=false;disrupt();
  for(const n of NPCS){if(n.active===false)continue;const d=dist(n.pos,goose.pos);if(d<4.5*(EQ('gangband')?2:1)){any=true;if(n.role==='guard'||n.role==='animal'){say(n,'hiss')||say(n,'annoyed');n.annoy+=1;}else if(n.role==='teen'){startFilm(n);}else if(n.sit){say(n,'annoyed');n.annoy+=1.5;}else{n.state='flee';n.stateT=2.5;sayText(n,pick(['Nope. Nope nope nope.','Whoa! Okay! Okay!','It hissed at me!']));n.annoy+=1;}}}
  if(dist(DOG.pos,goose.pos)<7)provokeDog();for(const b of BIRDS)if(dist(b.pos,goose.pos)<6)scare(b);
  if(any)chaos(3,'Hissed at a resident',goose.pos);}
@@ -1629,7 +1629,7 @@ function useTool(){const o=goose.holding;goose.peckT=.25;const sc=EQ('scarf')?2:
  if(o.kind==='wrench'){const h=HYD.find(h=>Math.hypot(h.x-goose.pos.x,h.z-goose.pos.z)<1.8);if(h){if(h.on<=0){h.on=22;sNoise(h,{len:1.2,type:'lowpass',f:1500,vol:.6});chaos(10,'Opened a fire hydrant',goose.pos);if(!G.hydPost){G.hydPost=1;post('Westhaven Water Dept.','We are investigating an open hydrant. Reports of "a goose with a wrench" are being taken seriously.');}}}else toast('<em>Clank.</em>Wrenches open fire hydrants. Look for a red one on a sidewalk.');return;}}
 function sawReact(){if(G.t<(G.sawCD||0))return;G.sawCD=G.t+4;chaos(4,'Revved a chainsaw',goose.pos);for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit)continue;if(dist(n.pos,goose.pos)<18&&n.state!=='slip'){say(n,'chainsaw',true);if(n.id==='hank'&&!EQ('vest')&&goose.holding&&goose.holding.owner==='hank')startChase(n,'retrieve',goose.holding);else{n.state='flee';n.stateT=3;}}}}
 function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}return b;}
-function peck(){standUp();if(G.prison&&fightPeck())return;if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
+function peck(){standUp();if(fightPeck())return;if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
  {const bx=goose.pos.x+f.x*.5,bz=goose.pos.z+f.z*.5,by=goose.pos.y+1;for(const c of CAMS){if(!c.broken&&Math.hypot(c.x-bx,c.z-bz)<.95&&Math.abs(c.y-by)<.85){breakCam(c);return;}}
   if(Math.hypot(CHURCH.rope.x-bx,CHURCH.rope.z-bz)<.8){ringBell();return;}
   if(TRAIN.state!=='derailed'&&TRAIN.cars.some(c=>Math.hypot(c.g.position.x-bx,c.g.position.z-bz)<.45)){derail();return;}}
@@ -2632,7 +2632,7 @@ function mapMarkInteriors(){if(G.mapMarked)return;G.mapMarked=1;const g=base.get
  const paint=(x0,x1,z0,z1,home)=>{g.fillStyle=home?'#e7a64a':'#d98c3a';g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);g.strokeStyle='#fff3d6';g.lineWidth=3;g.strokeRect(X(x0)+1.5,X(z0)+1.5,(x1-x0)*k-3,(z1-z0)*k-3);};
  for(const I of INTL){const d=I.door;if(!d)continue;const b=BLDR.find(b=>d.x>b[0]-2.5&&d.x<b[1]+2.5&&d.z>b[2]-2.5&&d.z<b[3]+2.5);
   if(b)paint(b[0],b[1],b[2],b[3],I.kind==='home');else{const h=HOUSES.find(h=>Math.abs(h.x-d.x)<6&&Math.abs(h.z-d.z)<7);if(h)paint(h.x-5,h.x+5,h.z-4,h.z+4,I.kind==='home');}}
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
  for(const p of POOLS){g.fillStyle='#3fb6d8';g.fillRect(X(p.x0),X(p.z0),(p.x1-p.x0)*k,(p.z1-p.z0)*k);}for(const q of GARAGES){g.fillStyle='#8a8478';g.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*k,(q.z1-q.z0)*k);}}
 /* big map zoom & pan: wheel or +/- buttons zoom (towards the cursor), drag to pan, ⌖ recentres on the goose */
 const MAPV={zoom:1,cx:null,cz:null,drag:null};
@@ -3052,7 +3052,7 @@ function planTo(a,x,z){const from=areaOf(a),to=pArea(x,z);const toA=to.startsWit
  if(from!==toA){if(from!=='court'&&PORT[from]){pts.push(PORT[from][1]);pts.push(PORT[from][0]);}if(toA!=='court'&&PORT[toA]){pts.push(PORT[toA][0]);pts.push(PORT[toA][1]);if(toA==='mess')pts.push([8,-35]);}}
  if(to.startsWith('cell')&&to!=='cellblock'){const c=CELLS[+to.slice(4)];pts.push([c.x,c.row==='n'?-39.5:-14.5]);}
  const j=a.guard?0:.6;a.path=pts.map(p=>[p[0]+rand(-j,j),p[1]+rand(-j,j)]);a.path.push([x,z]);}
-function aWalk(a,sp,dt){if(!a.path.length){a.spd=0;return true;}const [tx,tz]=a.path[0];const dx=PX+tx-a.pos.x,dz=PZ+tz-a.pos.z,d=Math.hypot(dx,dz);if(d<.35){a.path.shift();if(!a.path.length){a.spd=0;return true;}return false;}
+function aWalk(a,sp,dt){if(!a.path.length){a.spd=0;return true;}const [tx,tz]=a.path[0];const dx=(a.ox??PX)+tx-a.pos.x,dz=(a.oz??PZ)+tz-a.pos.z,d=Math.hypot(dx,dz);if(d<.35){a.path.shift();if(!a.path.length){a.spd=0;return true;}return false;}
  const want=Math.atan2(dx,dz);a.rot+=clamp(angD(a.rot,want),-7*dt,7*dt);const s=Math.min(sp,d/dt);a.pos.x+=Math.sin(a.rot)*s*dt;a.pos.z+=Math.cos(a.rot)*s*dt;collide(a.pos,a.guard?.3:.25,0);a.spd=s;return false;}
 /* ---------- where everyone wants to be ---------- */
 function spotFor(a,period){const i=PR.inmates.indexOf(a);
@@ -3105,49 +3105,49 @@ function nearestActor(r){let b=null,bd=r;for(const a of PR.actors){const d=dist(
    They wind up before they swing ("!"): back off, or hit them during the wind-up for a counter. Knock them out and they leave you alone. */
 const FIGHT={a:null,lastHit:-9,combo:0,slamT:0,hissT:0};
 function fightStats(a){if(a===PR.tank)return {hp:150,dmg:15,spd:3.3};if(a.leader)return {hp:95,dmg:12,spd:3.4};return {hp:55,dmg:9,spd:3.4};}
-function fightStart(a,why){if(a.guard||!G.prison)return;if(FIGHT.a&&FIGHT.a!==a&&FIGHT.a.fight&&FIGHT.a.fight.st!=='down')FIGHT.a.fight=null;const s=fightStats(a);a.fight={hp:s.hp,max:s.hp,dmg:s.dmg,spd:s.spd,st:'approach',t:0,why};FIGHT.a=a;FIGHT.combo=0;a.state='fight';a.path=[];
+function fightStart(a,why){if(a.guard||(!G.prison&&!a.club))return;if(FIGHT.a&&FIGHT.a!==a&&FIGHT.a.fight&&FIGHT.a.fight.st!=='down')FIGHT.a.fight=null;const s=fightStats(a);a.fight={hp:s.hp,max:s.hp,dmg:s.dmg,spd:s.spd,st:'approach',t:0,why};FIGHT.a=a;FIGHT.combo=0;a.state='fight';a.path=[];
  sayText(a,pick(a===PR.tank?['Oh, you wanna GO?','Finally.','I’ve been waiting for this, fish.']:['You picked the wrong goose. Wait.','Let’s dance, feathers.','Oh, it’s ON.']),true);
  toast(`<em>Fight!</em>${relabel('<span class="kbd">Click</span>')} peck · 3 fast pecks = wing smash · sprint into them = body slam · hold ${relabel('<span class="kbd">C</span>')} to block · ${relabel('<span class="kbd">F</span>')} hiss to stagger. Watch for the “!”`);}
-function fightEnd(a){if(!a||!a.fight)return;a.fight=null;a.state='go';if(FIGHT.a===a)FIGHT.a=null;const s=spotFor(a,G.prison?G.prison.period||'free':'free');planTo(a,s[0],s[1]);a.mesh.g.rotation.x=0;a.mesh.g.rotation.z=0;}
+function fightEnd(a){if(!a||!a.fight)return;a.fight=null;a.state='go';if(FIGHT.a===a)FIGHT.a=null;if(!a.club&&G.prison){const s=spotFor(a,G.prison.period||'free');planTo(a,s[0],s[1]);}a.mesh.g.rotation.x=0;a.mesh.g.rotation.z=0;}
 function fightHit(a,dmg,kb,label){const F=a.fight;if(!F||F.st==='down')return;let d=dmg*(typeof skillMul==='function'?skillMul('strength'):1);let counter=false;if(F.st==='wind'){d*=1.5;counter=true;}F.hp-=d;
  const ang=Math.atan2(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);a.pos.x+=Math.sin(ang)*kb;a.pos.z+=Math.cos(ang)*kb;collide(a.pos,.3,0);puff(V(a.pos.x,.5,a.pos.z),counter?6:3,0xe9e3d6);
  sTone(a.pos,counter?300:420,140,.12,'square',.12);sNoise(a.pos,{len:.08,type:'bandpass',f:900,vol:.25,a:.002});G.shake=Math.max(G.shake||0,counter?.25:.1);if(typeof skillXP==='function')skillXP('strength',counter?3:1.5);
  if(counter)sayText(a,'OOF!',true);
  if(F.hp<=0){F.st='down';F.t=6;F.hp=0;fightWin(a);return;}F.st='stagger';F.t=counter?.8:.35;}
-function fightWin(a){const P=G.prison;FIGHT.a=null;sTone(null,500,900,.3,'triangle',.12);
+function fightWin(a){const P=G.prison;FIGHT.a=null;sTone(null,500,900,.3,'triangle',.12);if(a.club){sayText(a,pick(['…I yield.','Ow. OW.','Okay, you win!']),true);return;}
  if(a===PR.tank){P.tank=1;complete('standup');sayText(a,'…Okay. OKAY. Respect, goose. Respect.',true);toast('<em>Knocked out Tank.</em>Nobody in the yard will bother you now.');}
  else if(a.gang){P.rep[a.gang]=Math.max(P.rep[a.gang]||0,1);sayText(a,pick(['…Turf toll’s waived. For you.','Okay, okay! You win!','I’m just gonna lie here a minute.']),true);P.bread+=2;toast(`<em>You won.</em>+2 bread from their pocket. The ${GANGS[a.gang].name} will think twice.`);}
  else{sayText(a,pick(['Ow.','Fine! FINE.','Uncle! Uncle!']),true);P.bread+=1;toast('<em>You won.</em>+1 bread.');}
  for(const b of PR.inmates)if(b!==a&&dist(b.pos,goose.pos)<10&&b.sayCD<=0)sayText(b,pick(['OHHH!','Did you see that?!','The goose can FIGHT.','New fish has hands. Wings. Whatever.']));}
-function fightLose(a){const P=G.prison;FIGHT.a=null;const take=Math.min(P.bread,a===PR.tank?6:2);P.bread-=take;sayText(a,a===PR.tank?'Stay down, fish.':'Pay up next time.',true);toast(`<em>You lost the fight.</em>${take?`They took ${take} bread. `:''}Rest up, then try again. Block (C) when you see the “!”.`,'bad');
+function fightLose(a){const P=G.prison;FIGHT.a=null;if(a.club){sayText(a,'Stay down, goose.',true);const an=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);goose.push.set(Math.sin(an)*5,0,Math.cos(an)*5);a.fight=null;toast('<em>You lost.</em>Vinnie keeps the entry fee.','bad');return;}const take=Math.min(P.bread,a===PR.tank?6:2);P.bread-=take;sayText(a,a===PR.tank?'Stay down, fish.':'Pay up next time.',true);toast(`<em>You lost the fight.</em>${take?`They took ${take} bread. `:''}Rest up, then try again. Block (C) when you see the “!”.`,'bad');
  const ang=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);goose.push.set(Math.sin(ang)*6,0,Math.cos(ang)*6);goose.vy=3;goose.air=true;a.fight=null;fightEnd(a);}
 function fightActor(a,dt){const F=a.fight,gd=dist(a.pos,goose.pos);F.t-=dt;const face=Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z);
  if(F.st==='down'){a.spd=0;if(F.t<=0)fightEnd(a);return;}
  if(G.cut>0||goose.rag){a.spd=0;return;}
  a.rot+=clamp(angD(a.rot,face),-8*dt,8*dt);
  if(F.st==='stagger'){a.spd=0;if(F.t<=0){F.st='approach';}return;}
- if(F.st==='approach'){if(gd>1.05){F.stk=(F.lastD!==undefined&&gd>F.lastD-dt*.4)?(F.stk||0)+dt:0;F.lastD=gd;if(F.stk>.8&&!F.plan){F.plan=true;planTo(a,goose.pos.x-PX,goose.pos.z-PZ);}if(F.plan&&a.path.length>1){aWalk(a,F.spd,dt);}else{F.plan=false;a.path=[[goose.pos.x-PX,goose.pos.z-PZ]];aWalk(a,F.spd,dt);}}else{a.spd=0;F.st='wind';F.t=a===PR.tank?.6:.5;a.bubbleT=0;sayText(a,'!',true);sTone(a.pos,180,240,.15,'sawtooth',.05);}if(gd>16)fightEnd(a);return;}
+ if(F.st==='approach'){if(gd>1.05){F.stk=(F.lastD!==undefined&&gd>F.lastD-dt*.4)?(F.stk||0)+dt:0;F.lastD=gd;if(F.stk>.8&&!F.plan&&!a.club){F.plan=true;planTo(a,goose.pos.x-PX,goose.pos.z-PZ);}if(F.plan&&a.path.length>1){aWalk(a,F.spd,dt);}else{F.plan=false;a.path=[[goose.pos.x-(a.ox??PX),goose.pos.z-(a.oz??PZ)]];aWalk(a,F.spd,dt);}}else{a.spd=0;F.st='wind';F.t=a===PR.tank?.6:.5;a.bubbleT=0;sayText(a,'!',true);sTone(a.pos,180,240,.15,'sawtooth',.05);}if(gd>16)fightEnd(a);return;}
  if(F.st==='wind'){a.spd=0;if(F.t<=0){const front=Math.abs(angD(a.rot,face))<.9;if(gd<1.55&&front&&!goose.air){const blk=goose.crouch;hurtGoose(F.dmg*(blk?.3:1),'fight');goose.push.set(Math.sin(a.rot)*(blk?2:5),0,Math.cos(a.rot)*(blk?2:5));sNoise(goose.pos,{len:.1,type:'bandpass',f:blk?2400:700,vol:.35,a:.002});if(blk)toast('<em>Blocked.</em>');if(typeof skillXP==='function')skillXP('toughness',1);}
    else{sNoise(a.pos,{len:.12,type:'highpass',f:3000,vol:.12});}F.st='recover';F.t=rand(.9,1.5)*(a===PR.tank?.85:1);F.lunge=.18;}return;}
  if(F.st==='recover'){F.lunge=Math.max(0,(F.lunge||0)-dt);if(gd<.9){const ang=Math.atan2(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);a.pos.x+=Math.sin(ang)*dt*1.5;a.pos.z+=Math.cos(ang)*dt*1.5;}if(F.t<=0)F.st='approach';}}
 function fightPose(a){const F=a.fight,m=a.mesh;if(!F){m.g.rotation.x=0;m.g.rotation.z=0;return;}
  if(F.st==='down'){m.g.rotation.z=1.45;m.g.position.y+=.12;return;}m.g.rotation.z=F.st==='stagger'?Math.sin(G.t*40)*.18:0;m.g.rotation.x=F.st==='wind'?-.35-Math.sin(G.t*30)*.05:F.lunge>0?.45:0;}
 // the goose's side
-function fightPeck(){if(!G.prison)return false;const f=fwd();let tgt=null,bd=1.75;
- const cand=FIGHT.a?[FIGHT.a]:PR.actors;for(const a of cand){if(a.fight&&a.fight.st==='down')continue;const dx=a.pos.x-goose.pos.x,dz=a.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*f.x+dz*f.z)/(d||1)>.35){bd=d;tgt=a;}}
+function fightPeck(){const club=INSIDE===CLUB&&CLUB.foe;if(!G.prison&&!club)return false;const f=fwd();let tgt=null,bd=1.75;
+ const cand=FIGHT.a?[FIGHT.a]:G.prison?PR.actors:[CLUB.foe];for(const a of cand){if(a.fight&&a.fight.st==='down')continue;const dx=a.pos.x-goose.pos.x,dz=a.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*f.x+dz*f.z)/(d||1)>.35){bd=d;tgt=a;}}
  if(!tgt)return false;if(G.t-FIGHT.lastHit<.3)return true;goose.peckT=.3;sPeck(goose.pos);
  if(tgt.guard){if(!tgt.perim)caughtInPrison(tgt,'Assaulting a guard');return true;}
  if(!tgt.fight)fightStart(tgt,'you started it');
  FIGHT.combo=G.t-FIGHT.lastHit<.75?FIGHT.combo+1:1;FIGHT.lastHit=G.t;
  if(FIGHT.combo>=3){FIGHT.combo=0;fightHit(tgt,20,.9,'smash');goose.flapT=.4;toast('<em>Wing smash!</em>');}else fightHit(tgt,8,.25,'peck');return true;}
 function fightUpdate(dt){const a=FIGHT.a;fightUI(a);if(!a||!a.fight)return;const F=a.fight;
- if(!G.prison||G.cut>0){fightEnd(a);return;}
+ if((!G.prison&&!a.club)||G.cut>0){fightEnd(a);return;}
  // body slam: sprint into them
  FIGHT.slamT-=dt;if(FIGHT.slamT<=0&&Math.abs(goose.speed)>4.3&&F.st!=='down'&&dist(a.pos,goose.pos)<1.1){FIGHT.slamT=1.1;fightHit(a,16,1.2,'slam');toast('<em>Body slam!</em>');}
  // losing
  if(HP.v<22&&F.st!=='down'){fightLose(a);return;}
  // a guard who sees it breaks it up
- for(const g of PR.guards){if(g.perim||g===PR.warden||g.state==='chase')continue;if(dist(g.pos,goose.pos)<11&&Math.random()<dt*.5){g.state='chase';g.alert=8;sayText(g,'HEY! Break it up!',true);}}}
+ if(G.prison)for(const g of PR.guards){if(g.perim||g===PR.warden||g.state==='chase')continue;if(dist(g.pos,goose.pos)<11&&Math.random()<dt*.5){g.state='chase';g.alert=8;sayText(g,'HEY! Break it up!',true);}}}
 function fightHiss(){const a=FIGHT.a;if(!a||!a.fight||a.fight.st==='down'||G.t<FIGHT.hissT||dist(a.pos,goose.pos)>3)return false;FIGHT.hissT=G.t+4;a.fight.st='stagger';a.fight.t=.9;sayText(a,'*flinches*',true);return true;}
 function fightUI(a){let e=$('fightbar');if(!e){e=document.createElement('div');e.id='fightbar';e.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(360px,80vw);padding:6px 12px 8px;border-radius:10px;background:rgba(18,20,26,.85);color:#fff;font:800 13px Inter,Arial;z-index:41;display:none;text-align:center';e.innerHTML='<div></div><div style="height:7px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden"><i style="display:block;height:100%;background:#e0484b;width:100%"></i></div>';document.body.appendChild(e);}
  if(!a||!a.fight){e.style.display='none';return;}const F=a.fight;e.style.display='block';e.firstChild.textContent=`${a.name}${a.gang?' · '+GANGS[a.gang].name:''}${F.st==='wind'?'  !':''}${F.st==='down'?'  (down)':''}`;e.querySelector('i').style.width=Math.max(0,F.hp/F.max*100)+'%';}
@@ -3538,7 +3538,7 @@ function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,
  for(const n of NPCS)if(['chase','film','escort','follow'].includes(n.state))toRoute(n);
  const hm=I.home;if(hm){const night=G.time<6.5||G.time>22;const home=night||(Math.random()<.35&&SAVE.tipEmpty!==G.day);hm.state=home?(night?'sleep':'sit'):'away';hm.h.g.visible=home;if(home){if(night){hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.pos.set(I.X(-7),0,I.Z(0));hm.rot=Math.PI/2;}}
   if(how==='win'){chaos(18,`Broke into ${I.name}`,V(I.win.x,0,I.win.z));}if(hm.state==='sit'){hm.state='chase';sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house? Again?']),true);}}
- qev('enter',{id:I.id});if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
+ qev('enter',{id:I.id});if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CLUB?'Smoke, noise, and a ring. Vinnie the bookie is by the bar (T).':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
 function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
 // shopkeepers
 const VIC={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b2b2b,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14,glasses:0x111111}),pos:V(PAWN.X(0),0,PAWN.Z(-2.6)),rot:0,name:'Vic',h2:1.9,sayCD:0,bubbleT:0};
@@ -3677,7 +3677,7 @@ function pauletteTalk(page=0){const list=SHOPWEAR.filter(([id])=>WARD.find(w=>w.
  const opts=sl.map(([id,pr])=>{const w=WARD.find(x=>x.id===id);const own=unlockedW(id);return [own?`${w.name} — owned`:`${w.name} — $${priceOf(pr)} · ${w.fx}`,()=>{if(own){toast('<em>Already yours.</em>Equip it in the Wardrobe (Tab).');return;}if(!spendCash(pr,'Paulette'))return;SAVE.found.push(id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[id]=true;persist();applyLook();qev('buy',{id});toast(`<em>Bought: ${esc(w.name)}</em>You’re wearing it. ${esc(w.fx)}`);sayText(PAULETTE,pick(['Stunning.','It suits you.']),true);}];});
  if(page===0)opts.push(['Rob the register',()=>robStore('threads',PAULETTE)]);if(list.length>(page+1)*per)opts.push(['More…',()=>setTimeout(()=>pauletteTalk(page+1),50)]);else if(page>0)opts.push(['Back to the start',()=>setTimeout(()=>pauletteTalk(0),50)]);
  opts.unshift(['Use the fitting room',()=>setTimeout(()=>wrOpen(true),60)]);showDlg('Paulette · Feathers & Threads',`Welcome to Feathers & Threads. Everything here has a bonus. We take cash. You have $${SAVE.cash}.`,opts);}
-function townTalk(){if(reTalkAny())return true;if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
+function townTalk(){if(reTalkAny())return true;if(INSIDE===CLUB){if(dist(VINNIE.pos,goose.pos)<3){clubTalk();return true;}return false;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return giverTalk(GERALD);if(dist(VIC.pos,goose.pos)<3)return vicTalk();}if(INSIDE===BANK&&bankTalk())return true;if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return pauletteTalk(0);return false;}
  let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){giverTalk(b);return true;}return false;}
 /* ---------- the incompetent lawyer ---------- */
 const LIONEL_BLUNDERS=['I entered a plea of “extremely guilty.”','I called you as a character witness. Against yourself.','I objected to my own opening statement. Sustained.','I brought a duck to court as your alibi. It was a different duck. The judge noticed.','I asked the jury if they’d ever been chased by a goose. All twelve raised their hands.','I left my notes in the car. The car was towed.','I argued the case was moot. It was not moot. I looked it up afterward.','I accidentally read the prosecution’s closing argument. It was very good.','I requested a trial by combat. Request granted. You lost. You weren’t there.','I subpoenaed the pond.'];
@@ -3689,12 +3689,13 @@ function econTick(dt){if(G.breadAcc>=1){const n=Math.floor(G.breadAcc);G.breadAc
  for(const l of LOAVES){if(l.taken)continue;l.g.rotation.y+=dt*1.5;l.g.position.y=.45+Math.sin(G.t*2+l.x)*.08;if(!DRV.car&&Math.abs(goose.pos.x-l.x)<1.1&&Math.abs(goose.pos.z-l.z)<1.1&&goose.pos.y<1.5){l.taken=true;l.g.visible=false;l.glow.visible=false;addBread(EQ('visor')?6:3,'Found a loaf of bread');puff(V(l.x,.5,l.z),6,0xf0d090);}}}
 function fugitiveTick(){const F=SAVE.fugitive;if(!F||G.prison)return;if(!F.jump&&!EQ('jumpsuit')){F.jump=true;persist();toast('<em>Jumpsuit ditched.</em>You look like a regular goose again. Nobody can tell geese apart anyway.');}
  if(!F.low&&F.jump&&G.level<=1){F.low=true;SAVE.fugitive=null;addBread(30,'Clean getaway');addCash(40,'Found in the jumpsuit pocket: someone’s commissary money');persist();banner('CLEAN GETAWAY','The heat is off','County Animal Detention has listed you as “probably a different goose.”');post('County Animal Detention','The escaped goose has not been found. We have stopped looking. It bit three of us.');}}
-function interiorsTick(dt){reUpdate(dt);fugitiveTick();if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
- if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
+function interiorsTick(dt){reUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
+ if(k==='door'&&I.kind==='club'){if(clubOpen())enterInterior(I,'door');else if(G.t>(G.clubTip||0)){G.clubTip=G.t+20;toast('<em>Locked.</em>A small sign: “OPEN 8 PM – 4 AM. KNOCK TWICE. HONK ONCE.”');}}
+ else if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
  if(I.hits>=3){I.broken=true;SAVE.broken[I.id]=1;persist();glassBroken(I);sNoise(V(I.win.x,1.9,I.win.z),{len:.6,type:'highpass',f:2600,vol:.7});puff(V(I.win.x,1.9,I.win.z),8,0xcfe6f0);chaos(15,`Smashed a window at ${I.name}`,V(I.win.x,0,I.win.z));toast('<em>Crash.</em>Walk through the window to get in.');}
  else toast(`<em>Tap.</em>The glass cracks (${I.hits}/3).`);return true;}
-function townPrompt(){{const rp=rePrompt();if(rp)return rp;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
+function townPrompt(){{const rp=rePrompt();if(rp)return rp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
   if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return '<span class="kbd">T</span> Shop with Paulette';if(Math.hypot(goose.pos.x-INSIDE.exit.x,goose.pos.z-INSIDE.exit.z)<3)return 'Walk out the door to leave';return null;}
  if(!DRV.car){const nd=nearDoorOf();if(nd){const [I,k]=nd;if(k==='door')return I.kind==='shop'?(shopOpen()?null:`${esc(I.name)} is closed. Opens at 7 AM.`):`${esc(I.name)}. Locked. You peck the doorknob. It doesn’t turn. The window next to it looks breakable.`;return I.broken?'Walk through the broken window':'<span class="kbd">Click</span> Peck the window (3 times)';}
   let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){const qs=questsFor(b.id);const st=qs.find(q=>qState(q)==='ready')?' (quest done!)':qs.find(q=>qState(q)==='avail')?' (has a job)':'';return `<span class="kbd">T</span> Talk to ${esc(b.name)}${st}`;}}return null;}
@@ -4025,7 +4026,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2){laundryDlg();return true;}
  if(SAVE.furn.includes('tv')&&Math.hypot(g.x-FPX('tv',-7.6,.6),g.z-FPZ('tv',-7.6,.6))<2){tvDlg();return true;}
  if(SAVE.furn.includes('table')&&Math.hypot(g.x-FPX('table',-6.5,-1.5),g.z-FPZ('table',-6.5,-1.5))<2.2){showDlg('Dining table','Host a dinner party for the crew? Costs 20 bread in floor bread.',[['Host a dinner party',hostParty],['Not tonight',()=>{}]]);return true;}
- if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){showDlg('Gus · Burger Barn',gusIntro(),[['Clock in',startShift],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
+ if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){showDlg('Gus · Burger Barn',gusIntro(),[['Clock in',startShift],[DELIV.on?'(You’re already on a delivery)':'Do a delivery run ($12 + tips)',()=>{if(!DELIV.on)deliveryStart();}],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
  if(Math.hypot(g.x-GYM.x,g.z-GYM.z)<2.2&&!GYM.on){gymStart();return true;}
  if(Math.hypot(g.x-SPA.x,g.z-SPA.z)<2.6){spaDlg();return true;}
  if(Math.hypot(g.x-120,g.z-(-55))<5){cityHallTalk();return true;}
@@ -4126,6 +4127,61 @@ function vaultUpdate(dt){if(VAULT.crack>0){VAULT.crack-=dt;if(INSIDE===BANK&&ROC
  if(INSIDE===BANK)animHuman(TELLER.h,dt,'idle',0,G.t);
  const o=goose.holding;if(o&&o.kind==='moneybag'&&!INSIDE){const rc=ROCCO.follow&&dist(ROCCO.pos,goose.pos)<8;const fee=rc?Math.round(o.cash*.15):0;dropHeld(true);o.gone=true;o.mesh.visible=false;
   showDlg('Counting',rc?`Rocco counts it. $${o.cash}. He keeps $${fee}.`:`You try to count it. The bills keep sticking to your beak. You give up. It’s $${o.cash}.`,[[`Take $${o.cash-fee}`,()=>addCash(o.cash-fee,'The bank’s money (now yours)')]]);}}
+/* ---------- more businesses ----------
+   Dmitri's Auto Salvage (illegal): drive a car you stole into the bay at the junkyard and stop. He makes an offer.
+   Burger Barn deliveries (legal): Gus gives you an order and an address. Get there before it's cold.
+   The Feather Club (illegal): fights for money under the warehouse, after 8 PM. Talk to Vinnie to pick a fight. */
+// --- chop shop ---
+const CHOP={x0:130.5,x1:137.5,z0:40.5,z1:46.5,cx:134,cz:43.5,day:-1,n:0,cool:0};
+{const g=new THREE.Group();scene.add(g);const wm=M(0x6a6e72,{metalness:.4,roughness:.6});
+ box(7.4,.2,6.8,M(0x4a4a46,{roughness:.9}),CHOP.cx,.05,CHOP.cz,g);for(const z of [CHOP.z0-.2,CHOP.z1+.2]){box(7.4,3.4,.2,wm,CHOP.cx,1.7,z,g);addCol(CHOP.x0,CHOP.x1+.4,z-.12,z+.12,3.4);}box(.2,3.4,6.8,wm,CHOP.x1+.3,1.7,CHOP.cz,g);addCol(CHOP.x1+.2,CHOP.x1+.4,CHOP.z0,CHOP.z1,3.4);
+ box(7.8,.2,7.4,M(0x5a4a44),CHOP.cx,3.5,CHOP.cz,g);const t=signTex("DMITRI'S AUTO SALVAGE · NO QUESTIONS",'#2b2b2b','#f2c230',1024,140,'900 52px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(6.4,.86),new THREE.MeshStandardMaterial({map:t}),CHOP.x0-.05,3,CHOP.cz,g,false);sm.rotation.y=-Math.PI/2;
+ for(let i=0;i<3;i++){const tire=mesh(new THREE.TorusGeometry(.32,.12,6,12),M(0x1a1a1a),CHOP.x1-.4,.15+i*.24,CHOP.z0+.6,g);tire.rotation.x=Math.PI/2;}box(1.2,.9,.6,M(0xc0392b,{metalness:.4}),CHOP.x1-.6,.45,CHOP.z1-.5,g);
+ const d=g;CHOP.g=d;}
+const DMITRI={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b3138,jacket:0x4a5236,hair:0x1a1410,hairStyle:'bald',beard:true,shoes:0x111111}),pos:V(CHOP.x1-1,0,CHOP.z1-1.6),rot:-Math.PI/2,name:'Dmitri',h2:1.9,sayCD:0,bubbleT:0};DMITRI.h.g.position.copy(DMITRI.pos);DMITRI.h.g.rotation.y=DMITRI.rot;
+const CHOPV={sedan:180,suv:260,pickup:220,van:160,bus:150,moto:140,moped:60,bike:15};
+function chopValue(c){let v=c.lr?(c.resp&&c.resp.kind==='fed'?650:450):c.isTruck?240:(CHOPV[c.type]||150);if(c.lux)v=c.lux;if(c.burnt)return 30;const P=c.parts||[];const off=P.length?P.filter(p=>p.off).length/P.length:0;v*=1-off*.6-(Math.min(c.dmg||0,150)/150)*.25;return Math.max(20,Math.round(v/5)*5);}
+function chopUpdate(dt){animHuman(DMITRI.h,dt,'idle',0,G.t);const c=DRV.car;CHOP.cool-=dt;if(!c||CHOP.cool>0||G.dlg)return;const inBay=c.pos.x>CHOP.x0&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0&&c.pos.z<CHOP.z1;if(!inBay||Math.abs(c.sp||0)>1.2)return;CHOP.cool=6;
+ if(c.owned){showDlg('Dmitri · Auto Salvage','“This one has papers. Your name is on them. I don’t buy cars with papers. Bad for business.”',[]);return;}
+ if(c.armor){showDlg('Dmitri · Auto Salvage','“An armored truck. In my bay. You are either very brave or very stupid. Get it out.”',[]);return;}
+ if(CHOP.day!==G.day){CHOP.day=G.day;CHOP.n=0;}if(CHOP.n>=3){showDlg('Dmitri · Auto Salvage','“Three is enough for one day. The scrap guy asks questions after three.”',[]);return;}
+ const v=chopValue(c);sayText(DMITRI,pick(['Nice. Very nice.','Where did you get this? Don’t answer.','Hm. I’ve seen worse.']),true);
+ showDlg('Dmitri · Auto Salvage',`“${carLabel(c).replace(/^./,m=>m.toUpperCase())}. ${c.burnt?'It’s a cinder. I give you scrap price.':c.lr?'A police car? Ha! The parts are gold.':'I can move the parts.'} ${'$'+v}, cash. No questions. You get out, I make it disappear.”`,[[`Sell it for $${v}`,()=>{exitCar();c.g.visible=false;c.chopped=true;c.parked=true;c.v=0;c.sp=0;if(c.col)c.col.h=-1;c.pos.set(c.pos.x,-50,c.pos.z);CHOP.n++;addCash(v,'Dmitri: '+carLabel(c));skXP('stealth',3);
+   setTimeout(()=>post('Westhaven PD','Another car reported stolen this week. Investigators believe it was taken apart “very quickly, by professionals, or a goose.”'),4000);}],['Keep it',()=>{}]]);}
+function chopPrompt(){const c=DRV.car;if(!c)return null;const inBay=c.pos.x>CHOP.x0-4&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0-3&&c.pos.z<CHOP.z1+3;return inBay?'Pull all the way into the bay and stop. Dmitri buys stolen cars.':null;}
+// --- Burger Barn delivery runs ---
+const DELIV={on:false,x:0,z:0,t:0,total:0,addr:'',n:0};
+function deliveryStart(){if(DELIV.on)return;const H2=HOUSES.filter(h=>{const d=Math.hypot(h.x-WINDOW.x,h.z-WINDOW.z);return d>50&&d<190;});const h=pick(H2);const fz=h.face||1;DELIV.x=h.x+fz*1;DELIV.z=h.z+fz*5.4;
+ const d=Math.hypot(DELIV.x-WINDOW.x,DELIV.z-WINDOW.z);DELIV.total=DELIV.t=Math.round(25+d/7);DELIV.on=true;DELIV.addr=`${Math.round(Math.abs(h.x)+Math.abs(h.z))} ${pick(['Elm St','Maple Ct','Oak Ave','Birch Ln','Pond Rd','Edge Rd'])}`;
+ wpSet(DELIV.x,DELIV.z,'Delivery: '+DELIV.addr);toast(`<em>Order up.</em>One Barn Burger to ${DELIV.addr}. You have ${DELIV.t} seconds. A car would help. Follow the waypoint.`);}
+function deliveryUpdate(dt){let e=$('deliv');if(!DELIV.on){if(e)e.style.display='none';return;}if(!e){e=document.createElement('div');e.id='deliv';e.style.cssText='position:fixed;left:50%;top:104px;transform:translateX(-50%);padding:6px 14px;border-radius:10px;background:rgba(18,20,26,.85);color:#ffd58a;font:800 13px Inter,Arial;z-index:40';document.body.appendChild(e);}
+ DELIV.t-=dt;e.style.display='block';const d=Math.hypot(goose.pos.x-DELIV.x,goose.pos.z-DELIV.z)-(DRV.car?2:0);e.textContent=`DELIVERY · ${DELIV.addr} · ${Math.max(0,Math.ceil(DELIV.t))} s · ${Math.round(Math.max(0,d))} m`;
+ if(d<4){DELIV.on=false;wpClear(true);const left=Math.max(0,DELIV.t);const tip=Math.round(left/DELIV.total*14);DELIV.n++;SAVE.delivN=(SAVE.delivN||0)+1;addCash(12+tip,`Delivery${tip?` + $${tip} tip`:''}`);skXP('driving',3);
+  toast(pick(['<em>Delivered.</em>The customer stares at you. Then at the burger. Then at you. Tip included.','<em>Delivered.</em>“Is this… the goose? From the news?” Yes.','<em>Delivered.</em>Still warm. Somehow.']));return;}
+ if(DELIV.t<=0){DELIV.on=false;wpClear(true);toast('<em>Too late.</em>The burger is cold. Gus will take it out of… nothing. You don’t get paid.','bad');}}
+// --- The Feather Club ---
+const CLUB=interior('club',{name:'The Feather Club',kind:'club',door:{x:132,z:10.4},out:{x:132,z:12,h:0}});
+{const I=CLUB;buildRoom(I,18,14,0x3a3236,0x4a3a32);const rg=new THREE.Group();I.bg.add(rg);
+ const mat=mesh(new THREE.PlaneGeometry(7,7),M(0xb8a888,{roughness:1}),I.X(0),.07,I.Z(-1),I.bg,false);mat.rotation.x=-Math.PI/2;
+ for(const [x,z] of [[-3.5,-4.5],[3.5,-4.5],[-3.5,2.5],[3.5,2.5]])cyl(.08,.08,1.3,M(0x8a2a22),I.X(x),.65,I.Z(z),I.bg,8);
+ for(const y of [.5,.9,1.2]){box(7,.04,.04,M(0xc0392b),I.X(0),y,I.Z(-4.5),I.bg);box(7,.04,.04,M(0xc0392b),I.X(0),y,I.Z(2.5),I.bg);box(.04,.04,7,M(0xc0392b),I.X(-3.5),y,I.Z(-1),I.bg);box(.04,.04,7,M(0xc0392b),I.X(3.5),y,I.Z(-1),I.bg);}
+ furn(I,'counter',6,4.6,Math.PI/2);for(const x of [-7,-5,5,7])furn(I,'shelf',x,-6.6);
+ const t=signTex('THE FEATHER CLUB','#1a1214','#e84393',1024,150,'900 90px Impact, Arial');mesh(new THREE.PlaneGeometry(5,.73),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.6}),I.X(0),2.6,I.Z(-6.95),I.bg,false);
+ mergeStatic(I.bg);I.crowd=[];for(let i=0;i<10;i++){const sp=pick(['raccoon','possum','squirrel','duck','fox','skunk']);const m=critter(specVary(SPEC[sp],sp));const a=i/10*Math.PI*2;m.g.position.set(I.X(Math.cos(a)*5.2),0,I.Z(-1+Math.sin(a)*4.8));m.g.rotation.y=Math.atan2(-Math.cos(a),-Math.sin(a));scene.add(m.g);I.crowd.push(m);}}
+const VINNIE={h:makeHuman({skin:0xc68b59,shirt:0x2b2b2b,jacket:0x5a2a5a,pants:0x2b2b2b,hair:0x111111,mustache:0x111111,glasses:0x111111,shoes:0x111111}),pos:V(CLUB.X(6),0,CLUB.Z(3.2)),rot:-Math.PI/2,name:'Vinnie (bookie)',h2:1.9,sayCD:0,bubbleT:0};VINNIE.h.g.position.copy(VINNIE.pos);VINNIE.h.g.rotation.y=VINNIE.rot;
+const CLUBFOES=[['Scrappy','raccoon',20,5,45,8],['Big Lenore','possum',45,10,70,10],['The Badger','badger',110,20,100,13],['Mr. Swan','swan',300,40,150,16]];
+function clubOpen(){return G.time>=20||G.time<4;}
+function clubTalk(){const w=SAVE.clubW||0;const opts=CLUBFOES.map(([nm,sp,purse,fee,hp,dmg],i)=>[`${nm}: entry $${fee}, purse $${purse}${i>w?' (beat '+CLUBFOES[i-1][0]+' first)':''}`,()=>{if(i>w){sayText(VINNIE,'Work your way up, champ.',true);return;}if(CLUB.foe){sayText(VINNIE,'One fight at a time.',true);return;}if(SAVE.cash<fee){sayText(VINNIE,'No entry fee, no fight.',true);return;}SAVE.cash-=fee;persist();setTimeout(()=>clubFight(i),300);}]);
+ showDlg('Vinnie · bookie',`“Welcome to the Feather Club. First rule: everybody talks about it. Pick an opponent. You pay the entry, you win, you take the purse.” Record: ${SAVE.clubWins||0} wins.`,opts);}
+function clubFight(i){const [nm,sp,purse,fee,hp,dmg]=CLUBFOES[i];const I=CLUB;const spec=sp==='badger'?{c:0x4a4a4a,belly:0xe8e8e8,mask:0xf4f4f4,tail:'stub',wide:1.2,s:1.1}:sp==='swan'?{c:0xf8f8f8,headC:0xf8f8f8,bill:0xe86a1a,bird:true,s:1.3}:SPEC[sp];
+ const m=critter(spec);scene.add(m.g);const a={id:'club'+i,name:nm,mesh:m,pos:V(I.X(2.2),0,I.Z(-1)),rot:-Math.PI/2,spd:0,sayCD:0,bubbleT:0,h2:1.1,path:[],wait:0,state:'fight',t:0,club:true,ox:I.ox,oz:I.oz,purse,tier:i,lines:['…']};
+ goose.pos.set(I.X(-2.2),0,I.Z(-1));goose.h=Math.PI/2;CLUB.foe=a;fightStart(a,'club');a.fight.hp=a.fight.max=hp;a.fight.dmg=dmg;a.fight.st='stagger';a.fight.t=1.5;sayText(VINNIE,`In this corner: ${nm}! In the other corner: a goose!`,true);sTone(null,880,880,.4,'square',.1);}
+function clubEnd(won){const a=CLUB.foe;if(!a)return;CLUB.foe=null;setTimeout(()=>{scene.remove(a.mesh.g);},won?4000:1500);
+ if(won){SAVE.clubWins=(SAVE.clubWins||0)+1;SAVE.clubW=Math.max(SAVE.clubW||0,a.tier+1);addCash(a.purse,`Feather Club purse: beat ${a.name}`);for(const m of CLUB.crowd)m.g.position.y=.25;setTimeout(()=>{for(const m of CLUB.crowd)m.g.position.y=0;},600);sayText(VINNIE,pick(['WHAT A FIGHT!','The goose! THE GOOSE!','Somebody get that bird a belt!']),true);if(a.tier===3){banner('CHAMPION','The Feather Club','You beat Mr. Swan. Nobody beats Mr. Swan.');}}
+ else sayText(VINNIE,'Better luck next time, champ. House keeps the entry.',true);persist();}
+function clubUpdate(dt){if(INSIDE!==CLUB)return;animHuman(VINNIE.h,dt,'idle',0,G.t);for(const m of CLUB.crowd){m.g.rotation.x=Math.sin(G.t*6+m.g.position.x)*.05;}
+ const a=CLUB.foe;if(!a)return;if(a.fight)fightActor(a,dt);const m=a.mesh;m.g.position.set(a.pos.x,0,a.pos.z);m.g.rotation.y=a.rot;fightPose(a);fightUpdate(dt);
+ if(!a.fight){clubEnd(false);return;}if(a.fight.st==='down'&&!a.won){a.won=true;clubEnd(true);}}
 /* ---------- other registers: Burger Barn & the Gas-N-Go ---------- */
 function moneyTalk(){if(G.prison)return false;const o=goose.holding;
  if(o&&o.kind==='wallet'){const lenny=WILDID.lenny;if(dist(ROCCO.pos,goose.pos)<3){openWallet(ROCCO);return true;}if(lenny&&dist(lenny.pos,goose.pos)<3){openWallet(lenny);return true;}}
