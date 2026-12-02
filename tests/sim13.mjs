@@ -24,7 +24,7 @@ const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];co
  // laundry
  S.equip={tuxedo:true,tophat:true};S.dirt.tuxedo=120;H.applyLook();log('tux EQ while filthy: '+H.EQ('tuxedo'));const fr=H.OBJS.find(o=>o.kind==='frisbee');g.holding=fr;fr.heldBy=g;H.startWash();log('washing '+H.WASH.state+' equip '+JSON.stringify(S.equip));st(30*42);log('wash done: '+dlg());log('equip after '+JSON.stringify(S.equip)+' dirt '+Math.round(S.dirt.tuxedo)+' shrunk '+JSON.stringify(S.shrunk)+' pinked '+JSON.stringify(S.pinked));H.closeDlg();
  // mail
- H.newMorning();log('mail '+S.mail.map(m=>m.k).join(','));g.pos.set(H.MAILBOX.x+1,0,H.MAILBOX.z);st(1);H.lifeTalk();log('mailbox: '+dlg());H.dlgPick(2);st(1);log('then: '+dlg());H.closeDlg();
+ H.newMorning();log('mail '+S.mail.map(m=>m.k).join(','));g.pos.set(H.MAILBOX.x+1,0,H.MAILBOX.z);st(1);H.lifeTalk();log('mailbox: '+dlg());H.closeDlg();H.mailRead();log('letter: '+dlg());H.dlgPick(2);st(1);log('then: '+dlg());H.closeDlg();
  // party
  g.pos.set(-18.3-6.5+1.5,0,2-1.5);st(1);H.hostParty();st(30*10);log('party t '+H.PARTY.t.toFixed(0));st(30*40);log('party over buff '+(H.BUFF.party||0).toFixed(0));
  // job

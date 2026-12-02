@@ -260,3 +260,17 @@ All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `si
 | Exploding cars | `carFuse`, `carExplode`, `explUpdate`, `EXPL` | 7–12 s fuse; speed burns it up to ~3× faster; `carDamage` on a burning car cuts it (≥20 damage = now). Chain ignition of cars within 4.5 m. |
 
 `tests/sim18.mjs` covers all of these.
+
+## 11. Fourth pass (player's list)
+
+| Feature | Where in game.js | Notes |
+|---|---|---|
+| One wallet in jail | `enterPrisonNow` | `G.prison.bread` is a getter/setter on `SAVE.bread`. Tank takes up to 12, not everything. |
+| Jail bag | `jailBagRender`, `JAILITEM` | I opens the jail bag in prison: only things bought inside (`P.inv`). Town bag and clothes stay at intake; `P.inv` is dropped on release. |
+| Health, GOOSED | `HP`, `hurtGoose`, `goosed`, `hpRespawn`, `hpUpdate` | Fire 8 per touch, traffic 10+2.2×speed, crashes above 11 m/s, explosions, prison fights. Regenerates after 6 s; food heals. At 0: GOOSED screen, respawn at the nest, 10% vet bill (3–60 bread), police called off. In prison: back to your cell. |
+| Traffic | `TR`, `trafPlace`, `trafMove`, `trafControl`, `trafLights` | Town cars drive the `NAV` graph with a random turn at each junction (`c.tr.path`). Old lane cars (`c.lane`) are only the armored truck now. 18 junctions: lights at 4-ways and near the centre, stop signs elsewhere. 25 s light cycle. Deadlocked cars ghost through each other after 5 s. |
+| Inmate variety | `specVary`, `inmateAcc`, `pMark` | Per-inmate coat, size, build and an accessory; key NPCs have fixed accessories and floating icons. Staggered departures, personal pace and favourite spots. |
+| Clothes that fit | `glbGarment`, `glbWear` | Body clothes and shoes are copies of the goose's own triangles (chosen by bone), pushed out along smoothed normals and skinned to the same skeleton. Neck items hang on `GLB.neckA` (Neck bone); back/chest items on `GLB.bodyA` with measured offsets. `tests/wear.mjs '[["vest","boots"]]' out` renders four angles. |
+| Mail | `mailboxDlg`, `mailRead`, `mailOldDlg`, `mailDone` | Mailbox menu: new mail, the pile, old mail (last 40), catalog (always). Jury duty / taxes become side quests (quest tab, waypoint to City Hall). Missing jury duty mails a fine. |
+
+`tests/sim19.mjs` (traffic, health, jail) and `tests/sim20.mjs` (mail, inmates) cover these.
