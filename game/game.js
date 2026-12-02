@@ -236,7 +236,7 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  {const hc=addCol(cx-W/2-.15,cx+W/2+.15,cz-D/2-.15,cz+D/2+.15,H+.3);hc.top=hip?(x,z)=>H+.3+rise*Math.max(0,Math.min(1-Math.abs(z-cz)/(D/2+.6),1-Math.abs(x-cx)/(W/2+.6))):(x,z)=>H+.3+rise*Math.max(0,1-Math.abs(z-cz)/(D/2+.6));}
  if(wide)PLAT.push({x0:cx+face*.3-4.3,x1:cx+face*.3+4.3,z0:cz+face*pz-1.1,z1:cz+face*pz+1.1,y:.28});
  else PLAT.push({x0:cx+face*1.5-1.8,x1:cx+face*1.5+1.8,z0:cz+face*(D/2+.9)-.9,z1:cz+face*(D/2+.9)+.9,y:.28});
- if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H});
+ if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face});
  return g;
 }
 const NHX=[-40,-24,-8,8,24],NHZ=-41.5,SHX=[-40,-24],SHZ=41.5;
@@ -545,9 +545,32 @@ occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,1
  for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_Z-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_Z,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_Z,EDGE_Z);x=EDGE_X+d;}tree(x,z,rand(1.3,2.2),false);}
  for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_Z-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_Z-6,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_Z-6,-EDGE_Z],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
 
+/* ---------- backyard pools and garages ----------
+   Some houses get a pool out back (swim in it: it counts as water, cools menace, cleans you) and some get a garage
+   beside them (walk or drive in to hide; police lose you faster). Spots are picked where there's room. */
+const POOLS=[],GARAGES=[];
+{const free=(x0,x1,z0,z1,self)=>!CL.some(c=>c.h>0&&c.x1>x0-.4&&c.x0<x1+.4&&c.z1>z0-.4&&c.z0<z1+.4)&&!HOUSES.some(h=>h!==self&&Math.abs(h.x-(x0+x1)/2)<9&&Math.abs(h.z-(z0+z1)/2)<8)&&![[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]].some(([x,z])=>onRoad(x,z)||onNewRoad(x,z,1.5)||inPond(x,z,1.3))&&Math.abs(x0)<EDGE_X&&Math.abs(z0)<EDGE_Z;
+ const tileT=ctex(128,128,(g,w,h)=>{g.fillStyle='#3fb6d8';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(let i=0;i<=w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}g.strokeStyle='rgba(255,255,255,.25)';for(let i=0;i<6;i++){g.beginPath();g.moveTo(Math.random()*w,Math.random()*h);g.bezierCurveTo(Math.random()*w,Math.random()*h,Math.random()*w,Math.random()*h,Math.random()*w,Math.random()*h);g.stroke();}},true);
+ tileT.repeat.set(2,1);const poolM=new THREE.MeshStandardMaterial({map:tileT,roughness:.08,metalness:.1,transparent:true,opacity:.92,emissive:col(0x0a3a4a),emissiveIntensity:.4});const rimM=M(0xe8e3d8,{roughness:.8}),garM=M(0xd8d2c6,{roughness:.9}),doorM=M(0x5a5f66,{metalness:.3,roughness:.6});
+ let np=0,ng=0;HOUSES.forEach((h,i)=>{const fz=h.face||1;
+  // pool behind the house
+  if(np<8&&i%3!==2){const cx=h.x+(i%2?1.5:-1.5),cz=h.z-fz*10.5,w=6.4,d=3.6;if(free(cx-w/2-.6,cx+w/2+.6,cz-d/2-.6,cz+d/2+.6,h)){np++;const g=new THREE.Group();scene.add(g);
+    const wt=mesh(new THREE.PlaneGeometry(w,d),poolM,cx,.05,cz,g,false);wt.rotation.x=-Math.PI/2;for(const [bw,bd,bx,bz] of [[w+1.2,.6,0,d/2+.3],[w+1.2,.6,0,-d/2-.3],[.6,d,w/2+.3,0],[.6,d,-w/2-.3,0]])box(bw,.14,bd,rimM,cx+bx,.07,cz+bz,g);
+    for(const sx of [-.25,.25]){const r=cyl(.025,.025,1,M(0xc0c4c8,{metalness:.8}),cx+w/2-.6+sx,.5,cz+d/2+.15,g,6);}const fl=mesh(new THREE.TorusGeometry(.42,.13,8,18),M(pick([0xff6f91,0xffd23f,0x6fd3ff])),cx-1.4,.12,cz+.3,g,false);fl.rotation.x=-Math.PI/2;
+    POOLS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,cx,cz});occupy(cx-w/2-1,cx+w/2+1,cz-d/2-1,cz+d/2+1);}}
+  // garage beside the house, door facing the street
+  if(ng<10){for(const side of [1,-1]){const cx=h.x+side*8.2,cz=h.z+fz*.5,w=4.2,d=6.6;if(!free(cx-w/2,cx+w/2,cz-d/2,cz+d/2,h))continue;ng++;const g=new THREE.Group();scene.add(g);const H=2.9;
+    // walls: back and sides; the street side is a roll-up door that's open
+    const back=cz-fz*d/2;box(w,H,.2,garM,cx,H/2,back,g);addCol(cx-w/2,cx+w/2,Math.min(back,back-fz*.2),Math.max(back,back-fz*.2),H);
+    for(const sx of [-1,1]){box(.2,H,d,garM,cx+sx*w/2,H/2,cz,g);addCol(cx+sx*w/2-.1,cx+sx*w/2+.1,cz-d/2,cz+d/2,H);}
+    box(w+.3,.18,d+.3,M(0x5a4a44),cx,H+.09,cz,g);box(w-.3,.55,.08,doorM,cx,H-.3,cz+fz*d/2,g);box(w,.05,d,M(0x8a8478),cx,.02,cz,g);
+    const t=signTex('GARAGE','#d8d2c6','#5a5f66',512,96,'800 56px Arial');mesh(new THREE.PlaneGeometry(1.4,.26),new THREE.MeshStandardMaterial({map:t}),cx,H-.75,cz+fz*(d/2+.06),g,false).rotation.y=fz>0?0:Math.PI;
+    GARAGES.push({x0:cx-w/2+.2,x1:cx+w/2-.2,z0:cz-d/2+.2,z1:cz+d/2-.2,cx,cz,face:fz});occupy(cx-w/2-1,cx+w/2+1,cz-d/2-1,cz+d/2+4);break;}}});}
+function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return p;return null;}
+function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
 // ground cover: tall grass, wildflower patches, loose bushes, dirt patches; hill forests. All instanced.
 {const inCL=(x,z,m)=>CL.some(c=>c.h>0&&x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);const nearHouse=(x,z)=>HOUSES.some(h=>Math.abs(h.x-x)<7.5&&Math.abs(h.z-z)<12);
- const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5);
+ const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2);
  const tg=[0x6f9e45,0x7fae4e,0x5d8a3a,0x8fb85a,0x77a24a];let n=0;
  for(let i=0;i<12000&&n<3000;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_Z+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
   for(let k=0;k<5;k++){const s=rand(.018,.032),h=rand(.28,.6),lx=rand(-.5,.5),lz=rand(-.5,.5);inst('tuft',GEO.tuft,tuftM,x+rand(-.12,.12),h/2,z+rand(-.12,.12),lx*.5,rand(0,3),lz*.5,s,h,s,c);}}
@@ -2361,9 +2384,9 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
  collide(g.pos,.32,g.pos.y);
  if(input&&(fw||g.air)&&!g.swim){const f2=fwd();for(const c of CL){if(c.h<=0||c.noStand)continue;const cx=clamp(g.pos.x,c.x0,c.x1),cz=clamp(g.pos.z,c.z0,c.z1);const dx=cx-g.pos.x,dz=cz-g.pos.z,d=Math.hypot(dx,dz);if(d>.42||d<1e-4||(dx*f2.x+dz*f2.z)/d<.45)continue;const t=colTop(c,cx,cz);const rise=t-g.pos.y;if(rise<=.05||rise>(g.air?1.6:.95))continue;
   g.pos.x=cx+f2.x*.3;g.pos.z=cz+f2.z*.3;g.pos.y=colTop(c,clamp(g.pos.x,c.x0,c.x1),clamp(g.pos.z,c.z0,c.z1))+.02;g.air=false;g.vy=0;g.flaps=0;g.flapT=.3;sFlap();if(t>2.8&&G.t>(G.roofTip||0)){G.roofTip=G.t+60;chaos(2,'Climbed onto a roof',g.pos);}break;}}
- const sw=inPond(g.pos.x,g.pos.z,.93)&&!g.air;if(sw&&!g.lastSwim){sSplash(g.pos);ripple(g.pos.x,g.pos.z,1.6);if(g.holding&&!g.holding.food){}}g.lastSwim=sw;g.swim=sw;
+ const sw=(inPond(g.pos.x,g.pos.z,.93)||!!inPool(g.pos.x,g.pos.z))&&!g.air;if(sw&&!g.lastSwim){sSplash(g.pos);ripple(g.pos.x,g.pos.z,1.6);if(g.holding&&!g.holding.food){}}g.lastSwim=sw;g.swim=sw;
  if(g.swim&&Math.abs(g.speed)>.4&&Math.random()<dt*3)ripple(g.pos.x-f.x*.4,g.pos.z-f.z*.4,.7);
- g.hidden=!!INSIDE||HEDGES.some(h=>g.pos.x>h.x0&&g.pos.x<h.x1&&g.pos.z>h.z0&&g.pos.z<h.z1)||(EQ('ninja')&&g.crouch&&Math.abs(g.speed)<.3&&!g.air);if(HELI.on&&HELI.fed&&g.hidden&&!g.swim){g.hidden=false;if(!G.heliTip){G.heliTip=1;toast('<em>Searchlight.</em>The helicopter can see you in the hedges. Hide in the pond.','bad');}}
+ g.hidden=!!INSIDE||!!inGarage(g.pos.x,g.pos.z)||HEDGES.some(h=>g.pos.x>h.x0&&g.pos.x<h.x1&&g.pos.z>h.z0&&g.pos.z<h.z1)||(EQ('ninja')&&g.crouch&&Math.abs(g.speed)<.3&&!g.air);if(HELI.on&&HELI.fed&&g.hidden&&!g.swim){g.hidden=false;if(!G.heliTip){G.heliTip=1;toast('<em>Searchlight.</em>The helicopter can see you in the hedges. Hide in the pond.','bad');}}
  // sawing
  if(G.sawing){const s=G.sawing;if(!g.holding||g.holding.kind!=='chainsaw'||Math.hypot(s.t.x-g.pos.x,s.t.z-g.pos.z)>2.6){G.sawing=null;}else{s.time+=dt*s.sc;g.peckT=.2;if(Math.random()<dt*25)puff(V(s.t.x,.6,s.t.z),1,0xd8b07a);if(s.time>1.4){fellTree(s.t,Math.atan2(s.t.x-g.pos.x,s.t.z-g.pos.z));G.sawing=null;}}}
  // paint
@@ -2609,7 +2632,8 @@ function mapMarkInteriors(){if(G.mapMarked)return;G.mapMarked=1;const g=base.get
  const paint=(x0,x1,z0,z1,home)=>{g.fillStyle=home?'#e7a64a':'#d98c3a';g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);g.strokeStyle='#fff3d6';g.lineWidth=3;g.strokeRect(X(x0)+1.5,X(z0)+1.5,(x1-x0)*k-3,(z1-z0)*k-3);};
  for(const I of INTL){const d=I.door;if(!d)continue;const b=BLDR.find(b=>d.x>b[0]-2.5&&d.x<b[1]+2.5&&d.z>b[2]-2.5&&d.z<b[3]+2.5);
   if(b)paint(b[0],b[1],b[2],b[3],I.kind==='home');else{const h=HOUSES.find(h=>Math.abs(h.x-d.x)<6&&Math.abs(h.z-d.z)<7);if(h)paint(h.x-5,h.x+5,h.z-4,h.z+4,I.kind==='home');}}
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);}
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);
+ for(const p of POOLS){g.fillStyle='#3fb6d8';g.fillRect(X(p.x0),X(p.z0),(p.x1-p.x0)*k,(p.z1-p.z0)*k);}for(const q of GARAGES){g.fillStyle='#8a8478';g.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*k,(q.z1-q.z0)*k);}}
 /* big map zoom & pan: wheel or +/- buttons zoom (towards the cursor), drag to pan, ⌖ recentres on the goose */
 const MAPV={zoom:1,cx:null,cz:null,drag:null};
 function mapK(){return G.bigMap?.95*MAPV.zoom:EQ('binoculars')?1.6:3.2;}
@@ -4966,7 +4990,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  // menace
  const quiet=G.t-G.lastChaos>6;if(AC&&LOOPS.engine){let best=0;for(const c of cars){const d=dist(c.pos,goose.pos);best=Math.max(best,clamp(1-d/22,0,1)*clamp(c.v/8,.25,1));}setLoop('engine',best*.55*1,.8+best*.4);
   const walking=!goose.air&&!goose.swim&&!goose.sit&&Math.abs(goose.speed)>.3;const grass=!onWalk(goose.pos.x,goose.pos.z)&&!onRoad(goose.pos.x,goose.pos.z)&&!goose.inStore&&goose.pos.y<.5;const sv=walking?clamp(Math.abs(goose.speed)/4,.25,.8):0;setLoop('steps_grass',0);setLoop('steps_hard',0);setLoop('chainsaw_idle',goose.holding&&goose.holding.kind==='chainsaw'&&!G.sawing?.45:0);}
- let decay=quiet?(1+G.level*.4)*(SAVE.nest>=2&&goose.sit&&Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<2?2:1):0;if(goose.swim)decay+=1.8;if(goose.hidden)decay+=2.2;if(goose.sleep)decay+=3;if(SAVE.fugitive&&EQ('jumpsuit'))decay*=.5;decay*=(EQ('shades')?1.5:1)*(EQ('halo')?1.25:1);G.menace=clamp(G.menace-decay*dt,0,MAXM);
+ let decay=quiet?(1+G.level*.4)*(SAVE.nest>=2&&goose.sit&&Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<2?2:1):0;if(goose.swim)decay+=1.8;if(goose.hidden)decay+=2.2;if(goose.sleep)decay+=3;if(DRV.car&&DRV.car.v<1&&inGarage(DRV.car.pos.x,DRV.car.pos.z))decay+=2.5;if(SAVE.fugitive&&EQ('jumpsuit'))decay*=.5;decay*=(EQ('shades')?1.5:1)*(EQ('halo')?1.25:1);G.menace=clamp(G.menace-decay*dt,0,MAXM);
  const lv=levelOf(G.menace);if(lv>G.level){toast(`<em>Menace up</em>${LEVELS[lv][1]}`,'bad');const lp=LVPOST[lv]||LVPOST_EXTRA[lv-6];if(!G.lvPosted[lv]&&lp){G.lvPosted[lv]=1;setTimeout(()=>post(lp[0],lp[1]),1200);}if(lv>=6)banner('MENACE LEVEL '+lv,LEVELS[lv][1],lv===6?'Westhaven PD is in pursuit.':lv===7?'The feds are here. And a helicopter.':'Everyone is coming. Everyone.');if(lv>=8)complete('mostwanted');}
  G.level=lv;G.maxLevel=Math.max(G.maxLevel,lv);
  if(lv>=5&&!P.legendArmed&&!SAVE.done.includes('legend')){P.legendArmed=true;banner('PUBLIC ENEMY NO. 1','The whole town knows you','Now cool off to Local Pest without getting caught.');}
