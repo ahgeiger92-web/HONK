@@ -15,8 +15,8 @@ console.log(await ev(()=>{const H=window.__honk,g=H.goose,N=H.NEST_();g.pos.set(
 console.log(await ev(()=>{const H=window.__honk;const buy=k=>document.querySelector(`#decshop [data-dk="${k}"]`).click();for(const k of ['flamingo','gnome','hammock','pool','birdbath','easel','grill','planter','guitar','lamp','aquarium','armchair'])buy(k);
  const n=H.SAVE.decor.length;const sel=H.FB.sel;const L0=JSON.stringify(H.SAVE.flay[sel]);H.fbKey('KeyW');H.fbKey('KeyQ');const L1=JSON.stringify(H.SAVE.flay[sel]);const ok=H.FB.list.every(H.fbValid);
  return `bought ${n}, bread ${H.SAVE.bread}; selected ${sel} ${L0} -> ${L1}; all valid ${ok}; ui: ${document.getElementById('fbui').textContent.slice(0,160)}`;}));
-console.log(await ev(()=>{const H=window.__honk;const b0=H.SAVE.bread;const f=H.SAVE.decor.find(d=>d.k==='flamingo');H.FB.sel=f.id;H.fbKey('KeyX');const sold=!H.SAVE.decor.find(d=>d.id===f.id);H.fbKey('KeyC');H.fbKey('Enter');H.step(5,1/60);
- return `sold flamingo ${sold} (+${H.SAVE.bread-b0}); FB.on ${H.FB.on}; mood ${H.moodVal().toFixed(0)}; decor mood ${H.decorMood()}`;}));
+console.log(await ev(()=>{const H=window.__honk;const b0=H.SAVE.bread;const f=H.SAVE.decor.find(d=>d.k==='flamingo');H.FB.sel=f.id;H.fbKey('KeyX');const sold=!H.SAVE.decor.find(d=>d.id===f.id);H.fbKey('KeyC');const v=H.FB.list.filter(id=>!H.fbValid(id));H.fbKey('Enter');H.step(5,1/60);window.__inv=v.join(',');
+ return `invalid [${window.__inv}] sold flamingo ${sold} (+${H.SAVE.bread-b0}); FB.on ${H.FB.on}; mood ${H.moodVal().toFixed(0)}; decor mood ${H.decorMood()}`;}));
 await p.screenshot({path:'tests/out_decor.png'});
 // stations: walk to each
 const at=async(k)=>ev(k=>{const H=window.__honk,g=H.goose;const d=H.SAVE.decor.find(d=>d.k===k);const o=H.FURN[d.id].position;g.pos.set(o.x+1.05,0,o.z);g.speed=0;H.step(2,1/60);return H.detPrompt()||'(no prompt)';},k);

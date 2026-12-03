@@ -30,7 +30,7 @@ function paintEnd(a){const lv=skLv('painting');skXP('painting',6);SAVE.hob.art++
 function grillStart(d){const o=goose.holding;if(!o||!o.food){toast('<em>Grill</em>You grill nothing for a while. It’s very relaxing. Hold some food and click the grill.');skXP('cooking',.3);return;}
  goose.holding=null;o.heldBy=null;o.gone=true;o.mesh.visible=false;o.respawn=G.t+40;HOB.act={k:'cooking',t:3.5,dec:d,what:o.name||o.kind};sNoise(goose.pos,{len:3,type:'highpass',f:2500,vol:.12,a:.2});}
 function grillEnd(a){const lv=skLv('cooking');skXP('cooking',3);const n=1+Math.floor(lv/3)+(Math.random()<lv*.05?2:0);addBread(n,'Grilled',true);
- toast(`<em>Grilled.</em>You put a ${esc(String(a.what).toLowerCase())} on the grill. It became ${n>1?n+' pieces of bread':'bread'}. Everything becomes bread. Nobody knows why.`);}
+ const nm=String(a.what),poss=/^[A-Z][a-z]+['’]s /.test(nm),w=poss?nm:(/^[aeiou]/i.test(nm)?'an ':'a ')+nm.toLowerCase();toast(`<em>Grilled.</em>You put ${esc(w)} on the grill. It became ${n>1?n+' pieces of bread':'bread'}. Everything becomes bread. Nobody knows why.`);}
 /* --- gardening --- */
 const PLANTS=[['tomatoes',0xd63a2f],['lettuce',0x7ed957],['sunflowers',0xf2c230],['zucchini',0x3f8f3a],['petunias',0xff6fa8]];
 function plot(d){return SAVE.hob.plots[d.id]||null;}
@@ -46,7 +46,7 @@ function gardenClick(d){const p=plot(d);const st=plotStage(p);const lv=skLv('gar
 /* --- guitar --- */
 const PENTA=[262,294,330,392,440,523,587,659];
 function guitarStart(d){HOB.act={k:'guitar',t:6,dec:d,nt:0,hits:0,n:0};toast('<em>Guitar</em>You can’t hold a pick. You honk at the strings and hope.');}
-function guitarNote(a){const lv=skLv('guitar');a.n++;const good=Math.random()<.25+lv*.07;if(good){a.hits++;sTone(goose.pos,pick(PENTA),0,.35,'triangle',.09);}else{sHonk(rand(.08,.14),.25);goose.honkT=.15;}}
+function guitarNote(a){const lv=skLv('guitar');a.n++;const good=Math.random()<.25+lv*.07;if(good){a.hits++;{const f=pick(PENTA);sTone(goose.pos,f,f*.98,.35,'triangle',.09);}}else{sHonk(rand(.08,.14),.25);goose.honkT=.15;}}
 function guitarEnd(a){const lv=skLv('guitar');skXP('guitar',4);const q=a.hits/Math.max(1,a.n);const night=G.time<7||G.time>22;
  const ppl=NPCS.filter(n=>n.active!==false&&n.role!=='kid'&&n.name&&dist(n.pos,goose.pos)<16);
  if(q>=.6&&ppl.length&&!night){const tip=1+Math.floor(lv/2)+Math.floor(Math.random()*2);addBread(tip,'Tips',true);const n=pick(ppl);sayText(n,pick(['That was… actually nice?','Encore! Wait, no. Fine. Encore.','Is that “Wonderwall”?']),true);relAdd(n,1,true);toast(`<em>Guitar</em>${a.hits} of ${a.n} notes landed. ${esc(n.name)} tossed ${tip} bread into the stand.`);}
@@ -54,7 +54,7 @@ function guitarEnd(a){const lv=skLv('guitar');skXP('guitar',4);const q=a.hits/Ma
  else toast(`<em>Guitar</em>${a.hits} of ${a.n} notes landed. Nobody heard. That’s probably best.`);}
 /* --- shared --- */
 const HOBK={easel:['painting','Paint',paintStart],grill:['cooking','Grill something',grillStart],planter:['gardening','',gardenClick],guitar:['guitar','Play the guitar',guitarStart]};
-function hobNear(){for(const k of Object.keys(HOBK)){const d=hobStation(k);if(d)return {k,d};}return null;}
+function hobNear(){const d=decorFocus();return d&&HOBK[d.k]?{k:d.k,d}:null;}
 DET.prompt.push(()=>{if(HOB.act||FB.on||INSIDE&&!reHomeInside())return null;const h=hobNear();if(!h)return null;if(h.k==='grill')return goose.holding&&goose.holding.food?'<span class="kbd">Click</span> Grill it (it’ll become bread)':'<span class="kbd">Click</span> Grill (hold some food first)';
  if(h.k==='planter'){const p=plot(h.d),st=plotStage(p);return `<span class="kbd">Click</span> ${!p?'Plant something':st>=3?'Harvest (eat it)':p.w?'Check on the plants':'Water the plants'}`;}
  if(goose.holding)return null;return `<span class="kbd">Click</span> ${HOBK[h.k][1]} · ${SKN[HOBK[h.k][0]]} ${skLv(HOBK[h.k][0])}`;});

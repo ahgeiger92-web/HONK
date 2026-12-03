@@ -25,7 +25,7 @@ const DECOR={
  planter:{n:'Planter box',p:10,mood:0,col:1,hobby:'gardening',d:'Hobby: gardening. Click it to plant.'},
  guitar:{n:'Guitar on a stand',p:40,mood:0,col:1,hobby:'guitar',d:'Hobby: guitar. Click it to play.'}};
 const DECORK=Object.keys(DECOR);
-if(!Array.isArray(SAVE.decor))SAVE.decor=[];
+if(!Array.isArray(SAVE.decor))SAVE.decor=[];if(!SAVE.flay)SAVE.flay={};
 const DMESH={};// id -> extras (lamp bulb, aquarium fish, planter crop...)
 function decorMesh(k,id){const g=new THREE.Group();const W=M(0xffffff);
  const ex={};
@@ -55,21 +55,26 @@ function decorBuild(rec){const D=DECOR[rec.k];if(!D)return;const id=rec.id;if(FU
  const g=decorMesh(rec.k,id);g.position.set(x,0,z);scene.add(g);g.userData.c0={x,z};FURN[id]=g;FNAME[id]=D.n;FCOL[id]=[];FCOL0[id]=[];
  const f=DFOOT[rec.k];if(D.col&&f){const c=addCol(x-f[0],x+f[0],z-f[1],z+f[1],rec.k==='fence'||rec.k==='hedge'?.9:1.2);FCOL[id].push(c);FCOL0[id].push({x0:c.x0,x1:c.x1,z0:c.z0,z1:c.z1});}
  furnApply(id);}
-function decorFree(){for(let r=2.4;r<LOTR-.6;r+=.8)for(let a=0;a<6.28;a+=.5){const x=Math.round((FO.x+Math.cos(a)*r)*2)/2,z=Math.round((FO.z+Math.sin(a)*r)*2)/2;let ok=true;for(const id of fbItems()){const L=furnLay(id);if(L&&Math.hypot(L.x-x,L.z-z)<1.3){ok=false;break;}}if(ok)return {x,z};}return {x:FO.x+3,z:FO.z};}
+function decorFits(id){const L=furnLay(id);if(!L)return false;if(!INSIDE&&inPond(L.x,L.z,1.25))return false;const r=Math.hypot(L.x-FO.x,L.z-FO.z);if(r>LOTR-.8||r<2.2)return false;const mine=FCOL[id]||[];
+ for(const o of fbItems()){if(o===id||!FURN[o])continue;const M2=furnLay(o);if(M2&&Math.hypot(M2.x-L.x,M2.z-L.z)<1.6)return false;for(const c of mine)for(const d of FCOL[o]||[])if(c.x0<d.x1+.1&&c.x1>d.x0-.1&&c.z0<d.z1+.1&&c.z1>d.z0-.1)return false;}
+ for(const c of mine)for(const w of CL){if(w.h<=0||mine.includes(w)||Object.values(FCOL).some(a=>a.includes(w)))continue;if(c.x0<w.x1&&c.x1>w.x0&&c.z0<w.z1&&c.z1>w.z0)return false;}return true;}
+function decorPlace(id){for(let r=2.6;r<LOTR-.8;r+=.7)for(let a=0;a<6.28;a+=.45){SAVE.flay[id]={x:Math.round((FO.x+Math.cos(a)*r)*2)/2,z:Math.round((FO.z+Math.sin(a)*r)*2)/2,r:0};furnApply(id);if(decorFits(id))return true;}return false;}
+function decorFree(){return {x:FO.x+3,z:FO.z};}
 function decorBuy(k){const D=DECOR[k];if(!D)return;if((SAVE.bread|0)<D.p){toast(`<em>${esc(D.n)}</em>That’s ${D.p} bread. You have ${SAVE.bread|0}.`,'bad');return;}
- addBread(-D.p,'Bought: '+D.n,true);const id='d'+(++decorN);const p=decorFree();if(!SAVE.flay)SAVE.flay={};SAVE.flay[id]={x:p.x,z:p.z,r:0};const rec={id,k};SAVE.decor.push(rec);decorBuild(rec);persist();
+ addBread(-D.p,'Bought: '+D.n,true);const id='d'+(++decorN);const p=decorFree();SAVE.flay[id]={x:p.x,z:p.z,r:0};const rec={id,k};SAVE.decor.push(rec);decorBuild(rec);if(!decorPlace(id))toast('<em>Tight squeeze.</em>There wasn’t a free spot, so it’s on top of something. Move it.');persist();
  if(FB.on){FB.list=fbItems();FB.sel=id;fbUI();}sTone(null,700,1000,.12,'triangle',.08);toast(`<em>${esc(D.n)}</em>${esc(D.d)}`);}
 function decorSell(id){const i=SAVE.decor.findIndex(d=>d.id===id);if(i<0)return false;const rec=SAVE.decor[i];const D=DECOR[rec.k];SAVE.decor.splice(i,1);
  const g=FURN[id];if(g&&g.parent)g.parent.remove(g);for(const c of FCOL[id]||[])c.h=-1;CLG.dirty=true;delete FURN[id];delete FCOL[id];delete FCOL0[id];delete DMESH[id];if(SAVE.flay)delete SAVE.flay[id];
  const back=Math.floor(D.p/2);if(back)addBread(back,'Sold back: '+D.n,true);persist();toast(`<em>Sold.</em>${esc(D.n)} · ${back} bread back.`);if(FB.on){FB.list=fbItems();FB.sel=FB.list[0]||null;if(FB.helper){scene.remove(FB.helper);FB.helper=null;}fbUI();}return true;}
 for(const rec of SAVE.decor)decorBuild(rec);
 /* build mode: decor joins the movable list; C opens the shop; X sells decor */
+{const _fv=fbValid;fbValid=function(id){const L=furnLay(id);if(L&&!HOME.own&&inPond(L.x,L.z,1.2))return false;return _fv(id);};}
 {const _fi=fbItems;fbItems=function(){return _fi().concat(SAVE.decor.map(d=>d.id).filter(id=>FURN[id]));};}
 {fbCan=function(){return onFoot()&&!G.prison&&(HOME.own?!!reHomeInside():dist(goose.pos,NEST)<12&&!INSIDE);};}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe();if(r&&!FB.sel)decorShop(true);return r;};}
 {const _fk=fbKey;fbKey=function(code){if(FB.on){if(code==='KeyC'){decorShop();return true;}if(code==='KeyX'&&FB.sel&&String(FB.sel)[0]==='d'&&DECOR[(SAVE.decor.find(d=>d.id===FB.sel)||{}).k]){decorSell(FB.sel);return true;}if(code==='Enter'||code==='KeyB'||code==='Escape'){const s=$('decshop');if(s)s.style.display='none';}}return _fk(code);};}
 {const _fu=fbUI;fbUI=function(){_fu();const e=$('fbui');if(!e||!FB.on)return;const d=FB.sel&&String(FB.sel)[0]==='d';e.querySelector('div:last-child').innerHTML+=` · <b>C</b> shop for decor${d?' · <b>X</b> sell this back (half price)':''}`;if(!FB.sel)e.children[1].textContent='Nothing to move yet. Press C to shop.';};}
-{const _fr=furnRehome;furnRehome=function(){_fr();for(const rec of SAVE.decor){const p=decorFree();SAVE.flay[rec.id]={x:p.x,z:p.z,r:0};decorBuild(rec);}persist();};}
+{const _fr=furnRehome;furnRehome=function(){_fr();for(const rec of SAVE.decor){const p=decorFree();SAVE.flay[rec.id]={x:p.x,z:p.z,r:0};decorBuild(rec);decorPlace(rec.id);}persist();};}
 function decorShop(open){const e=sbEl('decshop','position:fixed;right:16px;top:50%;transform:translateY(-50%);width:min(320px,44vw);max-height:76vh;overflow:auto;padding:12px;border-radius:14px;background:rgba(18,20,26,.94);color:#eee;font:13px Inter,Arial;z-index:62;display:none');
  if(!open&&e.style.display==='block'){e.style.display='none';return;}
  e.innerHTML=`<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;font-weight:700;margin-bottom:6px">DECOR · YOU HAVE ${SAVE.bread|0} BREAD</div>`+DECORK.map(k=>{const D=DECOR[k];const n=SAVE.decor.filter(d=>d.k===k).length;return `<button data-dk="${k}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#eee;font:inherit;cursor:pointer"${(SAVE.bread|0)<D.p?' disabled style="opacity:.5"':''}><b>${esc(D.n)}</b> <span style="float:right;color:#f2c230">${D.p} 🍞</span><br><small style="color:#aaa">${esc(D.d)}${n?` · you have ${n}`:''}</small></button>`;}).join('')+`<div style="color:#888;font-size:11px;margin-top:6px">C closes this. Pieces land on a free spot; move them like furniture.</div>`;
@@ -78,6 +83,8 @@ function decorShop(open){const e=sbEl('decshop','position:fixed;right:16px;top:5
 function decorMood(){let m=0;for(const d of SAVE.decor)m+=(DECOR[d.k]||{}).mood||0;return Math.min(8,m);}
 {const _mv=moodVal;moodVal=function(){let m=_mv();if(SAVE.decor.length)m=clamp(m+decorMood(),0,100);if(has('cozy'))m=clamp(m+6,0,100);return m;};}
 BUFFN.cozy='Cozy';BUFFTX.cozy='Armchair. Mood up.';
+const DINT={birdbath:1.3,aquarium:1.4,easel:1.5,grill:1.5,planter:1.5,guitar:1.5};
+function decorFocus(){let b=null,bd=1e9;for(const d of SAVE.decor){const r=DINT[d.k];if(!r)continue;const g=FURN[d.id];if(!g||!g.parent)continue;const dd=Math.hypot(g.position.x-goose.pos.x,g.position.z-goose.pos.z);if(dd<r&&dd<bd){bd=dd;b=d;}}return b;}
 function decorNear(k,r){let b=null,bd=r;for(const d of SAVE.decor){if(k&&d.k!==k)continue;const g=FURN[d.id];if(!g||!g.parent)continue;const dd=Math.hypot(g.position.x-goose.pos.x,g.position.z-goose.pos.z);if(dd<bd){bd=dd;b=d;}}return b;}
 /* hammock: a bed. armchair: sitting gets cozy. */
 {const _rb=reInBed;reInBed=function(){return _rb()||!!decorNear('hammock',1.6);};}
@@ -86,6 +93,6 @@ DET.tick.push(dt=>{const g=goose;if(!G.started||FB.on)return;
  const P=decorNear('pool',.85);if(P&&!g.air&&!g.swim){LF.hyg=Math.min(100,LF.hyg+dt*2.5);if(Math.random()<dt*3)puff(V(g.pos.x+rand(-.3,.3),.25,g.pos.z+rand(-.3,.3)),1,0xbfe6ff);if(!SAVE.det.pool){SAVE.det.pool=1;toast('<em>Kiddie pool</em>Twelve inches of water. You are a waterfowl. This is beneath you. It feels great.');}}
  const night=G.time<6.5||G.time>18.5;for(const d of SAVE.decor){const ex=DMESH[d.id];if(!ex)continue;if(ex.glow)for(const m of ex.glow){const t=night?(d.k==='lamp'?1.6:2.2):0;if(m.emissiveIntensity!==t)m.emissiveIntensity=t;}
   if(ex.fish)ex.fish.forEach((f,i)=>{const a=G.t*(.6+i*.25)+i*2;f.position.set(Math.sin(a)*.3,.62+i*.1,Math.cos(a*1.3)*.1);f.rotation.y=a+Math.PI/2;});}});
-DET.prompt.push(()=>{if(goose.holding||FB.on)return null;if(decorNear('birdbath',1.3))return '<span class="kbd">Click</span> Splash in the bird bath';if(decorNear('aquarium',1.4))return '<span class="kbd">Click</span> Look at the fish';return null;});
-DET.peck.push(()=>{if(goose.holding)return false;if(decorNear('birdbath',1.3)){goose.peckT=.3;LF.hyg=Math.min(100,LF.hyg+12);for(let i=0;i<5;i++)puff(V(goose.pos.x+rand(-.3,.3),.9,goose.pos.z+rand(-.3,.3)),1,0xbfe6ff);sNoise(goose.pos,{len:.3,type:'bandpass',f:1600,vol:.25});toast('<em>Bird bath</em>A quick rinse. Hygiene up. A sparrow is furious.');return true;}
- if(decorNear('aquarium',1.4)){goose.peckT=.25;toast('<em>Aquarium</em>'+pick(['The orange one is looking at you. You are looking at the orange one. Neither of you blinks.','One of them is named Gary now.','They’re fine. They don’t know about the outside.','You tap the glass. A small fish files a complaint.']));return true;}return false;});
+DET.prompt.push(()=>{if(goose.holding||FB.on)return null;const f=decorFocus();if(f&&f.k==='birdbath')return '<span class="kbd">Click</span> Splash in the bird bath';if(f&&f.k==='aquarium')return '<span class="kbd">Click</span> Look at the fish';return null;});
+DET.peck.push(()=>{if(goose.holding)return false;const f=decorFocus();if(f&&f.k==='birdbath'){goose.peckT=.3;LF.hyg=Math.min(100,LF.hyg+12);for(let i=0;i<5;i++)puff(V(goose.pos.x+rand(-.3,.3),.9,goose.pos.z+rand(-.3,.3)),1,0xbfe6ff);sNoise(goose.pos,{len:.3,type:'bandpass',f:1600,vol:.25});toast('<em>Bird bath</em>A quick rinse. Hygiene up. A sparrow is furious.');return true;}
+ if(f&&f.k==='aquarium'){goose.peckT=.25;toast('<em>Aquarium</em>'+pick(['The orange one is looking at you. You are looking at the orange one. Neither of you blinks.','One of them is named Gary now.','They’re fine. They don’t know about the outside.','You tap the glass. A small fish files a complaint.']));return true;}return false;});
