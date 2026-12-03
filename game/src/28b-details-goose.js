@@ -65,7 +65,7 @@ DET.tick.push(dt=>{if(!DET.breadNear)return;const ta=Math.atan2((goose.pos.z-PON
 // --- the reflection: a mirrored copy of the goose's skinned meshes, drawn only on visible water (stencil 1)
 for(const m of [waterM]){m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp;}
 const REFL={list:[],key:'',plane:.04,M:new THREE.Matrix4(),on:false};
-function reflBuild(){for(const r of REFL.list)scene.remove(r.m);REFL.list=[];const src=[];GLB.root.traverse(o=>{if(o.isSkinnedMesh)src.push(o);});
+function reflBuild(){for(const r of REFL.list)scene.remove(r.m);REFL.list=[];const src=[];GLB.root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.noRefl)src.push(o);});
  for(const o of src){const mat=o.material.clone();mat.side=THREE.FrontSide;mat.transparent=true;mat.opacity=.42;mat.depthTest=false;mat.depthWrite=false;mat.stencilWrite=true;mat.stencilRef=1;mat.stencilFunc=THREE.EqualStencilFunc;mat.stencilFail=mat.stencilZFail=mat.stencilZPass=THREE.KeepStencilOp;mat.stencilWriteMask=0;if(mat.color)mat.color.multiplyScalar(.75);
   const r=new THREE.SkinnedMesh(o.geometry,mat);r.bindMode='detached';r.bind(o.skeleton,o.bindMatrix);r.bindMatrixInverse.identity();r.matrixAutoUpdate=false;r.frustumCulled=false;r.renderOrder=20;r.castShadow=false;r.receiveShadow=false;r.visible=false;scene.add(r);REFL.list.push({m:r,o});}
  REFL.key=src.map(o=>o.uuid).join();}
