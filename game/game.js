@@ -1653,7 +1653,7 @@ function useTool(){const o=goose.holding;goose.peckT=.25;const sc=EQ('scarf')?2:
  if(o.kind==='wrench'){const h=HYD.find(h=>Math.hypot(h.x-goose.pos.x,h.z-goose.pos.z)<1.8);if(h){if(h.on<=0){h.on=22;sNoise(h,{len:1.2,type:'lowpass',f:1500,vol:.6});chaos(10,'Opened a fire hydrant',goose.pos);if(!G.hydPost){G.hydPost=1;post('Westhaven Water Dept.','We are investigating an open hydrant. Reports of "a goose with a wrench" are being taken seriously.');}}}else toast('<em>Clank.</em>Wrenches open fire hydrants. Look for a red one on a sidewalk.');return;}}
 function sawReact(){if(G.t<(G.sawCD||0))return;G.sawCD=G.t+4;chaos(4,'Revved a chainsaw',goose.pos);for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit)continue;if(dist(n.pos,goose.pos)<18&&n.state!=='slip'){say(n,'chainsaw',true);if(n.id==='hank'&&!EQ('vest')&&goose.holding&&goose.holding.owner==='hank')startChase(n,'retrieve',goose.holding);else{n.state='flee';n.stateT=3;}}}}
 function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}return b;}
-function peck(){if(mgClick()||bizClick())return;standUp();if(fightPeck())return;{const bp=brawlPeck();if(bp===null){fightPeck();return;}}if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
+function peck(){if(mgClick()||bizClick()||alarmPeck())return;standUp();if(fightPeck())return;{const bp=brawlPeck();if(bp===null){fightPeck();return;}}if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
  {const bx=goose.pos.x+f.x*.5,bz=goose.pos.z+f.z*.5,by=goose.pos.y+1;for(const c of CAMS){if(!c.broken&&Math.hypot(c.x-bx,c.z-bz)<.95&&Math.abs(c.y-by)<.85){breakCam(c);return;}}
   if(Math.hypot(CHURCH.rope.x-bx,CHURCH.rope.z-bz)<.8){ringBell();return;}
   if(TRAIN.state!=='derailed'&&TRAIN.cars.some(c=>Math.hypot(c.g.position.x-bx,c.g.position.z-bz)<.45)){derail();return;}}
@@ -2091,7 +2091,7 @@ function respUpdate(dt){const lv=G.level;
    const d=dist(c.pos,v.pos);if(r.crew[0].inCar&&d>6&&(c.stuckN||0)<2.5){navAI(c,v.pos.x,v.pos.z,15,dt);continue;}if(r.crew[0].inCar)crewOut(r);
    for(const m of r.crew){const md=dist(m.pos,v.pos);if(md>1)crewWalk(m,v.pos.x,v.pos.z,3.2,dt);else{m.spd=0;face(m,v.pos.x,v.pos.z,dt);r.treat=(r.treat||0)+dt/r.crew.length;if(m.sayCD<=0){sayText(m,pick(m.lines.work));m.sayCD=3;}}animHuman(m.h,dt,md>1?'walk':'reach',m.spd,G.t);}
    if((r.treat||0)>3.5){r.treat=0;v.treated=true;v.medicOn=false;r.victim=null;}continue;}
-  if(r.kind==='fire'){let f=r.fire;if(!f||!FIRES.includes(f)){f=r.fire=FIRES.slice().sort((a,b)=>dist(a,c.pos)-dist(b,c.pos))[0]||null;}
+  if(r.kind==='fire'){if(falseResp(r,c,dt))continue;let f=r.fire;if(!f||!FIRES.includes(f)){f=r.fire=FIRES.slice().sort((a,b)=>dist(a,c.pos)-dist(b,c.pos))[0]||null;}
    if(!f){if(crewIn(r)){r.state='leave';r.t=0;sayText(r.crew[0],'All clear. Who keeps doing this?',true);}else for(const m of r.crew)if(!m.inCar){crewWalk(m,c.pos.x,c.pos.z,3,dt);animHuman(m.h,dt,'walk',m.spd,G.t);}continue;}
    const d=dist(c.pos,f);if(r.crew[0].inCar&&d>9&&(c.stuckN||0)<2.5){navAI(c,f.x,f.z,15,dt);continue;}if(r.crew[0].inCar)crewOut(r);
    for(const m of r.crew){const md=dist(m.pos,f);const stand=f.r+2.5;if(md>stand+.5){crewWalk(m,f.x,f.z,3.6,dt);animHuman(m.h,dt,'walk',m.spd,G.t);}else{m.spd=0;face(m,f.x,f.z,dt);animHuman(m.h,dt,'point',0,G.t);extinguish(f,dt*.18);if(m.sayCD<=0){sayText(m,pick(m.lines.work));m.sayCD=4;}
@@ -3802,7 +3802,7 @@ function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightU
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
  if(I.hits>=3){I.broken=true;SAVE.broken[I.id]=1;persist();glassBroken(I);sNoise(V(I.win.x,1.9,I.win.z),{len:.6,type:'highpass',f:2600,vol:.7});puff(V(I.win.x,1.9,I.win.z),8,0xcfe6f0);chaos(15,`Smashed a window at ${I.name}`,V(I.win.x,0,I.win.z));toast('<em>Crash.</em>Walk through the window to get in.');}
  else toast(`<em>Tap.</em>The glass cracks (${I.hits}/3).`);return true;}
-function townPrompt(){{const sp=storyPrompt();if(sp)return sp;}{const bp=bizPrompt();if(bp)return bp;}{const rp=rePrompt();if(rp)return rp;}{const mp=mgPrompt();if(mp)return mp;}if(!INSIDE){const lp=lotsPrompt();if(lp)return lp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
+function townPrompt(){{const ap=alarmPrompt();if(ap)return ap;}{const sp=storyPrompt();if(sp)return sp;}{const bp=bizPrompt();if(bp)return bp;}{const rp=rePrompt();if(rp)return rp;}{const mp=mgPrompt();if(mp)return mp;}if(!INSIDE){const lp=lotsPrompt();if(lp)return lp;}{const cp=chopPrompt();if(cp)return cp;}if(INSIDE===CLUB){if(CLUB.foe)return 'FIGHT! <span class="kbd">Click</span> peck · <span class="kbd">C</span> block · <span class="kbd">F</span> hiss';if(dist(VINNIE.pos,goose.pos)<3)return '<span class="kbd">T</span> Vinnie: pick a fight';return null;}if(INSIDE){if(INSIDE===PAWN){if(dist(GERALD.pos,goose.pos)<2.6)return '<span class="kbd">T</span> Talk to Gerald (he has jobs)';if(dist(VIC.pos,goose.pos)<3)return goose.holding?`<span class="kbd">T</span> Sell ${esc(goose.holding.name)} to Vic`:'<span class="kbd">T</span> Talk to Vic (bring things in your mouth to sell)';}
   if(INSIDE===THREADS&&dist(PAULETTE.pos,goose.pos)<3.2)return '<span class="kbd">T</span> Shop with Paulette';if(Math.hypot(goose.pos.x-INSIDE.exit.x,goose.pos.z-INSIDE.exit.z)<3)return 'Walk out the door to leave';return null;}
  if(!DRV.car){const nd=nearDoorOf();if(nd){const [I,k]=nd;if(k==='door')return I.kind==='shop'?(shopOpen()?null:`${esc(I.name)} is closed. Opens at 7 AM.`):`${esc(I.name)}. Locked. You peck the doorknob. It doesn’t turn. The window next to it looks breakable.`;return I.broken?'Walk through the broken window':'<span class="kbd">Click</span> Peck the window (3 times)';}
   let b=null,bd=2.6;for(const a of WILD){if(!a.giver)continue;const d=dist(a.pos,goose.pos);if(d<bd){bd=d;b=a;}}if(b){const qs=questsFor(b.id);const st=qs.find(q=>qState(q)==='ready')?' (quest done!)':qs.find(q=>qState(q)==='avail')?' (has a job)':'';return `<span class="kbd">T</span> Talk to ${esc(b.name)}${st}`;}}return npcChatPrompt();}
@@ -5089,6 +5089,30 @@ function storyUpdate(dt){if(!STO.s&&!G.prison&&!INSIDE&&!DRV.car&&((SAVE.convict
   else if(G.level>=3){STO.toldT=G.t+12;toast('<em>Port Regal</em>You can’t arrive at a gala with the police behind you. Lose them first.');}
   else{STO.toldT=G.t+30;banner('PORT REGAL','The Annual Gala','Black tie. Strings. Shrimp.');enterInterior(GALA,'door');}}
  galaUpdate(dt);}
+
+/* ---------- fire alarm pull stations (Sal's false alarms) ----------
+   Peck a red pull station: the bell rings, a fire truck comes, the crew finds nothing, and Sal says what he thinks. */
+const PULLS=[{x:127,z:-36.75,where:'the fire station'},{x:126,z:-55.75,where:'City Hall'}];
+{const bg=new THREE.Group();scene.add(bg);for(const P of PULLS){box(.34,.46,.1,M(0xc0201e,{roughness:.4}),P.x,1.3,P.z,bg);box(.2,.06,.05,M(0xf4f4f4),P.x,1.26,P.z+.07,bg);
+ const t=signTex('FIRE · PULL DOWN','#c0201e','#ffffff',512,96,'900 44px Inter, Arial');mesh(new THREE.PlaneGeometry(.34,.07),new THREE.MeshStandardMaterial({map:t}),P.x,1.47,P.z+.052,bg,false);}}
+function nearPull(){if(INSIDE||DRV.car||G.prison)return null;return PULLS.find(P=>Math.hypot(goose.pos.x-P.x,goose.pos.z-P.z)<1.6)||null;}
+function alarmPeck(){const P=nearPull();if(!P)return false;if(G.t<(G.alarmCD||0)){toast('<em>Fire alarm</em>It’s already ringing. Everyone knows.');return true;}G.alarmCD=G.t+45;
+ for(let i=0;i<14;i++)setTimeout(()=>{sTone(V(P.x,1.3,P.z),1400,1350,.11,'square',.18);},i*230);chaos(6,'Pulled the fire alarm at '+P.where,goose.pos);
+ for(const n of NPCS)if(n.active!==false&&dist(n.pos,goose.pos)<14&&n.state==='route'&&n.id!=='sal'){n.sayCD=0;sayText(n,pick(['Is that the fire alarm?','Again?','I smell nothing.','Is there a fire? There’s no fire.']),true);break;}
+ setTimeout(()=>{const r=spawnResp('fire',{x:P.x,z:P.z+3});r.fake={x:P.x,z:P.z+3};},1600);return true;}
+function alarmPrompt(){return nearPull()?'<span class="kbd">Click</span> Pull the fire alarm':null;}
+// a fire truck answering a pulled alarm: drive there, look around, Sal reacts, then leave
+function falseResp(r,c,dt){const A=r.fake;if(!A)return false;
+ if(!r.fs){const dd=dist(c.pos,A);if(dd<(r.best||1e9)-.5){r.best=dd;r.bestT=0;}else r.bestT=(r.bestT||0)+dt;if(r.crew[0].inCar&&dd>9&&(c.stuckN||0)<2.5&&!(dd<30&&r.bestT>3)){navAI(c,A.x,A.z,15,dt);return true;}if(r.crew[0].inCar)crewOut(r);r.fs=1;r.ft=0;}
+ r.ft+=dt;for(const m of r.crew){const md=dist(m.pos,A);if(md>2)crewWalk(m,A.x,A.z,3,dt);else{m.spd=0;face(m,A.x+Math.sin(G.t)*3,A.z+Math.cos(G.t)*3,dt);}animHuman(m.h,dt,md>2?'walk':'idle',m.spd,G.t);}
+ if(!r.salSaid&&(r.ft>4&&r.crew.every(m=>dist(m.pos,A)<3||r.ft>14))){r.salSaid=1;salAlarm(r,A);}if(r.salSaid&&r.ft>(r.saidT||(r.saidT=r.ft+8))){r.fake=null;r.fire=null;}return true;}
+function salAlarm(r,A){if(SAVE.alarmDay!==G.day){SAVE.alarmDay=G.day;SAVE.alarmN=0;}const n=++SAVE.alarmN;SAVE.alarmsAll=(SAVE.alarmsAll||0)+1;persist();
+ const sal=NPCS.find(x=>x.id==='sal');let who=sal&&sal.active!==false&&dist(sal.pos,A)<35?sal:r.crew[0];if(who!==sal)who.name='Sal';
+ const ORD=['','first','second','third','fourth','fifth'];const nth=n<=5?`That’s the ${ORD[n]} false alarm this week.`:`That’s false alarm number ${n} this week. I’ve started a chart.`;
+ const hist=SAVE.alarmsAll<=1?'Last time it was a raccoon. The time before that, a toaster.':SAVE.alarmsAll===2?'Last time it was a goose. The time before that, a raccoon.':'Last time it was a goose. The time before that, also a goose.';
+ const L=['You have got to be kidding me.',nth,hist];if(n===1)L[1]=pick(['That’s the third false alarm this week.',nth]);
+ L.forEach((t,i)=>setTimeout(()=>{who.sayCD=0;sayText(who,t,true);},i*2800));
+ if(dist(goose.pos,A)<25)setTimeout(()=>toast(`<em>Sal · Westhaven Fire</em>${esc(L[1])}`),400);}
 
 /* ---------- other registers: Burger Barn & the Gas-N-Go ---------- */
 function moneyTalk(){if(G.prison)return false;const o=goose.holding;
