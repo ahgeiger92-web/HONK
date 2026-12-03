@@ -154,7 +154,7 @@ function drawMap(){mapResize();if(G.prison){drawPrisonMap();return;}mapMarkInter
  dot(NEST.x,NEST.z,7,'#e9d29a');
  mapQuests(P2);if(FRANK.active!==false){const [fx,fz]=P2(FRANK.pos.x,FRANK.pos.z);mapBadge(fx,fz,'?','#2ec4b6');}for(const f of FRIENDS){const [fx,fz]=P2(f.pos.x,f.pos.z);mapBadge(fx,fz,'♥','#27ae60');}{const [qx,qz]=P2(REOFFICE.door.x,REOFFICE.door.z-5);mapBadge(qx,qz,'⌂','#2f6b49');}if(HOME.own){const d=REI[HOME.own].door,[hx,hz]=P2(d.x,d.z);mapBadge(hx,hz,'★','#e7a64a');}
  for(const n of NPCS){if(n.active===false)continue;dot(n.pos.x,n.pos.z,6,n.role==='animal'?'#ff4b3e':n.state==='chase'||n.state==='escort'?'#ff6a4d':n.annoy>2?'#ffb357':'#ffffff');}
- dot(DOG.pos.x,DOG.pos.z,4.5,'#c98b4a');wpDraw(P2);
+ dot(DOG.pos.x,DOG.pos.z,4.5,'#c98b4a');if(G.bigMap)detMapDraw(P2);wpDraw(P2);
  if(G.bigMap&&MAPV.zoom>=2.2){mg.font=`700 ${Math.min(13,6+MAPV.zoom)}px Inter, Arial`;mg.textAlign='center';for(const I of INTL){if(!I.door||I.door.x<-500)continue;if(I.kind==='shop'&&I!==REOFFICE)continue;const [px,pz]=P2(I.door.x,I.door.z+(I.face||1)*-4);if(px<-40||px>420||pz<-20||pz>400)continue;const st=I.kind==='home'?reState(I.listing.id).st:null;const t=I.kind==='home'?`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · '+money(I.listing.price):''}`:I.name;mg.lineWidth=3;mg.strokeStyle='rgba(0,0,0,.75)';mg.strokeText(t,px,pz);mg.fillStyle=I.kind==='home'?'#ffd58a':'#fff';mg.fillText(t,px,pz);}}
  mg.save();mg.translate(c,c);mg.rotate(-goose.h+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#ff8a1f';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-13);mg.lineTo(9,10);mg.lineTo(0,5);mg.lineTo(-9,10);mg.closePath();mg.fill();mg.stroke();mg.restore();
  mg.restore();mg.strokeStyle='rgba(255,255,255,.25)';mg.lineWidth=3;mg.beginPath();mg.arc(c,c,c-1.5,0,7);mg.stroke();
@@ -221,7 +221,7 @@ if(fr)pr=`<span class="kbd">T</span> ${fr.follow?'Tell '+esc(fr.name)+' to stay'
  else{const o=grabTarget();if(o)pr=o.mass>2?(o.kind==='trashcan'?'Sprint into it or <span class="kbd">Click</span> peck to knock it over':`${esc(o.name)}: too heavy for a goose`):`<span class="kbd">E</span> Grab ${esc(o.name)}`;
   else if(NAMES.hat.heldBy===GARY&&dist(GARY.pos,goose.pos)<1.8)pr='<span class="kbd">Space</span> jump, then <span class="kbd">E</span> to snatch the hat';
   else if(Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<1.6&&!goose.sit)pr='Your nest. <span class="kbd">Z</span> sit down and sleep';}
- if(G.prison)pr=prisonPrompt();else{const tp=sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow();if(tp)pr=tp;}
+ if(G.prison)pr=prisonPrompt();else{const tp=detPrompt()||sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow();if(tp)pr=tp;}
  const pe=$('prompt');if(pr){pr=relabel(pr);if(pe._pr!==pr){pe._pr=pr;pe.innerHTML=pr;}pe.classList.remove('hidden');}else pe.classList.add('hidden');
  if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
  drawMap();}
@@ -253,8 +253,8 @@ function renderTab(){$('mlist').innerHTML=MISSIONS.map(m=>{const w=WARD.find(x=>
  renderQuestTab();renderLifeTab();renderSBTab();
  $('posts').innerHTML=POSTS.length?POSTS.map(p=>`<div class="post"><b>${esc(p.author)}</b><time>${esc(p.tm)}</time><p>${esc(p.text)}</p></div>`).join(''):'<p class="note">Nothing yet. The neighbors have not noticed you. Yet.</p>';}
 $('wgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.open){toggleTab();setTimeout(()=>wrOpen(INSIDE===THREADS),30);return;}if(b.dataset.w){const w=WARD.find(x=>x.id===b.dataset.w);const on=!SAVE.equip[w.id];for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];if(on)SAVE.equip[w.id]=true;}if(b.dataset.f)SAVE.feather=b.dataset.f;if(b.dataset.h){SAVE.honk=b.dataset.h;initAudio();sHonk(.25,.5);}persist();applyLook();renderTab();});
-$('tabbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabSel=b.dataset.t;for(const x of $('tabbtns').children)x.classList.toggle('on',x===b);for(const id of ['missions','quests','life','wardrobe','res','feedp'])$('t-'+id).classList.toggle('hidden',id!==tabSel);});
-function toggleTab(){if(G.paused)return;G.tab=!G.tab;muteLoops();$('tabp').classList.toggle('hidden',!G.tab);if(G.tab){renderTab();unlockPointer();}for(const k in keys)keys[k]=false;}
+$('tabbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabSel=b.dataset.t;for(const x of $('tabbtns').children)x.classList.toggle('on',x===b);for(const id of ['missions','quests','life','wardrobe','res','feedp','stats'])$('t-'+id).classList.toggle('hidden',id!==tabSel);if(tabSel==='stats')detStats();});
+function toggleTab(){if(G.paused)return;G.tab=!G.tab;muteLoops();$('tabp').classList.toggle('hidden',!G.tab);if(G.tab){renderTab();if(tabSel==='stats')detStats();unlockPointer();}for(const k in keys)keys[k]=false;}
 function muteLoops(){if(AC)for(const k in LOOPS)setLoop(k,0);}
 function setPause(p){G.paused=p;if(p)muteLoops();$('pause').classList.toggle('hidden',!p);if(p){unlockPointer();for(const k in keys)keys[k]=false;}else canvas.focus();}
 

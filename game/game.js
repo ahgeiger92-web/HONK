@@ -787,6 +787,7 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'package':{const c=M(0xb98a55,{roughness:.9});box(.42,.3,.34,c,0,.15,0,g);box(.43,.05,.08,M(0xd9c7a0,{roughness:.6}),0,.3,0,g);box(.08,.302,.345,M(0xd9c7a0,{roughness:.6}),0,.15,0,g);h=.3;r=.26;mass=.9;break;}
  case 'umbrella':{const c=new THREE.Mesh(new THREE.ConeGeometry(.42,.2,10,1,true),new THREE.MeshStandardMaterial({color:col(pick([0x1f3b73,0xb03030,0x2f7a4a,0xd6a019])),roughness:.6,side:THREE.DoubleSide}));c.position.y=.62;g.add(c);cyl(.01,.01,.62,M(0x222222),0,.31,0,g,5);h=.7;r=.3;mass=.4;break;}
  case 'notebook':box(.16,.03,.22,M(0x4a3426,{roughness:.8}),0,.015,0,g);box(.145,.026,.21,M(0xf3eddc),.01,.016,0,g);box(.01,.032,.2,M(0xb03a2e),-.07,.016,0,g);h=.04;r=.13;mass=.2;break;
+ case 'pen':{const b=cyl(.012,.012,.16,M(0x1a2a5a,{roughness:.4}),0,.012,0,g,6);b.rotation.z=Math.PI/2;cyl(.013,.013,.03,M(0xc8ccd0,{metalness:.8}),.08,.012,0,g,6).rotation.z=Math.PI/2;h=.03;r=.1;mass=.05;break;}
  case 'clipboard':box(.26,.06,.32,M(0xd94f7c,{roughness:.5}),0,.03,0,g);box(.22,.04,.3,M(0xf8f8f8),.01,.03,0,g);h=.06;r=.18;mass=.6;break;
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);return {g,r,h,mass};}
@@ -1301,7 +1302,7 @@ function bus(pos,vol=1){const g=AC.createGain();let v=vol,pan=0;if(pos){const dx
  if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1)*.8;g.connect(p);p.connect(master);p.connect(wet);}else{g.connect(master);g.connect(wet);}return g;}
 function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel);}
 const HONKV={classic:1,foghorn:.55,squeak:1.7,kazoo:1.25};
-function sHonk(len=.3,vol=.6){if(!AC)return;{const v=SAVE.honk;const key=v==='squeak'?'honk_baby':(len>.4?'honk_long':'honk');const rate=v==='foghorn'?.62:v==='kazoo'?1.3:1;if(playFile(key,null,vol*1.5,rate*rand(.96,1.04)))return;}const t=AC.currentTime,f=320*HONKV[SAVE.honk]*rand(.96,1.04);const out=bus(null,vol);const g=AC.createGain();env(g,t,.02,1,len,.12);
+function sHonk(len=.3,vol=.6){if(!AC)return;{const v=SAVE.honk;const key=v==='squeak'?'honk_baby':(len>.4?'honk_long':'honk');const rate=(v==='foghorn'?.62:v==='kazoo'?1.3:1)*hoarseRate();if(playFile(key,null,vol*1.5,rate*rand(.96,1.04)))return;}const t=AC.currentTime,f=320*HONKV[SAVE.honk]*rand(.96,1.04)*hoarseRate();const out=bus(null,vol);const g=AC.createGain();env(g,t,.02,1,len,.12);
  for(const [type,mul,dt] of [['sawtooth',1,0],['square',1.005,3]]){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f*1.2*mul,t);o.frequency.exponentialRampToValueAtTime(f*mul,t+.06);o.frequency.linearRampToValueAtTime(f*.82*mul,t+len+.1);o.detune.value=dt;
   for(const [fq,q,gn] of [[900,2,1],[2500,4,.5]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq*(SAVE.honk==='foghorn'?.6:1);bp.Q.value=q;const gg=AC.createGain();gg.gain.value=gn;o.connect(bp);bp.connect(gg);gg.connect(g);}o.start(t);o.stop(t+len+.3);}
  g.connect(out);}
@@ -1541,7 +1542,7 @@ addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes
  if(e.code==='KeyM'||e.code==='Backquote'){toggleBigMap();return;}
  if(e.code==='KeyK'){wpClear(true);return;}
  if(e.code==='KeyV'){stealPress();return;}
- if(DRV.car){if(e.code==='KeyQ'){sHorn(DRV.car.pos);doHonk(2);}if(e.code==='KeyT')chopTalk();return;}
+ if(DRV.car){if(e.code==='KeyQ'){gooseHorn(DRV.car);doHonk(2);}if(e.code==='KeyT')chopTalk();return;}
  const k=e.code;
  if(k==='KeyQ'){qDown=G.t;longDone=false;doHonk(1);}
  if(k==='KeyE')grabDrop();
@@ -1579,7 +1580,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=([0,13,22,24,45][power]||13)*fogMuffle();qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=([0,13,22,24,45][power]||13)*fogMuffle()*(1-.4*(DET.hoarse||0));qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -1689,7 +1690,7 @@ function bonk(n,o){if(n.role==='kid'){sayText(n,pick(['Again! Again!','Hehe! Cat
 function soakNPC(n,src){n.wetCD=8;n.sayCD=0;say(n,'soaked',true);if(n.carry)dropFrom(n);if(!n.sit&&n.state!=='slip'){n.state='flee';n.stateT=2;}P.soaked.add(n.id);chaos(4,`Soaked ${n.name}`,src);if(P.soaked.size>=3)complete('geyser');}
 function ahead(r,dotMin=.5){const f=fwd();return NPCS.filter(n=>{if(n.active===false)return false;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);return d<r&&d>.01&&(dx*f.x+dz*f.z)/d>dotMin;});}
 function useItem(){const o=goose.holding;const f=fwd();const ax=goose.pos.x+f.x*1.1,az=goose.pos.z+f.z*1.1;goose.peckT=.25;
- if(o.kind==='notebook'){readNotebook();return;}
+ if(o.kind==='notebook'){readNotebook();return;}if(o.kind==='paper'){readGazette();return;}
  if(o.kind==='package'){openPackage(o);return;}
  if(o.headOf){o.worn=!o.worn;toast(o.worn?`<em>Fashion.</em>You are wearing ${esc(o.name)}.`:`<em>Fine.</em>You took off ${esc(o.name)}.`);if(o.worn){const ow=NPCS.find(n=>n.id===o.owner);if(ow&&ow.active!==false&&dist(ow.pos,goose.pos)<15)sayText(ow,pick(['Is it WEARING my hat?!','That does NOT look better on you.','Oh, come ON.']),true);chaos(3,`Wore ${o.name}`,goose.pos);}return;}
  switch(o.kind){
@@ -1993,7 +1994,7 @@ const EXPL=[];
 function carFuse(c,f,dt){if(c.exploded||!c.parts)return;if(c.fuse===undefined)c.fuse=rand(7,12);const sp=Math.max(c.v||0,Math.abs(c.sp||0));c.fuse-=dt*(1+sp/11);
  if(c===DRV.car&&c.fuse<4&&!c.fuseWarn){c.fuseWarn=true;toast('<em>It’s going to blow.</em>Get out of the car.','bad');}
  if(c.fuse<=0)carExplode(c,f);}
-function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=c.pos.z,dg=Math.hypot(goose.pos.x-x,goose.pos.z-z);
+function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=c.pos.z;detBoom(x,z);const dg=Math.hypot(goose.pos.x-x,goose.pos.z-z);
  G.shake=Math.max(G.shake||0,1.1*clamp(1-dg/70,.15,1));
  sNoise(c.pos,{len:1.8,type:'lowpass',f:420,vol:1,a:.002});sNoise(c.pos,{len:.45,type:'bandpass',f:1100,q:.8,vol:.7,a:.002});sTone(c.pos,95,28,1.1,'sine',.55);
  const L=explLight;L.position.set(x,2.2,z);L.intensity=30;
@@ -2244,7 +2245,7 @@ function debrisCap(){while(debrisCount()>DEBRIS_CAP){if(DBATCH.length){const b=D
 function debrisPrune(){const gp=goose.pos;for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i];if(d.t>300&&d.rest&&Math.hypot(d.m.position.x-gp.x,d.m.position.z-gp.z)>150)debrisRemove(i);}
  for(let i=DBATCH.length-1;i>=0;i--){const b=DBATCH[i];if(G.t-b.t>300&&Math.hypot(b.x-gp.x,b.z-gp.z)>150){for(const m of b.ms)debrisDispose(m);DBATCH.splice(i,1);}}
  // traffic that has been out of sight for a while quietly gets fixed (somewhere, somehow)
- for(const c of cars)if(c.dmgT&&G.t-c.dmgT>150&&!c.burnt&&!c.burning&&Math.hypot(c.pos.x-gp.x,c.pos.z-gp.z)>90){c.dmgT=0;c.dmg=0;carRepair(c);}}
+ for(const c of cars)if(c.dmgT&&G.t-c.dmgT>150&&!c.burnt&&!c.burning&&Math.hypot(c.pos.x-gp.x,c.pos.z-gp.z)>90){c.dmgT=0;c.dmg=0;carRepair(c);detPrimer(c);}}
 // settled pieces (no body) get merged per material so a wreck-strewn road doesn't cost a draw call per bolt
 function debrisBatch(){const list=DEBRIS.filter(d=>d.rest&&!d.b&&!d.sink);if(list.length<16)return;const grp=new THREE.Group();let x=0,z=0;
  for(const d of list){x+=d.m.position.x;z+=d.m.position.z;d.m.updateMatrix();grp.add(d.m);}
@@ -2462,7 +2463,7 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
 const STEP={feet:[{y:0,vy:0,low:9,t:0},{y:0,vy:0,low:9,t:0}],ph:0,last:0};const _stP=new THREE.Vector3();
 function stepSound(side,spd){detStep(side,spd);STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
  const v=(S.vol||.8)*clamp(spd/3.2,.35,1.2)*(g.crouch?.45:1);
- if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
+ if(surfStep(v,run,side)){}else if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
  else{sNoise(g.pos,{len:.045,type:'bandpass',f:rand(1100,1600)+(side?90:0),q:1.4,vol:.3*v,a:.003});sTone(g.pos,rand(150,190),90,.05,'triangle',.07*v);}
  bagRattle(spd);STEP.last=G.t;}
 function stepUpdate(dt){const g=goose,spd=Math.abs(g.speed);if(!G.started||g.air||g.swim||g.sit||g.rag||DRV.car||spd<.3){for(const f of STEP.feet)f.low=9;return;}
@@ -2566,7 +2567,7 @@ function birdsUpdate(dt){for(const b of BIRDS){b.t-=dt;if(b.state==='ground'){if
  else{b.pos.addScaledVector(b.vel,dt);b.vel.y-=.6*dt;b.wl.rotation.z=Math.sin(G.t*40)*.9;b.wr.rotation.z=-b.wl.rotation.z;b.rot=Math.atan2(b.vel.x,b.vel.z);if(b.landAt){const dx=b.landAt.x-b.pos.x,dz=b.landAt.z-b.pos.z,dd=Math.hypot(dx,dz);b.vel.x=dx/Math.max(dd,.1)*Math.min(6,dd*2);b.vel.z=dz/Math.max(dd,.1)*Math.min(6,dd*2);b.vel.y=b.pos.y>1.2?-1.5:.5;if(dd<.3&&b.pos.y<1.5){b.pos.set(b.landAt.x,0,b.landAt.z);b.landAt=null;b.state='ground';b.t=rand(1,3);}}else if(b.t<=0){b.state='ground';b.t=1;b.pos.set(rand(-28,28),0,rand(-18,18));if(inPond(b.pos.x,b.pos.z,1.4))b.pos.x=20;}}
  b.g.position.copy(b.pos);b.g.rotation.y=b.rot;}
  if(Math.random()<dt*.25&&G.time>6&&G.time<20)sChirp(V(goose.pos.x+rand(-15,15),0,goose.pos.z+rand(-15,15)));
- for(const d of DUCKS){d.flee-=dt;const near=goose.swim&&Math.hypot(POND.x+Math.cos(d.a)*POND.rx*d.r-goose.pos.x,POND.z+Math.sin(d.a)*POND.rz*d.r-goose.pos.z)<3;d.a+=d.sp*dt*(d.flee>0||near?4:1);const x=POND.x+Math.cos(d.a)*POND.rx*d.r,z=POND.z+Math.sin(d.a)*POND.rz*d.r;d.g.position.set(x,.03+Math.sin(G.t*2+d.a)*.01,z);d.g.rotation.y=Math.atan2(-Math.sin(d.a)*POND.rx,Math.cos(d.a)*POND.rz);}}
+ for(const d of DUCKS){d.flee-=dt;if(d.line)continue;const near=goose.swim&&Math.hypot(POND.x+Math.cos(d.a)*POND.rx*d.r-goose.pos.x,POND.z+Math.sin(d.a)*POND.rz*d.r-goose.pos.z)<3;d.a+=d.sp*dt*(d.flee>0||near?4:1);const x=POND.x+Math.cos(d.a)*POND.rx*d.r,z=POND.z+Math.sin(d.a)*POND.rz*d.r;d.g.position.set(x,.03+Math.sin(G.t*2+d.a)*.01,z);d.g.rotation.y=Math.atan2(-Math.sin(d.a)*POND.rx,Math.cos(d.a)*POND.rz);}}
 
 /* ---------- camera ---------- */
 const cam={yaw:0,pitch:.34,lastMouse:-9,pos:V(0,30,40)};const ray=new THREE.Raycaster();
@@ -2724,7 +2725,7 @@ function drawMap(){mapResize();if(G.prison){drawPrisonMap();return;}mapMarkInter
  dot(NEST.x,NEST.z,7,'#e9d29a');
  mapQuests(P2);if(FRANK.active!==false){const [fx,fz]=P2(FRANK.pos.x,FRANK.pos.z);mapBadge(fx,fz,'?','#2ec4b6');}for(const f of FRIENDS){const [fx,fz]=P2(f.pos.x,f.pos.z);mapBadge(fx,fz,'♥','#27ae60');}{const [qx,qz]=P2(REOFFICE.door.x,REOFFICE.door.z-5);mapBadge(qx,qz,'⌂','#2f6b49');}if(HOME.own){const d=REI[HOME.own].door,[hx,hz]=P2(d.x,d.z);mapBadge(hx,hz,'★','#e7a64a');}
  for(const n of NPCS){if(n.active===false)continue;dot(n.pos.x,n.pos.z,6,n.role==='animal'?'#ff4b3e':n.state==='chase'||n.state==='escort'?'#ff6a4d':n.annoy>2?'#ffb357':'#ffffff');}
- dot(DOG.pos.x,DOG.pos.z,4.5,'#c98b4a');wpDraw(P2);
+ dot(DOG.pos.x,DOG.pos.z,4.5,'#c98b4a');if(G.bigMap)detMapDraw(P2);wpDraw(P2);
  if(G.bigMap&&MAPV.zoom>=2.2){mg.font=`700 ${Math.min(13,6+MAPV.zoom)}px Inter, Arial`;mg.textAlign='center';for(const I of INTL){if(!I.door||I.door.x<-500)continue;if(I.kind==='shop'&&I!==REOFFICE)continue;const [px,pz]=P2(I.door.x,I.door.z+(I.face||1)*-4);if(px<-40||px>420||pz<-20||pz>400)continue;const st=I.kind==='home'?reState(I.listing.id).st:null;const t=I.kind==='home'?`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · '+money(I.listing.price):''}`:I.name;mg.lineWidth=3;mg.strokeStyle='rgba(0,0,0,.75)';mg.strokeText(t,px,pz);mg.fillStyle=I.kind==='home'?'#ffd58a':'#fff';mg.fillText(t,px,pz);}}
  mg.save();mg.translate(c,c);mg.rotate(-goose.h+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#ff8a1f';mg.lineWidth=3;mg.beginPath();mg.moveTo(0,-13);mg.lineTo(9,10);mg.lineTo(0,5);mg.lineTo(-9,10);mg.closePath();mg.fill();mg.stroke();mg.restore();
  mg.restore();mg.strokeStyle='rgba(255,255,255,.25)';mg.lineWidth=3;mg.beginPath();mg.arc(c,c,c-1.5,0,7);mg.stroke();
@@ -2791,7 +2792,7 @@ if(fr)pr=`<span class="kbd">T</span> ${fr.follow?'Tell '+esc(fr.name)+' to stay'
  else{const o=grabTarget();if(o)pr=o.mass>2?(o.kind==='trashcan'?'Sprint into it or <span class="kbd">Click</span> peck to knock it over':`${esc(o.name)}: too heavy for a goose`):`<span class="kbd">E</span> Grab ${esc(o.name)}`;
   else if(NAMES.hat.heldBy===GARY&&dist(GARY.pos,goose.pos)<1.8)pr='<span class="kbd">Space</span> jump, then <span class="kbd">E</span> to snatch the hat';
   else if(Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<1.6&&!goose.sit)pr='Your nest. <span class="kbd">Z</span> sit down and sleep';}
- if(G.prison)pr=prisonPrompt();else{const tp=sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow();if(tp)pr=tp;}
+ if(G.prison)pr=prisonPrompt();else{const tp=detPrompt()||sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow();if(tp)pr=tp;}
  const pe=$('prompt');if(pr){pr=relabel(pr);if(pe._pr!==pr){pe._pr=pr;pe.innerHTML=pr;}pe.classList.remove('hidden');}else pe.classList.add('hidden');
  if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
  drawMap();}
@@ -2823,8 +2824,8 @@ function renderTab(){$('mlist').innerHTML=MISSIONS.map(m=>{const w=WARD.find(x=>
  renderQuestTab();renderLifeTab();renderSBTab();
  $('posts').innerHTML=POSTS.length?POSTS.map(p=>`<div class="post"><b>${esc(p.author)}</b><time>${esc(p.tm)}</time><p>${esc(p.text)}</p></div>`).join(''):'<p class="note">Nothing yet. The neighbors have not noticed you. Yet.</p>';}
 $('wgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.open){toggleTab();setTimeout(()=>wrOpen(INSIDE===THREADS),30);return;}if(b.dataset.w){const w=WARD.find(x=>x.id===b.dataset.w);const on=!SAVE.equip[w.id];for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];if(on)SAVE.equip[w.id]=true;}if(b.dataset.f)SAVE.feather=b.dataset.f;if(b.dataset.h){SAVE.honk=b.dataset.h;initAudio();sHonk(.25,.5);}persist();applyLook();renderTab();});
-$('tabbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabSel=b.dataset.t;for(const x of $('tabbtns').children)x.classList.toggle('on',x===b);for(const id of ['missions','quests','life','wardrobe','res','feedp'])$('t-'+id).classList.toggle('hidden',id!==tabSel);});
-function toggleTab(){if(G.paused)return;G.tab=!G.tab;muteLoops();$('tabp').classList.toggle('hidden',!G.tab);if(G.tab){renderTab();unlockPointer();}for(const k in keys)keys[k]=false;}
+$('tabbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tabSel=b.dataset.t;for(const x of $('tabbtns').children)x.classList.toggle('on',x===b);for(const id of ['missions','quests','life','wardrobe','res','feedp','stats'])$('t-'+id).classList.toggle('hidden',id!==tabSel);if(tabSel==='stats')detStats();});
+function toggleTab(){if(G.paused)return;G.tab=!G.tab;muteLoops();$('tabp').classList.toggle('hidden',!G.tab);if(G.tab){renderTab();if(tabSel==='stats')detStats();unlockPointer();}for(const k in keys)keys[k]=false;}
 function muteLoops(){if(AC)for(const k in LOOPS)setLoop(k,0);}
 function setPause(p){G.paused=p;if(p)muteLoops();$('pause').classList.toggle('hidden',!p);if(p){unlockPointer();for(const k in keys)keys[k]=false;}else canvas.focus();}
 
@@ -3457,7 +3458,7 @@ function furn(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.Grou
   case 'table':{box(1.6,.08,1,M(0x8a6a4a),0,.78,0,g);for(const sx of [-.7,.7])for(const sz of [-.4,.4])box(.07,.78,.07,M(0x6a4a3a),sx,.39,sz,g);cw=1.6;cd=1;ch=.82;break;}
   case 'bed':{box(2,.4,2.4,M(0x6a4a3a),0,.25,0,g);box(1.9,.2,2.3,M(0xf4f1ea),0,.52,0,g);box(1.9,.08,1.5,M(pick([0x5a7a9a,0x9a5a6a,0x6a8a5a])),0,.64,.4,g);box(.8,.15,.4,M(0xffffff),-.45,.68,-.9,g);box(.8,.15,.4,M(0xffffff),.45,.68,-.9,g);box(2,1,.12,M(0x6a4a3a),0,.8,-1.2,g);cw=2;cd=2.4;ch=.62;break;}
   case 'counter':{box(3,.9,.7,M(0xe8e3d8),0,.45,0,g);box(3.04,.06,.74,M(0x3a3a3a,{roughness:.3}),0,.92,0,g);cw=3;cd=.7;ch=.95;break;}
-  case 'fridge':{box(.9,2,.8,M(0xf4f4f4,{roughness:.3}),0,1,0,g);box(.05,.5,.05,M(0x999999,{metalness:.8}),.35,1.3,.42,g);cw=.9;cd=.8;ch=2;break;}
+  case 'fridge':{box(.9,2,.8,M(0xf4f4f4,{roughness:.3}),0,1,0,g);(I.fridges||(I.fridges=[])).push(g);box(.05,.5,.05,M(0x999999,{metalness:.8}),.35,1.3,.42,g);cw=.9;cd=.8;ch=2;break;}
   case 'dresser':{box(1.4,.9,.5,M(0x8a5a3a),0,.45,0,g);for(let i=0;i<3;i++)box(1.3,.2,.02,M(0x9a6a4a),0,.2+i*.27,.26,g);cw=1.4;cd=.5;ch=.92;break;}
   case 'shelf':{box(1.4,1.8,.4,M(0x7a5a3a),0,.9,0,g);for(let i=0;i<4;i++)box(1.3,.04,.36,M(0x9a7a5a),0,.3+i*.45,0,g);cw=1.4;cd=.4;ch=1.8;break;}
   case 'armchair':{const m=M(0x8a5a3a,{roughness:.95});box(1,.45,.9,m,0,.35,0,g);box(1,.7,.22,m,0,.75,-.35,g);cw=1;cd=.9;ch=.6;break;}
@@ -4005,7 +4006,7 @@ function newMorning(){const L=[];sbMorning(L);{const D=SAVE.duty||[];for(const d
  if(Math.random()<.35)L.push({k:'jury',day:G.day});if(G.day%4===3)L.push({k:'tax'});if(Math.random()<.5)L.push({k:pick(['coupon','fan','fan','catalog'])});if(SAVE.furn.includes('paper'))L.push({k:'paper'});
  SAVE.mail.push(...L);persist();if(L.length)toast(`<em>You’ve got mail.</em>${L.length} letter${L.length>1?'s':''} in your mailbox at the nest.`);
  const tubPage=SAVE.unpaid.filter(u=>u.k==='hoa').length;if(tubPage>=2&&!SAVE.lien){SAVE.lien=true;post('Westhaven HOA','We have placed a lien on the goose’s hot tub. The goose has been notified. The goose ate the notice.');}}
-function mailText(m){const sbm=sbMail(m);if(sbm)return sbm;switch(m.k){
+function mailText(m){const sbm=sbMail(m)||detMail(m);if(sbm)return sbm;switch(m.k){
  case 'hoa':return [`HOA VIOLATION NOTICE`,`Section 4.2: unpermitted structure (nest). Section 7.1: excessive noise. Fine: $${priceOf(m.amt)}, payable within 14 days.`];
  case 'water':return ['WESTHAVEN WATER & SEWER',`Account 0042-7731. Service address: 1 Pond Rd. Usage this period: 1,250,000 gal. Amount due: $${priceOf(m.amt)}.`];
  case 'lionel':return ['INVOICE · PEMBERTON LAW',`For legal services rendered. Amount due: $${m.amt}. Net 30.`];
@@ -4015,7 +4016,7 @@ function mailText(m){const sbm=sbMail(m);if(sbm)return sbm;switch(m.k){
  case 'coupon':return ['COUPON',pick(['10% off gutter cleaning.','Free estimate on pest removal.','Free hearing test at Westhaven Audiology.'])];
  case 'fan':return ['FAN MAIL',pick(['“You’re my hero. Please stop.” – A neighbor','“Can you honk at my ex? He lives at 14 Maple.” – Anonymous','“I drew you. It’s bad.” – Timmy, age 7'])];
  case 'catalog':return ['NESTIA CATALOG','The new NESTIA catalog has arrived.'];
- case 'paper':return ['THE WESTHAVEN GAZETTE',(POSTS.slice(-1)[0]||{text:'No news.'}).text.toUpperCase()];}return ['MAIL',''];}
+ case 'paper':return ['THE WESTHAVEN GAZETTE',gazette()];}return ['MAIL',''];}
 /* the mailbox: new mail, the pile, every letter you've already read, and the catalog (you keep it now) */
 const CITYHALL={x:132,z:-55};
 function mailDone(){const m=SAVE.mail.shift();if(m){SAVE.mailOld=SAVE.mailOld||[];SAVE.mailOld.unshift(Object.assign({},m,{readDay:G.day}));if(SAVE.mailOld.length>40)SAVE.mailOld.length=40;}persist();return m;}
@@ -4026,7 +4027,7 @@ function mailboxDlg(){const M0=SAVE.mail,old=(SAVE.mailOld||[]).length,U=SAVE.un
 function mailOldDlg(pg){const L=SAVE.mailOld||[];const per=7,n=Math.ceil(L.length/per);pg=clamp(pg,0,Math.max(0,n-1));const opts=L.slice(pg*per,pg*per+per).map((m,i)=>{const [t]=mailText(m);return [`${t}${m.readDay?' · day '+m.readDay:''}`,()=>setTimeout(()=>{const [t2,b2]=mailText(m);showDlg('Old mail · '+t2,b2,[['Back',()=>setTimeout(()=>mailOldDlg(pg),60)]]);},60)];});
  if(pg<n-1)opts.push(['Older…',()=>setTimeout(()=>mailOldDlg(pg+1),60)]);opts.push(['Back to the mailbox',()=>setTimeout(mailboxDlg,60)]);showDlg('Old mail',L.length?`Page ${pg+1} of ${n}. You keep everything. Your nest is mostly paper now.`:'Nothing yet.',opts);}
 function mailRead(){const M0=SAVE.mail;
- const m=M0[0];if(!m){return mailboxDlg();}const [title,body]=mailText(m);const bill=['hoa','water','lionel','juryfine'].includes(m.k);const opts=[];
+ const m=M0[0];if(!m){return mailboxDlg();}const [title,body]=mailText(m);const bill=['hoa','water','lionel','juryfine','ticket','speedcam'].includes(m.k);const opts=[];
  if(bill){opts.push([`Pay $${m.k==='lionel'?m.amt:priceOf(m.amt)}`,()=>{const amt=m.amt;if(m.k==='lionel'?(SAVE.cash>=amt?(SAVE.cash-=amt,true):(toast('<em>Not enough cash.</em>Lionel does not accept bread. He checked.','bad'),false)):spendCash(amt,'The billing department')){mailDone();toast('<em>Paid.</em>');setTimeout(mailRead,60);}}]);opts.push(['Ignore it (put it in the pile)',()=>{SAVE.unpaid.push(M0[0]);mailDone();setTimeout(mailRead,60);}]);}
  else if(m.k==='catalog'){opts.push(['Browse',()=>{mailDone();setTimeout(()=>catalogDlg(0),50);}]);opts.push(['Keep it for later',()=>{mailDone();setTimeout(mailRead,60);}]);}
  else if(m.k==='jury'||m.k==='tax'){opts.push([m.k==='jury'?'I’ll be there (add to side quests)':'Noted (add to side quests)',()=>{SAVE.duty=SAVE.duty||[];SAVE.duty.push(m);mailDone();toast(`<em>Side quest added.</em>${m.k==='jury'?'Jury duty: City Hall steps, 9 AM to noon, today.':'File your taxes at City Hall.'} It’s in your side quests (Tab).`);setTimeout(mailRead,60);}]);}
@@ -4079,7 +4080,7 @@ function lifeLook(){for(const k in GZ.acc){const a=GZ.acc[k];if(!a||!a.traverse)
 const MORNING={day:-1,done:{}};
 function morningStep(k){if(MORNING.day!==G.day){MORNING.day=G.day;MORNING.done={};}MORNING.done[k]=1;if(Object.keys(MORNING.done).length>=2&&G.time<12&&!has('ready')){buff('ready',600);}}
 function knockMug(){const m=FURN.mug;if(!m||m.userData.down)return false;if(Math.hypot(goose.pos.x-m.position.x,goose.pos.z-m.position.z)>1.4)return false;m.userData.down=1;m.position.y=.06;m.rotation.z=Math.PI/2;sNoise(m.position,{len:.25,type:'highpass',f:2500,vol:.4});toast('<em>Coffee.</em>You knocked it off the table.');morningStep('coffee');setTimeout(()=>{m.userData.down=0;m.position.y=.51;m.rotation.z=0;},60000);return true;}
-function tvDlg(){if(brokeDlg('tv'))return;morningStep('tv');const p=POSTS.slice(-3).reverse();showDlg('Channel 5 · Local News',p.length?p.map(x=>`${x.author}: ${x.text}`).join('  ·  '):'No new stories tonight.',[]);}
+function tvDlg(){if(brokeDlg('tv'))return;morningStep('tv');const p=POSTS.slice(-3).reverse();showDlg('Channel 5 · Local News',anchorLine()+'\n\n'+(p.length?p.map(x=>`${x.author}: ${x.text}`).join('\n'):'No other stories tonight.'),[]);}
 function furnUpdate(dt){const rb=FURN.rb;if(rb){const gd=Math.hypot(goose.pos.x-rb.g.position.x,goose.pos.z-rb.g.position.z);if(gd<1.6){rb.flee=2;}rb.a+=dt*(rb.flee>0?2.5:.6);rb.flee-=dt;const sp=rb.flee>0?2.2:.5;rb.g.position.x+=Math.sin(rb.a)*sp*dt;rb.g.position.z+=Math.cos(rb.a*1.3)*sp*dt;rb.g.position.x=clamp(rb.g.position.x,NX(-7),NX(-1.5));rb.g.position.z=clamp(rb.g.position.z,NZ(-3),NZ(3));rb.g.rotation.y=rb.a;
   if(gd<1.6&&G.t>(G.rbT||0)){G.rbT=G.t+12;toast(pick(['<em>The Roomba.</em>You chased it. Neither of you won.','<em>The Roomba.</em>It bumped into you. You honked. It apologized, in beeps.']));}}
  if(SAVE.furn.includes('speaker')&&AC&&G.t>(G.spkT||0)&&Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<12){G.spkT=G.t+rand(35,60);toast('<em>Smart speaker</em>“Sorry, I didn’t catch that.”');}
@@ -4202,7 +4203,7 @@ function openWallet(helper){const o=goose.holding;dropHeld(true);o.gone=true;o.m
 function vicBuyOpts(){const o=[];if(!SAVE.phone)o.push([`Buy a burner phone ($${priceOf(35)})`,()=>{if(!spendCash(35,'Vic')){return;}SAVE.phone=1;persist();toast('<em>Burner phone.</em>Press P to use it.');}]);o.push(['Rob the register',()=>robStore('pawn',VIC)]);return o;}
 function phoneUse(){if(G.prison){toast('<em>No phone.</em>It was confiscated at intake.');return;}if(!SAVE.phone){toast('<em>No phone.</em>Vic at the Pawn & Loan sells burners.');return;}
  if(!SAVE.phoneUnlocked){SAVE.phoneUnlocked=1;persist();return showDlg('Your phone','Face ID failed. Try again. Face ID failed. Enter passcode. You enter 1-1-1-1 with your beak. It works.',[['Open contacts',()=>setTimeout(phoneUse,60)]]);}
- showDlg('Contacts','Recent calls: none.',[
+ showDlg('Contacts','Recent calls: none.',[['Sort contacts by grudge',()=>setTimeout(grudgeDlg,60)],
   ['Rocco',()=>{ROCCO.pos.set(goose.pos.x+rand(-2,2),0,goose.pos.z+2.5);ROCCO.carryObj=null;if(!ROCCO.follow){ROCCO.follow=true;const used=FRIENDS.filter(f=>f.follow&&f!==ROCCO).map(f=>f.slot);ROCCO.slot=[0,1,2].find(s=>!used.includes(s))||0;}puff(V(ROCCO.pos.x,.4,ROCCO.pos.z),6,0x888888);sayText(ROCCO,'*chitters*',true);}],
   [`Sunny’s Pizza ($${priceOf(12)})`,()=>{if(!spendCash(12,'Sunny’s Pizza'))return;toast('<em>Order placed.</em>Estimated delivery: 15 seconds.');setTimeout(()=>{if(G.prison)return;const f=fwd();const o=addObj('pizza','Delivery pizza',goose.pos.x+f.x*1.5,0,goose.pos.z+f.z*1.5,'none',{food:true});o.rest=false;o.vel.set(0,2,0);toast('<em>Delivery.</em>The driver set it on the ground and left quickly.');},15000);}],
   ['Lionel Pemberton, Esq.',()=>{const c=Math.min(5,SAVE.cash);SAVE.cash-=c;showDlg('Lionel Pemberton, Esq.','“Pemberton Law, please hold.” You are on hold for 40 minutes. The call drops. You are billed $5 for the call.',[]);}],
@@ -5356,7 +5357,7 @@ const lowFirst=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const plainItem=s=>s.replace(/^[A-Z][A-Za-z. ]*?['’]s /,'');
 
 // --- the log: every crime with a description, and who owned what you stole
-DET.chaos.push((pts,text,pos,wit)=>{if(!text||G.prison)return;const L=SAVE.det.log;L.push({t:text,d:G.day||1,h:G.time,w:wit|0});if(L.length>80)L.splice(0,L.length-80);
+DET.chaos.push((pts,text,pos,wit)=>{if(!text||G.prison)return;const L=SAVE.det.log;const e={t:text,d:G.day||1,h:G.time,w:wit|0};if(pos&&pos.x>-500&&pos.x<500){e.x=+pos.x.toFixed(1);e.z=+pos.z.toFixed(1);}L.push(e);if(L.length>80)L.splice(0,L.length-80);
  const o=goose.holding;if(/^Stole /.test(text)&&o&&o.owner&&o.name&&text.includes(o.name)){const S=SAVE.det.stolen;S.push({o:o.owner,n:o.name,d:G.day||1,k:0});if(S.length>40)S.shift();}});
 const GRUDGE=["Day {d}. My {i}. I haven't forgotten.","I still think about my {i}.","You look like the goose that took my {i}. You ARE the goose that took my {i}.","Some of us are still waiting on a {i}.","{i}. You know what you did.","I had to get a new {i}. It's not the same."];
 DET.slow.push(()=>{if(!outdoors()||G.t<(DET.grudgeCD||0))return;const day=G.day||1;
@@ -5638,6 +5639,549 @@ function eotmDraw(){const m=Math.floor(((G.day||1)-1)/MONTH);const name=EOTM[m%E
  g.fillStyle='#d9d2bd';g.fillRect(35,52,100,110);if(name.startsWith('The self')){g.fillStyle='#555';g.fillRect(55,70,60,80);g.fillStyle='#7ac1f0';g.fillRect(62,78,46,30);}else{g.fillStyle=['#e0b18f','#b57d55','#f0c9a8'][m%3];g.beginPath();g.arc(85,98,26,0,7);g.fill();g.fillRect(55,124,60,38);g.fillStyle='#222';g.fillRect(74,92,5,5);g.fillRect(91,92,5,5);g.fillRect(77,108,16,2);}
  g.fillStyle='#222';g.font='700 15px Arial';g.fillText(name,85,184);g.font='italic 11px Arial';g.fillText(name.startsWith('Kyle')?'“I’m trying.”':'Thank you for your service.',85,202);},false);if(EOTMB.t.mat.map)EOTMB.t.mat.map.dispose();EOTMB.t.mat.map=t;EOTMB.t.mat.needsUpdate=true;}
 DET.slow.push(()=>{if(DET.gasDay!==G.day){DET.gasDay=G.day;gasDraw();eotmDraw();}});
+/* ---------- little details, part 5: consequences that stick ----------
+   What you did yesterday is still there today. The Gazette prints it (deadpan), WPUB reads out today's car alarms,
+   a chalk outline marks where you got GOOSED, exploded cars leave pothole patches, burnt and felled trees grow
+   saplings, smashed house windows get boarded up the next morning, repaired cars come back with a primer panel,
+   the NO GEESE signs get more specific with every new kind of crime, Westhaven Mutual raises premiums every
+   Monday, and Public Works pours wet concrete on Thursdays (step in it and it's permanent). */
+const D5=SAVE.det;if(!D5.holes)D5.holes=[];if(!D5.chalk)D5.chalk=[];if(!D5.brk)D5.brk={};if(!D5.board)D5.board={};if(D5.prem===undefined)D5.prem=100;
+const dayLog=d=>SAVE.det.log.filter(e=>e.d===d);
+function decal(t,w,h,x,z,ry,parent){const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),0,0,0,parent||scene,false);
+ m.rotation.set(-Math.PI/2,0,ry||0);m.position.set(x,groundY(x,z)+.024,z);m.renderOrder=2;return m;}
+function wrapText(g,s,x,y,maxW,lh){const words=s.split(' ');let line='';for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){g.fillText(line,x,y);y+=lh;line=w;}else line=t;}if(line){g.fillText(line,x,y);y+=lh;}return y;}
+
+// --- the Westhaven Gazette: yesterday, in headlines
+const HEADS=[[/Blew up a car/,n=>n>1?`${n} CARS EXPLODE. POLICE: “THAT IS A LOT OF CARS.”`:'CAR EXPLODES. GOOSE “IN THE AREA.”'],
+ [/car alarm|tree on a car/,n=>`${n} CAR ALARM${n>1?'S':''} REPORTED. RESIDENTS “USED TO IT NOW.”`],
+ [/TIMBER|chainsaw/,()=>'TREE FALLS IN PARK. SOMEONE WAS AROUND TO HEAR IT.'],
+ [/fire is spreading/,()=>'FIRE. AGAIN.'],
+ [/package/,n=>`PORCH PIRACY UP ${n*100}%. PARCEL-ISH: “WE LEFT THEM SOMEWHERE.”`],
+ [/Smashed a window|Broke into/,()=>'PLYWOOD SALES AT RECORD HIGH.'],
+ [/bank vault|armored truck/,()=>'BANK ROBBED. SUSPECT LEFT FEATHERS, NO NOTE.'],
+ [/^Stole (?!a package)|Shoplifted|Walked off/,n=>`${n} ITEM${n>1?'S':''} GO MISSING. “IT HAD A BEAK,” SAYS VICTIM.`],
+ [/^Hit .* with|Crashed|Rode on top|traffic stop/,()=>'GOOSE SEEN DRIVING. DMV: “WE DID NOT ISSUE THAT.”'],
+ [/Pecked|fight|Knocked out|Beaned/,n=>`${n} RESIDENT${n>1?'S':''} PECKED. CITY HALL: “WE ARE AWARE OF THE PECKING.”`],
+ [/HOA/,()=>'HOA MEETING ENDS EARLY, BADLY.'],
+ [/fire alarm|911/,()=>'FIRE DEPT. RESPONDS TO NOTHING. “WE’LL TAKE IT,” SAYS SAL.'],
+ [/hydrant/,()=>'HYDRANT OPENED. CHILDREN DELIGHTED. CITY LESS SO.'],
+ [/church bell/,()=>'CHURCH BELL RINGS AT WRONG TIME. PASTOR “NOT MAD.”'],
+ [/snow-goose/,()=>'SNOW SCULPTURE CALLED “SMUG” BY NEIGHBORS.'],
+ [/trash can/,n=>`${n} TRASH CAN${n>1?'S':''} KNOCKED OVER. RACCOONS DENY INVOLVEMENT.`],
+ [/wet concrete/,()=>'NEW SIDEWALK RUINED. ALSO IMPROVED, SAYS ONE RESIDENT.'],
+ [/[Hh]onk/,()=>'NOISE COMPLAINTS UP. SOURCE: “A HONK.”']];
+function headlines(d){const L=dayLog(d),out=[];for(const [re,f] of HEADS){const n=L.filter(e=>re.test(e.t)).length;if(n)out.push(f(n));}return out;}
+const CLASSIFIED=['FOR SALE: Lawnmower. Barely mowed. — Hal','LOST: Dignity. Last seen near the pond. — Brad','WANTED: Someone who can tell geese apart. — Westhaven PD','FREE: Bread, slightly pecked. Do not call.','FOR SALE: Plywood. Lots of it. Ask how we got it.','SEEKING: A quiet weekend. — Everyone','LOST: One (1) umbrella. You know who you are.','FOR RENT: Garage. No geese. This is not a joke. — Pat'];
+const HORO=['A stranger will offer you bread. It is a trap. Take the bread.','Mercury is in retrograde. So is Gary.','Today is a good day to honk. So was yesterday. So is every day.','Someone close to you is writing things down. Let them.','Avoid large decisions. Make several small, bad ones.','Your lucky number is one (1) loaf.','Love is in the air. So are your feathers. Stop shedding.','The stars suggest a nap. The stars are not in charge of you.'];
+function gazette(){const day=G.day||1,d=day-1,h=headlines(d);const gas=(3.19+Math.round(hrand(day,7,77)*90)/100).toFixed(2);const lines=[`DAY ${d} EDITION · 50¢`,'',h[0]||'NOTHING HAPPENED YESTERDAY. EDITOR SUSPICIOUS.',''];
+ for(const s of h.slice(1,4))lines.push('— '+s);if(h.length>1)lines.push('');
+ const also=[];if(D5.chalk.some(c=>c.d===d))also.push('Police ask residents to stop drawing around the goose. It got up and left.');if(D5.holes.some(c=>c.d===d))also.push('Public Works “on it.” Potholes patched by Thursday, or by a Thursday.');
+ if(typeof WAFF!=='undefined'&&WAFF.c)also.push(SAVE.det.waffles?'Waffles the cat home safe. Family “confused” about who brought him.':'Waffles the cat still missing. Answers to “Waffles,” and to nothing.');
+ also.push(`Gas $${gas}⁹ at the Gas-N-Go. Insurance premiums at ${D5.prem}% of normal.`);lines.push('ALSO INSIDE: '+also.join(' '),'',`CLASSIFIEDS: ${CLASSIFIED[day%CLASSIFIED.length]}`,'',`HOROSCOPE (Geese, all signs): ${HORO[day%HORO.length]}`);SAVE.det.readGaz=1;return lines.join('\n');}
+function readGazette(){showDlg('The Westhaven Gazette',gazette(),[]);}
+
+// --- WPUB reads out today's damage between the posts and the weather
+function detNews(){const L=dayLog(G.day||1),c=re=>L.filter(e=>re.test(e.t)).length,out=[];const a=c(/car alarm|tree on a car/),b=c(/Blew up a car/),f=c(/fire is spreading/);
+ if(a)out.push(['WPUB',`Traffic: ${a} car alarm${a>1?'s':''} reported so far today. Police advise drivers to ignore them. It’s the goose.`]);
+ if(b)out.push(['WPUB',`${b} vehicle${b>1?'s have':' has'} exploded today. The city reminds residents that cars are not supposed to do that.`]);
+ if(f)out.push(['WPUB','The fire department asks that whoever keeps starting fires stop starting fires. They know it’s a goose. They’re asking anyway.']);
+ const h=headlines((G.day||1)-1)[0];if(h)out.push(['WPUB','In this morning’s Gazette: '+h.toLowerCase().replace(/(^|\. )([a-z])/g,(m,a,b)=>a+b.toUpperCase())]);return out;}
+
+// --- chalk outlines where the goose got GOOSED (they wash off after three days)
+const CHALKT=ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(250,250,245,.92)';g.lineWidth=3;g.lineCap='round';g.lineJoin='round';
+ g.beginPath();g.ellipse(64,78,24,16,0,0,7);g.stroke();g.beginPath();g.moveTo(84,70);g.quadraticCurveTo(104,58,100,30);g.stroke();g.beginPath();g.arc(98,24,7,0,7);g.stroke();g.beginPath();g.moveTo(104,22);g.lineTo(116,20);g.lineTo(104,27);g.stroke();
+ g.beginPath();g.moveTo(52,64);g.lineTo(26,30);g.lineTo(46,58);g.stroke();g.beginPath();g.moveTo(58,92);g.lineTo(34,118);g.lineTo(56,96);g.stroke();g.beginPath();g.moveTo(66,94);g.lineTo(72,112);g.moveTo(58,93);g.lineTo(60,110);g.stroke();g.beginPath();g.moveTo(40,78);g.lineTo(26,84);g.stroke();},false);
+const CHALKM=[];function chalkBuild(){for(const m of CHALKM){scene.remove(m);m.geometry.dispose();m.material.dispose();}CHALKM.length=0;const day=G.day||1;D5.chalk=D5.chalk.filter(c=>day-c.d<3);
+ for(const c of D5.chalk){const m=decal(CHALKT,1.7,1.7,c.x,c.z,c.h);m.material.opacity=1-(day-c.d)*.28;CHALKM.push(m);}}
+DET.tick.push(()=>{if(HP.dead&&!DET.wasDead&&outdoors()){D5.chalk.push({x:+goose.pos.x.toFixed(2),z:+goose.pos.z.toFixed(2),h:goose.h,d:G.day||1});if(D5.chalk.length>5)D5.chalk.shift();chalkBuild();persist();}DET.wasDead=HP.dead;});
+DET.slow.push(()=>{if(!outdoors()||G.t<(DET.chalkCD||0)||!CHALKM.length)return;for(const c of D5.chalk){if(Math.hypot(goose.pos.x-c.x,goose.pos.z-c.z)>7)continue;
+ for(const n of NPCS){if(n.active===false||n.role==='animal'||n.state!=='route'||!n.h||Math.hypot(n.pos.x-c.x,n.pos.z-c.z)>3.5)continue;DET.chalkCD=G.t+50;n.sayCD=0;
+  sayText(n,pick(['This is where it happened.','They drew around it. Then it got up and left.','It was right here. It looked smug about it.','Don’t step on the goose. The drawing. Either.']),true);return;}}});
+
+// --- exploded cars on a road leave a patch the next morning
+const PATCHT=ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#24252a';g.beginPath();const pts=[[14,22],[60,8],[112,18],[120,70],[100,116],[40,120],[8,84]];g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.closePath();g.fill();
+ g.strokeStyle='#15161a';g.lineWidth=5;g.stroke();g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<70;i++)g.fillRect(14+Math.random()*96,16+Math.random()*96,2,2);},false);
+const HOLEM=[];function holesBuild(){for(const m of HOLEM){scene.remove(m);m.geometry.dispose();m.material.dispose();}HOLEM.length=0;const day=G.day||1;
+ for(const c of D5.holes)if(c.d<day)HOLEM.push(decal(PATCHT,2.6,2.3,c.x,c.z,c.r));}
+function detBoom(x,z){if(G.prison||!onRoad(x,z))return;D5.holes.push({x:+x.toFixed(2),z:+z.toFixed(2),d:G.day||1,r:+rand(0,3).toFixed(2)});if(D5.holes.length>20)D5.holes.shift();persist();}
+
+// --- burnt and felled trees grow a sapling after two days
+const SAPM=M(0x5f9a3c,{roughness:.9}),SAPT=M(0x6a4a2e,{roughness:1});
+DET.slow.push(()=>{const day=G.day||1;for(const t of TREES){if(!(t.burnt||t.state==='down'||t.state==='gone'))continue;if(!t.sapD)t.sapD=day;const age=day-t.sapD;if(age<2)continue;
+ if(!t.sap){const g=new THREE.Group();const o=t.burnt&&t.state==='up'?.9:.35;g.position.set(t.x+o,0,t.z+o*.6);cyl(.025,.035,.7,SAPT,0,.35,0,g,5);cone(.22,.45,SAPM,0,.72,0,g,6);cone(.16,.35,SAPM,0,.95,0,g,6);scene.add(g);t.sap=g;}
+ t.sap.scale.setScalar(Math.min(1.6,.6+.25*(age-2)));}});
+
+// --- smashed house windows: boarded up the next morning (peck the plywood three times and it gives)
+const BOARDT=ctex(160,132,(g,w,h)=>{g.clearRect(0,0,w,h);const plank=(y,a)=>{g.save();g.translate(80,y);g.rotate(a);g.fillStyle='#c9a46a';g.fillRect(-82,-15,164,30);g.strokeStyle='rgba(110,75,35,.5)';g.lineWidth=1;
+  for(let i=0;i<4;i++){g.beginPath();g.moveTo(-80,-10+i*7);g.bezierCurveTo(-30,-14+i*7,20,-6+i*7,80,-10+i*7);g.stroke();}g.fillStyle='#555';for(const x of [-72,72]){g.beginPath();g.arc(x,0,2.5,0,7);g.fill();}g.restore();};
+ plank(24,0);plank(66,-.42);plank(108,0);g.fillStyle='rgba(190,30,30,.9)';g.font='900 26px Arial';g.textAlign='center';g.save();g.translate(80,70);g.rotate(-.42);g.fillText('NO GEESE',0,10);g.restore();},false);
+const BOARDM=new THREE.MeshStandardMaterial({map:BOARDT,transparent:true,alphaTest:.4,roughness:.9});
+function boardUp(I,quiet){I.boarded=true;I.broken=false;I.hits=0;delete SAVE.broken[I.id];D5.board[I.id]=1;if(!I.boards){const m=mesh(new THREE.PlaneGeometry(1.75,1.45),BOARDM,I.win.x,1.95,I.win.z+I.face*.09,scene,false);m.rotation.y=I.face>0?0:Math.PI;I.boards=m;}
+ I.boards.visible=true;if(!quiet)persist();}
+for(const I of INTL)if(I.win&&D5.board[I.id]&&!I.broken)boardUp(I,true);
+DET.slow.push(()=>{const day=G.day||1;for(const I of INTL){if(!I.win)continue;
+ if(I.broken&&I.boarded){I.boarded=false;I.boards.visible=false;delete D5.board[I.id];D5.brk[I.id]=day;toast('<em>Plywood</em>It gives. It was nailed up by someone who has never nailed.');persist();continue;}
+ if(I.broken&&D5.brk[I.id]===undefined){D5.brk[I.id]=day;persist();}
+ if(I.broken&&D5.brk[I.id]<day&&!(INSIDE===I))boardUp(I);}});
+
+// --- traffic that gets fixed comes back with a mismatched primer door
+const PRIMERM=M(0x8d9096,{roughness:.95});
+function detPrimer(c){if(!c||c.primer||c.two||!c.W||!c.L)return;const s=Math.random()<.5?1:-1;c.primer=box(.03,.42,Math.min(1.1,c.L*.27),PRIMERM,s*(c.W/2+.012),.78,c.L*rand(-.08,.12),c.g);}
+
+// --- the NO GEESE signs get more specific
+const NOG=[[/[Hh]onk/,'NO HONKING (GEESE)'],[/Pecked/,'NO PECKING. THIS MEANS THE GOOSE.'],[/^Stole|Shoplifted/,'NO GEESE CARRYING THINGS OUT'],[/car|Drove|Crashed|traffic/,'NO GEESE IN OR ON CARS'],
+ [/TIMBER|chainsaw/,'NO GEESE WITH CHAINSAWS'],[/bank vault|armored/,'NO GEESE IN THE VAULT, OR NEAR IT, OR THINKING ABOUT IT'],[/fire|Blew up/,'NO GEESE NEAR ANYTHING FLAMMABLE (EVERYTHING)'],[/window|Broke into/,'NO GEESE THROUGH WINDOWS'],
+ [/Wore /,'NO GEESE IN HATS'],[/church bell/,'THE BELL IS NOT FOR GEESE'],[/wet concrete/,'NO GEESE ON FRESH CONCRETE (TOO LATE)'],[/fight|Knocked out/,'NO FIGHTING. THE GOOSE STARTED IT.']];
+const NOGS=[[CHI,'— Westhaven City Council, Res. 14-G'],[BANK,'— Management. We have cameras.'],[PAWN,'— Management. We know it was you.']].map(([I,foot])=>{const g=new THREE.Group();g.position.set(I.door.x+1.35,1.55,I.door.z+.04);scene.add(g);g.visible=false;
+ const t=textPlane(.62,.78,180,226,()=>{},g,0,0,0,0,false);return {g,t,foot,key:''};});
+function nogLines(){const L=SAVE.det.log,first=[];for(const [re,s] of NOG){const i=L.findIndex(e=>re.test(e.t));if(i>=0)first.push([i,s]);}first.sort((a,b)=>a[0]-b[0]);return first.slice(-3).map(q=>q[1]);}
+function nogDraw(S,lines){const t=ctex(180,226,(g)=>{g.fillStyle='#fbfaf6';g.fillRect(0,0,180,226);g.strokeStyle='#c0201e';g.lineWidth=7;g.strokeRect(5,5,170,216);g.fillStyle='#c0201e';g.textAlign='center';g.font='900 30px Arial';g.fillText('NO',90,44);g.fillText('GEESE',90,76);
+ g.fillStyle='#222';g.font='800 12px Arial';let y=100;for(const s of lines)y=wrapText(g,s,90,y,150,15)+5;g.font='italic 10px Arial';g.fillStyle='#555';wrapText(g,S.foot,90,208,160,11);},false);
+ if(S.t.mat.map)S.t.mat.map.dispose();S.t.mat.map=t;S.t.mat.needsUpdate=true;}
+DET.slow.push(()=>{if(DET.nogN===SAVE.det.log.length)return;DET.nogN=SAVE.det.log.length;const on=SAVE.det.log.length>=3,lines=on?nogLines():[];const key=lines.join('|');
+ for(const S of NOGS){S.g.visible=on;if(on&&S.key!==key){S.key=key;nogDraw(S,lines);}}});
+
+// --- Westhaven Mutual: premiums go up every Monday
+function insuranceMonday(){const day=G.day||1;if(dow()!==1||D5.insDay===day||day<7)return;D5.insDay=day;
+ const n=SAVE.det.log.filter(e=>e.d>day-8&&/car|fire|window|Broke|TIMBER|Blew|Crashed|hydrant|trash|package/.test(e.t)).length;const pct=n?Math.min(60,3+n*2):0;D5.prem=Math.round(D5.prem*(1+pct/100));
+ post('Westhaven Mutual Insurance',pct?`Premiums are up ${pct}% this week. Westhaven rates are now ${D5.prem}% of normal. Reason on file: “goose (general).”`:`Premiums are unchanged this week. We are not relieved. We are watching.`);
+ if(pct)toast(`<em>Westhaven Mutual</em>Premiums up ${pct}%. The town knows why.`);persist();}
+
+// --- Thursday: Public Works pours a sidewalk square. Step in it while it's wet and it's yours forever.
+const CONC=(()=>{const C=[[30,-31.6],[46,-31.6],[70,-31.6],[24,-37.4],[-24,-31.6],[40,-75.6],[96,-73.4]];for(const [x,z] of C){let ok=true;for(const [a,b] of [[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]])if(!onWalk(x+a,z+b))ok=false;if(ok)return {x,z};}
+ for(let x=20;x<120;x+=2)for(let z=-80;z<-20;z+=.4){let ok=true;for(const [a,b] of [[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]])if(!onWalk(x+a,z+b))ok=false;if(ok)return {x,z:+z.toFixed(2)};}return null;})();
+if(CONC){const y=groundY(CONC.x,CONC.z);CONC.g=new THREE.Group();scene.add(CONC.g);CONC.g.visible=false;CONC.slab=box(1.8,.02,1.8,M(0xb9b8b2,{roughness:.6}),CONC.x,y+.012,CONC.z,CONC.g);
+ CONC.wet=new THREE.Group();CONC.g.add(CONC.wet);const cm=M(0xf06a1d,{roughness:.6});for(const [a,b] of [[-1.15,-1.15],[1.15,-1.15],[-1.15,1.15],[1.15,1.15]])cone(.13,.42,cm,CONC.x+a,y+.21,CONC.z+b,CONC.wet,8);
+ const s=new THREE.Group();s.position.set(CONC.x+1.15,y,CONC.z-1.15);CONC.wet.add(s);textPlane(.42,.26,128,80,(g)=>{g.fillStyle='#ffd23a';g.fillRect(0,0,128,80);g.fillStyle='#111';g.textAlign='center';g.font='900 22px Arial';g.fillText('WET',64,34);g.fillText('CEMENT',64,62);},s,0,.62,.14,0,true);
+ CONC.prints=[];}
+const FOOTT=ctex(32,32,(g)=>{g.clearRect(0,0,32,32);g.fillStyle='rgba(70,68,62,.85)';g.beginPath();g.moveTo(16,28);g.lineTo(4,8);g.quadraticCurveTo(16,14,28,8);g.closePath();g.fill();},false);
+function concPrint(dx,dz,h){const m=decal(FOOTT,.2,.2,CONC.x+dx,CONC.z+dz,h+Math.PI,CONC.g);m.position.y+=.012;CONC.prints.push(m);}
+if(CONC&&D5.conc){CONC.g.visible=true;for(const p of D5.conc.p)concPrint(...p);}
+const concWet=()=>{const day=G.day||1;return !!D5.conc&&(dow()===4&&G.time>=8&&D5.conc.d===day||dow()===5&&G.time<6&&D5.conc.d===day-1);};
+DET.slow.push(()=>{if(!CONC)return;const day=G.day||1;if(dow()===4&&G.time>=8&&day>=4&&(!D5.conc||(!D5.conc.p.length&&D5.conc.d!==day))){if(!D5.conc)D5.conc={p:[]};D5.conc.d=day;CONC.g.visible=true;persist();}
+ CONC.g.visible=!!D5.conc;const w=concWet();CONC.wet.visible=w;CONC.slab.material.color.setHex(w?0x8e8c86:0xcdccc4);});
+DET.tick.push(()=>{if(!CONC||!CONC.wet.visible||!outdoors()||goose.pos.y>.4)return;const dx=goose.pos.x-CONC.x,dz=goose.pos.z-CONC.z;if(Math.abs(dx)>.86||Math.abs(dz)>.86)return;
+ const P=D5.conc.p,l=P[P.length-1];if(P.length>=24||(l&&Math.hypot(l[0]-dx,l[1]-dz)<.3))return;const sd=(P.length%2?1:-1)*.07;P.push([+(dx+Math.cos(goose.h)*sd).toFixed(2),+(dz-Math.sin(goose.h)*sd).toFixed(2),+goose.h.toFixed(2)]);concPrint(...P[P.length-1]);
+ if(P.length===1){chaos(3,'Walked in wet concrete',goose.pos);toast('<em>Wet cement</em>You have left your mark. Legally, it’s now a landmark.');}if(P.length%6===0)persist();});
+
+// --- every morning
+DET.slow.push(()=>{if(DET.d5Day===G.day)return;DET.d5Day=G.day;chalkBuild();holesBuild();insuranceMonday();});
+/* ---------- little details, part 6: indoors ----------
+   Fridges light up when you open them, Channel 5's anchor describes you on the news, wall clocks keep the game's
+   time, bathroom doors stay locked (doorknobs; no thumbs), ceiling fans blow your feathers off, the mall fountain
+   takes wishes (and gives up its coins), Room 4 has a hamster, the community board keeps count of the days since the
+   last goose incident, the bank pen is on a chain, and the mall music changes genre every hour.
+   Hooks: DET.prompt (asked before the town prompts), DET.peck, DET.tick. */
+DET.prompt=[];function detPrompt(){if(G.prison||DRV.car)return null;for(const f of DET.prompt){const r=f();if(r)return r;}return null;}
+const D6=SAVE.det;const inRoom=I=>INSIDE===I;
+const near2=(x,z,r)=>Math.hypot(goose.pos.x-x,goose.pos.z-z)<r;
+const worldOf=(g,lx,ly,lz)=>{g.updateMatrixWorld(true);return new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);};
+
+// --- fridges: peck the door; it opens, the light comes on, and you see what they have
+const FRIDGEIN=ctex(64,128,(g)=>{g.fillStyle='#eef6ff';g.fillRect(0,0,64,128);g.fillStyle='#c8d6e4';for(const y of [34,66,98])g.fillRect(2,y,60,3);g.fillStyle='#e8c34a';g.fillRect(8,20,8,14);g.fillStyle='#c04a3a';g.beginPath();g.arc(42,58,6,0,7);g.fill();
+ g.fillStyle='#f4f4ee';g.fillRect(30,82,18,16);g.fillStyle='#7ab04a';g.fillRect(10,110,22,12);},false);
+const FRIDGES=[];const FRIDGEM=new THREE.MeshStandardMaterial({map:FRIDGEIN,emissive:col(0xffffff),emissiveMap:FRIDGEIN,emissiveIntensity:1.1});
+const SPILLM=new THREE.MeshBasicMaterial({color:0xdfeeff,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending});
+for(const I of INTL)for(const g of I.fridges||[]){const p=g.children[1];if(p)p.visible=false;const inner=mesh(new THREE.PlaneGeometry(.8,1.86),FRIDGEM,0,1,.405,g,false);inner.visible=false;
+ const hinge=new THREE.Group();hinge.position.set(-.45,0,.425);g.add(hinge);const dm=M(0xf0f0f0,{roughness:.3});box(.9,2,.05,dm,.45,1,.025,hinge);box(.05,.5,.05,M(0x999999,{metalness:.8}),.8,1.3,.075,hinge);
+ const spill=mesh(new THREE.PlaneGeometry(1.4,1.6),SPILLM,0,.02,1.2,g,false);spill.rotation.x=-Math.PI/2;spill.visible=false;FRIDGES.push({I,g,inner,hinge,spill,open:0,t:0,a:0});}
+const FRIDGEFOUND=['Mustard. A single grape. Someone’s hope.','Eleven condiments and nothing to put them on.','A labelled shelf: “DAD’S. DO NOT.”','Leftover lasagna, dated last week. It knows.','A lime. Just the one. Thriving.','Bread. Cold bread. Still bread.','Baking soda, for the smell. It has lost.','A birthday cake with one slice gone. They know who.'];
+function fridgeNear(){if(!INSIDE)return null;for(const F of FRIDGES){if(F.I!==INSIDE)continue;const w=worldOf(F.g,0,0,.9);if(near2(w.x,w.z,1.1))return F;}return null;}
+DET.prompt.push(()=>{if(goose.holding)return null;const F=fridgeNear();return F?`<span class="kbd">Click</span> ${F.open?'Close':'Open'} the fridge`:null;});
+DET.peck.push(()=>{const F=fridgeNear();if(!F||goose.holding)return false;goose.peckT=.25;F.open=F.open?0:1;F.t=0;sNoise(goose.pos,{len:.18,type:'lowpass',f:700,vol:.25});
+ if(F.open){sTone(goose.pos,58,60,1.6,'sine',.05);const food=FRIDGEFOUND[Math.floor(Math.random()*FRIDGEFOUND.length)];toast(`<em>Fridge</em>${food}`);if(/Bread/.test(food)&&!F.bread){F.bread=1;SAVE.bread=(SAVE.bread||0)+1;}}return true;});
+DET.tick.push(dt=>{for(const F of FRIDGES){if(F.I!==INSIDE&&!F.a)continue;if(F.open){F.t+=dt;if(F.t>6)F.open=0;}F.a+=((F.open?1.9:0)-F.a)*Math.min(1,dt*7);if(F.a<.01&&!F.open)F.a=0;
+ F.hinge.rotation.y=-F.a;const lit=F.a>.25;F.inner.visible=F.a>0;F.spill.visible=lit;F.spill.material.opacity=.28*Math.min(1,F.a);}});
+
+// --- Channel 5: the anchor describes you
+const ANCHOR='Dana Pratt';
+function anchorLine(){const t=(LEVELS[G.level|0]||LEVELS[0])[1];const o=VIBEID==='naked'?'wearing nothing, as usual':`dressed, in what witnesses call “${VIBE.name.toLowerCase()}”`;
+ const h=goose.holding?`, carrying ${lowFirst(goose.holding.name.replace(/^(A|An|The) /,'a '))}`:'';const w=(D5&&D5.chalk&&D5.chalk.length)?' It was recently GOOSED. It got up.':'';
+ return `${ANCHOR}, Channel 5: “Police are looking for a goose. White, about knee-height, ${o}${h}. Residents describe it as ‘${t.toLowerCase()}.’${w} Do not approach it. It will approach you.”`;}
+function tvNews(){const p=POSTS.slice(0,3);showDlg('Channel 5 · Local News',anchorLine()+'\n\n'+(p.length?p.map(x=>`${x.author}: ${x.text}`).join('\n'):'No other stories tonight.'),[]);}
+const tvNear=()=>INSIDE&&!goose.holding?OBJS.find(o=>o.kind==='tv'&&!o.gone&&!o.heldBy&&near2(o.pos.x,o.pos.z,1.5)):null;
+DET.prompt.push(()=>tvNear()?'<span class="kbd">Click</span> Watch the news &nbsp; <span class="kbd">E</span> Grab the TV':null);
+DET.peck.push(()=>{if(!tvNear())return false;goose.peckT=.25;tvNews();return true;});
+
+// --- wall clocks (they keep the game's time; the classroom's runs five minutes fast, on purpose)
+const CLOCKT=ctex(128,128,(g)=>{g.fillStyle='#fbfaf4';g.beginPath();g.arc(64,64,62,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=5;g.stroke();g.fillStyle='#222';g.font='700 15px Arial';g.textAlign='center';g.textBaseline='middle';
+ for(let i=1;i<=12;i++){const a=i/12*Math.PI*2;g.fillText(String(i),64+Math.sin(a)*48,64-Math.cos(a)*48);}},false);
+const CLOCKS=[];const clockFace=new THREE.MeshStandardMaterial({map:CLOCKT,roughness:.7}),handM=M(0x1a1a1a);
+function addClock(I,x,y,z,ry,fast){const g=new THREE.Group();g.position.set(I.X(x),y,I.Z(z));g.rotation.y=ry;scene.add(g);mesh(new THREE.CircleGeometry(.3,28),clockFace,0,0,.01,g,false);const rim=cyl(.32,.32,.04,M(0x3a2a1e),0,0,-.005,g,28);rim.rotation.x=Math.PI/2;
+ const hh=new THREE.Group(),mh=new THREE.Group();hh.position.z=mh.position.z=.02;g.add(hh,mh);box(.025,.15,.01,handM,0,.07,0,hh);box(.016,.23,.01,handM,0,.11,.005,mh);CLOCKS.push({I,g,hh,mh,fast:fast||0});}
+for(const I of INTL)if(I.kind==='house'&&I.X)addClock(I,-3,2.3,-5.33,0);
+addClock(CLASS,4.5,1.95,-5.33,0,5/60);addClock(BANK,-3,2.4,-4.83,0);addClock(COMM,-6,2.5,-5.83,0);addClock(MALLI,-7,2.7,-7.83,0);
+DET.tick.push(()=>{for(const C of CLOCKS){if(C.I!==INSIDE)continue;const t=(G.time+C.fast)%24;C.hh.rotation.z=-(t%12)/12*Math.PI*2;C.mh.rotation.z=-(t%1)*Math.PI*2;}});
+
+// --- bathroom doors: always locked, always a doorknob
+const BATHS=[];function addBath(I,x,z,ry,label){const g=new THREE.Group();g.position.set(I.X(x),0,I.Z(z));g.rotation.y=ry;scene.add(g);box(.96,2.06,.05,M(0x6a4a32,{roughness:.7}),0,1.03,0,g);const k=sph(.04,M(0xc8b070,{metalness:.8,roughness:.3}),.36,1,.05,g,10,8);
+ if(label)textPlane(.4,.14,128,44,(c)=>{c.fillStyle='#2a5aa0';c.fillRect(0,0,128,44);c.fillStyle='#fff';c.font='900 22px Arial';c.textAlign='center';c.fillText(label,64,30);},g,0,1.75,.03,0,false);
+ BATHS.push({I,g,x:0,z:0,n:0,w:worldOf(g,0,0,.7)});}
+for(const I of INTL)if(I.kind==='house'&&I.X)addBath(I,-7.93,3.6,Math.PI/2);
+addBath(MALLI,8,-7.93,0,'RESTROOM');addBath(COMM,6,-5.93,0,'RESTROOM');
+const BATHLINE=['It’s locked. Also it’s a doorknob. You have no thumbs. Both of these are problems.','OCCUPIED! (A long pause.) Is that a goose?','Someone inside says “Just a minute.” It has been more than a minute.','You honk at the door. The door does not honk back.','Locked. You peck the knob. The knob wins.'];
+const bathNear=()=>INSIDE?BATHS.find(B=>B.I===INSIDE&&near2(B.w.x,B.w.z,1.1)):null;
+DET.prompt.push(()=>!goose.holding&&bathNear()?'<span class="kbd">Click</span> Try the bathroom door':null);
+DET.peck.push(()=>{const B=bathNear();if(!B||goose.holding)return false;goose.peckT=.25;for(let i=0;i<3;i++)setTimeout(()=>sNoise(B.w,{len:.07,type:'lowpass',f:500,vol:.35}),i*140);toast(`<em>Bathroom</em>${BATHLINE[B.n++%BATHLINE.length]}`);return true;});
+
+// --- ceiling fans in the houses and the tavern: stand under one and lose feathers
+const FANS=[];function addFan(I,x,z){const g=new THREE.Group();g.position.set(I.X(x),3.02,I.Z(z));scene.add(g);cyl(.02,.02,.16,M(0x555555),0,.1,0,g,6);cyl(.12,.1,.12,M(0xd8d2c0),0,0,0,g,12);const r=new THREE.Group();g.add(r);
+ for(let i=0;i<4;i++){const b=box(.7,.015,.16,M(0x8a6a4a),.42,-.03,0,r);const p=new THREE.Group();p.rotation.y=i*Math.PI/2;r.remove(b);p.add(b);r.add(p);}FANS.push({I,g,r,x:I.X(x),z:I.Z(z),t:0});}
+for(const I of INTL)if(I.kind==='house'&&I.X)addFan(I,-4.5,0);addFan(TAVERN,0,0);
+DET.tick.push(dt=>{for(const F of FANS){if(F.I!==INSIDE)continue;F.r.rotation.y+=dt*7;if(near2(F.x,F.z,1.4)&&!goose.sit){F.t-=dt;if(F.t<=0){F.t=.9;dropFeathers(1);if(!D6.fan){D6.fan=1;persist();toast('<em>Ceiling fan</em>It’s doing something to your feathers. You let it.');}}}}});
+
+// --- the mall fountain: toss a dollar and wish, or rob it
+const FOUNT={x:MALLI.X(0),z:MALLI.Z(-1)};
+const WISHES=['You wish for bread. The fountain is not a bakery.','You wish for thumbs. The fountain considers it. No.','You wish that Gary would stop writing in his notebook. Somewhere, Gary writes faster.','You wish for nothing. You get it. Efficient.','You wish to be a swan. The fountain says you’re fine as you are. The fountain is lying.','You wish for the pretzel place to be open. It is not. It never is.'];
+const fountNear=()=>inRoom(MALLI)&&near2(FOUNT.x,FOUNT.z,2.7)&&!goose.holding;
+DET.prompt.push(()=>fountNear()?(D6.fDay!==G.day?'<span class="kbd">Click</span> Fish the coins out of the fountain':'<span class="kbd">Click</span> Toss a dollar in and wish'):null);
+DET.peck.push(()=>{if(!fountNear())return false;goose.peckT=.3;sNoise(goose.pos,{len:.3,type:'bandpass',f:1800,vol:.3});
+ if(D6.fDay!==G.day){D6.fDay=G.day;const n=2+Math.floor(Math.random()*5);addCash(n,'Fountain');chaos(4,'Robbed the wishing fountain',goose.pos);toast(`<em>Fountain</em>$${n} in wishes. Some of them were for you. Not in a good way.`);persist();return true;}
+ if((SAVE.cash||0)<1){toast('<em>Fountain</em>No coins. No pockets, either. You look at the water for a while.');return true;}
+ addCash(-1,'A wish',true);sTone(goose.pos,1800,1500,.08,'sine',.08);if(Math.random()<.17){SAVE.bread=(SAVE.bread||0)+1;toast('<em>Fountain</em>You wish for bread. A pretzel crumb lands near you. Close enough. (+1 bread)');}else toast(`<em>Fountain</em>${pick(WISHES)}`);return true;});
+
+// --- Room 4's class hamster
+const HAM={x:CLASS.X(4.2),z:CLASS.Z(-4.2),g:new THREE.Group(),wheel:new THREE.Group(),h:null,run:1,boost:0};
+{const g=HAM.g;g.position.set(HAM.x,.82,HAM.z);scene.add(g);box(.62,.02,.36,M(0x2a7aa0),0,.01,0,g);const wm=new THREE.MeshStandardMaterial({color:0xcfd4d8,metalness:.6,roughness:.4,wireframe:true});box(.6,.36,.34,wm,0,.2,0,g);
+ HAM.wheel.position.set(.14,.15,0);g.add(HAM.wheel);const t=mesh(new THREE.TorusGeometry(.12,.012,6,18),M(0xd84a3a),0,0,0,HAM.wheel,false);for(let i=0;i<3;i++){const s=box(.01,.24,.01,M(0xd84a3a),0,0,0,HAM.wheel);s.rotation.z=i*Math.PI/3;}
+ const h=new THREE.Group();h.position.set(-.12,.05,0);g.add(h);sph(.06,M(0xd8a060,{roughness:.9}),0,0,0,h,10,8).scale.set(1.25,.85,.9);sph(.035,M(0xd8a060),.07,.015,0,h,8,6);sph(.008,M(0x111111),.1,.03,.02,h,5,4);sph(.008,M(0x111111),.1,.03,-.02,h,5,4);HAM.h=h;
+ const s=new THREE.Group();s.position.set(0,.36,0);g.add(s);textPlane(.42,.14,160,52,(c)=>{c.fillStyle='#fffbe8';c.fillRect(0,0,160,52);c.fillStyle='#2a5a3a';c.font='900 17px Arial';c.textAlign='center';c.fillText('NIBBLES',80,22);c.font='11px Arial';c.fillText('Please don’t tap the cage (geese too)',80,42);},s,0,.1,.18,0,false);}
+const hamNear=r=>inRoom(CLASS)&&near2(HAM.x,HAM.z,r);
+DET.prompt.push(()=>!goose.holding&&hamNear(1.6)?'<span class="kbd">Click</span> Tap the cage':null);
+DET.peck.push(()=>{if(!hamNear(1.6)||goose.holding)return false;goose.peckT=.25;HAM.boost=4;sTone(V(HAM.x,1,HAM.z),2600,3200,.06,'square',.04);
+ toast(pick(['<em>Nibbles</em>Nibbles runs faster. Nibbles has been notified.','<em>Nibbles</em>You tap the cage. Nibbles stares. You stare. Nibbles wins.','<em>Nibbles</em>Nibbles stuffs a whole seed in each cheek, at you.']));return true;});
+DET.tick.push(dt=>{if(!inRoom(CLASS))return;const watch=hamNear(2.4)&&HAM.boost<=0;HAM.boost-=dt;const sp=HAM.boost>0?16:watch?0:6;HAM.wheel.rotation.z-=dt*sp;
+ if(watch){HAM.h.position.set(-.12,.05,0);HAM.h.rotation.y=Math.atan2(-(goose.pos.z-HAM.z),goose.pos.x-HAM.x);}else{HAM.h.position.set(.14,.06+Math.abs(Math.sin(G.t*sp))*.01,0);HAM.h.rotation.y=Math.PI;}});
+
+// --- the community board: flyers, and a count of days since the last goose incident
+const CBOARD={};{const g=new THREE.Group();g.position.set(COMM.X(-2),1.6,COMM.Z(-5.93));scene.add(g);box(2.2,1.3,.05,M(0x6a4a32),0,0,-.02,g);CBOARD.t=textPlane(2.1,1.2,420,240,()=>{},g,0,0,.01,0,false);CBOARD.w=worldOf(g,0,0,.8);}
+function cboardFlyers(){const L=SAVE.det.log;const last=L.length?L[L.length-1].d:null;const since=last===null?(G.day||1):(G.day||1)-last;const f=[];
+ if(typeof WAFF!=='undefined'&&WAFF.c&&!SAVE.det.waffles)f.push('LOST CAT: Waffles. Orange. Answers to nothing. Reward.');
+ f.push('GOOSE WATCH. Meets Thursdays. Bring a broom and a sense of resignation.');f.push('FOUND: One (1) feather. Is it yours? Please come get it. Please don’t come.');
+ if(D5&&D5.prem>100)f.push(`Westhaven Mutual reminds you: premiums are ${D5.prem}% of normal. Thank you, goose.`);if(SAVE.det.stolen&&SAVE.det.stolen.length)f.push(`LOST: ${plainItem(SAVE.det.stolen[SAVE.det.stolen.length-1].n)}. Last seen in a beak.`);
+ f.push('BINGO Wednesday. B-12. I-19. N-HONK (that was not a call).');f.push('Lawns mowed. Saturdays. Ask for Hal. Hal will find you.');return {since,f};}
+function cboardDraw(){const {since,f}=cboardFlyers();const t=ctex(420,240,(g)=>{g.fillStyle='#c09a6a';g.fillRect(0,0,420,240);for(let i=0;i<300;i++){g.fillStyle=`rgba(90,60,30,${Math.random()*.25})`;g.fillRect(Math.random()*420,Math.random()*240,2,2);}
+ g.fillStyle='#fdfdf8';g.fillRect(12,12,150,110);g.fillStyle='#222';g.textAlign='center';g.font='800 12px Arial';g.fillText('DAYS SINCE LAST',87,32);g.fillText('GOOSE INCIDENT',87,48);g.font='900 52px Arial';g.fillStyle=since?'#2a6a3a':'#c0201e';g.fillText(String(since),87,104);
+ const cols=['#fff6a8','#bfe3ff','#ffd0d8','#d8f5c8','#ffe2b8'];const slots=[[12,130,150,98],[176,12,112,104],[296,12,112,104],[176,124,112,104],[296,124,112,104]];
+ f.slice(0,5).forEach((s,i)=>{const [x,y,w,h]=slots[i];g.fillStyle=cols[i];g.fillRect(x,y,w,h);g.fillStyle='#222';g.textAlign='left';g.font='11px Arial';wrapText(g,s,x+6,y+18,w-12,13);g.fillStyle='#c0201e';g.beginPath();g.arc(x+w/2,y+5,3,0,7);g.fill();});},false);
+ if(CBOARD.t.mat.map)CBOARD.t.mat.map.dispose();CBOARD.t.mat.map=t;CBOARD.t.mat.needsUpdate=true;}
+const cbNear=()=>inRoom(COMM)&&near2(CBOARD.w.x,CBOARD.w.z,1.6);
+DET.prompt.push(()=>!goose.holding&&cbNear()?'<span class="kbd">Click</span> Read the community board':null);
+DET.peck.push(()=>{if(!cbNear()||goose.holding)return false;goose.peckT=.25;const {since,f}=cboardFlyers();showDlg('Community board',`DAYS SINCE LAST GOOSE INCIDENT: ${since}${since?'':' (someone has crossed out a 1)'}\n\n`+f.map(s=>'• '+s).join('\n'),[]);return true;});
+DET.tick.push(()=>{if(!inRoom(COMM))return;const k=(G.day||1)+':'+SAVE.det.log.length;if(CBOARD.k!==k){CBOARD.k=k;cboardDraw();}});
+
+// --- the bank pen is on a chain
+const PEN=addObj('pen','Bank pen (chained)',BANK.X(-2.1),.95,BANK.Z(-1.2),'none',{rotY:.4});PEN.anchor=V(BANK.X(-2.3),.95,BANK.Z(-1.35));
+{const ch=box(.006,.006,1,M(0xb8bcc0,{metalness:.9,roughness:.3}),0,0,0,scene);ch.visible=false;PEN.chain=ch;}
+DET.tick.push(()=>{const o=PEN,ch=o.chain;if(!inRoom(BANK)){ch.visible=false;return;}const a=o.anchor,p=o.mesh.position;const d=a.distanceTo(p);ch.visible=d>.03;if(ch.visible){ch.position.copy(a).add(p).multiplyScalar(.5);ch.scale.z=d;ch.lookAt(p);}
+ if(o.heldBy===goose&&Math.hypot(goose.pos.x-a.x,goose.pos.z-a.z)>.95){goose.holding=null;o.heldBy=null;o.rest=false;o.vel.set(0,0,0);o.pos.set(a.x+.15,a.y,a.z+.1);o.mesh.position.copy(o.pos);
+  sNoise(a,{len:.15,type:'highpass',f:3000,vol:.35});toast(pick(['<em>The pen</em>It’s chained to the counter. The bank trusts no one. Correctly.','<em>The pen</em>The chain runs out. The pen goes home. You do not get to keep the pen.']));}});
+
+// --- the mall music: same muzak speaker, a different genre every hour
+const MALLG=['smooth','jazz','classical','country','lofi','reggae','rock','metal','electro','hiphop'];
+const MALLN={smooth:'smooth jazz',jazz:'jazz',classical:'Vivaldi, slowly',country:'country, for some reason',lofi:'lo-fi beats to shop to',reggae:'reggae, very quietly',rock:'classic rock, on a pan flute',metal:'heavy metal (instrumental, sad)',electro:'electronic (one oontz)',hiphop:'hip-hop (radio edit of the radio edit)'};
+function mallMusic(){if(INSIDE!==MALLI||DRV.car||G.prison){if(RADIO.mallSt!==undefined){RADIO.st=RADIO.mallSt;RADIO.mallSt=undefined;RADIO.next=0;}return false;}
+ const k=MALLG[((G.day||1)*7+Math.floor(G.time))%MALLG.length];const i=STATIONS.findIndex(s=>s.k===k);if(i<0)return false;if(RADIO.mallSt===undefined)RADIO.mallSt=RADIO.st;
+ if(RADIO.st!==i){RADIO.st=i;RADIO.next=0;if(G.t>(D6.mallT||0)){D6.mallT=G.t+20;toast(`<em>Mall music</em>Now playing: ${MALLN[k]}.`);}}return true;}
+/* ---------- little details, part 7: what the town sounds like ----------
+   Footsteps by surface (asphalt, wood floors, snow, puddles, car roofs), car radios leaking out of passing cars, a dog
+   answering your honk, porch wind chimes, the church organist practising on weekday afternoons, a honk that goes
+   hoarse if you spam it, doors that creak, crickets that stop when you get close, kids honking back, and gulls over
+   the lake. Hooks: stepSound asks surfStep first; doHonk's radius and sHonk's pitch read DET.hoarse. */
+const D7=SAVE.det;const far2=(p,r)=>Math.hypot(goose.pos.x-p.x,goose.pos.z-p.z)>r;
+
+// --- footsteps by surface
+function surfStep(v,run,side){const g=goose,p=g.pos;let k=null;
+ if(p.y>.45&&PLAT.some(q=>q.car&&p.x>q.x0&&p.x<q.x1&&p.z>q.z0&&p.z<q.z1&&Math.abs(q.y-p.y)<.15))k='metal';
+ else if(INSIDE)k='wood';else if(g.inStore||p.y>.5)return false;
+ else if(WX.cover>.3&&!onRoad(p.x,p.z))k='snow';
+ else if((WX.wet||0)>.4&&(onWalk(p.x,p.z)||onRoad(p.x,p.z)))k='wet';
+ else if(onRoad(p.x,p.z))k='road';else return false;
+ if(k==='metal'){sTone(p,rand(820,980),640,.07,'square',.05*v);sNoise(p,{len:.05,type:'bandpass',f:3200,q:2,vol:.18*v,a:.002});}
+ else if(k==='wood'){sTone(p,rand(150,200)+(side?12:0),110,.08,'sine',.16*v);sNoise(p,{len:.05,type:'lowpass',f:900,vol:.22*v,a:.003});}
+ else if(k==='snow'){sNoise(p,{len:run?.1:.14,type:'highpass',f:rand(1800,2600),vol:.2*v,a:.01});sNoise(p,{len:.1,type:'lowpass',f:420,vol:.16*v,a:.005});}
+ else if(k==='wet'){sNoise(p,{len:.11,type:'bandpass',f:rand(1100,1700),q:.6,vol:.28*v,a:.003});sNoise(p,{len:.04,type:'highpass',f:4200,vol:.12*v,a:.002});}
+ else{sNoise(p,{len:.05,type:'bandpass',f:rand(650,900)+(side?60:0),q:1,vol:.3*v,a:.003});sNoise(p,{len:.03,type:'highpass',f:3800,vol:.06*v,a:.002});}
+ DET.surf=k;return true;}
+
+// --- car radios: some cars have something on, and it leaks out when they pass
+const CARRAD=['thump','twang','talk','thump','classic'];
+DET.tick.push(dt=>{if(!outdoors()||!AC)return;DET.crT=(DET.crT||0)-dt;if(DET.crT>0)return;DET.crT=.25;let best=null,bd=11;
+ for(const c of cars){if(!c.g||c.g.visible===false||c.parked||c.exploded)continue;if(c.radioK===undefined)c.radioK=Math.random()<.45?pick(CARRAD):null;if(!c.radioK)continue;const d=Math.hypot(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);if(d<bd){bd=d;best=c;}}
+ if(!best)return;const p=best.pos,b=(DET.crB=(DET.crB||0)+1),v=.5*(1-bd/11);
+ if(best.radioK==='thump'){sTone(p,62,48,.22,'sine',.5*v);if(b%2)sNoise(p,{len:.04,type:'highpass',f:6000,vol:.05*v});}
+ else if(best.radioK==='twang'){sTone(p,[196,247,294,247][b%4],[196,247,294,247][b%4]*.98,.22,'triangle',.12*v);}
+ else if(best.radioK==='classic'){sTone(p,[110,110,147,131][b%4],98,.2,'sawtooth',.06*v);sNoise(p,{len:.05,type:'bandpass',f:2200,vol:.06*v});}
+ else sNoise(p,{len:.2,type:'bandpass',f:rand(350,700),q:3,vol:.16*v,a:.02});});
+
+// --- somebody's dog answers; the kids honk back
+DET.honk.push(()=>{if(!outdoors())return;const t=G.t;
+ if(t>(DET.dogCD||0)){DET.dogCD=t+6;const dogs=[DOG,PICK].filter(d=>d&&d.pos&&(!d.g||d.g.visible!==false));let best=null,bd=40;for(const d of dogs){const dd=dist(d.pos,goose.pos);if(dd<bd){bd=dd;best=d;}}
+  if(best){const p=best.pos.clone();setTimeout(()=>sBark(p),650);setTimeout(()=>sBark(p),1000);if(!D7.dogAns){D7.dogAns=1;setTimeout(()=>toast(`<em>${best.name||'Pickles'}</em>Answers. You have started something.`),1200);}}
+  else if(Math.random()<.3){const a=rand(0,6.28),p=V(goose.pos.x+Math.sin(a)*60,0,goose.pos.z+Math.cos(a)*60);setTimeout(()=>{if(!playFile('bark',p,.25,1.1))sTone(p,560,300,.1,'sawtooth',.05);},900);}}
+ if(t>(DET.kidCD||0)){const kid=NPCS.find(n=>n.role==='kid'&&n.active!==false&&!n.sleep&&n.state!=='flee'&&n.h&&dist(n.pos,goose.pos)<15);if(kid){DET.kidCD=t+8;
+  setTimeout(()=>{if(kid.active===false)return;kid.sayCD=0;sayText(kid,pick(['HONK!','honk honk!','HOOOONK','HONK! (hops)']),true);sTone(kid.pos,720,560,.2,'square',.1);sTone(kid.pos,760,600,.16,'square',.08,.24);
+   const ad=NPCS.find(n=>n.role!=='kid'&&n.role!=='animal'&&n.active!==false&&n.state==='route'&&n.h&&dist(n.pos,kid.pos)<10);if(ad&&Math.random()<.5)setTimeout(()=>{ad.sayCD=0;sayText(ad,pick(['Don’t encourage it.','Please don’t honk at the goose.','We don’t honk back, sweetie.']),true);},900);},700);}}});
+
+// --- a honk goes hoarse if you overdo it
+DET.honk.push(()=>{DET.hoarse=Math.min(1,(DET.hoarse||0)+.11);if(DET.hoarse>.65&&!DET.hoarseSaid){DET.hoarseSaid=1;toast('<em>Honk</em>Your honk is going. Maybe drink some pond.');}
+ if(DET.hoarse>.4&&AC)sNoise(goose.pos,{len:.28,type:'bandpass',f:900,q:1.5,vol:.18*DET.hoarse,a:.02});});
+DET.tick.push(dt=>{if(DET.hoarse>0){DET.hoarse=Math.max(0,DET.hoarse-dt*(goose.inWater||inPond(goose.pos.x,goose.pos.z)?.12:.025));if(DET.hoarse<.2)DET.hoarseSaid=0;}});
+const hoarseRate=()=>1-.18*(DET.hoarse||0);
+
+// --- doors creak (the bank oils its hinges; of course it does)
+DET.tick.push(()=>{if(INSIDE===DET.lastIn)return;const I=INSIDE||DET.lastIn;DET.lastIn=INSIDE;if(!I||!AC||I===BANK)return;const f=280+hrand(I.id.length,I.id.charCodeAt(0),3)*260;
+ sTone(goose.pos,f,f*1.6,.45,'sawtooth',.035);sTone(goose.pos,f*1.5,f*.9,.3,'square',.02,.35);});
+
+// --- porch wind chimes
+const CHIMES=[];{const hs=HROWS.flatMap(r=>r.hs).filter((h,i)=>i%7===2).slice(0,4);for(const h of hs){const p=porchOf(h),s=sideOf(h);const g=new THREE.Group();g.position.set(p.x-.9,2.35,p.z-s*.35);scene.add(g);
+ cyl(.11,.11,.015,M(0x8a6a4a),0,0,0,g,10);const rods=[];for(let i=0;i<5;i++){const a=i/5*6.28;const r=new THREE.Group();r.position.set(Math.sin(a)*.08,-.01,Math.cos(a)*.08);g.add(r);cyl(.008,.008,.22+i*.04,M(0xc8ccd0,{metalness:.9,roughness:.25}),0,-(.11+i*.02),0,r,5);rods.push(r);}
+ CHIMES.push({g,rods,x:g.position.x,z:g.position.z,t:rand(0,3),notes:[1046,1175,1319,1568,1760].map(f=>f*(.9+hrand(h.x,h.z,5)*.2))});}}
+DET.tick.push(dt=>{if(!outdoors())return;const wind=.25+(WX.rain||0)*.6+(WX.fog?0:.1);for(const C of CHIMES){const d=Math.hypot(goose.pos.x-C.x,goose.pos.z-C.z);if(d>30)continue;
+ C.rods.forEach((r,i)=>{r.rotation.x=Math.sin(G.t*(1.6+i*.3)+i)*.25*wind;r.rotation.z=Math.cos(G.t*(1.3+i*.2)+i*2)*.2*wind;});
+ C.t-=dt*(d<1.6?6:1);if(C.t<=0&&AC){C.t=rand(.6,2.6)/wind;const n=d<1.6?3:1;for(let k=0;k<n;k++)sTone(V(C.x,2,C.z),pick(C.notes),pick(C.notes)*1.002,1.6,'sine',.05,k*.12);}}});
+
+// --- the organist practises weekday afternoons; one hymn, since 1987
+const HYMN=[[262,330,392],[220,262,330],[175,220,262],[196,247,294],[262,330,392],[175,220,262],[196,247,294],[262,330,392]];const CHP={x:CHURCH.door[0],z:CHURCH.door[1]};
+DET.tick.push(dt=>{const d=dow();if(!outdoors()||d<1||d>5||G.time<15||G.time>=17||!AC){return;}const dd=Math.hypot(goose.pos.x-CHP.x,goose.pos.z-CHP.z);if(dd>48)return;
+ DET.orgT=(DET.orgT||0)-dt;if(DET.orgT>0)return;const i=(DET.orgI=(DET.orgI||0)+1)%HYMN.length;const wrong=Math.random()<.12;DET.orgT=wrong?2.6:1.5;const p=V(CHP.x,3,CHP.z-4);
+ HYMN[i].forEach((f,k)=>{const ff=wrong&&k===1?f*1.06:f;sTone(p,ff,ff,1.4,'triangle',.07);sTone(p,ff*2,ff*2,1.4,'square',.012);});sTone(p,HYMN[i][0]/2,HYMN[i][0]/2,1.4,'sine',.08);
+ if(dd<26&&!D7.organ){D7.organ=1;persist();toast('<em>Westhaven Community Church</em>The organist is practising. It is the same hymn. It is always the same hymn.');}});
+
+// --- crickets at night, which stop when you get close
+const CRICK=[];{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<300&&CRICK.length<40;i++){const x=-150+r()*300,z=-180+r()*310;if(onWalk(x,z)||onRoad(x,z)||WATERS.some(W=>((x-W.x)/(W.rx||W.r||10))**2+((z-W.z)/(W.rz||W.r||10))**2<1.3))continue;CRICK.push({x,z,t:r()*2,quiet:0,f:4200+r()*900});}}
+DET.tick.push(dt=>{if(!outdoors()||!isNight()||!AC||(WX.rain||0)>.5||WX.cover>.3)return;for(const C of CRICK){const d=Math.hypot(goose.pos.x-C.x,goose.pos.z-C.z);if(d>28)continue;if(d<6){C.quiet=4;continue;}
+ if(C.quiet>0){C.quiet-=dt;continue;}C.t-=dt;if(C.t<=0){C.t=rand(.7,1.4);const p=V(C.x,.2,C.z);for(let k=0;k<3;k++)sTone(p,C.f,C.f*1.01,.04,'sine',.04,k*.07);}}});
+
+// --- gulls over the lake
+const GULLS=[];{const wm=M(0xf4f4f0,{roughness:.8}),gm=M(0x9aa0a6,{roughness:.8});for(let i=0;i<4;i++){const g=new THREE.Group();scene.add(g);sph(.16,wm,0,0,0,g,8,6).scale.set(1,.8,2);sph(.08,wm,0,.06,.26,g,6,5);cone(.025,.08,M(0xe8b040),0,.06,.36,g,5).rotation.x=Math.PI/2;
+ const wl=new THREE.Group(),wr=new THREE.Group();g.add(wl,wr);box(.6,.02,.22,gm,-.3,0,0,wl);box(.6,.02,.22,gm,.3,0,0,wr);GULLS.push({g,wl,wr,a:i*1.6,r:12+i*4,y:7+i*1.5,sp:.25+i*.05,swoop:0});}}
+DET.tick.push(dt=>{const d=Math.hypot(goose.pos.x-LAKE.x,goose.pos.z-LAKE.z);const vis=outdoors()&&d<140&&!isNight();for(const Gl of GULLS){Gl.g.visible=vis;if(!vis)continue;Gl.a+=dt*Gl.sp;
+ let x=LAKE.x+Math.cos(Gl.a)*Gl.r*1.6,z=LAKE.z+Math.sin(Gl.a)*Gl.r*.7,y=Gl.y+Math.sin(G.t*.7+Gl.r)*.6;if(Gl.swoop>0){Gl.swoop-=dt;const k=Math.sin(Math.min(1,Gl.swoop/3)*Math.PI);x+=(goose.pos.x-x)*k*.9;z+=(goose.pos.z-z)*k*.9;y+=(1.6-y)*k;}
+ Gl.g.position.set(x,y,z);Gl.g.rotation.y=-Gl.a+(Gl.sp>0?0:Math.PI);const f=Math.sin(G.t*9+Gl.r)*.5;Gl.wl.rotation.z=f;Gl.wr.rotation.z=-f;}
+ if(!vis||!AC)return;DET.gullT=(DET.gullT||rand(3,7))-dt;if(DET.gullT<=0&&d<70){DET.gullT=rand(3,8);const Gl=pick(GULLS);for(let k=0;k<3;k++)sTone(Gl.g.position,1900-k*120,950,.22,'sawtooth',.05,k*.26);}
+ const food=goose.holding&&goose.holding.food;if(food&&d<45&&G.t>(DET.gullSw||0)){DET.gullSw=G.t+25;const Gl=pick(GULLS);Gl.swoop=3;for(let k=0;k<4;k++)sTone(Gl.g.position,2100,1100,.18,'sawtooth',.06,k*.2);
+  if(!D7.gull){D7.gull=1;persist();toast('<em>Seagull</em>It looks at your food. Seagulls have no rules. You respect that.');}}});
+/* ---------- little details, part 8: the animals ----------
+   Sheldon shows up late (but shows up), Rocco keeps a pile of shiny things behind the market (drop shiny things near
+   it), Duncan salutes Animal Control trucks, Biscuit leaves you presents at the nest, squirrels go for dropped bread,
+   pigeons take off in a wave, the pond ducks line up behind you when you have bread, cats sit on warm hoods, frogs
+   croak along to your car radio, and on Fridays and Saturdays a Canada goose turns up at the pond. */
+const D8=SAVE.det;if(D8.shiny===undefined)D8.shiny=0;
+
+// --- Sheldon is late
+DET.tick.push(()=>{const S=SHELDON;if(!S.follow||G.prison){S.late=false;return;}const d=dist(S.pos,goose.pos);if(d>18)S.late=true;
+ else if(S.late&&d<3){S.late=false;S.sayCD=0;sayText(S,pick(['*arrives*','Sorry. Traffic.','*was always going to get here*','I’m here. Start again.']),true);if(!D8.shelLate){D8.shelLate=1;persist();toast('<em>Sheldon</em>Has arrived. Eventually. He would like you to know he was never lost.');}}});
+
+// --- Rocco's shiny pile
+const PILE={x:ROCCO.home.x+.9,z:ROCCO.home.z+.7};{const N=60;const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.05,.012,8),new THREE.MeshStandardMaterial({metalness:.85,roughness:.3}),N);im.castShadow=false;
+ const o=new THREE.Object3D(),c=new THREE.Color();let s=21;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<N;i++){const a=r()*6.28,rr=Math.sqrt(r())*.55*(1-i/N*.5),h=(1-rr/.6)*.28*(i/N)+.01;
+  o.position.set(PILE.x+Math.cos(a)*rr,h,PILE.z+Math.sin(a)*rr);o.rotation.set(r()*1.2-.6,r()*6,r()*1.2-.6);o.scale.setScalar(.6+r()*.9);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,c.setHex([0xd8b84a,0xc8ccd0,0xb87333,0xe8e8e0][i%4]));}
+ scene.add(im);PILE.im=im;PILE.N=N;}
+const SHINY=/jewelry|trophy|goldbar|bottle|^pen$|wrench|mic|wallet|moneybag/;
+DET.slow.push(()=>{PILE.im.count=Math.min(PILE.N,10+(G.day||1)*2+D8.shiny*5);if(!outdoors()||dist(goose.pos,PILE)>14)return;
+ if(dist(goose.pos,PILE)<3&&!D8.pileSeen){D8.pileSeen=1;persist();toast('<em>Rocco’s collection</em>Bottle caps, a spoon, three keys to nothing. Do not touch the collection.');}
+ for(const o of OBJS){if(o.gone||o.heldBy||!SHINY.test(o.kind)||Math.hypot(o.pos.x-PILE.x,o.pos.z-PILE.z)>1.6)continue;o.gone=true;o.mesh.visible=false;o.respawn=0;D8.shiny++;persist();
+  ROCCO.sayCD=0;sayText(ROCCO,pick(['*adds it to the collection*','*chitters reverently*','*arranges it with care*']),true);toast(`<em>Rocco</em>${o.name} has joined the collection. It is the best thing in it. Don’t tell the spoon.`);break;}});
+
+// --- Duncan salutes Animal Control
+const ACPARK=[[-46,110],[-38,110]];
+DET.slow.push(()=>{const D=DUNCAN;if(!outdoors()||G.t<(D.salCD||0))return;let t=null;if(TRUCK&&TRUCK.g&&TRUCK.g.visible&&dist(TRUCK.pos,D.pos)<16)t=TRUCK.pos;else for(const [x,z] of ACPARK)if(Math.hypot(D.pos.x-x,D.pos.z-z)<9)t={x,z};
+ if(!t)return;D.salCD=G.t+40;D.salT=1.6;D.salAt={x:t.x,z:t.z};D.sayCD=0;sayText(D,pick(['*salutes*','*salutes the truck*','*QUACK* (respectfully)']),true);
+ if(!D8.salute){D8.salute=1;persist();toast('<em>Duncan</em>Salutes the Animal Control truck. He respects the uniform. He does not respect you.');}});
+DET.tick.push(dt=>{const D=DUNCAN;if(!(D.salT>0))return;D.salT-=dt;const g=D.m.g;g.rotation.y=Math.atan2(D.salAt.x-D.pos.x,D.salAt.z-D.pos.z);g.rotation.x=-.35*Math.sin(Math.min(1,D.salT/1.6)*Math.PI);if(D.salT<=0)g.rotation.x=0;});
+
+// --- Biscuit leaves presents at the nest (if you were nice to her that day)
+const GIFTS=[['ball','A slobbery tennis ball (from Biscuit)'],['frisbee','A chewed frisbee (from Biscuit)'],['rubberduck','A rubber duck, previously owned (from Biscuit)'],['paper','Somebody’s newspaper (from Biscuit)']];
+DET.slow.push(()=>{if(!outdoors())return;const day=G.day||1;if(DOG&&dist(DOG.pos,goose.pos)<4&&DOG.state!=='chase'){D8.bisT=(D8.bisDay===day?(D8.bisT||0):0)+.5;D8.bisDay=day;}
+ if(D8.giftDay!==day&&D8.bisDay===day-1&&(D8.bisT||0)>=10&&G.time>=6){D8.giftDay=day;const [k,n]=GIFTS[day%GIFTS.length];const o=addObj(k,n,NEST.x+rand(-.6,.6),0,NEST.z+1.4,'none',{});o.gift=1;persist();
+  toast(`<em>Biscuit</em>Left something at your nest. It’s ${k==='paper'?'dry. Somehow.':'wet.'}`);}});
+
+// --- squirrels go for bread on the ground
+DET.slow.push(()=>{if(!outdoors())return;for(const a of WILD){if(a.sp!=='squirrel'||!a.amb)continue;if(a.steal){const o=a.steal;if(o.heldBy||o.gone){a.steal=null;a.home=a.home0;continue;}a.wp={x:o.pos.x,z:o.pos.z};a.wt=2;a.home=V(o.pos.x,0,o.pos.z);
+  if(dist(a.pos,o.pos)<.5){o.gone=true;o.mesh.visible=false;a.steal=null;a.home=a.home0;a.flee=3;sayText(a,'*takes it*',true);if(dist(goose.pos,a.pos)<25)toast(pick(['<em>Squirrel</em>Took the bread. Did not ask. You respect it a little.','<em>Squirrel</em>That was your bread. It is a squirrel’s bread now.']));}continue;}
+ if(dist(a.pos,goose.pos)>40)continue;const o=OBJS.find(q=>!q.gone&&!q.heldBy&&q.rest&&/bread|baguette|roll|sandwich/.test(q.kind)&&dist(q.pos,a.pos)<14&&dist(q.pos,goose.pos)>2.5);if(o&&!WILD.some(b=>b.steal===o)){a.steal=o;a.home0=a.home0||a.home.clone();}}});
+
+// --- pigeons leave in a wave (the plaza has a proper flock now)
+for(const [x,z] of [[9,31.5],[11,32.6],[12.5,31],[10,34.4],[13.6,33.2],[15,31.8]])wildActor({id:'amb',name:'Pigeon',sp:'pigeon',at:[x,z],r:2.5,amb:true,h2:.6});
+DET.tick.push(()=>{if(!outdoors())return;for(const a of WILD){if(a.sp!=='pigeon')continue;if(a.flee>0&&!a.waved){a.waved=1;let n=0;for(const b of WILD){if(b===a||b.sp!=='pigeon'||b.flee>0||b.waveAt)continue;const d=dist(a.pos,b.pos);if(d<14){b.waveAt=G.t+d*.09;n++;}}
+   if(n>=1&&!D8.wave){D8.wave=1;persist();toast('<em>Pigeons</em>They leave in a wave. Like at a stadium. For you.');}}
+  if(a.waveAt&&G.t>=a.waveAt){a.waveAt=0;a.flee=2.5;a.waved=1;}if(a.flee<=0)a.waved=0;}});
+
+// --- the pond ducks line up behind you when you have bread
+const DTRAIL=[];DET.tick.push(dt=>{const hold=goose.holding&&/bread|baguette|roll/.test(goose.holding.kind);const pd=Math.hypot(goose.pos.x-POND.x,goose.pos.z-POND.z);const want=hold&&outdoors()&&pd<24&&!goose.swim;
+ const last=DTRAIL[0];const jd=last?Math.hypot(last.x-goose.pos.x,last.z-goose.pos.z):9;if(jd>2.5)DTRAIL.length=0;if(!last||jd>.35){DTRAIL.unshift({x:goose.pos.x,z:goose.pos.z,y:goose.pos.y});if(DTRAIL.length>40)DTRAIL.pop();}
+ DUCKS.forEach((d,i)=>{if(want&&d.flee<=0){if(!d.line){d.line=1;if(i===0&&!D8.duckLine){D8.duckLine=1;persist();toast('<em>Ducks</em>They’ve formed a line. Single file. They have done this before.');}}
+   const tp=DTRAIL[Math.min(DTRAIL.length-1,4+i*3)];const p=d.g.position;const dx=tp.x-p.x,dz=tp.z-p.z,dd=Math.hypot(dx,dz);if(dd>.05){const s=Math.min(dd,dt*5);p.x+=dx/dd*s;p.z+=dz/dd*s;d.g.rotation.y=Math.atan2(dx,dz);}
+   p.y=Math.max(inPond(p.x,p.z)?.03:groundY(p.x,p.z),0)+Math.abs(Math.sin(G.t*9+i))*.03;d.g.rotation.z=Math.sin(G.t*9+i)*.12;}
+  else if(d.line){const tx=POND.x+Math.cos(d.a)*POND.rx*d.r,tz=POND.z+Math.sin(d.a)*POND.rz*d.r;const p=d.g.position;const dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz);if(dd<.3){d.line=0;d.g.rotation.z=0;}else{const s=Math.min(dd,dt*3);p.x+=dx/dd*s;p.z+=dz/dd*s;d.g.rotation.y=Math.atan2(dx,dz);}}});});
+
+// --- cats sit on warm hoods (park a car you drove; a cat will find it)
+DET.tick.push(()=>{const c=DRV.car;if(DET.lastCar&&!c){const L=DET.lastCar;L.warmT=G.t;L.warmCat=null;}DET.lastCar=c||null;});
+DET.slow.push(()=>{if(!outdoors())return;for(const c of ALLCARS()){if(!c.warmT||c.two)continue;if(G.t-c.warmT>150||c===DRV.car){if(c.warmCat){const a=c.warmCat;a.hood=null;a.onHood=0;a.pos.y=0;a.home=a.home0;c.warmCat=null;}c.warmT=0;continue;}
+  if(!c.warmCat){const cat=WILD.filter(a=>a.sp==='cat'&&a.amb&&!a.hood).sort((a,b)=>dist(a.pos,c.pos)-dist(b.pos,c.pos))[0];if(cat&&dist(cat.pos,c.pos)<35){cat.hood=c;cat.home0=cat.home0||cat.home.clone();c.warmCat=cat;}}
+  const a=c.warmCat;if(!a)continue;if(dist(goose.pos,c.pos)<1.8){sayText(a,'*hiss*',true);a.flee=3;a.pos.y=0;a.onHood=0;a.hood=null;a.home=a.home0;c.warmCat=null;c.warmT=0;continue;}
+  if(!a.onHood){a.home=V(c.pos.x,0,c.pos.z);a.wp={x:c.pos.x,z:c.pos.z};a.wt=2;}if(dist(a.pos,c.pos)<(c.L||4)/2+1.2&&!a.onHood){a.onHood=1;if(!D8.hoodCat&&dist(goose.pos,c.pos)<30){D8.hoodCat=1;persist();toast('<em>Cat</em>Is sitting on the hood of the car you just parked. It’s warm. This is the deal now.');}}}});
+DET.tick.push(()=>{for(const a of WILD){if(a.sp!=='cat'||!a.hood)continue;const c=a.hood;if(a.onHood){const fx=Math.sin(c.hd||0),fz=Math.cos(c.hd||0);const hx=c.pos.x+fx*(c.L||4)*.3,hz=c.pos.z+fz*(c.L||4)*.3;a.pos.set(hx,(c.roofY||1.4)*.68,hz);a.wp={x:hx,z:hz};a.wt=2;a.home.set(hx,0,hz);a.spd=0;}}});
+
+// --- frogs croak along to the car radio by the water
+DET.tick.push(dt=>{const c=DRV.car;if(!c||G.prison||!RADIO.st||!AC)return;const W=[POND,LAKE].find(w=>Math.hypot(c.pos.x-w.x,c.pos.z-w.z)<w.rx+26);if(!W)return;DET.frogT=(DET.frogT||0)-dt;if(DET.frogT>0)return;DET.frogT=.5;
+ const p=W===POND?WILDID.ribbington.pos:V(W.x+W.rx*.8,0,W.z);const k=(DET.frogK=(DET.frogK||0)+1);sTone(p,k%4===3?150:110,k%4===3?120:90,.16,'square',.09);if(k%2)sTone(p,180,140,.12,'sawtooth',.05,.25);
+ if(W===POND&&!D8.frogs&&k>4){D8.frogs=1;persist();toast('<em>Lord Ribbington</em>Is croaking along to your radio. He knows all the words. There are no words.');}});
+
+// --- the Canada goose: Fridays and Saturdays at the pond. Taller. Worse.
+const RIVAL={g:new THREE.Group(),pos:V(POND.x+POND.rx+2.5,0,POND.z-1),rot:0,name:'Canada goose',sayCD:0,bubbleT:0,h2:1.3,state:'off',resp:0,honkT:0,neck:null};
+{const g=RIVAL.g,b=M(0x7a6a58,{roughness:.9}),k=M(0x141414,{roughness:.7}),w=M(0xf2efe8,{roughness:.9});sph(.3,b,0,.5,0,g,12,10).scale.set(.85,.75,1.35);sph(.2,M(0xe8e2d8,{roughness:.9}),0,.42,.12,g,10,8).scale.set(.95,.7,1.3);sph(.18,k,0,.5,-.42,g,8,6).scale.set(.7,.6,1.1);
+ const n=new THREE.Group();n.position.set(0,.62,.3);g.add(n);cyl(.06,.075,.62,k,0,.3,0,n,8);const h=sph(.1,k,0,.62,.05,n,10,8);h.scale.set(.85,.9,1.2);sph(.07,w,0,.6,.06,n,8,6).scale.set(1.25,.7,.8);box(.06,.04,.14,k,0,.6,.19,n);
+ for(const s of [-1,1])cyl(.018,.018,.3,M(0x2a2a2a),.1*s,.15,0,g,6);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.scale.setScalar(1.12);g.visible=false;scene.add(g);RIVAL.neck=n;}
+function rivalHonk(){sTone(RIVAL.pos,260,200,.32,'sawtooth',.16);sTone(RIVAL.pos,262,205,.32,'square',.06);}
+DET.slow.push(()=>{const R=RIVAL,d=dow(),day=G.day||1;const on=(d===5||d===6)&&G.time>=8&&G.time<19&&day>=3&&D8.rivalGone!==day;if(on&&R.state==='off'){R.state='idle';R.resp=0;R.pos.set(POND.x+POND.rx+2.5,0,POND.z-1);R.g.visible=true;}
+ if(!on&&R.state!=='off'&&R.state!=='leave'){R.state='off';R.g.visible=false;}});
+DET.honk.push(()=>{const R=RIVAL;if(R.state==='off'||R.state==='leave'||dist(R.pos,goose.pos)>11)return;R.resp++;R.honkT=.8;setTimeout(rivalHonk,450);
+ if(R.resp>=3){R.state='leave';D8.rivalGone=G.day||1;D8.rivalWins=(D8.rivalWins||0)+1;persist();sayText(R,'*leaves, slowly, with dignity*',true);toast('<em>Canada goose</em>It leaves. This isn’t over. It is, actually, over until next Friday.');}});
+DET.peck.push(()=>{const R=RIVAL;if(R.state==='off'||R.state==='leave'||dist(R.pos,goose.pos)>1.6)return false;goose.peckT=.3;rivalHonk();hurtGoose(6,'other');R.resp++;sayText(R,'*HONK* (in French)',true);toast('<em>Canada goose</em>It pecks back. Harder. It has done this in two countries.');return true;});
+DET.tick.push(dt=>{const R=RIVAL;if(R.state==='off')return;if(!outdoors()&&R.state!=='leave'){return;}const gd=dist(R.pos,goose.pos);let tx=R.pos.x,tz=R.pos.z,sp=0;
+ if(R.state==='leave'){tx=POND.x+POND.rx+40;tz=POND.z-20;sp=1.6;if(Math.hypot(R.pos.x-tx,R.pos.z-tz)<1){R.state='off';R.g.visible=false;}}
+ else{const o=goose.holding;if(o&&/bread|baguette|roll|sandwich/.test(o.kind)&&gd<9){tx=goose.pos.x;tz=goose.pos.z;sp=3.4;if(gd<.9){goose.holding=null;o.heldBy=null;o.gone=true;o.mesh.visible=false;rivalHonk();sayText(R,'*takes your bread*',true);toast('<em>Canada goose</em>Took your bread. Said something in French. You think it was rude.');}}
+  else if(gd<12){R.honkT-=dt;if(R.honkT<=0){R.honkT=rand(2.5,4);rivalHonk();if(gd<10&&R.sayCD<=0){R.sayCD=9;sayText(R,pick(['*stares*','HONK. (This is my pond now.)','*stands taller than you, on purpose*']),true);}}const a=Math.atan2(goose.pos.x-R.pos.x,goose.pos.z-R.pos.z);R.rot+=angD(R.rot,a)*Math.min(1,dt*3);}
+  else{R.wt=(R.wt||0)-dt;if(R.wt<=0||!R.wp){R.wt=rand(3,7);R.wp={x:POND.x+POND.rx+rand(1,5),z:POND.z+rand(-5,5)};}tx=R.wp.x;tz=R.wp.z;sp=.7;}}
+ R.sayCD-=dt;const dx=tx-R.pos.x,dz=tz-R.pos.z,dd=Math.hypot(dx,dz);if(sp>0&&dd>.2){const s=Math.min(dd,sp*dt);R.pos.x+=dx/dd*s;R.pos.z+=dz/dd*s;R.rot+=angD(R.rot,Math.atan2(dx,dz))*Math.min(1,dt*6);}
+ R.g.position.set(R.pos.x,groundY(R.pos.x,R.pos.z)+Math.abs(Math.sin(G.t*8))*(sp>0&&dd>.2?.03:0),R.pos.z);R.g.rotation.y=R.rot;R.neck.rotation.x=gd<12?-.15+Math.sin(G.t*3)*.05:.1;});
+/* ---------- little details, part 9: driving ----------
+   You can just see over the dashboard (you're on a phone book), the cars you return have feathers in them, every car's
+   radio starts on its owner's preset, wipers come on in the rain, the horn is your honk, some cars have fuzzy dice,
+   cars you abandon on the road get ticketed, the GPS will not route a goose, the Burger Barn drive-thru takes honks as
+   orders, and there's a speed camera on Main that mails you the photo. */
+const D9=SAVE.det;const carLocal=(c,x,y,z,parent)=>{const g=new THREE.Group();g.position.set(x,y,z);(parent||c.g).add(g);return g;};
+
+// --- the goose in the driver's seat, just over the dashboard
+const SEATG=new THREE.Group();{const w=featherM;sph(.13,w,0,0,0,SEATG,10,8).scale.set(.9,.8,1.1);const n=cyl(.05,.06,.3,w,0,.17,.04,SEATG,8);sph(.075,w,0,.36,.1,SEATG,10,8);cone(.035,.12,M(0xf08a1c),0,.35,.2,SEATG,6).rotation.x=Math.PI/2;
+ for(const s of [-1,1])sph(.012,M(0x111111),.05*s,.38,.15,SEATG,5,4);box(.34,.05,.3,M(0xd8c8a0),0,-.14,0,SEATG);SEATG.visible=false;}
+DET.tick.push(()=>{const c=DRV.car;if(c&&!c.two&&c.g){if(SEATG.parent!==c.g){c.g.add(SEATG);SEATG.position.set(-(c.W||1.8)*.22,(c.roofY||1.5)-.78,-(c.L||4)*.04);SEATG.visible=true;
+  if(!D9.seat){D9.seat=1;persist();toast('<em>Driving</em>You can just see over the dashboard. You’re sitting on a phone book. Where did you get a phone book.');}}
+  SEATG.children[2].position.y=.36+Math.sin(G.t*3)*.01;}else if(SEATG.parent&&SEATG.parent!==scene){SEATG.parent.remove(SEATG);SEATG.visible=false;}});
+
+// --- the car you got out of has feathers in it now; people notice
+const FTHM=new THREE.MeshStandardMaterial({color:0xf7f5ee,side:THREE.DoubleSide,roughness:1});const FTHG=new THREE.PlaneGeometry(.07,.17);
+DET.tick.push(()=>{const c=DRV.car;if(c===DET.d9car)return;const prev=DET.d9car;DET.d9car=c||null;
+ if(c&&!c.two){// getting in: the owner's radio preset
+  if(c.preset===undefined){const ks=STATIONS.map((s,i)=>i).filter(i=>i>0);c.preset=ks[Math.floor(hrand(c.pos.x|0,c.pos.z|0,9)*ks.length)];}if(RADIO.st!==c.preset){RADIO.st=c.preset;RADIO.next=0;RADIO.cap='';}
+  if(!c.presetSaid){c.presetSaid=1;if(G.t>(D9.presetT||0)){D9.presetT=G.t+60;toast(`<em>Radio</em>Preset 1: ${STATIONS[c.preset].n}. The owner has opinions.`);}}}
+ if(prev&&!prev.two&&prev.g){prev.preset=RADIO.st;if(!prev.fth){prev.fth=[];for(let i=0;i<5;i++){const m=mesh(FTHG,FTHM,rand(-.4,.4)*(prev.W||1.8)*.5,(prev.roofY||1.5)-.95,rand(-.3,.2)*(prev.L||4)*.5,prev.g,false);m.rotation.set(-Math.PI/2+rand(-.4,.4),0,rand(0,6));prev.fth.push(m);}}
+  prev.feathered=G.t;prev.parkedAt={t:G.t,day:G.day||1,road:onRoad(prev.pos.x,prev.pos.z)};}});
+DET.slow.push(()=>{if(!outdoors()||G.t<(D9.fthCD||0))return;for(const c of ALLCARS()){if(!c.feathered||c===DRV.car||dist(c.pos,goose.pos)>14)continue;
+ const n=NPCS.find(q=>q.role!=='animal'&&q.role!=='kid'&&q.active!==false&&q.state==='route'&&q.h&&dist(q.pos,c.pos)<3.2);if(!n)continue;D9.fthCD=G.t+45;n.sayCD=0;
+ sayText(n,pick(['Why are there feathers in this car?','Somebody’s been in here. Somebody with feathers.','That car smells like a pond.']),true);return;}});
+
+// --- wipers when it rains (on the car you're driving)
+const WIPEM=M(0x111111,{roughness:.6});
+DET.tick.push(dt=>{const c=DRV.car;if(!c||c.two||!c.g)return;if(!c.wipers){c.wipers=[-1,1].map(s=>{const p=carLocal(c,s*(c.W||1.8)*.2,(c.roofY||1.5)-.5,(c.L||4)*.17);const b=box(.62,.02,.03,WIPEM,.31*s,0,0,p);p.userData.s=s;return p;});}
+ const on=(WX.rain||0)>.2;for(const p of c.wipers){p.visible=on;if(on){const ph=G.t*3.2;p.rotation.z=(Math.abs(Math.sin(ph))*1.3)*p.userData.s;}}
+ if(on){const k=Math.floor(G.t*3.2/Math.PI);if(k!==D9.wk){D9.wk=k;if(AC)sNoise(c.pos,{len:.18,type:'bandpass',f:1800,q:.8,vol:.08,a:.03});if(!D9.wipe){D9.wipe=1;persist();toast('<em>Wipers</em>They came on by themselves. You didn’t touch anything. You can’t touch anything.');}}}});
+
+// --- the horn is your honk (the Q key in a car calls this instead of the stock horn)
+function gooseHorn(c){sHonk(.32,.75);sTone(c.pos,330,300,.3,'square',.07);if(!D9.horn){D9.horn=1;persist();toast('<em>Horn</em>It’s just you. Honking. Through a car. The car is louder about it.');}if(c&&dist(c.pos,WINDOW)<9)driveThru();}
+
+// --- fuzzy dice, in about a third of cars
+const DICEM=M(0xf07ab0,{roughness:1});
+for(const c of ALLCARS()){if(c.two||!c.g||!c.L||hrand(c.pos.x|0,c.pos.z|0,3)>.33)continue;const p=carLocal(c,0,(c.roofY||1.5)-.12,(c.L||4)*.06);cyl(.003,.003,.16,M(0xffffff),0,-.08,0,p,4);box(.07,.07,.07,DICEM,-.035,-.18,0,p).rotation.set(.4,.3,.2);box(.07,.07,.07,DICEM,.04,-.2,.01,p).rotation.set(.1,.7,.5);c.dice=p;c.diceV=0;c.diceA=0;}
+DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.dice)return;const sp=c.sp||0;const acc=(sp-(c.lastSp||0))/Math.max(dt,1e-3);c.lastSp=sp;c.diceV+=(-acc*.012-c.diceA*14)*dt;c.diceV*=Math.exp(-1.8*dt);c.diceA=clamp(c.diceA+c.diceV*dt,-.9,.9);c.dice.rotation.x=c.diceA;c.dice.rotation.z=Math.sin(G.t*1.7)*.05*Math.min(1,Math.abs(sp)/8);});
+
+// --- abandoned on a road for a minute? ticket on the windshield, and one in the mail
+const TICKT=ctex(64,90,(g)=>{g.fillStyle='#fbf6d8';g.fillRect(0,0,64,90);g.fillStyle='#c0201e';g.fillRect(0,0,64,14);g.fillStyle='#222';g.fillRect(6,22,52,3);g.fillRect(6,32,40,3);g.fillRect(6,42,48,3);g.fillRect(6,62,30,8);},false);
+DET.slow.push(()=>{for(const c of ALLCARS()){const P=c.parkedAt;if(!P||c===DRV.car||c.ticket||!P.road||G.t-P.t<60)continue;c.ticket=mesh(new THREE.PlaneGeometry(.16,.22),new THREE.MeshStandardMaterial({map:TICKT,side:THREE.DoubleSide}),-(c.W||1.8)*.2,(c.roofY||1.5)-.42,(c.L||4)*.19,c.g,false);c.ticket.rotation.x=-1;
+ (D9.tickets||(D9.tickets=[])).push({day:G.day||1,car:carLabel?carLabel(c):'a car'});persist();if(dist(c.pos,goose.pos)<40)toast('<em>Parking ticket</em>On the windshield of the car you left in the road. Technically not your problem. Technically.');}});
+
+// --- the GPS will not route a goose
+const GPS=['Recalculating. Recalculating. You are a goose.','In 300 feet, return the vehicle to its owner.','I don’t route geese. I’m sorry. I’m not sorry.','Proceed to the route. Any route. A legal one.','You have arrived. At a crime.','Turn left. No, your other left. Do geese have a left?','Make a U-turn. Then another one. Then think about what you’ve done.'];
+DET.slow.push(()=>{if(!DRV.car||!WP.on||G.t<(D9.gpsT||0))return;D9.gpsT=G.t+18;const L=GPS[(D9.gpsI=(D9.gpsI||0)+1)%GPS.length];toast(`<em>GPS</em>${L}`);});
+
+// --- the Burger Barn drive-thru takes honks
+function driveThru(){if(G.t<(D9.dtCD||0)||SHIFT.on)return;D9.dtCD=G.t+20;const greet='Welcome to Burger Barn, can I take your… is that a goose? Is a goose driving that car?';
+ showDlg('Drive-thru speaker',greet,[['Honk once',()=>{if(spendCash(4,'Burger Barn')){SAVE.bread=(SAVE.bread||0)+1;toast('<em>Burger Barn</em>They give you a large fries. You file it under bread. (+1 bread)');}}],['Honk twice',()=>{if(spendCash(7,'Burger Barn')){SAVE.bread=(SAVE.bread||0)+2;toast('<em>Burger Barn</em>A Barn Burger and a look. Pull forward. (+2 bread)');}}],['Honk for a long time',()=>{sHonk(.9,.7);chaos(3,'Honked at the drive-thru speaker',goose.pos);toast('<em>Burger Barn</em>“Sir. Ma’am. Goose. Please pull forward.”');}],['Drive off',()=>{}]]);}
+
+// --- the speed camera on Main
+const SCAM={};{let best=null;for(let x=40;x<120&&!best;x+=1)for(let z=-60;z<0;z+=.5)if(onRoad(x,z)&&!onRoad(x,z-6)&&!onWalk(x,z-6.5)){best={x,z:z-6.8};break;}SCAM.x=best?best.x:60;SCAM.z=best?best.z:-26;
+ const g=new THREE.Group();g.position.set(SCAM.x,0,SCAM.z);scene.add(g);cyl(.07,.07,3.6,M(0x8a8a8a,{metalness:.6}),0,1.8,0,g,8);box(.36,.44,.5,M(0xd8c020,{roughness:.5}),0,3.4,.2,g);mesh(new THREE.CircleGeometry(.09,14),M(0x111111,{roughness:.1,metalness:.6}),0,3.4,.452,g,false);
+ SCAM.flash=mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}),0,3.55,.45,g,false);SCAM.g=g;}
+DET.tick.push(dt=>{const c=DRV.car;if(SCAM.ft>0){SCAM.ft-=dt;SCAM.flash.material.opacity=Math.max(0,SCAM.ft/.25);}if(!c||G.t<(D9.camCD||0))return;const d=Math.hypot(c.pos.x-SCAM.x,c.pos.z-SCAM.z);const sp=Math.abs(c.sp||0);
+ if(d<9&&sp>16){D9.camCD=G.t+30;SCAM.ft=.25;sTone(c.pos,2400,2200,.08,'sine',.06);(D9.speed||(D9.speed=[])).push({day:G.day||1,mph:Math.round(sp*2.237),time:G.time});persist();toast('<em>Flash</em>Was that a camera? That was a camera.');}});
+
+// --- the morning mail: tickets and the speed camera photo
+function d9Morning(){const day=G.day||1,L=[];for(const t of (D9.tickets||[]).filter(t=>t.day<day&&!t.sent)){t.sent=1;L.push({k:'ticket',amt:15,day:t.day});}for(const s of (D9.speed||[]).filter(s=>s.day<day&&!s.sent)){s.sent=1;L.push({k:'speedcam',amt:25,day:s.day,mph:s.mph});}
+ if(L.length){SAVE.mail.push(...L);persist();toast(`<em>You’ve got mail.</em>${L.length===1?'A letter from':'Letters from'} the City of Westhaven. They have photos.`);}}
+DET.slow.push(()=>{if(D9.mDay===G.day)return;D9.mDay=G.day;d9Morning();});
+function detMail(m){if(m.k==='ticket')return ['PARKING CITATION · CITY OF WESTHAVEN',`Vehicle: not yours. Location: the middle of the road. Driver: a goose (we checked). Day ${m.day}. Fine: $${priceOf(m.amt)}.`];
+ if(m.k==='speedcam')return ['SPEED CAMERA NOTICE',`Day ${m.day}: ${m.mph} mph in a 25. Photo enclosed: a goose, gripping the wheel with its wings, looking directly into the camera. It’s a good photo, honestly. Fine: $${priceOf(m.amt)}.`];return null;}
+/* ---------- little details, part 10: the game around the game ----------
+   Loading tips with an attitude, a goose that blinks at you from the pause menu, your famous crimes on the big map,
+   a Stats tab, deadpan achievements, end credits starring everyone you annoyed, the save is named after your menace
+   title (and so is the browser tab), phone contacts sorted by grudge, a horoscope in the Gazette (see 28f), and
+   quitting: "The goose will remember this." */
+const D10=SAVE.det;if(!D10.st)D10.st={honk:0,peck:0,steps:0,dist:0,goosed:0,busted:0,cars:0};if(!D10.ach)D10.ach=[];
+const titleNow=()=>(LEVELS[G.level|0]||LEVELS[0])[1];
+
+// --- loading tips (the prison loader and the town share them)
+TIPS.push('Tip: The residents of Westhaven are people. Just a reminder.','Tip: You could try not doing that.','Tip: Bread is not a personality. It’s close, though.','Tip: Honking at someone does not count as talking to them. They checked.',
+ 'Tip: Most problems can be solved by walking away. You have never tried this.','Tip: Gary is writing this down.','Tip: The pond is free. Everything else, you stole.','Tip: There is no tip. There is only the goose.');
+{const n=$('loadnote');if(n&&/Loading/.test(n.textContent))n.textContent='Loading the town… '+pick(TIPS.slice(-8));}
+
+// --- the save is named after you; so is the browser tab
+{const t=D10.lastTitle;if(t&&(D10.log||[]).length){const p=document.createElement('p');p.className='note';p.id='savename';p.style.marginTop='4px';p.textContent=`Save file: “${t}” · Day ${D10.lastDay||1}. It’s been waiting.`;const r=$('bNew');if(r&&r.parentNode)r.parentNode.after(p);}}
+DET.slow.push(()=>{const t=titleNow();if(D10.lastTitle!==t||D10.lastDay!==G.day){D10.lastTitle=t;D10.lastDay=G.day||1;}const dt=`HONK · ${t}`;if(document.title!==dt)document.title=dt;});
+
+// --- counters for the Stats tab
+DET.honk.push(()=>{D10.st.honk++;});DET.peck.unshift(()=>{D10.st.peck++;return false;});DET.step.push(()=>{D10.st.steps++;});
+DET.tick.push(dt=>{const s=D10.st;if(DET.lp&&outdoors()){const d=Math.hypot(goose.pos.x-DET.lp.x,goose.pos.z-DET.lp.z);if(d<3)s.dist+=d;}DET.lp=DET.lp||V();DET.lp.copy(goose.pos);
+ if(HP.dead&&!DET.m10dead)s.goosed++;DET.m10dead=HP.dead;if(G.prison&&!DET.m10pr)s.busted++;DET.m10pr=!!G.prison;if(DRV.car&&DRV.car!==DET.m10car)s.cars++;DET.m10car=DRV.car||null;
+ if(outdoors()&&!DRV.car&&Math.abs(goose.speed||0)<.1)DET.idleT=(DET.idleT||0)+dt;else DET.idleT=0;});
+
+// --- achievements (they come with no reward, on purpose)
+const ACH10=[['walk','Locomotion','You walked. Most geese do.',()=>D10.st.steps>=1],['honk100','Honk Enthusiast','One hundred honks. Please stop.',()=>D10.st.honk>=100],
+ ['idle','Did Nothing For A Minute','A personal best.',()=>(DET.idleT||0)>=60],['goosed3','Slow Learner','GOOSED three times.',()=>D10.st.goosed>=3],
+ ['gazette','Informed Citizen','You read the Gazette. You were in it.',()=>!!D10.readGaz],['prem','Uninsurable','Westhaven Mutual sends its regards.',()=>(D10.prem||100)>=150],
+ ['pause','Took A Break','Good for you. The town didn’t.',()=>!!D10.pausedLong],['chalk','Outlined','There’s a drawing of you on the ground. It’s not flattering.',()=>(D10.chalk||[]).length>0],
+ ['ticket','Scofflaw','Got a parking ticket in a car that isn’t yours.',()=>(D10.tickets||[]).length>0],['rival','Diplomacy','The Canada goose left. Eventually.',()=>(D10.rivalWins||0)>0],
+ ['shiny','Patron of the Arts','Three things in Rocco’s collection.',()=>(D10.shiny||0)>=3],['mile','Long Walk','A mile, on foot. On those feet.',()=>D10.st.dist>=1609]];
+DET.slow.push(()=>{for(const [id,n,d,f] of ACH10){if(D10.ach.includes(id))continue;let ok=false;try{ok=f();}catch(e){}if(!ok)continue;D10.ach.push(id);persist();toast(`<em>Achievement: ${n}</em>${d}`);sTone(null,880,880,.12,'sine',.06);sTone(null,1320,1320,.2,'sine',.05,.12);break;}});
+
+// --- the Stats tab
+{const b=document.createElement('button');b.dataset.t='stats';b.textContent='Stats';$('tabbtns').appendChild(b);const d=document.createElement('div');d.id='t-stats';d.className='hidden';d.innerHTML='<div class="mlist" id="statsl"></div>';$('t-feedp').after(d);}
+function detStats(){const s=D10.st,L=D10.log||[];const c=re=>L.filter(e=>re.test(e.t)).length;const row=(a,b)=>`<div class="mi"><h4>${esc(a)}</h4><p>${esc(String(b))}</p></div>`;
+ const rows=[['Days in Westhaven',G.day||1],['Current title',titleNow()],['Honks',s.honk],['Pecks',s.peck],['Steps',s.steps.toLocaleString()],['Distance waddled',`${(s.dist/1609).toFixed(2)} miles`],
+  ['Crimes on record',L.length],['Things stolen',c(/^Stole|Shoplifted|Walked off/)],['Cars driven',s.cars],['Cars exploded',c(/Blew up a car/)],['Car alarms',c(/car alarm/)],['Times GOOSED',s.goosed],['Times arrested',s.busted],
+  ['Insurance premiums',`${D10.prem||100}% of normal`],['Rocco’s collection',`${(D10.shiny||0)} donated`],['Achievements',`${D10.ach.length} of ${ACH10.length}`+(D10.ach.length?': '+ACH10.filter(a=>D10.ach.includes(a[0])).map(a=>a[1]).join(', '):'')]];
+ $('statsl').innerHTML=rows.map(r=>row(...r)).join('')+'<p class="note">These numbers are true. Gary has the same ones.</p>';}
+
+// --- famous crimes on the big map
+function detMapDraw(P2){const L=(D10.log||[]).filter(e=>e.x!==undefined).slice(-30);if(!L.length)return;mg.save();mg.lineWidth=2.5;mg.strokeStyle='#ff3b30';
+ for(const e of L){const [x,y]=P2(e.x,e.z);mg.beginPath();mg.moveTo(x-4,y-4);mg.lineTo(x+4,y+4);mg.moveTo(x+4,y-4);mg.lineTo(x-4,y+4);mg.stroke();}
+ const big=L.slice().sort((a,b)=>(b.w||0)-(a.w||0)).slice(0,4);mg.font='700 11px Inter, Arial';mg.textAlign='left';for(const e of big){const [x,y]=P2(e.x,e.z);const t=`Day ${e.d}: ${e.t}`;mg.lineWidth=3;mg.strokeStyle='rgba(0,0,0,.8)';mg.strokeText(t,x+7,y+4);mg.fillStyle='#ffb0aa';mg.fillText(t,x+7,y+4);}
+ mg.restore();}
+
+// --- the pause menu: a goose that blinks at you; credits; quit
+{const st=document.createElement('style');st.textContent=`#pgoose{display:flex;align-items:center;gap:14px;margin:-4px 0 14px}#pgoose svg{width:64px;height:64px;flex:none}#pgoose .eye{animation:pgblink 4.2s infinite;transform-origin:41px 22px}
+ @keyframes pgblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}#pgoose .hd{animation:pgtilt 7s infinite;transform-origin:32px 56px}@keyframes pgtilt{0%,70%,100%{transform:rotate(0)}78%,90%{transform:rotate(-9deg)}}
+ #pgoose p{margin:0;color:#9a968c;font-size:14px}#creditsov{position:fixed;inset:0;background:#0b0c10;z-index:60;overflow:hidden;color:#eee;font:15px Inter,Arial;cursor:pointer}#creditsov .roll{position:absolute;left:0;right:0;text-align:center;animation:credroll 46s linear forwards}
+ @keyframes credroll{from{transform:translateY(100vh)}to{transform:translateY(-100%)}}#creditsov h2{font:900 40px Georgia,serif;margin:0 0 8px}#creditsov .r{margin:5px 0}#creditsov .r b{color:#ffd58a;font-weight:700}#creditsov .r span{color:#9a968c}
+ #quitov{position:fixed;inset:0;background:#000;z-index:70;display:flex;align-items:center;justify-content:center;color:#eee;font:italic 28px Georgia,serif;opacity:0;transition:opacity .8s}`;document.head.appendChild(st);
+ const card=$('pause').querySelector('.card');const d=document.createElement('div');d.id='pgoose';d.innerHTML='<svg viewBox="0 0 64 64"><g class="hd"><path d="M22 60 C20 44 26 34 30 28 C33 22 30 14 38 12 C46 10 50 16 48 22 C46 28 40 30 38 38 C36 46 40 52 42 60 Z" fill="#f4f1e8" stroke="#ccc6b6" stroke-width="1.5"/><path d="M47 17 L59 20 L47 23 Z" fill="#f08a1c"/><ellipse class="eye" cx="41" cy="18" rx="2.2" ry="2.4" fill="#111"/></g></svg><p id="pgline"></p>';
+ card.insertBefore(d,card.children[1]);const row=card.querySelector('.row');const bc=document.createElement('button');bc.className='btn';bc.textContent='Credits';bc.onclick=rollCredits;row.appendChild(bc);
+ const bq=document.createElement('button');bq.className='btn';bq.textContent='Quit to title';bq.onclick=quitGame;row.appendChild(bq);}
+const PGL=['The goose is waiting.','The goose is not paused. The goose is never paused.','The goose blinked. You saw it.','Take your time. The goose has all of it.','Paused. Westhaven exhales.'];
+{let was=false,t0=0;setInterval(()=>{const p=!!G.paused&&G.started;if(p&&!was){$('pgline').textContent=PGL[Math.floor(Math.random()*PGL.length)];t0=performance.now();}if(p&&performance.now()-t0>60000&&!D10.pausedLong){D10.pausedLong=1;persist();}was=p;},500);}
+function rollCredits(){const L=D10.log||[];const ppl=NPCS.filter(n=>n.name&&n.role!=='animal'&&n.h).map(n=>({n,k:L.filter(e=>e.t.includes(n.name)).length+(D10.stolen||[]).filter(s=>s.o===n.id).length})).sort((a,b)=>b.k-a.k);
+ const what=k=>k>=6?'Would like a word':k>=3?'Holds a grudge':k>=1?'Annoyed':'Was there';const rows=ppl.map(({n,k})=>`<div class="r"><b>${esc(n.name)}</b> <span>· ${esc(n.role)} · ${what(k)}${k?` (${k})`:''}</span></div>`).join('');
+ const o=document.createElement('div');o.id='creditsov';o.innerHTML=`<div class="roll"><h2>HONK</h2><p style="color:#9a968c;margin:0 0 40px">A Goose’s Life</p><p style="margin:0 0 30px">Starring<br><b style="font-size:22px;color:#fff">The Goose</b><br><span style="color:#9a968c">as themselves</span></p>
+  <p style="margin:0 0 14px;color:#9a968c">and the residents of Westhaven, in order of how annoyed they are</p>${rows}<p style="margin:40px 0 6px">Ducks · Duncan, and two unnamed ducks who did not want credit</p><p style="margin:0 0 6px">Turtle · Sheldon (arrived late)</p><p style="margin:0 0 6px">Collection curator · Rocco</p>
+  <p style="margin:40px 0 0;color:#9a968c">No geese were harmed in the making of this town.<br>Several people were.</p><p style="margin:60px 0 200px">— The Town of Westhaven</p></div>`;o.onclick=()=>o.remove();document.body.appendChild(o);setTimeout(()=>o.remove(),47000);}
+function quitGame(){persist();const o=document.createElement('div');o.id='quitov';o.textContent='The goose will remember this.';document.body.appendChild(o);requestAnimationFrame(()=>o.style.opacity=1);setTimeout(()=>{location.hash='';location.reload();},2600);}
+{let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=performance.now();else if(hid&&performance.now()-hid>60000&&G.started&&!G.prison)setTimeout(()=>toast('<em>Welcome back.</em>The goose remembered.'),400);});}
+
+// --- phone contacts, sorted by grudge
+function grudgeDlg(){const L=D10.log||[];const ppl=NPCS.filter(n=>n.name&&n.role!=='animal'&&n.h).map(n=>({n,k:L.filter(e=>e.t.includes(n.name)).length+(D10.stolen||[]).filter(s=>s.o===n.id).length})).filter(x=>x.k>0).sort((a,b)=>b.k-a.k).slice(0,10);
+ const tag=k=>k>=6?'(Blocked you)':k>=3?'(Will not pick up)':'(Wary)';const body=ppl.length?ppl.map(({n,k})=>`${n.name} ${tag(k)} · ${k} incident${k>1?'s':''}`).join('\n'):'Nobody has a grudge against you. Yet. The phone seems disappointed.';
+ showDlg('Contacts · sorted by grudge',body,[['Back',()=>setTimeout(phoneUse,60)]]);}
 /* ---------- prompts & tick ---------- */
 function moneyPrompt(){if(G.prison||DRV.car)return null;const o=goose.holding;const g=goose.pos;
  if(o&&o.kind==='wallet'){if(dist(ROCCO.pos,g)<3||(WILDID.lenny&&dist(WILDID.lenny.pos,g)<3))return '<span class="kbd">T</span> Ask the raccoon to open it';return 'Wallet. Find Rocco, or call him (P)';}
@@ -5836,10 +6380,10 @@ function radioSchedule(){const st=STATIONS[RADIO.st];const t0=Math.max(AC.curren
  else if(st.k==='country'){RADIO.next=t0+musCountry(t0,RADIO.beat++);}
  else if(st.k==='classical'){RADIO.next=t0+musClassical(t0,RADIO.beat++);}
  else if(st.k==='talk'){const L=TALK[RADIO.talkI%TALK.length];RADIO.talkI++;const d=radioSpeak(t0,L[0],L[1]);RADIO.cap=`${L[0]==='AD'?'AD':L[0]}: ${L[1]}`;RADIO.next=t0+d+.55;}
- else if(st.k==='news'){const P=POSTS.slice(-6);const items=[['WPUB','This is WPUB News. I’m Carol Ng.'],...P.map(p=>['WPUB',`${p.author} reports: ${p.text}`]),['WPUB','Weather: '+(typeof wxReport==='function'?wxReport():'clear tonight.')+' Traffic: delays on the ring road.']];const i=RADIO.talkI%items.length;RADIO.talkI++;let t=t0;if(i===0)t+=newsChime(t0);const L=items[i];const d=radioSpeak(t,L[0],L[1]);RADIO.cap=L[1];RADIO.next=t+d+.8;}}
-function radioUpdate(dt){const on=!!DRV.car&&!G.prison&&RADIO.st>0&&!G.paused;const e=sbEl('sbradio','position:fixed;right:18px;bottom:226px;max-width:360px;padding:8px 12px;border-radius:10px;background:rgba(18,20,26,.8);color:#eee;font:600 12px Inter,Arial;z-index:40;display:none');
+ else if(st.k==='news'){const P=POSTS.slice(-6);const items=[['WPUB','This is WPUB News. I’m Carol Ng.'],...P.map(p=>['WPUB',`${p.author} reports: ${p.text}`]),...detNews(),['WPUB','Weather: '+(typeof wxReport==='function'?wxReport():'clear tonight.')+' Traffic: delays on the ring road.']];const i=RADIO.talkI%items.length;RADIO.talkI++;let t=t0;if(i===0)t+=newsChime(t0);const L=items[i];const d=radioSpeak(t,L[0],L[1]);RADIO.cap=L[1];RADIO.next=t+d+.8;}}
+function radioUpdate(dt){const on=(mallMusic()||!!DRV.car)&&!G.prison&&RADIO.st>0&&!G.paused;const e=sbEl('sbradio','position:fixed;right:18px;bottom:226px;max-width:360px;padding:8px 12px;border-radius:10px;background:rgba(18,20,26,.8);color:#eee;font:600 12px Inter,Arial;z-index:40;display:none');
  if(!DRV.car||G.prison){e.style.display='none';}else{e.style.display='block';const st=STATIONS[RADIO.st];e.innerHTML=`📻 ${esc(st.n)} <span style="color:#999;font-weight:400">· N to change</span>`+(on&&(st.k==='talk'||st.k==='news')&&RADIO.cap?`<div style="font-weight:400;margin-top:4px;color:#ddd">${esc(RADIO.cap)}</div>`:'');}
- const g=radioCtx();if(!g)return;g.gain.setTargetAtTime(on?.55:0,AC.currentTime,.15);if(!on){RADIO.next=0;return;}if(RADIO.next<AC.currentTime+.5)radioSchedule();}
+ const g=radioCtx();if(!g)return;g.gain.setTargetAtTime(on?(DRV.car?.55:.22):0,AC.currentTime,.15);if(!on){RADIO.next=0;return;}if(RADIO.next<AC.currentTime+.5)radioSchedule();}
 function radioNext(){if(!DRV.car)return false;RADIO.st=(RADIO.st+1)%STATIONS.length;RADIO.next=0;RADIO.cap='';RADIO.talkI=Math.floor(rand(0,6));toast(`<em>Radio</em>${STATIONS[RADIO.st].n}`);return true;}
 
 /* ---------------- crash debris + ragdolls ---------------- */

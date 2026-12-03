@@ -11,7 +11,7 @@ const lowFirst=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const plainItem=s=>s.replace(/^[A-Z][A-Za-z. ]*?['’]s /,'');
 
 // --- the log: every crime with a description, and who owned what you stole
-DET.chaos.push((pts,text,pos,wit)=>{if(!text||G.prison)return;const L=SAVE.det.log;L.push({t:text,d:G.day||1,h:G.time,w:wit|0});if(L.length>80)L.splice(0,L.length-80);
+DET.chaos.push((pts,text,pos,wit)=>{if(!text||G.prison)return;const L=SAVE.det.log;const e={t:text,d:G.day||1,h:G.time,w:wit|0};if(pos&&pos.x>-500&&pos.x<500){e.x=+pos.x.toFixed(1);e.z=+pos.z.toFixed(1);}L.push(e);if(L.length>80)L.splice(0,L.length-80);
  const o=goose.holding;if(/^Stole /.test(text)&&o&&o.owner&&o.name&&text.includes(o.name)){const S=SAVE.det.stolen;S.push({o:o.owner,n:o.name,d:G.day||1,k:0});if(S.length>40)S.shift();}});
 const GRUDGE=["Day {d}. My {i}. I haven't forgotten.","I still think about my {i}.","You look like the goose that took my {i}. You ARE the goose that took my {i}.","Some of us are still waiting on a {i}.","{i}. You know what you did.","I had to get a new {i}. It's not the same."];
 DET.slow.push(()=>{if(!outdoors()||G.t<(DET.grudgeCD||0))return;const day=G.day||1;

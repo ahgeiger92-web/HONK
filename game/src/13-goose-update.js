@@ -91,7 +91,7 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
 const STEP={feet:[{y:0,vy:0,low:9,t:0},{y:0,vy:0,low:9,t:0}],ph:0,last:0};const _stP=new THREE.Vector3();
 function stepSound(side,spd){detStep(side,spd);STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
  const v=(S.vol||.8)*clamp(spd/3.2,.35,1.2)*(g.crouch?.45:1);
- if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
+ if(surfStep(v,run,side)){}else if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
  else{sNoise(g.pos,{len:.045,type:'bandpass',f:rand(1100,1600)+(side?90:0),q:1.4,vol:.3*v,a:.003});sTone(g.pos,rand(150,190),90,.05,'triangle',.07*v);}
  bagRattle(spd);STEP.last=G.t;}
 function stepUpdate(dt){const g=goose,spd=Math.abs(g.speed);if(!G.started||g.air||g.swim||g.sit||g.rag||DRV.car||spd<.3){for(const f of STEP.feet)f.low=9;return;}
@@ -195,5 +195,5 @@ function birdsUpdate(dt){for(const b of BIRDS){b.t-=dt;if(b.state==='ground'){if
  else{b.pos.addScaledVector(b.vel,dt);b.vel.y-=.6*dt;b.wl.rotation.z=Math.sin(G.t*40)*.9;b.wr.rotation.z=-b.wl.rotation.z;b.rot=Math.atan2(b.vel.x,b.vel.z);if(b.landAt){const dx=b.landAt.x-b.pos.x,dz=b.landAt.z-b.pos.z,dd=Math.hypot(dx,dz);b.vel.x=dx/Math.max(dd,.1)*Math.min(6,dd*2);b.vel.z=dz/Math.max(dd,.1)*Math.min(6,dd*2);b.vel.y=b.pos.y>1.2?-1.5:.5;if(dd<.3&&b.pos.y<1.5){b.pos.set(b.landAt.x,0,b.landAt.z);b.landAt=null;b.state='ground';b.t=rand(1,3);}}else if(b.t<=0){b.state='ground';b.t=1;b.pos.set(rand(-28,28),0,rand(-18,18));if(inPond(b.pos.x,b.pos.z,1.4))b.pos.x=20;}}
  b.g.position.copy(b.pos);b.g.rotation.y=b.rot;}
  if(Math.random()<dt*.25&&G.time>6&&G.time<20)sChirp(V(goose.pos.x+rand(-15,15),0,goose.pos.z+rand(-15,15)));
- for(const d of DUCKS){d.flee-=dt;const near=goose.swim&&Math.hypot(POND.x+Math.cos(d.a)*POND.rx*d.r-goose.pos.x,POND.z+Math.sin(d.a)*POND.rz*d.r-goose.pos.z)<3;d.a+=d.sp*dt*(d.flee>0||near?4:1);const x=POND.x+Math.cos(d.a)*POND.rx*d.r,z=POND.z+Math.sin(d.a)*POND.rz*d.r;d.g.position.set(x,.03+Math.sin(G.t*2+d.a)*.01,z);d.g.rotation.y=Math.atan2(-Math.sin(d.a)*POND.rx,Math.cos(d.a)*POND.rz);}}
+ for(const d of DUCKS){d.flee-=dt;if(d.line)continue;const near=goose.swim&&Math.hypot(POND.x+Math.cos(d.a)*POND.rx*d.r-goose.pos.x,POND.z+Math.sin(d.a)*POND.rz*d.r-goose.pos.z)<3;d.a+=d.sp*dt*(d.flee>0||near?4:1);const x=POND.x+Math.cos(d.a)*POND.rx*d.r,z=POND.z+Math.sin(d.a)*POND.rz*d.r;d.g.position.set(x,.03+Math.sin(G.t*2+d.a)*.01,z);d.g.rotation.y=Math.atan2(-Math.sin(d.a)*POND.rx,Math.cos(d.a)*POND.rz);}}
 

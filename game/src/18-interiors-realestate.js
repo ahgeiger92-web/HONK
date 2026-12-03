@@ -19,7 +19,7 @@ function furn(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.Grou
   case 'table':{box(1.6,.08,1,M(0x8a6a4a),0,.78,0,g);for(const sx of [-.7,.7])for(const sz of [-.4,.4])box(.07,.78,.07,M(0x6a4a3a),sx,.39,sz,g);cw=1.6;cd=1;ch=.82;break;}
   case 'bed':{box(2,.4,2.4,M(0x6a4a3a),0,.25,0,g);box(1.9,.2,2.3,M(0xf4f1ea),0,.52,0,g);box(1.9,.08,1.5,M(pick([0x5a7a9a,0x9a5a6a,0x6a8a5a])),0,.64,.4,g);box(.8,.15,.4,M(0xffffff),-.45,.68,-.9,g);box(.8,.15,.4,M(0xffffff),.45,.68,-.9,g);box(2,1,.12,M(0x6a4a3a),0,.8,-1.2,g);cw=2;cd=2.4;ch=.62;break;}
   case 'counter':{box(3,.9,.7,M(0xe8e3d8),0,.45,0,g);box(3.04,.06,.74,M(0x3a3a3a,{roughness:.3}),0,.92,0,g);cw=3;cd=.7;ch=.95;break;}
-  case 'fridge':{box(.9,2,.8,M(0xf4f4f4,{roughness:.3}),0,1,0,g);box(.05,.5,.05,M(0x999999,{metalness:.8}),.35,1.3,.42,g);cw=.9;cd=.8;ch=2;break;}
+  case 'fridge':{box(.9,2,.8,M(0xf4f4f4,{roughness:.3}),0,1,0,g);(I.fridges||(I.fridges=[])).push(g);box(.05,.5,.05,M(0x999999,{metalness:.8}),.35,1.3,.42,g);cw=.9;cd=.8;ch=2;break;}
   case 'dresser':{box(1.4,.9,.5,M(0x8a5a3a),0,.45,0,g);for(let i=0;i<3;i++)box(1.3,.2,.02,M(0x9a6a4a),0,.2+i*.27,.26,g);cw=1.4;cd=.5;ch=.92;break;}
   case 'shelf':{box(1.4,1.8,.4,M(0x7a5a3a),0,.9,0,g);for(let i=0;i<4;i++)box(1.3,.04,.36,M(0x9a7a5a),0,.3+i*.45,0,g);cw=1.4;cd=.4;ch=1.8;break;}
   case 'armchair':{const m=M(0x8a5a3a,{roughness:.95});box(1,.45,.9,m,0,.35,0,g);box(1,.7,.22,m,0,.75,-.35,g);cw=1;cd=.9;ch=.6;break;}

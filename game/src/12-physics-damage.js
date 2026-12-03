@@ -61,7 +61,7 @@ function debrisCap(){while(debrisCount()>DEBRIS_CAP){if(DBATCH.length){const b=D
 function debrisPrune(){const gp=goose.pos;for(let i=DEBRIS.length-1;i>=0;i--){const d=DEBRIS[i];if(d.t>300&&d.rest&&Math.hypot(d.m.position.x-gp.x,d.m.position.z-gp.z)>150)debrisRemove(i);}
  for(let i=DBATCH.length-1;i>=0;i--){const b=DBATCH[i];if(G.t-b.t>300&&Math.hypot(b.x-gp.x,b.z-gp.z)>150){for(const m of b.ms)debrisDispose(m);DBATCH.splice(i,1);}}
  // traffic that has been out of sight for a while quietly gets fixed (somewhere, somehow)
- for(const c of cars)if(c.dmgT&&G.t-c.dmgT>150&&!c.burnt&&!c.burning&&Math.hypot(c.pos.x-gp.x,c.pos.z-gp.z)>90){c.dmgT=0;c.dmg=0;carRepair(c);}}
+ for(const c of cars)if(c.dmgT&&G.t-c.dmgT>150&&!c.burnt&&!c.burning&&Math.hypot(c.pos.x-gp.x,c.pos.z-gp.z)>90){c.dmgT=0;c.dmg=0;carRepair(c);detPrimer(c);}}
 // settled pieces (no body) get merged per material so a wreck-strewn road doesn't cost a draw call per bolt
 function debrisBatch(){const list=DEBRIS.filter(d=>d.rest&&!d.b&&!d.sink);if(list.length<16)return;const grp=new THREE.Group();let x=0,z=0;
  for(const d of list){x+=d.m.position.x;z+=d.m.position.z;d.m.updateMatrix();grp.add(d.m);}

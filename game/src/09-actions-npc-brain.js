@@ -3,7 +3,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=([0,13,22,24,45][power]||13)*fogMuffle();qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=([0,13,22,24,45][power]||13)*fogMuffle()*(1-.4*(DET.hoarse||0));qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -113,7 +113,7 @@ function bonk(n,o){if(n.role==='kid'){sayText(n,pick(['Again! Again!','Hehe! Cat
 function soakNPC(n,src){n.wetCD=8;n.sayCD=0;say(n,'soaked',true);if(n.carry)dropFrom(n);if(!n.sit&&n.state!=='slip'){n.state='flee';n.stateT=2;}P.soaked.add(n.id);chaos(4,`Soaked ${n.name}`,src);if(P.soaked.size>=3)complete('geyser');}
 function ahead(r,dotMin=.5){const f=fwd();return NPCS.filter(n=>{if(n.active===false)return false;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);return d<r&&d>.01&&(dx*f.x+dz*f.z)/d>dotMin;});}
 function useItem(){const o=goose.holding;const f=fwd();const ax=goose.pos.x+f.x*1.1,az=goose.pos.z+f.z*1.1;goose.peckT=.25;
- if(o.kind==='notebook'){readNotebook();return;}
+ if(o.kind==='notebook'){readNotebook();return;}if(o.kind==='paper'){readGazette();return;}
  if(o.kind==='package'){openPackage(o);return;}
  if(o.headOf){o.worn=!o.worn;toast(o.worn?`<em>Fashion.</em>You are wearing ${esc(o.name)}.`:`<em>Fine.</em>You took off ${esc(o.name)}.`);if(o.worn){const ow=NPCS.find(n=>n.id===o.owner);if(ow&&ow.active!==false&&dist(ow.pos,goose.pos)<15)sayText(ow,pick(['Is it WEARING my hat?!','That does NOT look better on you.','Oh, come ON.']),true);chaos(3,`Wore ${o.name}`,goose.pos);}return;}
  switch(o.kind){

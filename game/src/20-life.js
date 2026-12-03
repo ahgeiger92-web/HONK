@@ -151,7 +151,7 @@ function newMorning(){const L=[];sbMorning(L);{const D=SAVE.duty||[];for(const d
  if(Math.random()<.35)L.push({k:'jury',day:G.day});if(G.day%4===3)L.push({k:'tax'});if(Math.random()<.5)L.push({k:pick(['coupon','fan','fan','catalog'])});if(SAVE.furn.includes('paper'))L.push({k:'paper'});
  SAVE.mail.push(...L);persist();if(L.length)toast(`<em>You’ve got mail.</em>${L.length} letter${L.length>1?'s':''} in your mailbox at the nest.`);
  const tubPage=SAVE.unpaid.filter(u=>u.k==='hoa').length;if(tubPage>=2&&!SAVE.lien){SAVE.lien=true;post('Westhaven HOA','We have placed a lien on the goose’s hot tub. The goose has been notified. The goose ate the notice.');}}
-function mailText(m){const sbm=sbMail(m);if(sbm)return sbm;switch(m.k){
+function mailText(m){const sbm=sbMail(m)||detMail(m);if(sbm)return sbm;switch(m.k){
  case 'hoa':return [`HOA VIOLATION NOTICE`,`Section 4.2: unpermitted structure (nest). Section 7.1: excessive noise. Fine: $${priceOf(m.amt)}, payable within 14 days.`];
  case 'water':return ['WESTHAVEN WATER & SEWER',`Account 0042-7731. Service address: 1 Pond Rd. Usage this period: 1,250,000 gal. Amount due: $${priceOf(m.amt)}.`];
  case 'lionel':return ['INVOICE · PEMBERTON LAW',`For legal services rendered. Amount due: $${m.amt}. Net 30.`];
@@ -161,7 +161,7 @@ function mailText(m){const sbm=sbMail(m);if(sbm)return sbm;switch(m.k){
  case 'coupon':return ['COUPON',pick(['10% off gutter cleaning.','Free estimate on pest removal.','Free hearing test at Westhaven Audiology.'])];
  case 'fan':return ['FAN MAIL',pick(['“You’re my hero. Please stop.” – A neighbor','“Can you honk at my ex? He lives at 14 Maple.” – Anonymous','“I drew you. It’s bad.” – Timmy, age 7'])];
  case 'catalog':return ['NESTIA CATALOG','The new NESTIA catalog has arrived.'];
- case 'paper':return ['THE WESTHAVEN GAZETTE',(POSTS.slice(-1)[0]||{text:'No news.'}).text.toUpperCase()];}return ['MAIL',''];}
+ case 'paper':return ['THE WESTHAVEN GAZETTE',gazette()];}return ['MAIL',''];}
 /* the mailbox: new mail, the pile, every letter you've already read, and the catalog (you keep it now) */
 const CITYHALL={x:132,z:-55};
 function mailDone(){const m=SAVE.mail.shift();if(m){SAVE.mailOld=SAVE.mailOld||[];SAVE.mailOld.unshift(Object.assign({},m,{readDay:G.day}));if(SAVE.mailOld.length>40)SAVE.mailOld.length=40;}persist();return m;}
@@ -172,7 +172,7 @@ function mailboxDlg(){const M0=SAVE.mail,old=(SAVE.mailOld||[]).length,U=SAVE.un
 function mailOldDlg(pg){const L=SAVE.mailOld||[];const per=7,n=Math.ceil(L.length/per);pg=clamp(pg,0,Math.max(0,n-1));const opts=L.slice(pg*per,pg*per+per).map((m,i)=>{const [t]=mailText(m);return [`${t}${m.readDay?' · day '+m.readDay:''}`,()=>setTimeout(()=>{const [t2,b2]=mailText(m);showDlg('Old mail · '+t2,b2,[['Back',()=>setTimeout(()=>mailOldDlg(pg),60)]]);},60)];});
  if(pg<n-1)opts.push(['Older…',()=>setTimeout(()=>mailOldDlg(pg+1),60)]);opts.push(['Back to the mailbox',()=>setTimeout(mailboxDlg,60)]);showDlg('Old mail',L.length?`Page ${pg+1} of ${n}. You keep everything. Your nest is mostly paper now.`:'Nothing yet.',opts);}
 function mailRead(){const M0=SAVE.mail;
- const m=M0[0];if(!m){return mailboxDlg();}const [title,body]=mailText(m);const bill=['hoa','water','lionel','juryfine'].includes(m.k);const opts=[];
+ const m=M0[0];if(!m){return mailboxDlg();}const [title,body]=mailText(m);const bill=['hoa','water','lionel','juryfine','ticket','speedcam'].includes(m.k);const opts=[];
  if(bill){opts.push([`Pay $${m.k==='lionel'?m.amt:priceOf(m.amt)}`,()=>{const amt=m.amt;if(m.k==='lionel'?(SAVE.cash>=amt?(SAVE.cash-=amt,true):(toast('<em>Not enough cash.</em>Lionel does not accept bread. He checked.','bad'),false)):spendCash(amt,'The billing department')){mailDone();toast('<em>Paid.</em>');setTimeout(mailRead,60);}}]);opts.push(['Ignore it (put it in the pile)',()=>{SAVE.unpaid.push(M0[0]);mailDone();setTimeout(mailRead,60);}]);}
  else if(m.k==='catalog'){opts.push(['Browse',()=>{mailDone();setTimeout(()=>catalogDlg(0),50);}]);opts.push(['Keep it for later',()=>{mailDone();setTimeout(mailRead,60);}]);}
  else if(m.k==='jury'||m.k==='tax'){opts.push([m.k==='jury'?'I’ll be there (add to side quests)':'Noted (add to side quests)',()=>{SAVE.duty=SAVE.duty||[];SAVE.duty.push(m);mailDone();toast(`<em>Side quest added.</em>${m.k==='jury'?'Jury duty: City Hall steps, 9 AM to noon, today.':'File your taxes at City Hall.'} It’s in your side quests (Tab).`);setTimeout(mailRead,60);}]);}
@@ -225,7 +225,7 @@ function lifeLook(){for(const k in GZ.acc){const a=GZ.acc[k];if(!a||!a.traverse)
 const MORNING={day:-1,done:{}};
 function morningStep(k){if(MORNING.day!==G.day){MORNING.day=G.day;MORNING.done={};}MORNING.done[k]=1;if(Object.keys(MORNING.done).length>=2&&G.time<12&&!has('ready')){buff('ready',600);}}
 function knockMug(){const m=FURN.mug;if(!m||m.userData.down)return false;if(Math.hypot(goose.pos.x-m.position.x,goose.pos.z-m.position.z)>1.4)return false;m.userData.down=1;m.position.y=.06;m.rotation.z=Math.PI/2;sNoise(m.position,{len:.25,type:'highpass',f:2500,vol:.4});toast('<em>Coffee.</em>You knocked it off the table.');morningStep('coffee');setTimeout(()=>{m.userData.down=0;m.position.y=.51;m.rotation.z=0;},60000);return true;}
-function tvDlg(){if(brokeDlg('tv'))return;morningStep('tv');const p=POSTS.slice(-3).reverse();showDlg('Channel 5 · Local News',p.length?p.map(x=>`${x.author}: ${x.text}`).join('  ·  '):'No new stories tonight.',[]);}
+function tvDlg(){if(brokeDlg('tv'))return;morningStep('tv');const p=POSTS.slice(-3).reverse();showDlg('Channel 5 · Local News',anchorLine()+'\n\n'+(p.length?p.map(x=>`${x.author}: ${x.text}`).join('\n'):'No other stories tonight.'),[]);}
 function furnUpdate(dt){const rb=FURN.rb;if(rb){const gd=Math.hypot(goose.pos.x-rb.g.position.x,goose.pos.z-rb.g.position.z);if(gd<1.6){rb.flee=2;}rb.a+=dt*(rb.flee>0?2.5:.6);rb.flee-=dt;const sp=rb.flee>0?2.2:.5;rb.g.position.x+=Math.sin(rb.a)*sp*dt;rb.g.position.z+=Math.cos(rb.a*1.3)*sp*dt;rb.g.position.x=clamp(rb.g.position.x,NX(-7),NX(-1.5));rb.g.position.z=clamp(rb.g.position.z,NZ(-3),NZ(3));rb.g.rotation.y=rb.a;
   if(gd<1.6&&G.t>(G.rbT||0)){G.rbT=G.t+12;toast(pick(['<em>The Roomba.</em>You chased it. Neither of you won.','<em>The Roomba.</em>It bumped into you. You honked. It apologized, in beeps.']));}}
  if(SAVE.furn.includes('speaker')&&AC&&G.t>(G.spkT||0)&&Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<12){G.spkT=G.t+rand(35,60);toast('<em>Smart speaker</em>“Sorry, I didn’t catch that.”');}

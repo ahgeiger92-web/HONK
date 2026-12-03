@@ -120,7 +120,7 @@ const EXPL=[];
 function carFuse(c,f,dt){if(c.exploded||!c.parts)return;if(c.fuse===undefined)c.fuse=rand(7,12);const sp=Math.max(c.v||0,Math.abs(c.sp||0));c.fuse-=dt*(1+sp/11);
  if(c===DRV.car&&c.fuse<4&&!c.fuseWarn){c.fuseWarn=true;toast('<em>It’s going to blow.</em>Get out of the car.','bad');}
  if(c.fuse<=0)carExplode(c,f);}
-function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=c.pos.z,dg=Math.hypot(goose.pos.x-x,goose.pos.z-z);
+function carExplode(c,f){if(c.exploded)return;c.exploded=true;const x=c.pos.x,z=c.pos.z;detBoom(x,z);const dg=Math.hypot(goose.pos.x-x,goose.pos.z-z);
  G.shake=Math.max(G.shake||0,1.1*clamp(1-dg/70,.15,1));
  sNoise(c.pos,{len:1.8,type:'lowpass',f:420,vol:1,a:.002});sNoise(c.pos,{len:.45,type:'bandpass',f:1100,q:.8,vol:.7,a:.002});sTone(c.pos,95,28,1.1,'sine',.55);
  const L=explLight;L.position.set(x,2.2,z);L.intensity=30;
