@@ -17,9 +17,22 @@ function spRelease(c,fling){for(const o of spLoad(c)){o.heldBy=null;o.rest=false
 function spLoose(x,z,r,maxMass){let b=[];for(const o of OBJS){if(o.gone||o.heldBy||o.worn||o.inv)continue;if((o.mass||1)>maxMass)continue;const d=Math.hypot(o.pos.x-x,o.pos.z-z);if(d<r)b.push([d,o]);}return b.sort((a,b)=>a[0]-b[0]).map(a=>a[1]);}
 /* stack what's carried: forklift forks or the cart basket */
 function spStack(c){let y=c.type==='forklift'?.06:.02;const L=spLoad(c);L.forEach((o,i)=>{if(c.type==='forklift'){o.fkx=0;o.fkz=.55;}else{o.fkx=(i%2?.14:-.14);o.fkz=.28;}o.fky=c.type==='forklift'?y:.6+Math.floor(i/2)*.25;if(c.type==='forklift')y+=(o.h||.3);});}
-function spForkGrab(c){const fx=Math.sin(c.hd),fz=Math.cos(c.hd);const tx=c.pos.x+fx*(c.L/2+.55),tz=c.pos.z+fz*(c.L/2+.55);const got=spLoose(tx,tz,1.2,60).slice(0,4);
- for(const o of got){o.heldBy=c;}spStack(c);if(got.length){toast(`<em>Forklift</em>Lifted: ${got.map(o=>esc(o.name||o.kind)).join(', ')}.`);if(got.length>=3&&!SAVE.det.forkStack){SAVE.det.forkStack=1;persist();toast('<em>Forklift</em>Three things at once. You are, technically, now a warehouse.');}}}
+/* forklift: anything in a box in front of the forks, or a whole parked car */
+function spForkZone(c){const fx=Math.sin(c.hd),fz=Math.cos(c.hd),L=[],cr=[];
+ for(const o of OBJS){if(o.gone||o.heldBy||o.worn||o.inv||o.pos.y>.7)continue;const rx=o.pos.x-c.pos.x,rz=o.pos.z-c.pos.z,al=rx*fx+rz*fz,lt=rx*fz-rz*fx;if(al>c.L/2-.3&&al<c.L/2+1.7&&Math.abs(lt)<.9)L.push([al,o]);}
+ for(const o of ALLCARS()){if(o===c||o.g.visible===false||!o.parked||o.liftBy||o.exploded||o.boat||o===DRV.car||o.open)continue;const rx=o.pos.x-c.pos.x,rz=o.pos.z-c.pos.z,al=rx*fx+rz*fz,lt=rx*fz-rz*fx;
+  const half=Math.abs(Math.cos(o.hd-c.hd))*o.L/2+Math.abs(Math.sin(o.hd-c.hd))*o.W/2;if(al>c.L/2-.2&&al<c.L/2+half+.5&&Math.abs(lt)<1.1)cr.push([al,o]);}
+ L.sort((a,b)=>a[0]-b[0]);cr.sort((a,b)=>a[0]-b[0]);return {objs:L.map(a=>a[1]),car:cr.length?cr[0][1]:null};}
+function spForkGrab(c){const Z=spForkZone(c);
+ if(Z.objs.length){const got=Z.objs.slice(0,4);for(const o of got)o.heldBy=c;spStack(c);sTone(c.pos,180,140,.25,'square',.06);toast(`<em>Forklift</em>Lifted: ${got.map(o=>esc(o.name||o.kind)).join(', ')}.`);if(got.length>=3&&!SAVE.det.forkStack){SAVE.det.forkStack=1;persist();toast('<em>Forklift</em>Three things at once. You are, technically, now a warehouse.');}return true;}
+ if(Z.car){const o=Z.car,fx=Math.sin(c.hd),fz=Math.cos(c.hd),rx=o.pos.x-c.pos.x,rz=o.pos.z-c.pos.z;unparkCar(o);o.liftBy=c;o.lift={al:rx*fx+rz*fz,lt:rx*fz-rz*fx,dh:o.hd-c.hd};c.liftCar=o;
+  if(c.vmax0f===undefined)c.vmax0f=c.vmax0;c.vmax0=c.vmax0f*.55;sNoise(c.pos,{len:.5,type:'lowpass',f:200,vol:.3});toast(`<em>Forklift</em>You lifted ${esc(carLabel(o))}. The forklift is not rated for this. Nobody here is rated for this.`);if(!o.owned)chaos(6,'Lifted a parked car with a forklift',o.pos);
+  if(!o.noAlarm&&typeof carAlarm==='function')try{carAlarm(o);}catch(e){}return true;}
+ return false;}
+function spDropCar(c,quiet){const o=c.liftCar;if(!o)return;const h=o.g.position.y;o.g.position.y=0;o.liftBy=null;o.lift=null;c.liftCar=null;if(c.vmax0f!==undefined)c.vmax0=c.vmax0f;o.parked=true;o.dir={x:Math.sin(o.hd),z:Math.cos(o.hd)};parkCar(o);
+ if(h>.9){sNoise(o.pos,{len:.6,type:'lowpass',f:160,vol:.5});try{carDamage(o,o.pos.x,o.pos.z,12+h*10,0,0);}catch(e){}if(!quiet)toast('<em>Forklift</em>That was higher than it needed to be. The car agrees.');}else if(!quiet)toast('<em>Forklift</em>Set down. Somewhere new. The owner will be confused.');}
 function spKey(code){const c=DRV.car;if(!c)return false;const k=spKind(c);
+ if(code==='KeyL'){hlToggle(c);return true;}
  if(k&&code==='KeyR'){c.siren=!c.siren;if(!c.siren){c.lr.emissiveIntensity=.2;c.lb.emissiveIntensity=.2;}sTone(c.pos,c.siren?600:400,c.siren?900:300,.15,'square',.06);toast(c.siren?'<em>Siren on.</em>Traffic pulls over for you. It doesn’t know who’s driving.':'<em>Siren off.</em>Just a goose in a government vehicle now.');return true;}
  if((k==='police'||k==='fed')&&code==='KeyE'){if(G.t<SPV.megaT)return true;SPV.megaT=G.t+2.2;spMegaphone(c,k);return true;}
  if(k==='ambulance'&&code==='KeyE'){if(G.t<SPV.treatT)return true;SPV.treatT=G.t+1.5;spTreat(c);return true;}
@@ -71,18 +84,19 @@ DET.tick.push(dt=>{const c=DRV.car;
   if(k==='fire'){if(keys.KeyF)spHose(c,dt);else if(c.water!==undefined)c.water=Math.min(100,c.water+dt*4);}}
  if(c.type==='forklift'){const up=keys.KeyR,dn=keys.KeyF;if(up||dn)c.forkT=null;const y0=c.forkY;
   if(up)c.forkY=Math.min(1,c.forkY+dt*.7);else if(dn)c.forkY=Math.max(0,c.forkY-dt*.7);else if(c.forkT!=null)c.forkY=approach(c.forkY,c.forkT,dt*.9);
-  if(y0<.06&&c.forkY>=.06)spForkGrab(c);if(y0>=.06&&c.forkY<.06&&spLoad(c).length){spRelease(c,false);toast('<em>Forklift</em>Set down. Gently. Mostly.');}
+  if(c.forkY>y0&&y0<.3&&!spLoad(c).length&&!c.liftCar&&G.t>(c.grabCD||0)){if(!spForkGrab(c))c.grabCD=G.t+.5;}if(y0>=.06&&c.forkY<.06){if(spLoad(c).length){spRelease(c,false);toast('<em>Forklift</em>Set down. Gently. Mostly.');}if(c.liftCar)spDropCar(c);}
   if(Math.abs(c.forkY-y0)>1e-4&&AC&&G.t>(SPV.fkS||0)){SPV.fkS=G.t+.25;sTone(c.pos,c.forkY>y0?260:200,c.forkY>y0?300:170,.25,'sawtooth',.03);}}
  if(c.type==='speedboat'){if(c.vmax0b===undefined){c.vmax0b=c.vmax0;c.acc0b=c.acc0;}c.boostT=Math.max(0,(c.boostT||0)-dt);c.vmax0=c.vmax0b*(c.boostT>0?1.7:1);c.acc0=c.acc0b*(c.boostT>0?2.4:1);if(c.boostT>0&&Math.random()<dt*20)puff(V(c.pos.x-Math.sin(c.hd)*c.L*.6,.15,c.pos.z-Math.cos(c.hd)*c.L*.6),1,0xffffff);}
  if(c.type==='rowboat'&&SPV.fish){const F=SPV.fish;if(Math.abs(c.sp)>1.5){SPV.fish=null;toast('<em>Fishing</em>You moved. The fish noticed.');}
   else if(F.bite>0){F.bite-=dt;if(F.bite<=0){SPV.fish=null;toast('<em>Fishing</em>It got away. It was huge. Nobody will believe you.');}}
   else{F.t-=dt;if(F.t<=0){F.bite=1.6;ripple(c.pos.x+Math.cos(c.hd)*1,c.pos.z-Math.sin(c.hd)*1,.8);sTone(c.pos,900,1400,.12,'sine',.12);toast('<em>Something bit!</em>Press E. Now. NOW.');}}}});
 /* key hints for the driving prompt (14-camera-hud-map) */
-function spHint(c){const K=(a,b)=>` &nbsp; <span class="kbd">${a}</span> ${b}`;const k=spKind(c);if(!c)return '';
+function spHint(c){if(!c)return '';return spHint2(c)+(c.type==='cart'||c.type==='rowboat'?'':` &nbsp; <span class="kbd">L</span> ${c.hl?'Lights off':'Lights'}`);}
+function spHint2(c){const K=(a,b)=>` &nbsp; <span class="kbd">${a}</span> ${b}`;const k=spKind(c);
  if(k==='fire')return K('R',c.siren?'Siren off':'Siren')+K('F','Water cannon (hold)')+(c.water!==undefined&&c.water<100?` · tank ${Math.round(c.water)}%`:'');
  if(k==='ambulance')return K('R',c.siren?'Siren off':'Siren')+K('E','Treat the injured');
  if(k)return K('R',c.siren?'Siren off':'Siren')+K('E','Megaphone');
- if(c.type==='forklift')return K('R/F','Forks up/down')+K('E',c.forkY<.5?'Lift':'Lower');
+ if(c.type==='forklift'){let t='Lift';if(c.liftCar)t='Lower '+carLabel(c.liftCar);else if(spLoad(c).length)t='Lower';else if(c.forkY<.3){const Z=spForkZone(c);t=Z.objs.length?'Lift: '+esc(Z.objs[0].name||Z.objs[0].kind)+(Z.objs.length>1?` +${Z.objs.length-1}`:''):Z.car?'Lift: '+carLabel(Z.car):'Lift (nothing on the forks)';}else t='Lower';return K('R/F','Forks up/down')+K('E',t);}
  if(c.type==='mower')return K('R',c.toolUp?'Blades on':'Blades off');
  if(c.type==='tractor')return K('R',c.toolUp?'Plough down':'Plough up');
  if(c.type==='cart'){const n=spLoad(c).length;return K('E',n?`Load / dump (${n}/6)`:'Load');}
@@ -90,4 +104,40 @@ function spHint(c){const K=(a,b)=>` &nbsp; <span class="kbd">${a}</span> ${b}`;c
  if(c.type==='speedboat')return K('R','Boost');
  return '';}
 /* getting out drops whatever the vehicle was carrying */
-{const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.vcarry&&spLoad(c).length){spRelease(c,c.type==='cart');c.forkY=0;c.forkT=null;}SPV.fish=null;return _ex.apply(this,arguments);};}
+{const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.liftCar)spDropCar(c);if(c&&c.vcarry&&spLoad(c).length){spRelease(c,c.type==='cart');c.forkY=0;c.forkT=null;}SPV.fish=null;return _ex.apply(this,arguments);};}
+/* ---- headlights: L in anything with lamps. One spotlight follows the car you drive (made up front, so
+   switching it on never recompiles every material in town); the lamps themselves glow. ---- */
+const HL={shared:M(0xffffff,{emi:0xfff6d8,emissiveIntensity:.6})};
+{HL.spot=new THREE.SpotLight(0xfff1d6,0,42,.5,.55,1.3);HL.spot.castShadow=false;HL.tgt=new THREE.Object3D();HL.spot.target=HL.tgt;scene.add(HL.spot);scene.add(HL.tgt);}
+function hlToggle(c){if(c.type==='cart'||c.type==='rowboat'){toast('<em>Lights</em>It doesn’t have any. You could honk at the dark.');return;}
+ if(!c.hlMats){c.hlMats=[];c.g.traverse(o=>{if(o.isMesh&&o.material===HL.shared){o.material=HL.shared.clone();c.hlMats.push(o.material);}});}
+ c.hl=!c.hl;for(const m of c.hlMats)m.emissiveIntensity=c.hl?3:.6;sTone(c.pos,1400,1400,.04,'square',.05);
+ if(c.hl&&!SAVE.det.hlTip){SAVE.det.hlTip=1;persist();toast('<em>Headlights.</em>You found the switch. With your beak. It took a while.');}}
+DET.tick.push(()=>{HL.shared.emissiveIntensity=isNight()?1.6:.6;const c=DRV.car;const on=!!(c&&c.hl&&!INSIDE);if(!on){if(HL.spot.intensity)HL.spot.intensity=0;return;}
+ const fx=Math.sin(c.hd),fz=Math.cos(c.hd);HL.spot.position.set(c.pos.x+fx*(c.L/2+.1),(c.boat?.6:.85),c.pos.z+fz*(c.L/2+.1));HL.tgt.position.set(c.pos.x+fx*(c.L/2+14),0,c.pos.z+fz*(c.L/2+14));
+ HL.spot.intensity=isNight()?3.4:1.1;});
+/* a lifted car rides the forks */
+DET.tick.push(()=>{const c=VEH2.forklift;const o=c&&c.liftCar;if(!o)return;const fx=Math.sin(c.hd),fz=Math.cos(c.hd),L=o.lift;o.hd=c.hd+L.dh;o.pos.set(c.pos.x+fx*L.al+fz*L.lt,0,c.pos.z+fz*L.al-fx*L.lt);o.g.position.set(o.pos.x,c.forkY*1.4,o.pos.z);o.g.rotation.y=o.hd;o.dir={x:Math.sin(o.hd),z:Math.cos(o.hd)};});
+/* lumber yard stock: things a forklift is for */
+for(const [k,n,x,z,ry] of [['pallet','Pallet',56.5,18.6,0],['crate','Crate of nails',56.5,18.6,0],['crate','Crate of “misc.”',57.6,21.4,.3],['pallet','Pallet',55.2,23.6,1.57],['crate','Crate of hinges',59,17.2,-.2]]){const o=addObj(k,n,x,k==='crate'&&n==='Crate of nails'?.15:0,z,'none',{rotY:ry});if(o.kind==='crate'&&o.pos.y>0)o.rest=false;}
+/* ---- bailing out: a car you leave at speed keeps going until friction or something solid stops it ---- */
+const COAST=[];
+{const _ex=exitCar;exitCar=function(){const c=DRV.car;const sp=c?(c.vel?c.vel.length():Math.abs(c.sp||0)):0;const vel=c&&c.vel?c.vel.clone():c?V(Math.sin(c.hd)*(c.sp||0),0,Math.cos(c.hd)*(c.sp||0)):null;
+ const r=_ex.apply(this,arguments);
+ if(c&&sp>2.5&&!c.boat&&!c.liftCar&&!G.prison&&!INSIDE&&!(G.cut>0)){unparkCar(c);c.coast=vel;c.coastT=0;if(!COAST.includes(c))COAST.push(c);
+  if(sp>9){hurtGoose(Math.min(12,sp*.6),'Bailed out of a moving car');toast(pick(['<em>Bailed out.</em>A tuck and roll. Mostly a roll.','<em>Bailed out.</em>Stunt goose. Unpaid.','<em>Bailed out.</em>The car didn’t notice. It kept going.']));}
+  else toast('<em>Bailed out.</em>The car keeps going without you. It doesn’t need you. It never did.');
+  if(!c.owned)chaos(3,'Let a car drive itself',c.pos);}
+ return r;};}
+DET.tick.push(dt=>{for(let i=COAST.length-1;i>=0;i--){const c=COAST[i];if(c===DRV.car||c.exploded||c.g.visible===false){c.coast=null;COAST.splice(i,1);continue;}const v=c.coast;
+ const sp=v.length();const fr=(onRoad(c.pos.x,c.pos.z)?2.2:4.2)*dt;if(sp<=fr+.15){c.coast=null;COAST.splice(i,1);c.v=0;c.sp=0;c.parked=true;c.dir={x:Math.sin(c.hd),z:Math.cos(c.hd)};parkCar(c);continue;}
+ v.multiplyScalar((sp-fr)/sp);c.coastT+=dt;c.hd+=Math.sin(c.coastT*1.7)*.04*dt*Math.min(1,sp/8);// it drifts a little; nobody is steering
+ const p0x=c.pos.x,p0z=c.pos.z;c.pos.x+=v.x*dt;c.pos.z+=v.z*dt;
+ let hit=0;const q=V(c.pos.x,0,c.pos.z);collide(q,Math.min(c.W,c.L)/2,0,c);const pushed=Math.hypot(q.x-c.pos.x,q.z-c.pos.z);if(pushed>.02){c.pos.x=q.x;c.pos.z=q.z;hit=Math.max(hit,sp);}
+ for(const o of ALLCARS()){if(o===c||o.g.visible===false||o.liftBy)continue;const ov=carOverlap(c,o);if(ov){c.pos.x+=ov.nx*ov.d;c.pos.z+=ov.nz*ov.d;hit=Math.max(hit,sp);if(sp>3){try{carDamage(o,c.pos.x,c.pos.z,sp*2.2,v.x,v.z);}catch(e){}if(!o.noAlarm)try{carAlarm(o);}catch(e){}}}}
+ for(const n of NPCS){if(n.active===false||n.state==='hurt'||n.rag)continue;const dx=n.pos.x-c.pos.x,dz=n.pos.z-c.pos.z;if(dx*dx+dz*dz<Math.pow(c.L/2+.3,2)&&sp>2.5){const d=Math.hypot(dx,dz)||1;knockNPC(n,dx/d,dz/d,sp,c);chaos(5,`A driverless car hit ${n.name}`,n.pos);}}
+ if(inPond(c.pos.x,c.pos.z,.9)&&!c.sunk){c.sunk=1;c.coast=null;COAST.splice(i,1);sSplash(c.pos);ripple(c.pos.x,c.pos.z,3);c.g.position.y=-.55;c.g.rotation.x=.12;c.v=c.sp=0;toast('<em>Splash.</em>The car is in the pond now. That’s where it lives.');chaos(8,'Parked a car in the pond',c.pos);continue;}
+ if(hit>0){if(hit>3.5){try{carDamage(c,c.pos.x+v.x*.1,c.pos.z+v.z*.1,hit*2.5,v.x,v.z);}catch(e){}sNoise(c.pos,{len:.5,type:'lowpass',f:300,vol:Math.min(.6,hit*.05)});if(typeof crashFx==='function')try{crashFx(c,hit);}catch(e){}}
+  const n=Math.hypot(c.pos.x-p0x-v.x*dt,c.pos.z-p0z-v.z*dt)>0?1:1;v.multiplyScalar(hit>6?.15:.35);if(v.length()<1){v.set(0,0,0);}}
+ c.g.position.x=c.pos.x;c.g.position.z=c.pos.z;c.g.rotation.y=c.hd;c.dir={x:Math.sin(c.hd),z:Math.cos(c.hd)};c.v=v.length();
+ for(const w of (c.wheels||[]))if(w.m)w.m.rotation.x+=c.v*dt/.3;}});

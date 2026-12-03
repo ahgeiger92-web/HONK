@@ -48,6 +48,8 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'melon':{const m=sph(.18,M(0x2e6b2f,{roughness:.5}),0,.18,0,g);m.scale.z=1.3;h=.36;r=.22;mass=5;break;}
  case 'chainsaw':{box(.14,.16,.32,M(0xe8641c,{roughness:.5}),0,.09,0,g);box(.04,.06,.5,M(0xb8bec4,{metalness:.8,roughness:.3}),0,.08,.4,g);box(.1,.05,.12,M(0x222222),0,.19,-.08,g);h=.2;r=.3;mass=1.8;break;}
  case 'wrench':{box(.035,.025,.3,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,0,g);box(.09,.025,.05,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,.16,g);h=.03;r=.17;mass=.6;break;}
+ case 'crate':{const w=M(0xb08850,{roughness:.9});box(.7,.6,.7,w,0,.3,0,g);for(const y of [.12,.48])box(.72,.07,.72,M(0x8a6a3c,{roughness:.9}),0,y,0,g);h=.62;r=.42;mass=15;break;}
+ case 'pallet':{const w=M(0xc2a070,{roughness:.95});for(const z of [-.42,0,.42])box(1.1,.04,.16,w,0,.13,z,g);for(const x of [-.45,0,.45])box(.12,.1,1,w,x,.05,0,g);h=.15;r=.55;mass=8;break;}
  case 'toolbox':{box(.42,.2,.2,M(0xc0392b,{roughness:.5,metalness:.3}),0,.1,0,g);box(.2,.04,.03,M(0x222222),0,.23,0,g);h=.25;r=.24;mass=4;break;}
  case 'paintcan':{cyl(.09,.09,.16,M(0xdedede,{metalness:.5,roughness:.4}),0,.08,0,g,14);cyl(.092,.092,.07,M(f.paint||0xcc3333),0,.08,0,g,14);cyl(.085,.085,.01,M(0x888888,{metalness:.7}),0,.165,0,g,14);h=.17;r=.11;mass=1.2;break;}
  case 'megaphone':{const c=cone(.1,.28,M(0xf2f2f2,{roughness:.4}),0,.11,.08,g,16);c.rotation.x=-Math.PI/2;cyl(.102,.102,.03,M(0xc0392b),0,.11,.21,g,16).rotation.x=Math.PI/2;box(.04,.12,.05,M(0x222222),0,.05,-.02,g);h=.22;r=.17;mass=.8;break;}
