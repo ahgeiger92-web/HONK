@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Build a test copy of the game with an internal hook (window.__honk) and local vendor scripts.
+"""Join game/src into game/game.js, then build a test copy of the game with an internal hook (window.__honk) and local vendor scripts.
 Usage (from the repo root):  python3 dev/build-dev.py
 Produces dev/index.html + dev/game.dev.js. Tests in tests/*.mjs open dev/index.html."""
 import os,re,shutil
 R=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(R)
+import subprocess,sys
+subprocess.run([sys.executable,os.path.join(ROOT,'tools','build-game.py')],check=True)  # game/src/*.js -> game/game.js
 s=open(os.path.join(ROOT,'game','game.js')).read();h=open(os.path.join(R,'hook.js')).read()
 i=s.rstrip().rfind('})();')
 open(os.path.join(R,'game.dev.js'),'w').write(s[:i]+h+'\n'+s[i:])

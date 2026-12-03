@@ -8,7 +8,7 @@ This document hands off two engineering tasks, plus a backlog:
 - **Task B: visual fidelity and resolution.**
 - **Backlog:** Sims-style life features.
 
-Sections 1–3 explain the codebase, and they are not optional. The game is a 3,000-line monolith with conventions you need to know before touching it.
+Sections 1–3 explain the codebase, and they are not optional. The game is one ~6,100-line strict-mode script (split into 31 source files that share one scope) with conventions you need to know before touching it. **§12 onwards covers everything added since the original handoff**; the task sections (4, 5) are history now.
 
 ---
 
@@ -17,11 +17,15 @@ Sections 1–3 explain the codebase, and they are not optional. The game is a 3,
 ```
 game/                 ← the shipped game (this is what gets published)
   index.html          ← HUD, menus, CSS, loading screen, dialog panel (~280 lines)
-  game.js             ← THE ENTIRE GAME. ~3,080 lines, ~500 KB, one strict-mode IIFE
+  src/                ← THE GAME'S SOURCE: 31 files, 00-core.js … 30-health.js (see §2 for the map). Edit these.
+  game.js             ← BUILD OUTPUT, but committed (the page loads it): src/*.js joined in name order. ~6,100 lines, ~1 MB
+  humans-model.js     ← window.HUMANS_GLB: the Blender-built cast (see §9)
   goose-model.js      ← window.GOOSE_GLB = base64 of the rigged low-poly goose (.glb), parsed with GLTFLoader.parse
   sounds/             ← 40 mp3s + manifest.json (keys → files). WebAudio synth is the fallback
+tools/
+  build-game.py       ← joins game/src/*.js into game/game.js (--check: fail if game.js is stale)
 dev/
-  build-dev.py        ← makes dev/game.dev.js = game.js + a test hook (window.__honk) and dev/index.html with local vendor scripts
+  build-dev.py        ← runs tools/build-game.py, then makes dev/game.dev.js = game.js + a test hook (window.__honk) and dev/index.html with local vendor scripts
   hook.js             ← the one-line hook that exposes internals to tests
   vendor/             ← three.min.js (r128) + GLTFLoader.js (r128) for offline testing
 tests/                ← Playwright simulations (headless Chrome). Each one drives the game via __honk.step(n, dt)
@@ -31,7 +35,9 @@ reference/feature-modules/ ← READ-ONLY. The later features were written as the
 
 **Run:** serve `game/` from any static server (`npx serve game`) and open it. The game loads Three.js r128 and GLTFLoader from CDNs (cdnjs and jsdelivr).
 
-**Test:** `npm i -D playwright && npx playwright install chromium`, then `python3 dev/build-dev.py`, then `node tests/sim13.mjs` (and the other `tests/*.mjs` files).
+**Build:** `python3 tools/build-game.py` after editing anything in `game/src/` (or just `python3 dev/build-dev.py`, which does it first). Commit `game/game.js` along with the sources.
+
+**Test:** `npm i -D playwright && npx playwright install chromium`, then `python3 dev/build-dev.py`, then `node tests/sim13.mjs` (and the other `tests/*.mjs` files). Run them from the repo root.
 - Tests call `__honk.step(frames, 1/30)` to advance the simulation synchronously and print state.
 - `setTimeout`-based transitions (loading screens, fades, enter/exit interior) **don't run during a synchronous step**. Tests call the `*Now` variants instead (`enterPrisonNow`, `enterInteriorNow`).
 - Headless SwiftShader renders at about 2 fps. That's fine for logic checks; use a real GPU for feel and performance work.
@@ -43,9 +49,47 @@ reference/feature-modules/ ← READ-ONLY. The later features were written as the
 
 ---
 
-## 2. Architecture map (game.js)
+## 2. Architecture map (game/src → game.js)
 
-Everything lives in one IIFE with `'use strict'`. Order matters: the file runs top to bottom, so world building happens at load and later sections can use earlier ones. About 367 top-level functions. A rough top-to-bottom outline:
+Everything lives in one IIFE with `'use strict'`: `00-core.js` opens it and `30-health.js` closes it. The source files are **not** ES modules; they are slices of one script, concatenated in name order, and every top-level name is visible everywhere. Order matters: the script runs top to bottom, so world building happens at load and later files can use earlier ones (but see the TDZ note in §3).
+
+| File | What's in it |
+|---|---|
+| `00-core` | IIFE opener, helpers, settings & save, renderer, textures, materials & mesh helpers, instancing, lighting & sky |
+| `01-world` | world layout (`POND`, `LAKE`, `GPOND`, `WATERS`, `TRAIL`, `PLX`, `inPond`), road network (`RSEG`, `EDGE_*`, `hillH`), houses, fences/hedges/trees |
+| `02-buildings` | office, market, tavern/church/HOA, construction site, the greater-Westhaven districts, forests & world edge walls |
+| `03-pools-vehicles` | backyard pools & garages, `makeCar`, bikes, parked vehicles |
+| `04-objects` | `addObj`, `objMesh`, the ~70 object kinds |
+| `05-people` | `makeHuman`, `addNPC`/`addCast`, `LINES`, the townies, friends |
+| `06-goose` | the goose, GLB model, Blender cast loader, goose clothes |
+| `07-fx-audio-ui` | ambient birds, particles, audio, UI helpers (`toast`, `showDlg`) |
+| `08-state-input` | `G`, missions, input, rebindable keys |
+| `09-actions-npc-brain` | goose actions, `npcUpdate`, dog, object physics |
+| `10-town-systems` | schedules, meetings, trees falling, hydrants, fire, burning cars |
+| `11-responders-driving` | `RESP` (police/feds/ambulance/fire), `navAI`/`moveAI`, helicopter, stealing & driving |
+| `12-physics-damage` | Rapier, debris, glass shards, car damage, ragdolls |
+| `13-goose-update` | `collide`, knocking things over, `gooseUpdate`, traffic cop, ducks |
+| `14-camera-hud-map` | camera, aiming, time of day & speed, HUD, minimap/big map, waypoints, tab panel, settings |
+| `15-loop-nav-traffic` | main loop, `NAV`, graph traffic, cows, `farCull`, critters |
+| `16-prison` | the prison map, its cast and schedules, jail fighting, town brawling |
+| `17-update` | the big `update()`, bread pickups, nest, clothing shop |
+| `18-interiors-realestate` | `interior()`, `buildRoom`, `furn`, real estate |
+| `19-wildlife-quests` | crew & quest-giver animals (`WILD`), `QUESTS`, `qev`, lawyer, glue ticks |
+| `20-life` | outfits/`VIBE`, needs, NESTIA magazine, mail, pigeons, laundry, jobs, gym/spa, gas, license, Life tab |
+| `21-crime-bank` | pickpocketing, phone, robbery, the bank |
+| `22-lots-minigames-biz` | car lots & garage, minigames, chop shop/deliveries/fight club |
+| `23-main-street` | strip mall shops, tavern, casino, mod shop, food carts and their owners' quests |
+| `24-dialogue` | dialogue bible pass 1: `CHAT`, `MEET`, `npcChat`, crew reactions, Biscuit on the crew |
+| `25-north` | pass 4: lake, trail, garden center, community center (`COMM`), mall (`MALLI`, `WENDELL`), classroom (`CLASS`) |
+| `26-side-quests` | pass 2: `SQ` (45 bible side quests), `qSpawn`, `qTarget`, `sqTick`, `sqHonk` |
+| `27-story` | pass 3: `STO`/`STEPS`, Celestine, the Port Regal gala (`GALA`), credits |
+| `28-alarms-registers` | fire alarm pull stations (`PULLS`, Sal's lines), Burger Barn & Gas-N-Go registers |
+| `29-prompts-tick` | `townPrompt`, interaction glue, the per-frame ticks |
+| `30-health` | `HP`, GOOSED screen, IIFE close |
+
+To add a system, put it in its own new file between two existing ones (e.g. `26b-something.js`; name order is build order), or append to the file it belongs with. Hooks into existing systems are one-line calls placed in the existing tick/prompt/honk functions (grep for `placesTick(` or `sqHonk(` to see the pattern).
+
+A rough outline by area:
 
 | Area | Key names |
 |---|---|
@@ -68,7 +112,7 @@ Everything lives in one IIFE with `'use strict'`. Order matters: the file runs t
 
 **Performance today** (busy town spot): about 1,100–1,500 draw calls and about 370k triangles; the simulation step costs about 4–12 ms in SwiftShader. Draw calls are the bottleneck. Lots of small unmerged meshes: every car, human and accessory is 10–40 meshes.
 
-**How the code grew:** features were added through Python patch scripts that string-replace unique anchors in `game.js`. You don't need that workflow. Edit `game.js` directly, or (recommended, see §5) split it into modules first.
+**How the code grew:** features were added through Python patch scripts that string-replace unique anchors in `game.js`. That's why some lines run past 2,000 characters. The split into `game/src/` is purely mechanical (byte-identical output), so you can now edit a file directly; reformatting the long lines is safe but makes diffs noisy, so do it one file at a time if at all.
 
 ---
 
@@ -184,7 +228,7 @@ Next ideas, in priority order:
 6. **Weather and seasons:** rain makes everyone slip; snow lets you build a snow-goose.
 7. **Relationships with townspeople** (rivalry/friendship meters per NPC: `n.annoy` and `n.met` exist).
 8. **Aging and a calendar of events:** HOA meetings, the farmers market, the Westhaven Regatta (story tie-in).
-9. **The main story:** a revenge plot against Celestine, a white swan in the big city of Port Regal (a second map with a loading screen; reuse the prison and interior teleport pattern). Sheldon the turtle is secretly the informant. The outline lives in the conversation history with the user.
+9. ~~**The main story**~~: done in dialogue pass 3 (§12). Port Regal is a sign east of town plus the gala interior, not a second map.
 
 ---
 
@@ -194,7 +238,7 @@ Next ideas, in priority order:
 - Interiors are flat-shaded and sparse. There's no lighting inside at night beyond the hemisphere light.
 - Some HUD panels get crowded at small window sizes.
 - `farCull` uses render layers, which also exclude far objects from shadows (intended).
-- Responder vehicles can wedge on houses. They bail out on foot after repeated stuck events, which is by design but looks odd.
+- Responder vehicles can wedge on houses. They reverse when stuck and bail out on foot after repeated stuck events, which is by design but looks odd. (Before 5fc00fb the stuck check never fired at all: `stuckT` started undefined and `undefined<=0` is false.)
 - Prison inmates walk through each other (there's no actor-vs-actor separation).
 - The headless tests are timing-sensitive under load. Run them one at a time if you see `page.click` timeouts.
 
@@ -274,3 +318,30 @@ All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `si
 | Mail | `mailboxDlg`, `mailRead`, `mailOldDlg`, `mailDone` | Mailbox menu: new mail, the pile, old mail (last 40), catalog (always). Jury duty / taxes become side quests (quest tab, waypoint to City Hall). Missing jury duty mails a fine. |
 
 `tests/sim19.mjs` (traffic, health, jail) and `tests/sim20.mjs` (mail, inmates) cover these.
+
+## 12. Since the fourth pass
+
+Roughly in order. Each line names the source file and the test that covers it.
+
+| Feature | Where | Test |
+|---|---|---|
+| Time speed (1 game min = 2 s; 2×/3×/fast-forward), human-paced needs, real estate (Candice, showings, offers, closing, owned homes) | `14-camera-hud-map`, `20-life`, `18-interiors-realestate` | sim21 |
+| Collisions on every tree, collision grid (`CLG`), knockable lamps/signs/benches/fences | `13-goose-update` | sim22 |
+| Jailbreak (tunnel, perimeter guards, searchlights, on the run), jail fighting, skills | `16-prison` | sim23–24 |
+| Pools & garages; chop shop, Burger Barn deliveries, the Feather Club | `03`, `22` | sim25 |
+| Car lots and the parking garage | `22-lots-minigames-biz` | sim26 |
+| Minigames (shootaround, pickleball, mini golf) | `22-lots-minigames-biz` | sim27 |
+| Car HUD, rectangle car collisions, traffic cop | `13`, `14` | sim28 |
+| Brawling in town | `16-prison` | sim29 |
+| Main street (strip mall, tavern darts & bar fights, casino, mod shop, food carts, comedy club) with owner quest chains | `23-main-street` | sim30 |
+| Dialogue bible pass 1: first meetings, repeat and ambient lines, reactions, Biscuit joins the crew | `24-dialogue` | sim31 |
+| Pass 2: 45 bible side quests (bring, clue, spots, honkspot, honkat, deliver, grab, van) | `26-side-quests` | sim32 |
+| Pass 3: the Celestine story → Port Regal gala → credits → Duncan's post-credits arrest | `27-story` | sim33 |
+| Fire alarm pull stations and Sal's false-alarm lines | `28-alarms-registers` | sim34 |
+| Responder stuck fix (`moveAI`: `!(c.stuckT>0)`, intended-speed check, 1.5 s no-progress watchdog) | `11-responders-driving` | sim9 |
+| Pass 4: north Westhaven (`EDGE_N`=196 pushes the north wall out): Lake Westhaven and the garden-center pond (both in `WATERS`, swimmable), nature trail, community center, mall + Wendell (naps 13–17), school classroom; six side quests moved there | `01-world`, `25-north` | sim35 |
+
+**The dialogue bible** (the user's document of character voices, lines and quests) isn't in the repo; it was pasted into the conversation. Every quest in the installment that ends at Count Flapula is in the game. The user may send further installments.
+
+**Map bounds:** the town spans x ±176 (`EDGE_X`), z from −196 (`EDGE_N`, north) to +146 (`EDGE_Z`, south). The edge walls, `hillH`, tree scatter, ground cover, the minimap background and `collide()`'s clamp all use these; change them together.
+
