@@ -71,6 +71,9 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'icecream':{const c=cone(.035,.12,M(0xd8a55a),0,.06,0,g,10);c.rotation.x=Math.PI;sph(.045,M(0xf7a1c4,{roughness:.6}),0,.14,0,g,10,8);h=.18;r=.06;mass=.1;break;}
  case 'mailbag':{box(.36,.28,.13,M(0x6b4a2b,{roughness:.85}),0,.14,0,g);box(.37,.1,.14,M(0x5a3c22),0,.25,0,g);h=.3;r=.21;mass=1.8;break;}
  case 'bottle':cyl(.035,.035,.2,M(0x3a8ed6,{roughness:.1,transparent:true,opacity:.8}),0,.1,0,g,10);h=.2;r=.05;mass=.3;break;
+ case 'package':{const c=M(0xb98a55,{roughness:.9});box(.42,.3,.34,c,0,.15,0,g);box(.43,.05,.08,M(0xd9c7a0,{roughness:.6}),0,.3,0,g);box(.08,.302,.345,M(0xd9c7a0,{roughness:.6}),0,.15,0,g);h=.3;r=.26;mass=.9;break;}
+ case 'umbrella':{const c=new THREE.Mesh(new THREE.ConeGeometry(.42,.2,10,1,true),new THREE.MeshStandardMaterial({color:col(pick([0x1f3b73,0xb03030,0x2f7a4a,0xd6a019])),roughness:.6,side:THREE.DoubleSide}));c.position.y=.62;g.add(c);cyl(.01,.01,.62,M(0x222222),0,.31,0,g,5);h=.7;r=.3;mass=.4;break;}
+ case 'notebook':box(.16,.03,.22,M(0x4a3426,{roughness:.8}),0,.015,0,g);box(.145,.026,.21,M(0xf3eddc),.01,.016,0,g);box(.01,.032,.2,M(0xb03a2e),-.07,.016,0,g);h=.04;r=.13;mass=.2;break;
  case 'clipboard':box(.26,.06,.32,M(0xd94f7c,{roughness:.5}),0,.03,0,g);box(.22,.04,.3,M(0xf8f8f8),.01,.03,0,g);h=.06;r=.18;mass=.6;break;
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);return {g,r,h,mass};}

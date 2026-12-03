@@ -4,7 +4,9 @@
    This file: footprints in mud and snow (and wet feet), shaking off water on people, feathers that fall when you're
    hurt and stay, honks that echo indoors, honk ripples on water, sneezing in flower beds, dozing off standing up,
    ducks that come over when you're holding bread, and a reflection in the water (and the first time, a hiss at it). */
-const DET={tick:[],honk:[],hurt:[],step:[],anim:[],slow:[],slowT:0};
+const DET={tick:[],honk:[],hurt:[],step:[],anim:[],slow:[],chaos:[],peck:[],peckNPC:[],npc:[],slowT:0};
+function detPeck(){for(const f of DET.peck)if(f())return true;return false;}
+function detChaos(pts,text,pos,wit){for(const f of DET.chaos)f(pts,text,pos,wit);}
 if(!SAVE.det)SAVE.det={};
 function detTick(dt){if(!G.started)return;for(const f of DET.tick)f(dt);DET.slowT-=dt;if(DET.slowT<=0){DET.slowT=.5;for(const f of DET.slow)f();}}
 function detHonk(power){for(const f of DET.honk)f(power);}

@@ -784,6 +784,9 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'icecream':{const c=cone(.035,.12,M(0xd8a55a),0,.06,0,g,10);c.rotation.x=Math.PI;sph(.045,M(0xf7a1c4,{roughness:.6}),0,.14,0,g,10,8);h=.18;r=.06;mass=.1;break;}
  case 'mailbag':{box(.36,.28,.13,M(0x6b4a2b,{roughness:.85}),0,.14,0,g);box(.37,.1,.14,M(0x5a3c22),0,.25,0,g);h=.3;r=.21;mass=1.8;break;}
  case 'bottle':cyl(.035,.035,.2,M(0x3a8ed6,{roughness:.1,transparent:true,opacity:.8}),0,.1,0,g,10);h=.2;r=.05;mass=.3;break;
+ case 'package':{const c=M(0xb98a55,{roughness:.9});box(.42,.3,.34,c,0,.15,0,g);box(.43,.05,.08,M(0xd9c7a0,{roughness:.6}),0,.3,0,g);box(.08,.302,.345,M(0xd9c7a0,{roughness:.6}),0,.15,0,g);h=.3;r=.26;mass=.9;break;}
+ case 'umbrella':{const c=new THREE.Mesh(new THREE.ConeGeometry(.42,.2,10,1,true),new THREE.MeshStandardMaterial({color:col(pick([0x1f3b73,0xb03030,0x2f7a4a,0xd6a019])),roughness:.6,side:THREE.DoubleSide}));c.position.y=.62;g.add(c);cyl(.01,.01,.62,M(0x222222),0,.31,0,g,5);h=.7;r=.3;mass=.4;break;}
+ case 'notebook':box(.16,.03,.22,M(0x4a3426,{roughness:.8}),0,.015,0,g);box(.145,.026,.21,M(0xf3eddc),.01,.016,0,g);box(.01,.032,.2,M(0xb03a2e),-.07,.016,0,g);h=.04;r=.13;mass=.2;break;
  case 'clipboard':box(.26,.06,.32,M(0xd94f7c,{roughness:.5}),0,.03,0,g);box(.22,.04,.3,M(0xf8f8f8),.01,.03,0,g);h=.06;r=.18;mass=.6;break;
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);return {g,r,h,mass};}
@@ -1478,7 +1481,7 @@ function witnesses(pos){if(INSIDE)return 2;const p=pos||goose.pos;let n=0;
  if(typeof CAMS!=='undefined')for(const c of CAMS){if(c.g&&Math.hypot(p.x-c.g.position.x,p.z-c.g.position.z)<14){n++;break;}}
  return n;}
 const WITNESSK=[.12,.55,.8,1];
-function chaos(pts,text,pos){if(G.prison)return;G.breadAcc=(G.breadAcc||0)+pts*.22*(EQ('fannypack')?1.5:1)*(moodVal()>70?1.25:1);qev('chaos',{pts,pos});pts*=(EQ('jumpsuit')?1.2:1)*(EQ('chain')?1.25:1)*(EQ('crown')?1.3:1);const wit=witnesses(pos);pts*=.6*WITNESSK[Math.min(3,wit)];G.lastWit=wit;G.menace=clamp(G.menace+pts,0,MAXM);
+function chaos(pts,text,pos){if(G.prison)return;G.breadAcc=(G.breadAcc||0)+pts*.22*(EQ('fannypack')?1.5:1)*(moodVal()>70?1.25:1);qev('chaos',{pts,pos});pts*=(EQ('jumpsuit')?1.2:1)*(EQ('chain')?1.25:1)*(EQ('crown')?1.3:1);const wit=witnesses(pos);pts*=.6*WITNESSK[Math.min(3,wit)];G.lastWit=wit;G.menace=clamp(G.menace+pts,0,MAXM);detChaos(pts,text,pos,wit);
  if(text&&pos&&G.started&&BARBARA.active!==false&&BARBARA.state!=='slip'&&dist(BARBARA.pos,pos)<18&&G.t>(G.citeCD||0)){G.citeCD=G.t+14;G.cites=(G.cites||0)+1;sayText(BARBARA,`That's citation number ${G.cites}!`,true);setTimeout(()=>toast(`<em>HOA</em>Linda issued citation #${G.cites} to "the goose": ${esc(text)}`,'bad'),400);if(G.cites===3)post('Linda McGillicuddy (HOA)','Reminder that geese are NOT permitted under section 4.2 of the bylaws.');}
  if(pos&&G.level>=3&&DAN.state==='route'&&dist(DAN.pos,pos)<16){startChase(DAN,'shoo');sayText(DAN,'Sir! Stop right there!',true);}G.lastChaos=G.t;if(text)toast(`<em>+${Math.max(0,Math.round(pts*10)/10)}</em>${esc(text)}${wit?'':' · nobody saw'}`);
  if(pos&&TYLER.state==='route'&&TYLER.active!==false&&dist(TYLER.pos,pos)<18&&Math.random()<.7)startFilm(TYLER);
@@ -1576,7 +1579,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=([0,13,22,24,45][power]||13)*fogMuffle();qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -1660,12 +1663,12 @@ function useTool(){const o=goose.holding;goose.peckT=.25;const sc=EQ('scarf')?2:
  if(o.kind==='wrench'){const h=HYD.find(h=>Math.hypot(h.x-goose.pos.x,h.z-goose.pos.z)<1.8);if(h){if(h.on<=0){h.on=22;sNoise(h,{len:1.2,type:'lowpass',f:1500,vol:.6});chaos(10,'Opened a fire hydrant',goose.pos);if(!G.hydPost){G.hydPost=1;post('Westhaven Water Dept.','We are investigating an open hydrant. Reports of "a goose with a wrench" are being taken seriously.');}}}else toast('<em>Clank.</em>Wrenches open fire hydrants. Look for a red one on a sidewalk.');return;}}
 function sawReact(){if(G.t<(G.sawCD||0))return;G.sawCD=G.t+4;chaos(4,'Revved a chainsaw',goose.pos);for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit)continue;if(dist(n.pos,goose.pos)<18&&n.state!=='slip'){say(n,'chainsaw',true);if(n.id==='hank'&&!EQ('vest')&&goose.holding&&goose.holding.owner==='hank')startChase(n,'retrieve',goose.holding);else{n.state='flee';n.stateT=3;}}}}
 function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}return b;}
-function peck(){if(mgClick()||bizClick()||alarmPeck())return;standUp();if(fightPeck())return;{const bp=brawlPeck();if(bp===null){fightPeck();return;}}if(G.prison&&prisonPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
+function peck(){if(mgClick()||bizClick()||alarmPeck())return;standUp();if(fightPeck())return;{const bp=brawlPeck();if(bp===null){fightPeck();return;}}if(G.prison&&prisonPeck())return;if(!G.prison&&detPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
  {const bx=goose.pos.x+f.x*.5,bz=goose.pos.z+f.z*.5,by=goose.pos.y+1;for(const c of CAMS){if(!c.broken&&Math.hypot(c.x-bx,c.z-bz)<.95&&Math.abs(c.y-by)<.85){breakCam(c);return;}}
   if(Math.hypot(CHURCH.rope.x-bx,CHURCH.rope.z-bz)<.8){ringBell();return;}
   if(TRAIN.state!=='derailed'&&TRAIN.cars.some(c=>Math.hypot(c.g.position.x-bx,c.g.position.z-bz)<.45)){derail();return;}}
  {const w=nearWheel(goose.pos.x+f.x*.7,goose.pos.z+f.z*.7);if(w){popTire(w[0],w[1]);return;}}
- for(const n of NPCS){if(n.active===false)continue;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<1.5&&(dx*f.x+dz*f.z)/d>.4){say(n,'peck',true);n.annoy+=2.5;n.enc++;n.hop=.12;chaos(5,`Pecked ${n.name}`,goose.pos);
+ for(const n of NPCS){if(n.active===false)continue;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);if(d<1.5&&(dx*f.x+dz*f.z)/d>.4){say(n,'peck',true);detPeckNPC(n);n.annoy+=2.5;n.enc++;n.hop=.12;chaos(5,`Pecked ${n.name}`,goose.pos);
    if(n===GARY&&NAMES.hat.heldBy===GARY){const o=NAMES.hat;o.heldBy=null;o.rest=false;o.vel.set(rand(-1,1),2.5,rand(-1,1));chaos(5,"Knocked off Gary's hat",goose.pos);startChase(GARY,'fetch',o);}
    else if(n.carry)dropFrom(n);
    if(n.role==='animal'){}else if(n.annoy>n.tol&&!n.sit)startChase(n,'shoo');else if(n.state==='route'&&!n.sit){n.state='react';n.stateT=1.6;}return;}}
@@ -1686,6 +1689,8 @@ function bonk(n,o){if(n.role==='kid'){sayText(n,pick(['Again! Again!','Hehe! Cat
 function soakNPC(n,src){n.wetCD=8;n.sayCD=0;say(n,'soaked',true);if(n.carry)dropFrom(n);if(!n.sit&&n.state!=='slip'){n.state='flee';n.stateT=2;}P.soaked.add(n.id);chaos(4,`Soaked ${n.name}`,src);if(P.soaked.size>=3)complete('geyser');}
 function ahead(r,dotMin=.5){const f=fwd();return NPCS.filter(n=>{if(n.active===false)return false;const dx=n.pos.x-goose.pos.x,dz=n.pos.z-goose.pos.z,d=Math.hypot(dx,dz);return d<r&&d>.01&&(dx*f.x+dz*f.z)/d>dotMin;});}
 function useItem(){const o=goose.holding;const f=fwd();const ax=goose.pos.x+f.x*1.1,az=goose.pos.z+f.z*1.1;goose.peckT=.25;
+ if(o.kind==='notebook'){readNotebook();return;}
+ if(o.kind==='package'){openPackage(o);return;}
  if(o.headOf){o.worn=!o.worn;toast(o.worn?`<em>Fashion.</em>You are wearing ${esc(o.name)}.`:`<em>Fine.</em>You took off ${esc(o.name)}.`);if(o.worn){const ow=NPCS.find(n=>n.id===o.owner);if(ow&&ow.active!==false&&dist(ow.pos,goose.pos)<15)sayText(ow,pick(['Is it WEARING my hat?!','That does NOT look better on you.','Oh, come ON.']),true);chaos(3,`Wore ${o.name}`,goose.pos);}return;}
  switch(o.kind){
  case 'wateringcan':{const t=billTip();for(let k=0;k<14;k++){const i=GEY.i=(GEY.i+1)%GEY.n;GEY.life[i]=.9;GEY.pos[i*3]=t.x;GEY.pos[i*3+1]=t.y;GEY.pos[i*3+2]=t.z;GEY.vel[i].set(f.x*rand(4,6)+rand(-.7,.7),rand(.5,2.5),f.z*rand(4,6)+rand(-.7,.7));}sNoise(goose.pos,{len:.5,type:'bandpass',f:1500,q:.6,vol:.3});for(const n of ahead(3.2))if(n.wetCD<=0)soakNPC(n,goose.pos);return;}
@@ -2635,7 +2640,7 @@ function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEE
  sun.color.copy(col(0x9fb4e8)).lerp(col(0xffc58a),clamp(day*2,0,1)).lerp(col(0xfff3e0),clamp(el*2,0,1));sun.intensity=el>-.05?.3+2.3*day:.28;
  hemi.color.copy(col(0x8fb0ff)).lerp(col(0xcfe3ff),day);hemi.groundColor.copy(col(0x1a1c22)).lerp(col(0x6b6a4a),day);hemi.intensity=.22+.5*day;
  sun.position.set(goose.pos.x+sd.x*80,sd.y*80,goose.pos.z+sd.z*80);sun.target.position.copy(goose.pos);
- const night=1-day;for(const m of windowMats)m.emissiveIntensity=night*(m.map===TX.office?.9:.8);bulbM.emissiveIntensity=night*3;for(const l of lampLights)l.intensity=night*1.6;
+ const night=1-day;for(const m of windowMats)m.emissiveIntensity=night*(m.map===TX.office?.9:.8);bulbM.emissiveIntensity=night*3;for(const l of lampLights)l.intensity=night*1.6;detLamps(night);
  renderer.toneMappingExposure=1.05+night*.25;sky.position.copy(camera.position);
  $('time').textContent=fmtTime(t);$('day').textContent=(goose.sleep?'SLEEPING · ':'')+(G.prison?'':dowName()+' · ')+(G.prison?'COUNTY DETENTION · '+PNAMES[pPeriod(t)]:(t<5||t>=21?'NIGHT':t<8?'MORNING':t<17?wxWord():(WX.kind==='clear'?'EVENING':wxWord())));}
 
@@ -3238,7 +3243,7 @@ function brawlTarget(){const f=fwd();let b=null,bd=1.7;for(const n of NPCS){if(n
 function brawlPeck(){if(G.prison||INSIDE||DRV.car)return false;const n=FIGHT.a&&FIGHT.a.town&&FIGHT.a.fight&&FIGHT.a.fight.st!=='down'?FIGHT.a:brawlTarget();if(!n)return false;
  if(n.fight)return null;// handled by fightPeck
  n.brawlN=(G.t-(n.brawlT||-99)<12?(n.brawlN||0):0)+1;n.brawlT=G.t;
- const fights=TOUGH.has(n.role)||(n.brawlN>=2&&hrand(n.pos.x|0,n.id.length,7)<.7)||n.annoy>8;
+ const fights=TOUGH.has(n.role)||(n.brawlN>=2&&hrand(n.pos.x|0,n.id.length,7)<.7)||n.annoy>8;if(fights)detPeckNPC(n);
  if(!fights)return false;
  n.town=true;n.ox=0;n.oz=0;fightStart(n,'town');const s2=TOUGH.has(n.role)?{hp:85,dmg:11,spd:3.8}:{hp:60,dmg:9,spd:3.5};Object.assign(n.fight,{hp:s2.hp,max:s2.hp,dmg:s2.dmg,spd:s2.spd});
  chaos(8,`Started a fight with ${n.name}`,n.pos);return null;}
@@ -5258,7 +5263,9 @@ function moneyTalk(){if(G.prison)return false;const o=goose.holding;
    This file: footprints in mud and snow (and wet feet), shaking off water on people, feathers that fall when you're
    hurt and stay, honks that echo indoors, honk ripples on water, sneezing in flower beds, dozing off standing up,
    ducks that come over when you're holding bread, and a reflection in the water (and the first time, a hiss at it). */
-const DET={tick:[],honk:[],hurt:[],step:[],anim:[],slow:[],slowT:0};
+const DET={tick:[],honk:[],hurt:[],step:[],anim:[],slow:[],chaos:[],peck:[],peckNPC:[],npc:[],slowT:0};
+function detPeck(){for(const f of DET.peck)if(f())return true;return false;}
+function detChaos(pts,text,pos,wit){for(const f of DET.chaos)f(pts,text,pos,wit);}
 if(!SAVE.det)SAVE.det={};
 function detTick(dt){if(!G.started)return;for(const f of DET.tick)f(dt);DET.slowT-=dt;if(DET.slowT<=0){DET.slowT=.5;for(const f of DET.slow)f();}}
 function detHonk(power){for(const f of DET.honk)f(power);}
@@ -5336,6 +5343,301 @@ const PUDDLES=[];{const pm=new THREE.MeshStandardMaterial({color:col(0x39424c),r
   const m=mesh(new THREE.CircleGeometry(1,20),pm,x,groundY(x,z)+.025,z,scene,false);m.rotation.x=-Math.PI/2;m.scale.set(r*rand(1,1.6),r,1);m.rotation.z=rand(0,3);m.visible=false;m.renderOrder=1;PUDDLES.push({x,z,r,m});n++;}}
 DET.slow.push(()=>{const w=WX.cover>.2?0:clamp((WX.wet-.15)/.6,0,1);for(const p of PUDDLES){p.m.visible=w>.02;if(p.m.visible){const k=.35+.65*w;p.m.scale.x=p.r*k*1.3;p.m.scale.y=p.r*k;}}});
 DET.step.push(()=>{if(!outdoors())return;const g=goose;if(PUDDLES.some(p=>p.m.visible&&Math.hypot(p.x-g.pos.x,p.z-g.pos.z)<p.r*.8)){sNoise(g.pos,{len:.12,type:'bandpass',f:900,vol:.25,a:.005});DET.wetFeet=Math.max(DET.wetFeet,6);if(Math.random()<.4)ripple(g.pos.x,g.pos.z,.5);}});
+/* ---------- little details, part 2: people noticing things ----------
+   Hooks: chaos() calls detChaos, pecking a person calls detPeckNPC, and the NPC loop calls detNPC(n,dt) between
+   npcUpdate and animHuman (so a pose or a hold set here is what gets drawn).
+   This file: a crime log (SAVE.det.log) that people remember (owners bring up what you stole, days later), Gary's
+   notebook (steal it, peck to read), wanted posters from Public Enemy up whose sketches get worse/better with menace,
+   kids pointing you out to their grown-ups, people stepping around you when you sit, joggers jogging in place at red
+   lights, Brad's step count, a bystander filming any big scene, and the HOA meeting gossiping about your latest. */
+if(!SAVE.det.log)SAVE.det.log=[];if(!SAVE.det.stolen)SAVE.det.stolen=[];
+const clockStr=t=>{const h=Math.floor(t)%24,m=Math.floor((t%1)*60);return `${(h+11)%12+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;};
+const lowFirst=s=>s.charAt(0).toLowerCase()+s.slice(1);
+const plainItem=s=>s.replace(/^[A-Z][A-Za-z. ]*?['’]s /,'');
+
+// --- the log: every crime with a description, and who owned what you stole
+DET.chaos.push((pts,text,pos,wit)=>{if(!text||G.prison)return;const L=SAVE.det.log;L.push({t:text,d:G.day||1,h:G.time,w:wit|0});if(L.length>80)L.splice(0,L.length-80);
+ const o=goose.holding;if(/^Stole /.test(text)&&o&&o.owner&&o.name&&text.includes(o.name)){const S=SAVE.det.stolen;S.push({o:o.owner,n:o.name,d:G.day||1,k:0});if(S.length>40)S.shift();}});
+const GRUDGE=["Day {d}. My {i}. I haven't forgotten.","I still think about my {i}.","You look like the goose that took my {i}. You ARE the goose that took my {i}.","Some of us are still waiting on a {i}.","{i}. You know what you did.","I had to get a new {i}. It's not the same."];
+DET.slow.push(()=>{if(!outdoors()||G.t<(DET.grudgeCD||0))return;const day=G.day||1;
+ for(const s of SAVE.det.stolen){if(s.d>=day||s.k>=2||day-s.d>12)continue;const n=NPCS.find(q=>q.id===s.o);if(!n||n.active===false||n.state!=='route'||n.sleep||dist(n.pos,goose.pos)>6)continue;
+  s.k++;DET.grudgeCD=G.t+40;sayText(n,pick(GRUDGE).replace('{d}',s.d).replace('{i}',plainItem(s.n)),true);persist();return;}});
+
+// --- Gary's notebook, on his porch table next to the burrito
+const NOTEBOOK=addObj('notebook',"Gary's notebook",26.95,.86,-36.65,'gary',{rotY:.35});
+function readNotebook(page=0){const L=SAVE.det.log.filter(e=>e.w>0||e.t.startsWith('Stole')),per=6,pages=Math.max(1,Math.ceil(L.length/per));page=clamp(page,0,pages-1);
+ const rows=L.slice().reverse().slice(page*per,page*per+per).map(e=>`Day ${e.d}, ${clockStr(e.h)}. ${e.t}.${e.w>1?' Witnesses: '+e.w+'.':''}`);
+ const head=page===0?`GOOSE: SIGHTINGS & INCIDENTS. G. Pritchard. Do not touch.\nSightings logged: ${G.garyLogs||0}. Incidents: ${L.length}.\n\n`:`(page ${page+1} of ${pages})\n\n`;
+ const body=rows.length?rows.join('\n'):'Nothing yet. "It is planning something." (underlined twice)';
+ const foot=page===pages-1&&L.length>3?'\n\nMargin: "Linda says I am obsessed. Linda has not seen what I have seen."':'';
+ const opts=[];if(page<pages-1)opts.push(['Turn the page (with your beak)',()=>readNotebook(page+1)]);if(page>0)opts.push(['Go back a page',()=>readNotebook(page-1)]);
+ showDlg("Gary's notebook",head+body+foot,opts);}
+DET.slow.push(()=>{if(goose.holding===NOTEBOOK&&!DET.nbOpened){DET.nbOpened=true;if(!SAVE.det.notebook){SAVE.det.notebook=1;persist();setTimeout(()=>{toast('<em>Gary’s notebook.</em>It’s about you. All of it. Peck (while holding it) to read.');},300);}}if(goose.holding!==NOTEBOOK)DET.nbOpened=false;});
+
+// --- wanted posters (Public Enemy No. 1 and up). The sketch changes with how wanted you are.
+const POSTERS=[];
+function posterTex(tier){return ctex(256,360,(g)=>{g.fillStyle='#efe3c4';g.fillRect(0,0,256,360);g.strokeStyle='#5a4a30';g.lineWidth=4;g.strokeRect(8,8,240,344);
+ g.fillStyle='#2a2016';g.textAlign='center';g.font='900 46px Georgia, serif';g.fillText('WANTED',128,58);g.font='italic 700 15px Georgia, serif';g.fillText(['for questioning','for crimes','DEAD OR ALIVE (ALIVE PLEASE)','by everyone'][tier],128,80);
+ g.save();g.translate(128,190);g.lineWidth=[6,4,3,3][tier];g.strokeStyle='#2a2016';g.fillStyle='#fff';g.lineCap='round';
+ if(tier===0){g.beginPath();g.ellipse(0,30,62,38,0,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(30,10);g.lineTo(44,-60);g.stroke();g.beginPath();g.arc(48,-66,10,0,7);g.stroke();g.beginPath();g.moveTo(56,-66);g.lineTo(74,-62);g.stroke();g.font='700 16px Georgia';g.fillStyle='#2a2016';g.fillText('(goose?)',-6,40);}
+ else{const wob=tier===1?1.6:0;const W=()=>(Math.random()-.5)*wob;g.beginPath();g.moveTo(-70+W(),30);g.quadraticCurveTo(-60,-6+W(),10,4);g.quadraticCurveTo(30,-20,30,-50);g.quadraticCurveTo(30,-82,52,-82);g.quadraticCurveTo(66,-82,64,-66);g.quadraticCurveTo(44,-50,48,0);g.quadraticCurveTo(72,40,20,62);g.quadraticCurveTo(-50,70,-70+W(),30);g.fill();g.stroke();
+  g.fillStyle='#e8952a';g.beginPath();g.moveTo(62,-74);g.lineTo(92,-68);g.lineTo(62,-64);g.closePath();g.fill();g.stroke();g.fillStyle='#2a2016';g.beginPath();g.arc(52,-72,3.2,0,7);g.fill();
+  if(tier>=2){g.lineWidth=4;g.beginPath();g.moveTo(43,-82);g.lineTo(60,-77);g.stroke();}
+  if(tier===3){g.fillStyle='#d9b23a';g.beginPath();g.moveTo(38,-86);g.lineTo(42,-106);g.lineTo(50,-92);g.lineTo(56,-108);g.lineTo(60,-92);g.lineTo(68,-104);g.lineTo(66,-84);g.closePath();g.fill();g.stroke();g.fillStyle='#111';g.fillRect(42,-78,24,8);}}
+ g.restore();g.fillStyle='#2a2016';g.font='700 15px Georgia, serif';
+ const lines=[['Approx. goose-shaped.','Answers to "hey".'],['ARMED WITH BREAD.','Do not approach.'],['DO NOT MAKE EYE CONTACT.','DO NOT FEED.'],['LAST SEEN: EVERYWHERE.','Considered extremely goose.']][tier];g.fillText(lines[0],128,292);g.fillText(lines[1],128,311);
+ g.font='900 21px Georgia, serif';g.fillText(['REWARD: $40','REWARD: $400','REWARD: $5,000','$50,000 OR BEST OFFER'][tier],128,340);},false);}
+{const poleM=M(0x3a3f45,{metalness:.4,roughness:.6});const S=RX+RW/2+1.8,T=RZ+RW/2+1.8;
+ for(const [x,z,ry] of [[S,-12,-Math.PI/2],[S,12,-Math.PI/2],[-S,-12,Math.PI/2],[-S,12,Math.PI/2],[-20,T,Math.PI],[20,T,Math.PI],[-20,-T,0],[20,-T,0],[60,-T,0],[96,-T,0]]){if(!onWalk(x,z)||onRoad(x,z))continue;
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;g.visible=false;scene.add(g);cyl(.035,.035,2.3,poleM,0,1.15,0,g,6);
+  const mat=new THREE.MeshStandardMaterial({roughness:.95});const tilt=rand(-.05,.05);for(const sd of [1,-1]){const p=mesh(new THREE.PlaneGeometry(.52,.73),mat,0,1.55,.045*sd,g,false);p.rotation.set(0,sd<0?Math.PI:0,tilt*sd);}POSTERS.push({g,mat,x,z});}}
+DET.slow.push(()=>{if(G.level>=5&&!SAVE.det.posters){SAVE.det.posters=1;persist();toast('<em>Wanted posters.</em>They’re up around downtown. Someone has tried to draw you.','bad');}
+ if(!SAVE.det.posters)return;const tier=clamp((G.level||0)-5,0,3);const t=Math.max(tier,SAVE.det.pTier|0);if(t!==DET.pTier){DET.pTier=t;SAVE.det.pTier=t;const tex=posterTex(t);for(const p of POSTERS){if(p.mat.map)p.mat.map.dispose();p.mat.map=tex;p.mat.needsUpdate=true;p.g.visible=true;}}});
+
+// --- per-person: kids pointing, stepping around a sitting goose, joggers at red lights
+const KIDSAY=['Mom. MOM. Goose.','Look! That’s the goose!','Is that the goose from the news?','Can we keep it?','It’s looking at me.'];
+const ADULTSAY=['Don’t point, sweetie.','Don’t make eye contact.','Yes. Keep walking.','That’s not a pet, honey.','We’ve talked about the goose.'];
+function detNPC(n,dt){if(n.active===false||n.rag)return;const g=goose,d=dist(n.pos,g.pos);
+ if(n.role==='kid'){if(n.pointT>0){n.pointT-=dt;n.mode='point';n.spd=0;if(n._dp)n.pos.copy(n._dp);n.rot+=clamp(angD(n.rot,Math.atan2(g.pos.x-n.pos.x,g.pos.z-n.pos.z)),-6*dt,6*dt);}
+  else if(n.state==='route'&&!n.sit&&d<10&&d>2&&!g.hidden&&outdoors()&&G.t>(n.pointCD||0)){n.pointCD=G.t+rand(45,80);n.pointT=2.6;sayText(n,pick(KIDSAY),true);
+   const a=NPCS.find(q=>q!==n&&q.active!==false&&q.role!=='kid'&&q.role!=='animal'&&q.state==='route'&&dist(q.pos,n.pos)<9);if(a)setTimeout(()=>{if(a.active!==false)sayText(a,pick(ADULTSAY),true);},1300);}}
+ if(g.sit&&outdoors()&&d<1.45&&(n.state==='route'||n.state==='idle')&&n.mode!=='sit'){const ax=n.pos.x-g.pos.x,az=n.pos.z-g.pos.z,l=Math.hypot(ax,az)||1,k=(1.45-d)*Math.min(1,dt*5);n.pos.x+=ax/l*k;n.pos.z+=az/l*k;
+  if(G.t>(n.stepCD||0)){n.stepCD=G.t+30;if(Math.random()<.5)sayText(n,pick(['Excuse me.','Oh. Sorry. Sorry.','Is it allowed to sit there?','…I’ll go around.']),false);}}
+ if(n.role==='jogger'&&n.state==='route'&&!INSIDE){let hold=false;if(n.spd>.5||n.jogHold){const dx=Math.sin(n.rot),dz=Math.cos(n.rot),axis=Math.abs(dx)>Math.abs(dz)?'x':'z';
+   for(const j of TR.J){if(j.kind!=='light')continue;const rx=j.x-n.pos.x,rz=j.z-n.pos.z;if(Math.abs(rx)>12||Math.abs(rz)>12)continue;const ahead=axis==='x'?rx*Math.sign(dx):rz*Math.sign(dz),side=Math.abs(axis==='x'?rz:rx);
+    if(ahead>4.6&&ahead<7.5&&side<9&&lightFor(j,axis)!=='g'){hold=true;break;}}}
+  if(hold&&n._dp){n.pos.copy(n._dp);n.spd=2.4;n.jogHold=true;n.mode='walk';if(!n.saidLight&&dist(n.pos,g.pos)<14&&Math.random()<.3){n.saidLight=1;sayText(n,pick(['Don’t lose the heart rate. Don’t lose the heart rate.','Come ON, light.','Still counts. Still counts.']),false);}}
+  else{n.jogHold=false;n.saidLight=0;}}
+ for(const f of DET.npc)f(n,dt);
+ if(!n._dp)n._dp=V();n._dp.copy(n.pos);}
+
+// --- Brad's watch
+function detPeckNPC(n){for(const f of DET.peckNPC)f(n);if(n.id==='kevin'){const st=3200+Math.floor((G.time||8)*780)+(G.day||1)*13;toast(`<em>Brad’s watch</em>${st.toLocaleString()} steps. Goal: 15,000. He checks it. He looks at you. He checks it again.`);setTimeout(()=>sayText(n,pick(['That pecking did NOT count as steps.','You reset my rings.','Do you know what a streak is?']),true),900);}}
+
+// --- somebody always films it
+DET.chaos.push((pts,text,pos,wit)=>{if(!pos||pts<2.5||!wit||G.prison||INSIDE)return;if(NPCS.some(n=>n.state==='film'&&n.active!==false&&dist(n.pos,pos)<30))return;
+ let best=null,bd=18;for(const n of NPCS){if(n.active===false||n.isFriend||n.role==='animal'||n.role==='police'||n.role==='kid'||n.state!=='route'||n.sit||n.sleep)continue;const d=dist(n.pos,pos);if(d<bd){bd=d;best=n;}}
+ if(best&&Math.random()<.65){startFilm(best);sayText(best,pick(['Oh, I’m getting this.','This is going in the group chat.','Phones out, everybody.','Nobody move. I’m vertical.','Is this live? Make it live.']),true);}});
+
+// --- the HOA meeting talks about you
+const GOSSIP=['Item one on the agenda: the goose. It {c}.','Point of order. Yesterday it {c}.','Did everyone hear? It {c}.','I am not saying it was the goose. It was the goose. It {c}.','For the minutes: the goose {c}.'];
+DET.slow.push(()=>{if(!G.meeting||G.t<(DET.gossipCD||0)||dist(goose.pos,{x:-4,z:-12})>30)return;const L=SAVE.det.log;if(!L.length)return;DET.gossipCD=G.t+rand(11,17);
+ const e=L.slice(-12).filter(x=>x.w>0).pop()||L[L.length-1];const who=pick([GARY,DORIS,EARL,PATRICK,BARBARA,TODD].filter(n=>n&&n.active!==false&&dist(n.pos,{x:-4,z:-12})<10));if(!who)return;
+ sayText(who,pick(GOSSIP).replace('{c}',lowFirst(e.t).replace(/^stole /,'stole ')),true);
+ if(Math.random()<.4){const o=pick([DORIS,EARL,GARY].filter(n=>n&&n!==who&&n.active!==false&&dist(n.pos,{x:-4,z:-12})<10));if(o)setTimeout(()=>sayText(o,pick(['Shameful.','I was THERE.','Somebody should do something.','It has lovely posture, though.','Motion to do something.']),true),2200);}});
+/* ---------- little details, part 3: weather and time ----------
+   (Rain puddles that dry slowly are in part 1.) Hooks: peck() calls detPeck() before its other checks fall through,
+   the lamp code calls detLamps(night), doHonk scales its scare radius by fogMuffle(), and the umbrella loop skips n.umbGone.
+   This file: steal umbrellas, a wet goose drips on floors indoors, fog muffles honks, streetlights come on one by one at
+   dusk, Sunday morning bells, rent notices on the first of the month, a birthday party nobody is watching, a full moon
+   (and Count Flapula's reaction), and one snow day a winter where the kids build a snow-goose. */
+const MONTH=8;// days. Westhaven months are short.
+const isFirstOfMonth=()=>((G.day||1)-1)%MONTH===0;
+const moonPhase=()=>(((G.day||1)+3)%MONTH)/MONTH;// .5 = full
+const isFullMoon=()=>Math.abs(moonPhase()-.5)<.07;
+const isNight=()=>G.time>=19.6||G.time<5.4;
+
+// --- umbrellas: peck someone holding one and it's yours
+DET.peck.push(()=>{if(goose.holding||INSIDE||DRV.car)return false;const f=fwd();const n=NPCS.find(q=>{if(q.active===false||!q.umb||!q.umb.visible||q.umbGone)return false;const dx=q.pos.x-goose.pos.x,dz=q.pos.z-goose.pos.z,d=Math.hypot(dx,dz);return d<1.6&&(dx*f.x+dz*f.z)/(d||1)>.35;});if(!n)return false;goose.peckT=.3;n.umbGone=G.day||1;n.umb.visible=false;
+ const o=addObj('umbrella',`${n.name}'s umbrella`,goose.pos.x,1,goose.pos.z,null,{rotY:0});o.heldBy=goose;o.rest=false;goose.holding=o;sPop();
+ chaos(5,`Stole ${n.name}'s umbrella`,goose.pos);setTimeout(()=>sayText(n,pick(['My UMBRELLA.','It’s RAINING.','You don’t even have hands!','That was a gift.']),true),500);
+ if(!SAVE.det.umb){SAVE.det.umb=1;persist();setTimeout(()=>toast('<em>Umbrella.</em>You are dry. You have never once been dry. This is strange.'),1200);}return true;});
+DET.slow.push(()=>{if(WX.rain>.2)return;for(const n of NPCS)if(n.umbGone&&n.umbGone<(G.day||1))n.umbGone=0;});// they buy a new one
+
+// --- wet goose indoors: drips on the floor, and somebody sighs
+DET.wet=0;const DRIPS=[];{const dm=new THREE.MeshBasicMaterial({color:0x2a3440,transparent:true,opacity:.35,depthWrite:false});const dg=new THREE.CircleGeometry(.09,10);dg.rotateX(-Math.PI/2);
+ for(let i=0;i<40;i++){const m=new THREE.Mesh(dg,dm);m.visible=false;m.renderOrder=2;scene.add(m);DRIPS.push(m);}}
+DET.tick.push(dt=>{const g=goose;if(g.swim||(WX.rain>.3&&outdoors()))DET.wet=1;else DET.wet=Math.max(0,DET.wet-dt/70);
+ if(INSIDE&&DET.wet>.15){DET.dripT=(DET.dripT||0)-dt*(Math.abs(g.speed)>.3?1:.25);if(DET.dripT<=0){DET.dripT=.55;const m=DRIPS[DET.dripI=((DET.dripI||0)+1)%DRIPS.length];m.position.set(g.pos.x+rand(-.15,.15),g.pos.y+.012,g.pos.z+rand(-.15,.15));m.scale.setScalar(rand(.7,1.4));m.visible=true;}
+  if(DET.dripRoom!==INSIDE.id){DET.dripRoom=INSIDE.id;if(!SAVE.det.drip||Math.random()<.25){SAVE.det.drip=1;persist();toast('<em>Drip. Drip.</em>You are tracking pond water across the floor. Somewhere, Frank sighs.');}}}
+ if(!INSIDE){if(DET.dripRoom)for(const m of DRIPS)m.visible=false;DET.dripRoom=null;}});
+
+// --- fog muffles honks
+function fogMuffle(){return INSIDE||G.prison?1:1-.42*clamp((WX.fog-.3)/.6,0,1);}
+DET.honk.push(()=>{if(fogMuffle()<.8&&!SAVE.det.fogHonk){SAVE.det.fogHonk=1;persist();toast('<em>Fog.</em>The honk goes about four feet and gives up.');}});
+
+// --- streetlights come on one at a time at dusk (and flicker a little first)
+const LAMPS={b:[],on:[]};{let i=0;scene.traverse(o=>{if(o.isMesh&&o.material===bulbM){o.material=bulbM.clone();LAMPS.b.push({m:o,th:.22+(i++)*.055+rand(0,.03),fl:0});}});}
+function detLamps(night){for(const L of LAMPS.b){const want=night>L.th;if(want&&!L.lit){L.lit=true;L.fl=rand(.6,1.4);}else if(!want&&L.lit&&night<L.th-.05)L.lit=false;let k=L.lit?1:0;if(L.fl>0){L.fl-=1/60;k=Math.random()<.45?0:.7;}L.m.material.emissiveIntensity=k*night*3;}
+ bulbM.emissiveIntensity=night>.62?night*3:0;// the instanced ones out on the new roads come on last, together
+ lampLights.forEach((l,i)=>{const L=LAMPS.b[i*2];l.intensity=(L?L.m.material.emissiveIntensity/3:night)*1.6;});}
+
+// --- Sunday morning: the bells, and the town sleeps in
+DET.slow.push(()=>{if(dow()!==0||G.prison)return;const h=Math.floor(G.time);if(G.time>=7.95&&G.time<11.2&&G.time-h<.06&&DET.sunBell!==G.day*100+h){DET.sunBell=G.day*100+h;G.bellSwing=.35;const p=V(-46.5,0,0);
+  if(!playFile('bell',p,.7)){for(const [f,v] of [[196,.3],[392,.18],[587,.1]])sTone(null,f,f*.995,3,'sine',v*(INSIDE?.4:1));}
+  if(h===8&&!INSIDE)toast('<em>Sunday.</em>The streets are empty. Everyone is at church, or pretending to be.');}});
+const sundayQuiet=n=>dow()===0&&G.time>=7.5&&G.time<11&&!n.sched&&n.role!=='police'&&n.role!=='animal'&&!n.isFriend&&n.state==='route'&&!G.prison;
+DET.slow.push(()=>{const cp=camera.position;for(const n of NPCS){if(n.active===false||!n.h)continue;const far=Math.hypot(n.pos.x-cp.x,n.pos.z-cp.z)>45;if(!far)continue;
+ const q=sundayQuiet(n);if(q&&!n.sunHid&&n.h.g.visible!==false){n.sunHid=true;n.h.g.visible=false;}else if(!q&&n.sunHid){n.sunHid=false;n.h.g.visible=true;}}});
+
+// --- the first of the month: rent notices on doors
+const NOTICES=[];{const tex=ctex(128,170,(g)=>{g.fillStyle='#fbfbf4';g.fillRect(0,0,128,170);g.fillStyle='#b0261f';g.font='900 18px Arial';g.textAlign='center';g.fillText('NOTICE',64,26);g.fillStyle='#333';g.font='11px Arial';
+  ['RENT IS DUE.','Addressed to:','"OCCUPANT"','','Westhaven','Property Mgmt.'].forEach((t,i)=>g.fillText(t,64,52+i*17));},false);const nm=new THREE.MeshStandardMaterial({map:tex,roughness:.9});const ng=new THREE.PlaneGeometry(.26,.34);
+ for(const h of HOUSES.filter((h,i)=>i%2===0).slice(0,14)){const m=new THREE.Mesh(ng,nm);const s=h.face>0?1:-1;m.position.set(h.x+1.5*s,1.5,h.z+s*4.115);m.rotation.y=s>0?0:Math.PI;m.rotation.z=rand(-.08,.08);m.visible=false;scene.add(m);NOTICES.push(m);}}
+DET.slow.push(()=>{const on=isFirstOfMonth()&&!G.prison;for(const m of NOTICES)m.visible=on;if(on&&DET.rentDay!==G.day&&!INSIDE&&G.time>7){DET.rentDay=G.day;toast('<em>First of the month.</em>Rent notices are taped to half the doors in town. Not yours. You live in a nest.');}});
+DET.peck.push(()=>{if(!isFirstOfMonth())return false;const f=fwd(),bx=goose.pos.x+f.x*.6,bz=goose.pos.z+f.z*.6;const m=NOTICES.find(q=>Math.hypot(q.position.x-bx,q.position.z-bz)<.7);if(!m)return false;goose.peckT=.3;
+ toast(pick(['<em>NOTICE.</em>Rent is due. It is addressed to “Occupant.” You are, technically, an occupant.','<em>NOTICE.</em>Late fee: $50. Second late fee: $50. Third late fee: “we will talk.”','<em>NOTICE.</em>“Pets are not permitted.” You are not a pet. Nobody has been able to prove otherwise.']));return true;});
+
+// --- a birthday party on a random porch on Wednesdays. Balloons, a cake, nobody watching.
+const BDAY={g:new THREE.Group(),bal:[]};scene.add(BDAY.g);BDAY.g.visible=false;
+{const tbl=M(0xf2f2f2,{roughness:.8});box(1,.06,.7,tbl,0,.72,0,BDAY.g);for(const [x,z] of [[-.42,-.28],[.42,-.28],[-.42,.28],[.42,.28]])box(.05,.72,.05,tbl,x,.36,z,BDAY.g);
+ [0xe74c3c,0x3498db,0xf1c40f,0x9b59b6,0x2ecc71].forEach((c,i)=>{const b=sph(.2,M(c,{roughness:.35}),.45-i*.2,2.1+(i%2)*.25,-.32,BDAY.g,12,10);b.scale.y=1.2;cyl(.004,.004,1.4,M(0xdddddd),.45-i*.2,1.4+(i%2)*.12,-.32,BDAY.g,3);BDAY.bal.push(b);});}
+const CAKE=addObj('cake','A birthday cake',0,-50,0,null,{food:true,rotY:0});CAKE.gone=true;CAKE.mesh.visible=false;
+DET.slow.push(()=>{const want=dow()===3&&G.time>10&&G.time<20&&!G.prison;if(want&&BDAY.day!==G.day){BDAY.day=G.day;const hs=HOUSES.filter(h=>Math.abs(h.x)<150&&Math.abs(h.z)<120);const h=hs[(G.day*7)%hs.length];const s=h.face>0?1:-1;
+  BDAY.x=h.x-1.2*s;BDAY.z=h.z+s*6.2;BDAY.g.position.set(BDAY.x,0,BDAY.z);BDAY.g.rotation.y=s>0?0:Math.PI;BDAY.g.visible=true;
+  CAKE.gone=false;CAKE.respawn=0;CAKE.mesh.visible=true;CAKE.home.set(BDAY.x,.75,BDAY.z);CAKE.pos.copy(CAKE.home);CAKE.rest=true;CAKE.vel.set(0,0,0);BDAY.toasted=false;}
+ if(!want&&BDAY.g.visible){BDAY.g.visible=false;if(!CAKE.heldBy){CAKE.gone=true;CAKE.mesh.visible=false;}}
+ if(CAKE.gone)CAKE.respawn=0;
+ if(BDAY.g.visible&&!BDAY.toasted&&dist(goose.pos,BDAY)<14){BDAY.toasted=true;toast('<em>Happy birthday.</em>Somebody’s. There’s a cake on a table. Nobody is watching the cake.');}});
+DET.tick.push(dt=>{if(!BDAY.g.visible)return;BDAY.bal.forEach((b,i)=>{b.position.x+=Math.sin(G.t*1.3+i)*.0015;b.rotation.z=Math.sin(G.t*.9+i*2)*.08;});});
+
+// --- the moon (and on a full moon, Count Flapula)
+const MOONC=document.createElement('canvas');MOONC.width=MOONC.height=128;const MOONT=new THREE.CanvasTexture(MOONC);MOONT.colorSpace=THREE.SRGBColorSpace;
+const MOON=new THREE.Sprite(new THREE.SpriteMaterial({map:MOONT,fog:false,depthWrite:false,transparent:true}));MOON.visible=false;MOON.renderOrder=-.5;scene.add(MOON);
+function moonDraw(off){const g=MOONC.getContext('2d');g.clearRect(0,0,128,128);g.globalCompositeOperation='source-over';const glow=g.createRadialGradient(64,64,30,64,64,62);glow.addColorStop(0,'rgba(240,236,220,.22)');glow.addColorStop(1,'rgba(240,236,220,0)');
+ g.fillStyle=glow;g.fillRect(0,0,128,128);g.fillStyle='#f3efe0';g.beginPath();g.arc(64,64,34,0,7);g.fill();g.fillStyle='rgba(190,186,170,.5)';for(const [x,y,r] of [[52,54,7],[74,70,9],[60,80,5],[78,48,4]]){g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ if(Math.abs(off)>.07){g.globalCompositeOperation='destination-out';g.beginPath();g.arc(64+off*72,64,36,0,7);g.fill();g.globalCompositeOperation='source-over';}MOONT.needsUpdate=true;}
+DET.anim.push(()=>{const on=isNight()&&outdoors()&&WX.cover<.95&&WX.rain<.5;MOON.visible=on;if(!on)return;const c=camera.position;const d=new THREE.Vector3(-.55,.42,-.72).normalize();const R=Math.min(280,camera.far*.75),k=R/280;
+ MOON.position.set(c.x+d.x*R,c.y+d.y*R,c.z+d.z*R);MOON.scale.setScalar(36*k*(isFullMoon()?1.2:1));const off=Math.round((moonPhase()-.5)*2*8)/8;if(off!==DET.moonOff){DET.moonOff=off;moonDraw(off);}});
+const FLAPULA_FULL=['THE MOON. IT IS FULL. AS AM I. OF DREAD.','Bleh. BLEH. Tonight I say it twice.','Do you feel it, goose? The night… it CALLS.','I have been waiting twenty-eight days for this. Do not ruin it.','Behold. My cape. In the moonlight. Behold it.'];
+DET.slow.push(()=>{if(!isFullMoon()||!isNight()||G.prison)return;if(DET.moonToast!==G.day&&outdoors()&&G.time>=19.6){DET.moonToast=G.day;toast('<em>Full moon.</em>Count Flapula has been looking forward to this all month.');}
+ const F=WILDID.flapula;if(!F||G.t<(DET.flapT||0)||dist(F.pos,goose.pos)>12)return;DET.flapT=G.t+rand(7,11);F.sayCD=0;sayText(F,pick(FLAPULA_FULL),true);sTone(F.pos,180,90,.6,'sawtooth',.05);});
+
+// --- snow day: once a winter, the kids build a snow-goose in the park
+DET.slow.push(()=>{if(G.prison||WX.cover<.45||G.time<9||G.time>16)return;const key=Math.floor(((G.day||1)-1)/YEAR)+'-'+seasonI();if(SAVE.det.snowDay===key)return;SAVE.det.snowDay=key;persist();
+ const spots=[[-6,8],[8,-9],[-14,-6],[12,7]];const [x,z]=spots.find(([x,z])=>onWalkOrLawn(x,z)&&!SNOWG.some(s=>Math.hypot(s.x-x,s.z-z)<2))||spots[0];
+ SNOWG.push({x,z,stage:3,g:snowGoose(x,z,3),kids:true});for(const k of NPCS.filter(n=>n.role==='kid'&&n.active!==false)){k.pos.set(x+rand(-2,2),0,z+rand(1.2,2.2));k.sayCD=0;}
+ toast('<em>Snow day.</em>School’s closed. The kids built a snow-goose in the park. It’s a good likeness. Better than the posters.');
+ const kid=NPCS.find(n=>n.role==='kid'&&n.active!==false);if(kid)setTimeout(()=>sayText(kid,pick(['It’s YOU!','We made you!','Do you like it? Say you like it.']),true),1500);});
+/* ---------- little details, part 4: the town's own life ----------
+   Hooks: detNPC runs DET.npc (kids chasing the ice cream truck), useItem opens packages via openPackage.
+   This file: a delivery van that drops packages on porches (steal them, open them), Rosa skipping the house with the
+   dog (Pickles), lawns that grow all week and get mowed on Saturday, raccoons on bin night (bin day itself and the yard
+   sale live in 29-prompts-tick; this adds the raccoons and the yard-sale signs), a lost cat (posters, and the cat), the
+   ice cream truck (kids chase it), the gas sign's daily price, and the market's employee of the month. Everything is placed from HOUSES at load, so new houses just work. */
+const sideOf=h=>h.face>0?1:-1;
+const porchOf=h=>({x:h.x+1.5*sideOf(h),z:h.z+sideOf(h)*4.75});
+function curbOf(h){const s=sideOf(h);for(let k=5;k<26;k+=.5)if(onRoad(h.x,h.z+s*k))return h.z+s*k;return null;}
+const HROWS=(()=>{const rows=[];for(const h of HOUSES){if(Math.abs(h.x)>165||Math.abs(h.z)>140)continue;const c=curbOf(h);if(c===null)continue;const s=sideOf(h);
+  let r=rows.find(r=>r.s===s&&Math.abs(r.curb-c)<1.5);if(!r){r={s,curb:c,hs:[]};rows.push(r);}r.hs.push(h);}
+ for(const r of rows){r.hs.sort((a,b)=>a.x-b.x);r.lane=r.curb+r.s*1.75;}return rows.filter(r=>r.hs.length>=2).sort((a,b)=>b.hs.length-a.hs.length);})();
+const dayOn=(d,a,b)=>dow()===d&&G.time>=a&&G.time<b;
+function textPlane(w,h,cw,ch,draw,parent,x,y,z,ry,two){const t=ctex(cw,ch,draw,false);const m=new THREE.MeshStandardMaterial({map:t,roughness:.85});const out=[];for(const sd of two?[1,-1]:[1]){const p=mesh(new THREE.PlaneGeometry(w,h),m,0,0,0,parent,false);p.position.set(x,y,z+(two?.012*sd:0));p.rotation.y=ry+(sd<0?Math.PI:0);out.push(p);}return {mat:m,meshes:out};}
+
+// --- street vehicles (the delivery van, the ice cream truck): drive a list of points, stop, wait for geese
+function mkTruck(body,roof,label){const g=new THREE.Group();scene.add(g);g.visible=false;const bm=M(body,{roughness:.5});box(2,2.3,3.3,bm,0,1.45,-.5,g);box(2,1.5,1.3,bm,0,1.05,1.75,g);box(1.9,.7,.05,M(0x1d2a33,{roughness:.2,metalness:.3}),0,1.5,2.41,g);
+ for(const [x,z] of [[-.95,1.5],[.95,1.5],[-.95,-1.4],[.95,-1.4]]){const w=cyl(.38,.38,.28,M(0x1a1a1a),x,.38,z,g,12);w.rotation.z=Math.PI/2;}
+ if(roof)roof(g);if(label)for(const sd of [1,-1]){const t=textPlane(3,1.1,300,110,label,g,sd*1.011,1.75,-.5,sd*Math.PI/2,false);}return {g,path:[],i:0,wait:0,on:false,sp:5.5,honkCD:0};}
+function truckGo(T,pts){T.path=pts;T.i=0;T.wait=0;T.on=true;T.g.visible=true;T.g.position.set(pts[0].x,0,pts[0].z);}
+function truckStep(T,dt){if(!T.on)return;if(T.wait>0){T.wait-=dt;return;}const p=T.path[T.i];if(!p){T.on=false;T.g.visible=false;if(T.onEnd)T.onEnd();return;}
+ const g=T.g.position,dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz),fx=dx/(d||1),fz=dz/(d||1);const gx=goose.pos.x-g.x,gz=goose.pos.z-g.z,ahead=gx*fx+gz*fz,side=Math.abs(gx*fz-gz*fx);
+ if(!INSIDE&&ahead>0&&ahead<4.6&&side<1.5){T.honkCD-=dt;if(T.honkCD<=0){T.honkCD=2.6;sTone(T.g.position,330,318,.32,'square',.1);sTone(T.g.position,262,255,.32,'square',.08,.38);}return;}
+ const s=Math.min(d,T.sp*dt);g.x+=fx*s;g.z+=fz*s;if(d>.05)T.g.rotation.y=Math.atan2(fx,fz);if(d<.06){if(p.stop){T.wait=p.stop;if(p.fn)p.fn();}T.i++;}}
+function rowPath(r,picks,stop,fn){const dir=r.hs[0].x<r.hs[r.hs.length-1].x?1:-1;const xs=picks.map(h=>h.x);const pts=[{x:Math.min(...xs)-30,z:r.lane}];for(const h of picks)pts.push({x:h.x,z:r.lane,stop,fn:()=>fn(h)});pts.push({x:Math.max(...xs)+30,z:r.lane});return pts;}
+
+// --- the delivery van and porch packages
+const VAN=mkTruck(0xf2efe8,null,(g)=>{g.fillStyle='#f2efe8';g.fillRect(0,0,300,110);g.fillStyle='#8a5a2b';g.fillRect(0,70,300,14);g.font='900 34px Arial';g.fillText('PARCEL-ISH',14,48);g.font='italic 15px Arial';g.fillText('We leave it somewhere.',16,104);});
+const PKGS=[];for(let i=0;i<6;i++){const o=addObj('package','A package',0,-50,0,null,{});o.gone=true;o.mesh.visible=false;PKGS.push(o);}
+function dropPackage(h){const o=PKGS.find(q=>q.gone&&!q.heldBy);if(!o)return;const p=porchOf(h);o.gone=false;o.respawn=0;o.mesh.visible=true;o.home.set(p.x+rand(-.3,.3),0,p.z);o.pos.copy(o.home);o.rest=true;o.vel.set(0,0,0);o.taken=false;o.opened=false;o.dropDay=G.day;}
+VAN.sp=6;
+DET.slow.push(()=>{if(G.prison||!HROWS.length)return;if(G.time>=10&&G.time<10.4&&dow()!==0&&DET.vanDay!==G.day){DET.vanDay=G.day;
+  for(const o of PKGS)if(!o.gone&&!o.heldBy&&o.dropDay!==G.day){o.gone=true;o.mesh.visible=false;}// the owners finally came out for yesterday's
+  const r=HROWS[(G.day||1)%Math.min(3,HROWS.length)];const picks=r.hs.filter((h,i)=>i%2===(G.day%2)).slice(0,4);truckGo(VAN,rowPath(r,picks,2.5,dropPackage));}
+ for(const o of PKGS)if(o.heldBy===goose&&!o.taken){o.taken=true;chaos(6,'Stole a package off a porch',goose.pos);if(!SAVE.det.pkg){SAVE.det.pkg=1;persist();toast('<em>Package.</em>Peck (while holding it) to open it. You can’t. You will try anyway.');}}
+ for(const o of PKGS)if(o.gone)o.respawn=0;});
+const PKGIN=[['A smaller box. Inside that, a smaller box. Inside that: nothing. Someone is being messed with.',null],['A phone case for a phone nobody in Westhaven owns.',null],['Bulk birdseed. Frankly, insulting.',null],['Four loaves of bread. Finally. Someone gets it.','bread'],['A $20 gift card to the market. Basically cash.','cash'],['Socks. Six pairs. You have no feet that fit socks.',null],['A book called “Geese: Friend or Foe?” Foe. Next.',null],['Bubble wrap. You pop all of it. It takes forty minutes. Worth it.',null]];
+function openPackage(o){if(o.opened)return;o.opened=true;goose.holding=null;o.heldBy=null;o.gone=true;o.mesh.visible=false;sNoise(goose.pos,{len:.35,type:'highpass',f:1400,vol:.3});puff(goose.pos,2);
+ const [t,k]=pick(PKGIN);toast('<em>You opened it.</em>'+t);if(k==='bread'){SAVE.bread=(SAVE.bread||0)+4;persist();}if(k==='cash')addCash(20,'Gift card',true);}
+
+// --- Rosa skips the house with the dog. The dog is Pickles. Pickles is small. Pickles knows.
+const PICK=(()=>{const hs=HOUSES.filter(h=>h.z<-30&&h.z>-60&&curbOf(h)!==null);if(!hs.length)return null;hs.sort((a,b)=>Math.abs(a.x-12)-Math.abs(b.x-12));const h=hs[0],s=sideOf(h);
+ const m=critter(SPEC.bulldog);m.g.scale.setScalar(.72);scene.add(m.g);const ax=h.x-2.2*s,az=h.z+s*6.4;const pole=cyl(.03,.03,.5,M(0x666666),ax,.25,az,scene,6);
+ const sg=new THREE.Group();sg.position.set(h.x+3.6*s,0,h.z+(curbOf(h)-h.z)*.86);sg.rotation.y=s>0?0:Math.PI;scene.add(sg);cyl(.03,.03,1,M(0x6b4a2b),0,.5,0,sg,5);
+ textPlane(.6,.4,180,120,(g)=>{g.fillStyle='#f4e9c9';g.fillRect(0,0,180,120);g.fillStyle='#a0261f';g.font='900 26px Arial';g.textAlign='center';g.fillText('BEWARE',90,34);g.fillText('OF DOG',90,62);g.fillStyle='#333';g.font='italic 15px Arial';g.fillText('(he is small)',90,86);g.fillText('(he knows)',90,106);},sg,0,1.05,.02,0,true);
+ const P={h,m,ax,az,pos:V(ax,0,az),rot:0,barkT:0,name:'Pickles',sayCD:0,bubbleT:0,h2:.7};
+ const stop=ROSA.routes&&ROSA.routes.mail?ROSA.routes.mail.reduce((b,w)=>Math.abs(w[0]-h.x)<Math.abs(b[0]-h.x)?w:b):null;if(stop&&Math.abs(stop[0]-h.x)<9)stop[2]=0;// no stop at Pickles' house
+ return P;})();
+DET.tick.push(dt=>{const P=PICK;if(!P||G.prison)return;const gd=dist(P.pos,goose.pos),rd=ROSA.active!==false?dist(P.pos,ROSA.pos):99;let tx=P.ax,tz=P.az,mad=false;
+ if(gd<8&&outdoors()){mad=true;const a=Math.atan2(goose.pos.x-P.ax,goose.pos.z-P.az);tx=P.ax+Math.sin(a)*Math.min(2.2,gd);tz=P.az+Math.cos(a)*Math.min(2.2,gd);}else if(rd<11){mad=true;const a=Math.atan2(ROSA.pos.x-P.ax,ROSA.pos.z-P.az);tx=P.ax+Math.sin(a)*2.2;tz=P.az+Math.cos(a)*2.2;}
+ P.pos.x+=(tx-P.pos.x)*Math.min(1,dt*(mad?5:1.5));P.pos.z+=(tz-P.pos.z)*Math.min(1,dt*(mad?5:1.5));const look=mad?(gd<8?goose.pos:ROSA.pos):{x:P.ax+1,z:P.az+(P.h.face>0?1:-1)};P.rot+=angD(P.rot,Math.atan2(look.x-P.pos.x,look.z-P.pos.z))*Math.min(1,dt*6);
+ P.m.g.position.set(P.pos.x,mad?Math.abs(Math.sin(G.t*14))*.06:0,P.pos.z);P.m.g.rotation.y=P.rot;
+ if(mad){P.barkT-=dt;if(P.barkT<=0){P.barkT=rand(.5,1.1);if(!playFile('bark',P.pos,.45,1.6))sTone(P.pos,900,600,.08,'square',.12);}}
+ if(rd<10&&G.t>(DET.rosaCD||0)){DET.rosaCD=G.t+80;sayText(ROSA,pick(['Not today, Pickles.','Nope. Nope. Nope.','I will be leaving YOUR mail at the post office, sir.','We’ve talked about this, Pickles.']),true);}});
+
+// --- lawns grow all week; Saturday morning, Hal mows them
+const LAWNS=[];{const hs=HROWS.slice(0,3).flatMap(r=>r.hs.slice(0,3));const geo=new THREE.ConeGeometry(.05,1,3);geo.translate(0,.5,0);const N=hs.length*40;
+ const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95}),N);im.frustumCulled=false;scene.add(im);let k=0;
+ hs.forEach((h,li)=>{const s=sideOf(h),c=curbOf(h);const z0=h.z+s*5.4,z1=c-s*1.2;const L={h,z0,z1,x0:h.x-3.8,x1:h.x-.4,ids:[]};
+  for(let i=0;i<40;i++){const u=hrand(i,li,41),v=hrand(li,i,43);L.ids.push({i:k,x:L.x0+u*(L.x1-L.x0),z:z0+v*(z1-z0),u,v,r:hrand(i,i,47)});im.setColorAt(k,col([0x5d9a3a,0x6fae45,0x4f8a34][i%3]));k++;}LAWNS.push(L);});
+ LAWNS.im=im;}
+const HAL={h:makeHuman({skin:0xe2a77e,shirt:0x6b8e23,pants:0x3e5f9a,cap:0xc0392b,hair:0x8a6a4a,mustache:0x8a6a4a}),mower:new THREE.Group(),name:'Hal',pos:V(),rot:0,sayCD:0,bubbleT:0,h2:1.9};
+scene.add(HAL.h.g);HAL.h.g.visible=false;box(.55,.3,.7,M(0xc0392b,{roughness:.4}),0,.28,0,HAL.mower);for(const sd of [-1,1])box(.03,.03,.8,M(0x333333),sd*.22,.6,-.42,HAL.mower).rotation.x=-.6;scene.add(HAL.mower);HAL.mower.visible=false;
+function lawnTick(){if(!LAWNS.length)return;const o=_o3;const sat=dow()===6;const mowT=sat?clamp((G.time-9)/3,0,1):0;const since=sat?(G.time>=12?(G.time-12)/24:7):((dow()+1)%7)+(G.time/24);const grow=clamp(since/6,0,1);
+ LAWNS.forEach((L,li)=>{const cut=clamp(mowT*LAWNS.length-li,0,1);for(const q of L.ids){const isCut=sat&&q.u<cut;const hgt=isCut||(!sat&&since<.02)?.05:.05+grow*(.25+q.r*.12);o.position.set(q.x,0,q.z);o.rotation.set(0,q.r*6,0);o.scale.set(1,hgt,1);o.updateMatrix();LAWNS.im.setMatrixAt(q.i,o.matrix);}});LAWNS.im.instanceMatrix.needsUpdate=true;}
+DET.slow.push(lawnTick);
+DET.tick.push(dt=>{const on=dow()===6&&G.time>=9&&G.time<12&&!G.prison&&LAWNS.length;HAL.h.g.visible=HAL.mower.visible=!!on;if(!on)return;const f=clamp((G.time-9)/3,0,.9999)*LAWNS.length;const L=LAWNS[Math.floor(f)],u=f%1;
+ const rows=6,ri=Math.floor(u*rows),ru=(u*rows)%1;const x=L.x0+(L.x1-L.x0)*(ri%2?1-ru:ru),z=L.z0+(L.z1-L.z0)*((ri+.5)/rows);const dir=ri%2?-1:1;HAL.mower.position.set(x+dir*.55,0,z);HAL.mower.rotation.y=dir>0?Math.PI/2:-Math.PI/2;
+ HAL.pos.set(x-dir*.35,0,z);HAL.rot=dir>0?Math.PI/2:-Math.PI/2;HAL.h.g.position.copy(HAL.pos);HAL.h.g.rotation.y=HAL.rot;animHuman(HAL.h,dt,'walk',1.1,G.t);
+ if(dist(HAL.pos,goose.pos)<32&&outdoors()){DET.mowT=(DET.mowT||0)-dt;if(DET.mowT<=0){DET.mowT=.42;sNoise(HAL.pos,{len:.5,type:'lowpass',f:220,vol:.12,a:.05});}}
+ if(dist(HAL.pos,goose.pos)<6&&G.t>(DET.halCD||0)){DET.halCD=G.t+45;sayText(HAL,pick(['Stripes. You gotta do stripes.','Saturday’s for the lawn, buddy.','Don’t you DARE sit on it.','Six days that grass had. Six days.']),true);}});
+
+// --- trash night: bin day is Tuesday (29-prompts-tick, BINS). That night the raccoons work the cans that are still standing.
+const RACC=[0,1].map(()=>{const r=makeRaccoon();r.g.visible=false;scene.add(r.g);return {r,bin:null,flee:0,gone:false,pos:V(),name:'Raccoon',sayCD:0,bubbleT:0,h2:.6};});
+DET.slow.push(()=>{const night=(dow()===2&&G.time>=20)||(dow()===3&&G.time<5);const cans=BINS.filter(o=>!o.gone&&!o.heldBy);
+ RACC.forEach((R,i)=>{if(night&&!R.r.g.visible&&!R.gone&&cans.length){const b=cans[(i*3+(G.day||0))%cans.length];R.bin=b;R.pos.set(b.pos.x+rand(-.6,.6),0,b.pos.z+rand(.5,1));R.r.g.visible=true;R.flee=0;tipCan(b,rand(0,6.28));}
+  if(!night||(R.bin&&R.bin.gone)){if(R.r.g.visible&&R.flee<=0)R.r.g.visible=false;if(!night)R.gone=false;}});
+ if(night&&!SAVE.det.raccoon&&RACC.some(R=>R.r.g.visible&&dist(R.pos,goose.pos)<14)){SAVE.det.raccoon=1;persist();toast('<em>Trash night.</em>The raccoons have a system. You respect the system.');}});
+DET.tick.push(dt=>{for(const R of RACC){if(!R.r.g.visible)continue;const g=R.r.g;const gd=dist(R.pos,goose.pos);if(gd<4.5&&!R.flee){R.flee=2.2;R.fa=Math.atan2(R.pos.x-goose.pos.x,R.pos.z-goose.pos.z);sTone(R.pos,1400,900,.12,'sawtooth',.06);}
+ if(R.flee>0){R.flee-=dt;R.pos.x+=Math.sin(R.fa)*6*dt;R.pos.z+=Math.cos(R.fa)*6*dt;g.rotation.set(0,R.fa,0);if(R.flee<=0){g.visible=false;R.gone=true;}}
+ else if(R.bin){g.rotation.y=Math.atan2(R.bin.pos.x-R.pos.x,R.bin.pos.z-R.pos.z);g.rotation.x=Math.sin(G.t*9+R.pos.x)*.12;}g.position.set(R.pos.x,0,R.pos.z);}});
+
+// --- yard sale signs: Friday and Saturday, hand-lettered, pointing at Marlene's sale (29-prompts-tick, SALEPOS)
+const YSIGNS=[];function ysignsBuild(){YSIGNS.built=true;const pts=[[-RX-RW/2-1.8,22],[-20,RZ+RW/2+1.8],[-RX-RW/2-1.8,-6],[-62,30.6]];for(const [x,z] of pts){if(!onWalk(x,z)&&!(Math.abs(z-30.6)<.1))continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.visible=false;
+  const a=Math.atan2(SALEPOS.x-x,SALEPOS.z-z);cyl(.025,.025,1,M(0x6b4a2b),0,.5,0,g,5);
+  textPlane(.7,.36,200,100,(c)=>{c.fillStyle=pick(['#ffe36e','#ff9fb3','#9fe0ff']);c.fillRect(0,0,200,100);c.fillStyle='#222';c.font='900 30px Arial';c.textAlign='center';c.fillText('YARD SALE',100,40);c.font='700 20px Arial';c.fillText('SAT 8–2  ➜',100,76);},g,0,1.05,.02,0,true);
+  g.rotation.y=a-Math.PI/2;YSIGNS.push(g);}}
+DET.slow.push(()=>{if(!YSIGNS.built)ysignsBuild();const on=(dow()===5||(dow()===6&&G.time<14))&&!G.prison;for(const g of YSIGNS)g.visible=on;});
+
+// --- the lost cat: posters go up on day two; find Waffles, walk him home
+const WAFF={c:null,state:'lost',pos:V(),rot:0,name:'Waffles',sayCD:0,bubbleT:0,h2:.6,spots:[[-118,-44],[88,62],[-58,96],[62,-60]]};
+{const hs=HROWS.length?HROWS[Math.min(2,HROWS.length-1)].hs:[];WAFF.home=hs.length?hs[Math.floor(hs.length/2)]:null;}
+const WPOST=[];if(WAFF.home){const tex=(g)=>{g.fillStyle='#fffdf5';g.fillRect(0,0,180,240);g.fillStyle='#222';g.textAlign='center';g.font='900 30px Arial';g.fillText('LOST CAT',90,36);g.fillStyle='#e8952a';g.beginPath();g.ellipse(90,95,40,32,0,0,7);g.fill();
+  g.beginPath();g.moveTo(62,72);g.lineTo(66,48);g.lineTo(80,66);g.fill();g.beginPath();g.moveTo(118,72);g.lineTo(114,48);g.lineTo(100,66);g.fill();g.fillStyle='#222';g.fillRect(74,88,8,3);g.fillRect(98,88,8,3);
+  g.font='900 22px Arial';g.fillText('WAFFLES',90,152);g.font='13px Arial';['Orange. Judgmental.','Answers to nothing.','Will NOT come if called.','REWARD. Please.'].forEach((t,i)=>g.fillText(t,90,174+i*16));};
+ const h=WAFF.home,s=sideOf(h),E=RX+RW/2+1.8,T=RZ+RW/2+1.8;const spots=[[h.x+3.6*s,curbOf(h)-s*.9,1],[-E,-4],[8,T],[E,4],[-8,-T]];
+ for(const [x,z,own] of spots){if(!own&&!onWalk(x,z))continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.visible=false;cyl(.03,.03,1.7,M(0x6b4a2b),0,.85,0,g,5);textPlane(.42,.56,180,240,tex,g,0,1.35,.04,0,true);g.rotation.y=rand(0,6.28);WPOST.push(g);}}
+DET.slow.push(()=>{if(!WAFF.home||SAVE.det.waffles||G.prison)return;const show=(G.day||1)>=2;for(const g of WPOST)g.visible=show;if(!show)return;
+ if(!WAFF.c){WAFF.c=critter(Object.assign({},SPEC.cat,{c:0xe8952a,belly:0xf3c88a}));scene.add(WAFF.c.g);WAFF.c.g.scale.setScalar(.9);const sp=WAFF.spots[(SAVE.det.wSeed=SAVE.det.wSeed??Math.floor(Math.random()*4))%4];WAFF.pos.set(sp[0],0,sp[1]);WAFF.c.g.position.copy(WAFF.pos);}
+ if(DET.wPosterT!==G.day&&dist(goose.pos,WPOST[0]?WPOST[0].position:{x:9e9,z:0})<6){DET.wPosterT=G.day;toast('<em>LOST CAT.</em>Waffles. Orange. Judgmental. Reward. The owner’s lawn has a sign that says WAFFLES COME HOME.');}
+ if(WAFF.state==='lost'&&dist(WAFF.pos,goose.pos)<3&&outdoors()){WAFF.state='follow';sayText(WAFF,'…mrrp.',true);toast('<em>Waffles.</em>The cat from the posters. He has decided, on his own terms, to follow you. Walk him home.');}
+ const hp=porchOf(WAFF.home);if(WAFF.state==='follow'&&Math.hypot(WAFF.pos.x-hp.x,WAFF.pos.z-hp.z)<7){WAFF.state='home';SAVE.det.waffles=1;persist();for(const g of WPOST)g.visible=false;addCash(25,'Reward: Waffles is home');
+  setTimeout(()=>toast('<em>Waffles is home.</em>He walks in like nothing happened. He does not thank you. He does not thank anyone.'),600);WAFF.c.g.visible=false;}});
+DET.tick.push(dt=>{const W=WAFF;if(!W.c||W.state==='home')return;let sp=0;if(W.state==='follow'){const a=goose.h+Math.PI-.9,tx=goose.pos.x+Math.sin(a)*1.6,tz=goose.pos.z+Math.cos(a)*1.6;const d=Math.hypot(tx-W.pos.x,tz-W.pos.z);
+  if(d>25){if(G.t>(DET.wWaitCD||0)){DET.wWaitCD=G.t+20;sayText(W,'*sits down*',true);}}else if(d>.5){sp=Math.min(d*2,4.2);W.rot=Math.atan2(tx-W.pos.x,tz-W.pos.z);W.pos.x+=Math.sin(W.rot)*sp*dt;W.pos.z+=Math.cos(W.rot)*sp*dt;}}
+ W.c.g.position.set(W.pos.x,0,W.pos.z);W.c.g.rotation.y=W.rot;if(W.c.legs)W.c.legs.forEach((l,i)=>{l.rotation.x=sp?Math.sin(G.t*14+i*Math.PI)*.5:0;});});
+
+// --- ice cream truck (not in winter, not in the rain). The kids hear it from anywhere.
+const ICE=mkTruck(0xf8f4f0,(g)=>{const c=cone(.5,1.1,M(0xd8a55a),0,3.1,-.6,g,10);c.rotation.x=Math.PI;sph(.48,M(0xf4b6c8,{roughness:.5}),0,3.75,-.6,g,12,10);},(g)=>{g.fillStyle='#f8f4f0';g.fillRect(0,0,300,110);g.fillStyle='#f4b6c8';g.fillRect(0,0,300,18);g.fillStyle='#7ac1f0';g.fillRect(0,92,300,18);g.fillStyle='#d0402a';g.font='900 30px Arial';g.fillText('MR. SCOOPS',16,60);g.fillStyle='#333';g.font='italic 14px Arial';g.fillText('do not chase the truck',18,84);});
+ICE.sp=3.4;const JINGLE=[[523,.18],[659,.18],[784,.18],[659,.18],[523,.18],[587,.36],[494,.18],[587,.18],[698,.18],[587,.18],[523,.42]];
+DET.slow.push(()=>{if(G.prison||!HROWS.length)return;if(G.time>=14&&G.time<14.3&&seasonName()!=='Winter'&&WX.rain<.2&&DET.iceDay!==G.day){DET.iceDay=G.day;const r=HROWS[Math.min(1,HROWS.length-1)];const picks=[r.hs[0],r.hs[Math.floor(r.hs.length/2)],r.hs[r.hs.length-1]];truckGo(ICE,rowPath(r,picks,9,()=>{}));}
+ if(ICE.on&&AC&&dist(ICE.g.position,goose.pos)<70&&G.t>(DET.jingT||0)){DET.jingT=G.t+5.2;let t=0;for(const [f,l] of JINGLE){sTone(ICE.g.position,f,f,l*.9,'triangle',.07,t);t+=l;}}});
+DET.npc.push((n,dt)=>{if(!ICE.on||n.role!=='kid'||n.state!=='route'||INSIDE)return;const tp=ICE.g.position,d=Math.hypot(tp.x-n.pos.x,tp.z-n.pos.z);if(d>65)return;if(n._dp)n.pos.copy(n._dp);
+ if(d>2.8){walk(n,tp.x+(n.id.length%2?1.6:-1.6),tp.z+(n.id.length%3)*.6-.6,(n.run||3)*1.05,dt);n.mode='walk';n.spd=n.run||3;}else{n.mode='idle';n.spd=0;}
+ if(G.t>(n.iceCD||0)){n.iceCD=G.t+25;sayText(n,pick(['ICE CREAM!','MR. SCOOPS!','Wait! WAIT!','I have a dollar! I have A DOLLAR!']),true);}});
+DET.peck.push(()=>{if(!ICE.on||ICE.wait<=0||dist(ICE.g.position,goose.pos)>3.4||goose.holding)return false;goose.peckT=.3;
+ if((SAVE.cash||0)<3){toast('<em>Mr. Scoops.</em>It’s $3. You have bread. They don’t take bread.');return true;}addCash(-3,'',true);const o=addObj('icecream','Ice cream cone',goose.pos.x,1,goose.pos.z,null,{food:true});o.heldBy=goose;o.rest=false;goose.holding=o;sPop();toast('<em>-$3</em>One cone. The driver doesn’t ask questions. The driver has seen things.');return true;});
+DET.tick.push(dt=>{truckStep(VAN,dt);truckStep(ICE,dt);});
+
+// --- the gas station sign, and the market's employee of the month
+const GASS={};{const g=new THREE.Group();g.position.set(97,0,-77.5);scene.add(g);cyl(.08,.08,4.2,M(0x9a9a9a),0,2.1,0,g,8);GASS.t=textPlane(1.8,1.6,240,214,()=>{},g,0,4.4,.08,0,true);}
+function gasDraw(){const day=G.day||1,r=hrand(day,7,77);const base=3.19+Math.round(r*90)/100;const t=ctex(240,214,(g)=>{g.fillStyle='#c0201e';g.fillRect(0,0,240,214);g.fillStyle='#fff';g.font='900 30px Arial';g.textAlign='center';g.fillText('GAS-N-GO',120,38);g.fillStyle='#111';g.fillRect(12,52,216,150);g.textAlign='left';g.font='700 19px Arial';g.fillStyle='#ffd23a';
+ const rows=[['REG',base.toFixed(2)],['PLUS',(base+.3).toFixed(2)],['DIESEL',(base+.62).toFixed(2)],['BREAD',r>.85?'ASK':'NO']];rows.forEach(([a,b],i)=>{g.fillText(a,24,84+i*34);g.textAlign='right';g.fillText(b+(b.includes('.')?'⁹':''),216,84+i*34);g.textAlign='left';});},false);
+ if(GASS.t.mat.map)GASS.t.mat.map.dispose();GASS.t.mat.map=t;GASS.t.mat.needsUpdate=true;}
+const EOTM=['Deb','Kyle','Deb','Kyle (again)','Marcus','The self-checkout','Deb','Kyle (on probation)'];const EOTMB={};{const g=new THREE.Group();g.position.set(11,1.95,36.93);g.rotation.y=Math.PI;scene.add(g);box(1.3,1.6,.05,M(0x6b4a2b),0,0,-.03,g);EOTMB.t=textPlane(1.15,1.45,170,214,()=>{},g,0,0,.01,0,false);}
+function eotmDraw(){const m=Math.floor(((G.day||1)-1)/MONTH);const name=EOTM[m%EOTM.length];const t=ctex(170,214,(g)=>{g.fillStyle='#f6f1e2';g.fillRect(0,0,170,214);g.fillStyle='#234a35';g.textAlign='center';g.font='900 15px Arial';g.fillText('EMPLOYEE',85,22);g.fillText('OF THE MONTH',85,40);
+ g.fillStyle='#d9d2bd';g.fillRect(35,52,100,110);if(name.startsWith('The self')){g.fillStyle='#555';g.fillRect(55,70,60,80);g.fillStyle='#7ac1f0';g.fillRect(62,78,46,30);}else{g.fillStyle=['#e0b18f','#b57d55','#f0c9a8'][m%3];g.beginPath();g.arc(85,98,26,0,7);g.fill();g.fillRect(55,124,60,38);g.fillStyle='#222';g.fillRect(74,92,5,5);g.fillRect(91,92,5,5);g.fillRect(77,108,16,2);}
+ g.fillStyle='#222';g.font='700 15px Arial';g.fillText(name,85,184);g.font='italic 11px Arial';g.fillText(name.startsWith('Kyle')?'“I’m trying.”':'Thank you for your service.',85,202);},false);if(EOTMB.t.mat.map)EOTMB.t.mat.map.dispose();EOTMB.t.mat.map=t;EOTMB.t.mat.needsUpdate=true;}
+DET.slow.push(()=>{if(DET.gasDay!==G.day){DET.gasDay=G.day;gasDraw();eotmDraw();}});
 /* ---------- prompts & tick ---------- */
 function moneyPrompt(){if(G.prison||DRV.car)return null;const o=goose.holding;const g=goose.pos;
  if(o&&o.kind==='wallet'){if(dist(ROCCO.pos,g)<3||(WILDID.lenny&&dist(WILDID.lenny.pos,g)<3))return '<span class="kbd">T</span> Ask the raccoon to open it';return 'Wallet. Find Rocco, or call him (P)';}
@@ -5881,7 +6183,7 @@ function wxUpdate(dt){if(!G.started)return;seasInit();
  rainSound(outdoors?Math.max(WX.rain*.35,0):(WX.rain*.08));
  seasApply(dt);
  // people
- const umb=WX.rain>.3&&outdoors;for(const n of NPCS){if(n.active===false||!n.h)continue;if(umb&&!['police','acofficer','jogger','kid'].includes(n.role)&&n.state!=='hurt'&&n.state!=='slip'){umbFor(n).visible=true;}else if(n.umb)n.umb.visible=false;
+ const umb=WX.rain>.3&&outdoors;for(const n of NPCS){if(n.active===false||!n.h)continue;if(umb&&!n.umbGone&&!['police','acofficer','jogger','kid'].includes(n.role)&&n.state!=='hurt'&&n.state!=='slip'){umbFor(n).visible=true;}else if(n.umb)n.umb.visible=false;
   if((WX.wet>.3||WX.cover>.4)&&n.state==='chase'&&Math.random()<dt*.12*(WX.wet+WX.cover)){slip(n);}}
  // the goose likes rain
  if(outdoors&&WX.rain>.3&&!DRV.car){LF.hyg=Math.min(100,LF.hyg+dt*.5);}
@@ -6172,7 +6474,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  if(G.started)gooseUpdate(dt);
  gooseAnim(dt);stepUpdate(dt);
  if(G.prison){prisonUpdate(dt);}else{
- for(const n of NPCS){scheduleCheck(n,!n.blockId);if(n.fight&&n.town)brawlNPC(n,dt);else npcUpdate(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.fight&&n.town)brawlPose(n);if(n.ragBlend){ragBlendStep(n,dt);continue;}
+ for(const n of NPCS){scheduleCheck(n,!n.blockId);if(n.fight&&n.town)brawlNPC(n,dt);else npcUpdate(n,dt);detNPC(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.fight&&n.town)brawlPose(n);if(n.ragBlend){ragBlendStep(n,dt);continue;}
   const gd=dist(n.pos,goose.pos);const watchR=G.level>=2||G.t-G.lastChaos<6?10+G.level*2:3.5;if(gd<watchR&&n.mode!=='sit'&&!goose.hidden){const rel=angD(n.rot,Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z));n.h.head.rotation.y=lerp(n.h.head.rotation.y,clamp(rel,-1.1,1.1),.12);}else n.h.head.rotation.y*=.9;}
  townUpdate(dt);driversUpdate(dt);fireUpdate(dt);econTick(dt);wildUpdate(dt);questTick(dt);interiorsTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}cowsUpdate(dt);farCull(dt);
  if(GZ.sirenL&&SAVE.equip.sirenhat){const fl=Math.sin(G.t*14)>0;GZ.sirenL[0].material.emissiveIntensity=fl?3:.2;GZ.sirenL[1].material.emissiveIntensity=fl?.2:3;}

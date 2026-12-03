@@ -263,7 +263,7 @@ function brawlTarget(){const f=fwd();let b=null,bd=1.7;for(const n of NPCS){if(n
 function brawlPeck(){if(G.prison||INSIDE||DRV.car)return false;const n=FIGHT.a&&FIGHT.a.town&&FIGHT.a.fight&&FIGHT.a.fight.st!=='down'?FIGHT.a:brawlTarget();if(!n)return false;
  if(n.fight)return null;// handled by fightPeck
  n.brawlN=(G.t-(n.brawlT||-99)<12?(n.brawlN||0):0)+1;n.brawlT=G.t;
- const fights=TOUGH.has(n.role)||(n.brawlN>=2&&hrand(n.pos.x|0,n.id.length,7)<.7)||n.annoy>8;
+ const fights=TOUGH.has(n.role)||(n.brawlN>=2&&hrand(n.pos.x|0,n.id.length,7)<.7)||n.annoy>8;if(fights)detPeckNPC(n);
  if(!fights)return false;
  n.town=true;n.ox=0;n.oz=0;fightStart(n,'town');const s2=TOUGH.has(n.role)?{hp:85,dmg:11,spd:3.8}:{hp:60,dmg:9,spd:3.5};Object.assign(n.fight,{hp:s2.hp,max:s2.hp,dmg:s2.dmg,spd:s2.spd});
  chaos(8,`Started a fight with ${n.name}`,n.pos);return null;}

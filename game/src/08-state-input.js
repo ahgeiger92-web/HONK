@@ -122,7 +122,7 @@ function witnesses(pos){if(INSIDE)return 2;const p=pos||goose.pos;let n=0;
  if(typeof CAMS!=='undefined')for(const c of CAMS){if(c.g&&Math.hypot(p.x-c.g.position.x,p.z-c.g.position.z)<14){n++;break;}}
  return n;}
 const WITNESSK=[.12,.55,.8,1];
-function chaos(pts,text,pos){if(G.prison)return;G.breadAcc=(G.breadAcc||0)+pts*.22*(EQ('fannypack')?1.5:1)*(moodVal()>70?1.25:1);qev('chaos',{pts,pos});pts*=(EQ('jumpsuit')?1.2:1)*(EQ('chain')?1.25:1)*(EQ('crown')?1.3:1);const wit=witnesses(pos);pts*=.6*WITNESSK[Math.min(3,wit)];G.lastWit=wit;G.menace=clamp(G.menace+pts,0,MAXM);
+function chaos(pts,text,pos){if(G.prison)return;G.breadAcc=(G.breadAcc||0)+pts*.22*(EQ('fannypack')?1.5:1)*(moodVal()>70?1.25:1);qev('chaos',{pts,pos});pts*=(EQ('jumpsuit')?1.2:1)*(EQ('chain')?1.25:1)*(EQ('crown')?1.3:1);const wit=witnesses(pos);pts*=.6*WITNESSK[Math.min(3,wit)];G.lastWit=wit;G.menace=clamp(G.menace+pts,0,MAXM);detChaos(pts,text,pos,wit);
  if(text&&pos&&G.started&&BARBARA.active!==false&&BARBARA.state!=='slip'&&dist(BARBARA.pos,pos)<18&&G.t>(G.citeCD||0)){G.citeCD=G.t+14;G.cites=(G.cites||0)+1;sayText(BARBARA,`That's citation number ${G.cites}!`,true);setTimeout(()=>toast(`<em>HOA</em>Linda issued citation #${G.cites} to "the goose": ${esc(text)}`,'bad'),400);if(G.cites===3)post('Linda McGillicuddy (HOA)','Reminder that geese are NOT permitted under section 4.2 of the bylaws.');}
  if(pos&&G.level>=3&&DAN.state==='route'&&dist(DAN.pos,pos)<16){startChase(DAN,'shoo');sayText(DAN,'Sir! Stop right there!',true);}G.lastChaos=G.t;if(text)toast(`<em>+${Math.max(0,Math.round(pts*10)/10)}</em>${esc(text)}${wit?'':' · nobody saw'}`);
  if(pos&&TYLER.state==='route'&&TYLER.active!==false&&dist(TYLER.pos,pos)<18&&Math.random()<.7)startFilm(TYLER);

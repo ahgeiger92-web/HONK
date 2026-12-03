@@ -70,7 +70,7 @@ function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEE
  sun.color.copy(col(0x9fb4e8)).lerp(col(0xffc58a),clamp(day*2,0,1)).lerp(col(0xfff3e0),clamp(el*2,0,1));sun.intensity=el>-.05?.3+2.3*day:.28;
  hemi.color.copy(col(0x8fb0ff)).lerp(col(0xcfe3ff),day);hemi.groundColor.copy(col(0x1a1c22)).lerp(col(0x6b6a4a),day);hemi.intensity=.22+.5*day;
  sun.position.set(goose.pos.x+sd.x*80,sd.y*80,goose.pos.z+sd.z*80);sun.target.position.copy(goose.pos);
- const night=1-day;for(const m of windowMats)m.emissiveIntensity=night*(m.map===TX.office?.9:.8);bulbM.emissiveIntensity=night*3;for(const l of lampLights)l.intensity=night*1.6;
+ const night=1-day;for(const m of windowMats)m.emissiveIntensity=night*(m.map===TX.office?.9:.8);bulbM.emissiveIntensity=night*3;for(const l of lampLights)l.intensity=night*1.6;detLamps(night);
  renderer.toneMappingExposure=1.05+night*.25;sky.position.copy(camera.position);
  $('time').textContent=fmtTime(t);$('day').textContent=(goose.sleep?'SLEEPING · ':'')+(G.prison?'':dowName()+' · ')+(G.prison?'COUNTY DETENTION · '+PNAMES[pPeriod(t)]:(t<5||t>=21?'NIGHT':t<8?'MORNING':t<17?wxWord():(WX.kind==='clear'?'EVENING':wxWord())));}
 

@@ -543,7 +543,7 @@ function wxUpdate(dt){if(!G.started)return;seasInit();
  rainSound(outdoors?Math.max(WX.rain*.35,0):(WX.rain*.08));
  seasApply(dt);
  // people
- const umb=WX.rain>.3&&outdoors;for(const n of NPCS){if(n.active===false||!n.h)continue;if(umb&&!['police','acofficer','jogger','kid'].includes(n.role)&&n.state!=='hurt'&&n.state!=='slip'){umbFor(n).visible=true;}else if(n.umb)n.umb.visible=false;
+ const umb=WX.rain>.3&&outdoors;for(const n of NPCS){if(n.active===false||!n.h)continue;if(umb&&!n.umbGone&&!['police','acofficer','jogger','kid'].includes(n.role)&&n.state!=='hurt'&&n.state!=='slip'){umbFor(n).visible=true;}else if(n.umb)n.umb.visible=false;
   if((WX.wet>.3||WX.cover>.4)&&n.state==='chase'&&Math.random()<dt*.12*(WX.wet+WX.cover)){slip(n);}}
  // the goose likes rain
  if(outdoors&&WX.rain>.3&&!DRV.car){LF.hyg=Math.min(100,LF.hyg+dt*.5);}
