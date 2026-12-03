@@ -250,7 +250,7 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  {const hc=addCol(cx-W/2-.15,cx+W/2+.15,cz-D/2-.15,cz+D/2+.15,H+.3);hc.top=hip?(x,z)=>H+.3+rise*Math.max(0,Math.min(1-Math.abs(z-cz)/(D/2+.6),1-Math.abs(x-cx)/(W/2+.6))):(x,z)=>H+.3+rise*Math.max(0,1-Math.abs(z-cz)/(D/2+.6));}
  if(wide)PLAT.push({x0:cx+face*.3-4.3,x1:cx+face*.3+4.3,z0:cz+face*pz-1.1,z1:cz+face*pz+1.1,y:.28});
  else PLAT.push({x0:cx+face*1.5-1.8,x1:cx+face*1.5+1.8,z0:cz+face*(D/2+.9)-.9,z1:cz+face*(D/2+.9)+.9,y:.28});
- if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face});
+ if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face,bin:L(5.2,D/2+5.4)});
  return g;
 }
 const NHX=[-40,-24,-8,8,24],NHZ=-41.5,SHX=[-40,-24],SHZ=41.5;
@@ -766,6 +766,7 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'chainsaw':{box(.14,.16,.32,M(0xe8641c,{roughness:.5}),0,.09,0,g);box(.04,.06,.5,M(0xb8bec4,{metalness:.8,roughness:.3}),0,.08,.4,g);box(.1,.05,.12,M(0x222222),0,.19,-.08,g);h=.2;r=.3;mass=1.8;break;}
  case 'wrench':{box(.035,.025,.3,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,0,g);box(.09,.025,.05,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,.16,g);h=.03;r=.17;mass=.6;break;}
  case 'paddle':{const pd=pbPaddle(0x2f6f9a,g);pd.rotation.x=-Math.PI/2;pd.position.y=.03;h=.05;r=.22;mass=.4;break;}
+ case 'wheeliebin':{const mm=M(0x2f6b3a,{roughness:.6}),dk=M(0x1d2a20,{roughness:.7});box(.58,.95,.66,mm,0,.5,0,g);box(.62,.06,.72,mm,0,1.0,-.02,g);box(.5,.05,.04,dk,0,1.0,-.38,g);for(const s of [-1,1]){const w=cyl(.09,.09,.05,dk,s*.27,.09,-.3,g,12);w.rotation.z=Math.PI/2;}h=1.05;r=.4;mass=18;break;}
  case 'crate':{const w=M(0xb08850,{roughness:.9});box(.7,.6,.7,w,0,.3,0,g);for(const y of [.12,.48])box(.72,.07,.72,M(0x8a6a3c,{roughness:.9}),0,y,0,g);h=.62;r=.42;mass=15;break;}
  case 'pallet':{const w=M(0xc2a070,{roughness:.95});for(const z of [-.42,0,.42])box(1.1,.04,.16,w,0,.13,z,g);for(const x of [-.45,0,.45])box(.12,.1,1,w,x,.05,0,g);h=.15;r=.55;mass=8;break;}
  case 'toolbox':{box(.42,.2,.2,M(0xc0392b,{roughness:.5,metalness:.3}),0,.1,0,g);box(.2,.04,.03,M(0x222222),0,.23,0,g);h=.25;r=.24;mass=4;break;}
@@ -1861,11 +1862,11 @@ function slip(n,o){if(n.state==='slip'||n.sit)return;n.state='slip';n.stateT=2.4
  chaos(8,`${n.name} slipped`+(o?' on a banana':' over Sheldon'),n.pos);P.slipped.add(n.id);if(P.slipped.size>=3)complete('slip');if(P.slipped.size===2&&!G.slipPost){G.slipPost=1;post('Westhaven Neighbors (Admin)','Why are there banana peels everywhere. Who is doing this.');}}
 const _w=V();
 function objUpdate(o,dt){if(o.gone){if(o.respawn&&G.t>o.respawn){o.gone=false;o.mesh.visible=true;o.pos.copy(o.home);o.rest=true;o.vel.set(0,0,0);o.respawn=0;if(o.owner==='ed'&&dist(ED.pos,goose.pos)<25)say(ED,'back',true);}return;}
- const m=o.mesh;m.visible=!(o.heldBy&&o.heldBy.active===false&&!o.heldBy.isFriend&&o.heldBy!==goose);
+ const m=o.mesh;m.visible=!o.inHopper&&!(o.heldBy&&o.heldBy.active===false&&!o.heldBy.isFriend&&o.heldBy!==goose);
  if(o.heldBy===goose&&o.worn){const hA=GLB.ok?GLB.headA:GZ.head;hA.updateMatrixWorld(true);_w.set(0,.07,0).applyMatrix4(hA.matrixWorld);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(GZ.hpitch,goose.h+GZ.hyaw,0,'YXZ');m.scale.setScalar(.62);return;}
  m.scale.setScalar(1);
  if(o.heldBy===goose){const t=billTip();o.pos.set(t.x,t.y-o.h*.45,t.z);m.position.copy(o.pos);m.rotation.set(0,goose.h+(o.kind==='baguette'||o.kind==='paper'?Math.PI/2:0),0);return;}
- if(o.heldBy&&o.heldBy.vcarry){const c=o.heldBy;_w.set(o.fkx||0,(o.fky||0)+(o.h||.3)*.5,o.fkz||0);(c.type==='forklift'?c.forks:c.g).localToWorld(_w);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(0,c.hd,0);return;}
+ if(o.heldBy&&(o.heldBy.vcarry||o.heldBy.garb)){const c=o.heldBy;_w.set(o.fkx||0,(o.fky||0)+(o.h||.3)*.5,o.fkz||0);(c.type==='forklift'?c.forks:o.inClaw?c.claw:c.g).localToWorld(_w);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(0,c.hd,0);return;}
  if(o.heldBy&&(o.heldBy.isFriend||o.heldBy===DOG)){const f=o.heldBy;o.pos.set(f.pos.x+Math.sin(f.rot)*(f===DOG?.5:.38),f===DOG?.32:.2,f.pos.z+Math.cos(f.rot)*(f===DOG?.5:.38));m.position.copy(o.pos);m.rotation.set(0,f.rot,0);return;}
  if(o.heldBy){const n=o.heldBy;if(o.headOf&&n.carry!==o){n.h.head.updateMatrixWorld(true);_w.set(0,n.h.hatY||.09,-.01).applyMatrix4(n.h.head.matrixWorld);m.position.copy(_w);m.rotation.set(n.h.head.rotation.x,n.rot,0);o.pos.copy(_w);}else{n.h.arms[1].hand.updateMatrixWorld(true);_w.setFromMatrixPosition(n.h.arms[1].hand.matrixWorld);o.pos.set(_w.x,_w.y-o.h*.5,_w.z);m.position.copy(o.pos);m.rotation.set(0,n.rot,0);}return;}
  const gd=dist(o.pos,goose.pos);
@@ -2551,12 +2552,12 @@ function tcopTicket(){const c=TCOP.car,fine=TCOP.fine;sayText(c,'License and reg
   ['Floor it',()=>{chaos(28,'Fled a traffic stop',goose.pos);toast('<em>You floored it.</em>That’s a chase now.','bad');TCOP.cool=G.t+90;tcopRejoin(c);}]]);}
 function tcopWatch(dt){const c=TCOP.car,d=DRV.car;if(!c||!d||TCOP.st!=='patrol')return;const mph=Math.abs(d.sp||0)*2.237;if(mph>50&&dist(c.pos,d.pos)<28)tcopOffense(`Doing ${Math.round(mph)} in a 25`,Math.min(150,20+Math.round((mph-25)*1.5)));}
 function carsUpdate(dt){let stopped=0,blockedAny=false;if(!TCOP.car)tcopMake();trafInit();tcopWatch(dt);trafLights(dt);knockUpdate(dt);for(const c of ALLCARS())carBumpObjs(c);
- for(const c of cars){c.hornCD-=dt;c.sayCD-=dt;if(c.copMode){tcopUpdate(c,dt);continue;}if(c.stolen){if(c.v<.6)stopped++;continue;}
+ for(const c of cars){c.hornCD-=dt;c.sayCD-=dt;if(c.copMode){tcopUpdate(c,dt);continue;}if(c.stolen){if(c.v<.6)stopped++;continue;}if(c.selfDrive)continue;
   const ahead=c.tr?{d:1e9,o:null}:cars.filter(o=>o!==c&&o.lane===c.lane&&!o.stolen).reduce((m,o)=>{const ds=((o.s-c.s)%c.lane.L+c.lane.L)%c.lane.L;return ds<m.d?{d:ds,o}:m;},{d:1e9,o:null});
   let tv=c.vmax;if(ahead.o){const gap=ahead.d-(ahead.o.L+c.L)/2;tv=Math.min(tv,Math.max(0,(gap-2.2)*1.6));}
   c.blocked=false;c.stopT=Math.max(0,(c.stopT||0)-dt);if(c.stopT>0)tv=0;if(c.flatN){tv=Math.min(tv,c.flatN>=3?0:2.2);if(G.t-c.flatT>80&&!c.lostW)unflat(c);}
   const fx=c.dir.x,fz=c.dir.z;const chk=(p,isG)=>{const rx=p.x-c.pos.x,rz=p.z-c.pos.z;const fw=rx*fx+rz*fz,lat=Math.abs(rx*fz-rz*fx);if(fw>-.5&&fw<c.L/2+(isG&&(EQ('vest')||EQ('sirenhat'))?16:9)&&lat<1.6){tv=Math.min(tv,Math.max(0,(fw-c.L/2-1.6)*1.5));if(isG)c.blocked=true;return fw;}return null;};
-  const gf=goose.pos.y<1&&!DRV.car?chk(goose.pos,true):null;if(DRV.car)chk(DRV.car.pos,true);for(const r of RESP)if(r.car.g.visible&&r.car!==DRV.car)chk(r.car.pos,false);for(const o of cars)if((o.stolen||(c.tr&&o!==c&&!o.stolen&&!(c.ghostT>0)))&&o!==DRV.car)chk(o.pos,false);if(c.tr){const tc=trafControl(c,dt);const free=tc>1e8;tv=Math.min(tv,tc);
+  const gf=goose.pos.y<1&&!DRV.car?chk(goose.pos,true):null;if(DRV.car)chk(DRV.car.pos,true);for(const r of RESP)if(r.car.g.visible&&r.car!==DRV.car)chk(r.car.pos,false);for(const o of cars)if((o.stolen||(o.selfDrive&&o.g.visible)||(c.tr&&o!==c&&!o.stolen&&!(c.ghostT>0)))&&o!==DRV.car)chk(o.pos,false);if(c.tr){const tc=trafControl(c,dt);const free=tc>1e8;tv=Math.min(tv,tc);
    // two cars nosed into each other at a junction: after a while one squeezes past
    c.ghostT=Math.max(0,(c.ghostT||0)-dt);if(free&&c.v<.3&&!c.blocked&&tv<.5)c.waitT=(c.waitT||0)+dt;else c.waitT=0;if(c.waitT>5){c.waitT=0;c.ghostT=2.5;}}for(const o of PARKED)if(onRoad(o.pos.x,o.pos.z))chk(o.pos,false);if(TRUCK.g.visible&&onRoad(TRUCK.pos.x,TRUCK.pos.z)&&DRV.car!==TRUCK)chk(TRUCK.pos,false);for(const n of NPCS)if(n.active!==false)chk(n.pos,false);chk(DOG.pos,false);for(const f of FRIENDS)if(f.follow)chk(f.pos,true);
   for(const t of TREES)if(t.state==='down'&&t.onRoad){const dx=Math.sin(t.fa),dz=Math.cos(t.fa);for(let k=1;k<=5;k++)chk({x:t.x+dx*k*1.1*t.s,z:t.z+dz*k*1.1*t.s},true);}
@@ -7687,6 +7688,126 @@ DET.tick.push(dt=>{const c=ICET.truck;if(!c||G.prison||INSIDE)return;const mine=
    if(c.stock<=0)toast('<em>Sold out.</em>Twenty-four cones. A goose sold every one.');}}});
 {const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.ice&&code==='KeyE'){c.jingle=!c.jingle;ICET.note=0;ICET.songT=0;toast(c.jingle?'<em>The song.</em>Stop somewhere. People will come. They always come.':'<em>Song off.</em>The silence is somehow worse.');return true;}return _k.apply(this,arguments);};}
 {const _h=spHint2;spHint2=function(c){if(c&&c.ice)return ` &nbsp; <span class="kbd">E</span> ${c.jingle?'Song off':'Play the song'} · ${c.stock} cones`;return _h.apply(this,arguments);};}
+/* =====================================================================
+   GARBAGE TRUCK · Rhonda's automated side-loader. The arm on the right
+   swings down, grips, lifts whatever it's holding over the top, tips it
+   into the hopper and (if it was a bin) puts it back where it found it.
+   It does not check what it's holding. That's the job of the person
+   driving, and the person driving is a goose.
+   Driving it: E runs the arm on whatever's closest on the right (bins,
+   crates, cones, bikes' worth of junk, people). R tips the hopper out the
+   back. The junkyard pays for the load; anywhere else is illegal dumping.
+   ===================================================================== */
+const GARB={truck:null,ring:null,serviced:new Map(),payT:0};
+// a wheelie bin at the curb of every house, next to the mailbox
+for(const h of HOUSES){if(!h.bin)continue;const [x,z]=h.bin;if(paved(x,z)&&onRoad(x,z))continue;const o=addObj('wheeliebin','Wheelie bin',x,0,z,'none',{});o.rest=true;o.mesh&&(o.mesh.rotation.y=h.face>0?Math.PI:0);}
+function garbMake(){const c=makeCar('pickup',0x2f7a3a);const grn=M(0x2f7a3a,{roughness:.55,metalness:.2}),wht=M(0xeeeee6,{roughness:.6}),dk=M(0x2a2a2a,{roughness:.7}),stl=M(0x9aa0a6,{metalness:.7,roughness:.35});
+ // the hopper: a big box over the bed
+ const hb=box(c.W+.12,2.25,2.5,grn,0,1.9,-1.55,c.g);box(c.W+.14,.18,2.52,wht,0,1.45,-1.55,c.g);box(c.W+.16,.08,2.54,dk,0,3.04,-1.55,c.g);box(c.W-.2,.4,.5,dk,0,1.3,-2.85,c.g);// tailgate
+ for(const s of [-1,1]){const t=signTex('WESTHAVEN SANITATION','#2f7a3a','#eeeee6',1024,110,'900 60px Arial');const p=mesh(new THREE.PlaneGeometry(2.3,.25),new THREE.MeshStandardMaterial({map:t,roughness:.6}),s*(c.W/2+.08),2.35,-1.55,c.g,false);p.rotation.y=s*Math.PI/2;
+  const t2=signTex('WE TAKE IT ALL · 555-0142','#2f7a3a','#f2c230',1024,80,'800 44px Arial');const p2=mesh(new THREE.PlaneGeometry(2.1,.17),new THREE.MeshStandardMaterial({map:t2,roughness:.6}),s*(c.W/2+.08),2.05,-1.55,c.g,false);p2.rotation.y=s*Math.PI/2;}
+ // amber beacon on the cab roof
+ c.beacon=box(.22,.12,.14,M(0xf2a030,{emi:0xf28a00,emissiveIntensity:.3}),0,c.roofY+.08,.4,c.g);
+ // the arm: pivot just behind the cab on the right (-x); boom along -x, a telescoping inner section, two claws
+ const arm=new THREE.Group();arm.rotation.order='YZX';arm.position.set(-(c.W/2+.08),1.0,-.62);c.g.add(arm);box(.16,.3,.3,dk,0,0,0,arm);
+ const ylw=M(0xf2c230,{roughness:.5,metalness:.2});const boom=box(1.25,.24,.24,ylw,-.62,0,0,arm);const tel=new THREE.Group();arm.add(tel);box(1.25,.17,.17,stl,-.62,0,0,tel);
+ const claw=new THREE.Group();tel.add(claw);claw.position.set(-1.2,0,0);box(.2,.26,.62,ylw,0,0,0,claw);
+ const fingers=[];for(const s of [-1,1]){const f=new THREE.Group();f.position.set(0,0,s*.25);claw.add(f);box(.46,.5,.07,dk,-.26,-.14,0,f);box(.08,.5,.12,dk,-.47,-.14,-.03,f);fingers.push(f);}
+ c.arm=arm;c.tel=tel;c.claw=claw;c.fingers=fingers;Object.assign(c,{garb:true,armTh:Math.PI/2,armExt:0,armGrip:0,armPh:'stow',armT:0,hopper:[],bags:0});
+ c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(c.g);
+ const lane=LANES[1]||LANES[0];Object.assign(c,{lane,s:lane.L*.62,v:4,vmax:5.5,hornCD:0,blocked:false,pos:V(),dir:{x:0,z:1},name:'Rhonda',h:1.7,sayCD:0,bubbleT:0,voice:120,label:'the garbage truck',
+  lines:{flat:['Great. A flat. On bin day.','I’m writing this one up.'],block:['Bin day! MOVE!','Fourteen years. Never once been blocked by a bird.','Sanitation! Coming through!']}});
+ cars.push(c);return c;}
+GARB.truck=garbMake();
+GARB.ring=mesh(new THREE.RingGeometry(.45,.6,24),new THREE.MeshBasicMaterial({color:0x6fd06f,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}),0,.07,0,scene,false);GARB.ring.rotation.x=-Math.PI/2;GARB.ring.visible=false;
+/* geometry helpers */
+const garbRight=c=>({x:-Math.cos(c.hd??Math.atan2(c.dir.x,c.dir.z)),z:Math.sin(c.hd??Math.atan2(c.dir.x,c.dir.z))});
+function garbPivot(c){const h=c.hd??Math.atan2(c.dir.x,c.dir.z);const r=garbRight(c);return {x:c.pos.x+r.x*(c.W/2+.08)-Math.sin(h)*.62,z:c.pos.z+r.z*(c.W/2+.08)-Math.cos(h)*.62};}
+const GARBREACH=2.9;
+// what the arm would grab: the closest thing on the right side within reach. Bins first if it's a tie
+function garbTarget(c,maxLat){const p=garbPivot(c),r=garbRight(c);const h=c.hd??Math.atan2(c.dir.x,c.dir.z);const fx=Math.sin(h),fz=Math.cos(h);let best=null,bd=1e9;
+ const test=(x,z,thing,isNpc)=>{const dx=x-p.x,dz=z-p.z;const lat=dx*r.x+dz*r.z,al=dx*fx+dz*fz;if(lat<.35||lat>(maxLat||GARBREACH)||Math.abs(al)>1.4)return;const sc=lat+Math.abs(al)*1.5-(thing.kind==='wheeliebin'||thing.kind==='trashcan'?.3:0);if(sc<bd){bd=sc;best={thing,npc:isNpc,lat,al};}};
+ for(const o of OBJS){if(o.gone||o.heldBy||o.worn||o.inv||o.inHopper||(o.mass||1)>60||o.pos.y>1.5)continue;test(o.pos.x,o.pos.z,o,false);}
+ if(c===DRV.car)for(const n of NPCS){if(n.active===false||n.rag||n.sit||n.role==='animal'||n.inCar)continue;test(n.pos.x,n.pos.z,n,true);}
+ return best;}
+const garbIsBin=o=>o&&(o.kind==='wheeliebin'||o.kind==='trashcan');
+/* the cycle. phases: stow → reach (swing down + extend) → grip → lift (over the top) → tip → (bins: return → set → release) → home → stow */
+function garbStart(c,tg){if(c.armPh!=='stow'&&c.armPh!=='home')return false;c.armTg=tg||null;c.armPh='reach';c.armT=0;c.armHome=null;
+ if(tg&&!tg.npc){const o=tg.thing;c.armBack={x:o.pos.x,z:o.pos.z};}c.armYawW=tg?Math.atan2(tg.al,tg.lat):0;c.armExtW=tg?clamp(Math.hypot(tg.lat,tg.al)-1.5,0,1.25):1.1;sTone(c.pos,140,180,.5,'sawtooth',.05);return true;}
+function garbGrabAttach(c){const t=c.armTg;if(!t)return;if(t.npc){const n=t.thing;if(n.active===false||n.rag){c.armTg=null;return;}n.garbHeld=c;n.state='hurt';n.stateT=30;relAdd(n,-20);sayText(n,pick(['HEY. HEY! PUT ME DOWN.','I am NOT garbage!','This is a hate crime against people.','Rhonda?! RHONDA!']),true);chaos(25,`Put ${n.name} in a garbage truck`,n.pos);return;}
+ const o=t.thing;if(o.heldBy||o.gone){c.armTg=null;return;}if(o.heldBy===goose)dropHeld(true);o.heldBy=c;o.inClaw=true;o.fkx=-.32;o.fky=-(o.h||.3)*1.25;o.fkz=0;o.rest=false;if(o.tipped){o.tipped=false;o.tip=0;}}
+function garbUpdateArm(c,dt){const T=c.armT+=dt;let th=c.armTh,ex=c.armExt,gr=c.armGrip;const tg=c.armTg;
+ const go=(nx,d)=>{c.armPh=nx;c.armT=0;};
+ switch(c.armPh){
+  case 'stow':th=approach(th,Math.PI/2,2*dt);ex=approach(ex,0,2*dt);gr=approach(gr,0,4*dt);break;
+  case 'reach':th=approach(th,-.18,2.6*dt);ex=approach(ex,c.armExtW,1.8*dt);gr=approach(gr,0,4*dt);if(Math.abs(th+.18)<.02&&Math.abs(ex-c.armExtW)<.02)go('grip');break;
+  case 'grip':gr=approach(gr,1,4*dt);if(T>.35){sNoise(c.pos,{len:.15,type:'lowpass',f:500,vol:.25});garbGrabAttach(c);go('lift');}break;
+  case 'lift':th=approach(th,2.05,1.5*dt);ex=approach(ex,Math.min(ex,.55),.8*dt);if(th>=2.04)go('tip');break;
+  case 'tip':if(T>.55&&!c.armDumped){c.armDumped=true;garbDump(c);}if(T>1.1){c.armDumped=false;go(tg&&!tg.npc&&garbIsBin(tg.thing)&&tg.thing.heldBy===c?'return':'home');}break;
+  case 'return':th=approach(th,-.18,1.7*dt);ex=approach(ex,c.armExtW,1.4*dt);if(th<=-.17)go('set');break;
+  case 'set':gr=approach(gr,0,3*dt);if(T>.35){garbLetGo(c,false);go('home');}break;
+  case 'home':th=approach(th,Math.PI/2,1.8*dt);ex=approach(ex,0,1.6*dt);gr=approach(gr,0,4*dt);if(th>=Math.PI/2-.01&&ex<.01){c.armPh='stow';c.armTg=null;}break;}
+ c.armTh=th;c.armExt=ex;c.armGrip=gr;const yw=(c.armPh==='reach'||c.armPh==='grip'||c.armPh==='return'||c.armPh==='set')?c.armYawW||0:0;c.armYaw=approach(c.armYaw||0,yw,1.6*dt);c.arm.rotation.y=c.armYaw;
+ // the boom points along -x; rotating about local z lifts it (negative = up toward the hopper)
+ c.arm.rotation.z=-th;c.tel.position.x=-ex;c.claw.rotation.z=th*.85+(c.armPh==='tip'?.9*Math.min(1,c.armT*2.5):0);for(const [i,f] of c.fingers.entries())f.rotation.y=(i?-1:1)*(.55-gr*.5);
+ // an NPC in the claw rides it
+ if(tg&&tg.npc&&tg.thing.garbHeld===c){const n=tg.thing;c.claw.updateMatrixWorld(true);const w=V(-.3,-.9,0).applyMatrix4(c.claw.matrixWorld);n.pos.set(w.x,Math.max(0,w.y),w.z);if(n.h&&n.h.g){n.h.g.position.copy(n.pos);n.h.g.position.y=Math.max(0,w.y);}}}
+// tip into the hopper. Bins get emptied (and kept in the claw to go back down); anything else stays in the truck
+function garbDump(c){const tg=c.armTg;sNoise(c.pos,{len:.7,type:'lowpass',f:260,vol:.45});if(!tg)return;
+ if(tg.npc){const n=tg.thing;n.garbHeld=null;const h=c.hd??Math.atan2(c.dir.x,c.dir.z),r=garbRight(c);
+  // there's no room in the hopper for a person, so the arm throws them clean over the truck
+  n.pos.y=0;if(!ragdollNPC(n,-r.x*5,4.5,-r.z*5)){knockNPC(n,-r.x,-r.z,6);}sayText(n,pick(['AAAAAAA','I WAS STANDING THERE.','This is going in a letter.']),true);c.armTg=null;return;}
+ const o=tg.thing;if(o.heldBy!==c){c.armTg=null;return;}
+ if(garbIsBin(o)){c.bags++;sTone(c.pos,90,60,.4,'square',.05);const sv=GARB.serviced.get(o)||-1e9;if(c===DRV.car&&G.t-sv>240){GARB.serviced.set(o,G.t);addCash(2,'Emptied a bin');if(!SAVE.det.garbJob){SAVE.det.garbJob=1;persist();toast('<em>Sanitation.</em>The city pays $2 a bin. Direct deposit. Nobody asked for a name.');}}else GARB.serviced.set(o,G.t);return;}
+ // anything else goes in the hopper and rides along, out of sight
+ o.inClaw=false;o.inHopper=true;o.fkx=rand(-.4,.4);o.fky=1.0;o.fkz=-1.55+rand(-.6,.6);if(o.mesh)o.mesh.visible=false;c.hopper.push(o);c.armTg=null;
+ if(c===DRV.car&&o.owner&&o.owner!=='none')chaos(6,`Threw out ${o.name}`,c.pos);}
+function garbLetGo(c){const tg=c.armTg;if(!tg||tg.npc)return;const o=tg.thing;if(o.heldBy!==c)return;o.heldBy=null;o.inClaw=false;o.fkx=o.fky=o.fkz=0;
+ if(c.armBack&&Math.hypot(c.armBack.x-o.pos.x,c.armBack.z-o.pos.z)<3){o.pos.x=c.armBack.x;o.pos.z=c.armBack.z;}o.pos.y=0;if(o.vel)o.vel.set(0,0,0);o.rest=true;if(o.mesh){o.mesh.position.copy(o.pos);o.mesh.rotation.set(0,o.mesh.rotation.y,0);}sNoise(o.pos,{len:.12,type:'lowpass',f:400,vol:.2});c.armTg=null;}
+// R: tip the hopper out the back. The junkyard pays for it; anywhere else is illegal dumping
+const garbAtDump=p=>p.x>128&&p.x<152&&p.z>20&&p.z<66;
+function garbEmpty(c){const n=c.hopper.length+c.bags;if(!n){toast('<em>Hopper’s empty.</em>Go find some garbage. There’s always garbage.');return;}const h=c.hd,bx=c.pos.x-Math.sin(h)*(c.L/2+.9),bz=c.pos.z-Math.cos(h)*(c.L/2+.9);
+ for(const o of c.hopper){o.heldBy=null;o.inHopper=false;o.inClaw=false;o.fkx=o.fky=o.fkz=0;o.pos.set(bx+rand(-.8,.8),1.2,bz+rand(-.8,.8));if(o.mesh){o.mesh.visible=true;o.mesh.position.copy(o.pos);}o.rest=false;if(o.vel)o.vel.set(-Math.sin(h)*rand(1,2.5),rand(.5,1.5),-Math.cos(h)*rand(1,2.5));}
+ const bags=c.bags;for(let i=0;i<Math.min(bags*2,14);i++){try{const t=addObj('trash','Garbage',bx+rand(-1.2,1.2),0,bz+rand(-1.2,1.2),'none',{});t.rest=true;}catch(e){}}
+ sNoise(V(bx,1,bz),{len:1.2,type:'lowpass',f:220,vol:.55});puff(V(bx,.6,bz),6,0x6b6b5a);
+ if(garbAtDump(c.pos)){const pay=c.hopper.length+bags*3;if(pay)addCash(pay,'Junkyard paid for the load');toast(`<em>Dumped at the junkyard.</em>Vic weighs it by looking at it. $${pay}.`);}
+ else{chaos(8+n*2,'Illegal dumping',c.pos);toast('<em>Illegal dumping.</em>In the street. In broad daylight. From a city truck.','bad');}
+ c.hopper=[];c.bags=0;}
+/* keys and hints while you're driving it */
+{const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.garb){if(code==='KeyE'){if(c.armPh!=='stow'&&c.armPh!=='home')return true;const tg=garbTarget(c);garbStart(c,tg);if(!tg)toast('<em>Nothing in reach.</em>The arm grabs a fistful of air on the right side. Pull up closer.');return true;}if(code==='KeyR'){garbEmpty(c);return true;}}return _k.apply(this,arguments);};}
+{const _h=spHint2;spHint2=function(c){if(c&&c.garb){const tg=c.armPh==='stow'?garbTarget(c):null;const what=tg?(tg.npc?esc(tg.thing.name)+' (a person)':esc(tg.thing.name||tg.thing.kind)):'';const load=c.hopper.length+c.bags;
+ return ` &nbsp; <span class="kbd">E</span> ${c.armPh!=='stow'?'Arm busy…':tg?'Grab: '+what:'Arm (nothing on the right)'} &nbsp; <span class="kbd">R</span> Tip the hopper${load?` (${load})`:''}`;}return _h.apply(this,arguments);};}
+// the exit/bail wrappers shouldn't let go of a bin mid-air or spill the hopper: put back anything in the claw
+{const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.garb&&c.armTg){if(c.armTg.npc){c.armTg.thing.garbHeld=null;}else garbLetGo(c);c.armPh='home';}return _ex.apply(this,arguments);};}
+/* Rhonda's day: she doesn't do traffic. She works the house rows, curb on her right, stopping at every bin.
+   Between rows she's off somewhere (the depot, a coffee). At night she's home. */
+GARB.truck.selfDrive=true;GARB.ri=0;GARB.gap=2;GARB.truck.g.visible=false;
+function garbRowStart(c){const rows=HROWS.filter(r=>r.hs.some(h=>h.bin));if(!rows.length)return false;const r=rows[GARB.ri++%rows.length];const xs=r.hs.map(h=>h.x);
+ const dirX=r.s<0?1:-1;// bins sit on the house side of the lane; travel so that side is on the right
+ GARB.row={r,dirX,x:dirX>0?Math.min(...xs)-22:Math.max(...xs)+22,end:dirX>0?Math.max(...xs)+22:Math.min(...xs)-22,z:r.lane+r.s*-.55};
+ c.pos.set(GARB.row.x,0,GARB.row.z);c.hd=dirX>0?Math.PI/2:-Math.PI/2;c.dir.x=Math.sin(c.hd);c.dir.z=Math.cos(c.hd);c.g.position.copy(c.pos);c.g.rotation.y=c.hd;c.g.visible=true;c.v=0;return true;}
+DET.tick.push(dt=>{const c=GARB.truck;if(!c||G.prison||INSIDE)return;const mine=c===DRV.car;
+ if(mine||c.stolen||c.parked)c.selfDrive=false;
+ garbUpdateArm(c,dt);
+ if(c.beacon)c.beacon.material.emissiveIntensity=(c.armPh!=='stow'||c.selfDrive)&&Math.sin(G.t*9)>0?1.6:.25;
+ if(c.selfDrive){const day=G.time>=6.5&&G.time<18.5;
+  if(!GARB.row||!c.g.visible){c.g.visible=false;c.pos.set(9000,0,9000);c.g.position.copy(c.pos);c.v=0;if(day){GARB.gap-=dt;if(GARB.gap<=0){garbRowStart(c);GARB.gap=25;}}}
+  else{const R=GARB.row;
+   if(c.armPh!=='stow'){c.v=approach(c.v,0,8*dt);}
+   else{const tg=garbTarget(c,3.4);if(tg&&!tg.npc&&garbIsBin(tg.thing)&&G.t-(GARB.serviced.get(tg.thing)||-1e9)>300&&Math.abs(c.v)<1.2&&tg.al<.3){c.v=0;garbStart(c,tg);}
+    else{// goose (or anyone) in front: stop and lean on the horn
+     const ahead=(p)=>{const dx=p.x-c.pos.x,dz=p.z-c.pos.z,al=dx*c.dir.x+dz*c.dir.z,lt=Math.abs(dx*c.dir.z-dz*c.dir.x);return al>0&&al<c.L/2+3.5&&lt<1.4;};
+     let blk=!DRV.car&&goose.pos.y<1&&ahead(goose.pos);if(!blk)for(const n of NPCS)if(n.active!==false&&ahead(n.pos)){blk=true;break;}if(!blk)for(const o of ALLCARS())if(o!==c&&!o.parked&&o.g.visible!==false&&ahead(o.pos)){blk=true;break;}
+     // slow down when there's an unserviced bin coming up on the right
+     const soon=garbTarget(c,3.4)||(()=>{const p0=c.pos.clone();c.pos.x+=c.dir.x*2.2;const t=garbTarget(c,3.4);c.pos.copy(p0);return t;})();
+     const want=blk?0:(soon&&!soon.npc&&garbIsBin(soon.thing)&&G.t-(GARB.serviced.get(soon.thing)||-1e9)>300)?1:4.5;
+     c.v=approach(c.v,want,(want<c.v?6:2)*dt);if(blk){c.hornCD-=dt;if(c.hornCD<=0){c.hornCD=2.4;sTone(c.pos,290,280,.35,'square',.09);if(goose.pos.y<1&&ahead(goose.pos))sayText(c,pick(c.lines.block),true);}}}}
+   c.pos.x+=c.dir.x*c.v*dt;c.pos.z+=c.dir.z*c.v*dt;c.sp=c.v;c.g.position.copy(c.pos);c.g.rotation.y=c.hd;
+   if((c.pos.x-R.end)*R.dirX>0||!day){c.g.visible=false;GARB.row=null;}}}
+// the green ring shows what the arm would grab
+ if(mine&&c.armPh==='stow'){const tg=garbTarget(c);if(tg){GARB.ring.visible=true;GARB.ring.position.set(tg.thing.pos.x,.07,tg.thing.pos.z);GARB.ring.material.color.setHex(tg.npc?0xf06a5a:0x6fd06f);}else GARB.ring.visible=false;}else GARB.ring.visible=false;});
+// a stolen truck still has the beeping
+DET.slow.push(()=>{const c=GARB.truck;if(c&&c===DRV.car&&(c.sp||0)<-.5)sTone(c.pos,1200,1200,.25,'square',.04);});
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
