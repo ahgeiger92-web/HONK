@@ -42,8 +42,8 @@ VEH2.golf=vehPark(makeGolfCart(),-62,-80,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
 VEH2.tractor=vehPark(makeTractor(),-70,96,-Math.PI/2);
 VEH2.cart1=vehPark(makeShopCart(),23,34,Math.PI);VEH2.cart2=vehPark(makeShopCart(),24.2,34,Math.PI);
-VEH2.row=vehPark(makeRowboat(),POND.x+POND.rx*.8,POND.z,Math.PI/2,true);
-VEH2.speed=vehPark(makeSpeedboat(),LAKE.x,LAKE.z+LAKE.rz*.75,Math.PI/2,true);
+VEH2.row=vehPark(makeRowboat(),POND.x+POND.rx*.72,POND.z,-Math.PI/2,true);
+VEH2.speed=vehPark(makeSpeedboat(),LAKE.x,LAKE.z+LAKE.rz*.6,Math.PI,true);
 /* ---- per-vehicle behaviour while driving ---- */
 const STRIPE={n:0,max:360};{const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);STRIPE.m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.55,depthWrite:false}),STRIPE.max);STRIPE.m.count=0;STRIPE.m.receiveShadow=true;STRIPE.m.frustumCulled=false;scene.add(STRIPE.m);}
 function stripeAt(x,z,hd,w,len,hex){const i=STRIPE.n++%STRIPE.max;const o=new THREE.Object3D();o.position.set(x,.025,z);o.rotation.y=hd;o.scale.set(w,1,len);o.updateMatrix();STRIPE.m.setMatrixAt(i,o.matrix);STRIPE.m.setColorAt(i,col(hex));STRIPE.m.count=Math.min(STRIPE.max,Math.max(STRIPE.m.count,i+1));STRIPE.m.instanceMatrix.needsUpdate=true;if(STRIPE.m.instanceColor)STRIPE.m.instanceColor.needsUpdate=true;}
@@ -66,7 +66,7 @@ DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.open){V2.lastX=null;return;}
  if(c.type==='cart'){c.yawV=(c.yawV||0)+Math.sin(G.t*13)*.25*dt*Math.min(1,Math.abs(c.sp)/3);if(Math.abs(c.sp)>1&&AC&&Math.random()<dt*10)sNoise(c.pos,{len:.05,type:'highpass',f:3000,vol:.05});
   if(!SAVE.det.cart&&Math.abs(c.sp)>3){SAVE.det.cart=1;toast('<em>Shopping cart</em>You can’t push it. No thumbs. So you ride in it, paddling with one foot. It does not stop well.');}}
  // forklift: forks follow forkY; the carried object rides on them
- if(c.type==='forklift'){c.forks.position.y=lerp(c.forks.position.y,.12+c.forkY*1.4,1-Math.exp(-4*dt));const o=V2.forkObj;if(o){const p=new THREE.Vector3(0,.25,.6);c.forks.localToWorld(p);o.pos.copy(p);o.vel&&o.vel.set(0,0,0);o.rest=true;if(o.mesh){o.mesh.position.copy(p);o.mesh.rotation.y=c.hd;}}}
+ if(c.type==='forklift'){c.forks.position.y=lerp(c.forks.position.y,.12+c.forkY*1.4,1-Math.exp(-4*dt));}
  // first ride lines
  const k='veh_'+c.type;if(!SAVE.det[k]){SAVE.det[k]=1;persist();const L={forklift:'Forklift. E raises the forks and picks up whatever is in front. OSHA has been notified.',golfcart:'Golf cart. Top speed: leisurely. It beeps in reverse. It is so proud of that.',mower:'Riding mower. Mow a lawn by day and someone might pay you. By night, everyone will hate you.',tractor:'Tractor. Slow. Unstoppable. It leaves furrows in anything green.',rowboat:'Rowboat. You don’t row. You paddle with your feet over the side. It works.',speedboat:'Speedboat. Lake Westhaven, 20 knots. You found the keys under the seat cushion. Everyone does that.'};if(L[c.type])toast(`<em>${esc(c.name)}</em>${L[c.type]}`);}});
 /* E in a forklift: forks up (picking up what's in front) / down (setting it down) */
