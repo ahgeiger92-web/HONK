@@ -134,7 +134,7 @@ function glbGarment(sm,bones,off,colorFn,matOpts){const g=sm.geometry,P=g.attrib
  sm.parent.add(m);m.position.copy(sm.position);m.quaternion.copy(sm.quaternion);m.scale.copy(sm.scale);m.bind(sk,sm.bindMatrix);m.visible=false;return m;}
 const hash3=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
 function glbWear(bones){let sm=null;GLB.root.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o;});if(!sm)return;const Z=GZ;
- const TORSO=['Body','WingL','WingR'],O=.03;
+ const TORSO=['Body','WingL','WingR'],O=GFIG.on?.06:.03;
  const swap=(id,m)=>{const old=Z.acc[id];if(old&&old.isObject3D&&old.parent)old.parent.remove(old);Z.acc[id]=m;};
  swap('vest',glbGarment(sm,['Body'],O,(x,y,z)=>0xd9f21f,{emissive:col(0x3a4400)}));
  swap('hawaiian',glbGarment(sm,TORSO,O,(x,y,z)=>{const h=hash3(Math.floor(x*7),Math.floor(y*7),Math.floor(z*7));return h>.86?0xff6f59:h>.74?0xffd23f:h>.66?0xffffff:0x1f8aa8;}));
@@ -181,7 +181,9 @@ function loadGooseModel(){if(!THREE.GLTFLoader||!window.GOOSE_GLB)return;try{con
  GLB.headA=mk(bones.Head,0,.04,.02);GLB.bodyA=mk(bones.Body,0,0,0);GLB.billA=mk(bones.Bill||bones.Head,0,0,.12);GLB.footA=[mk(bones.FootL,0,.68,-.05),mk(bones.FootR,0,.68,-.05)];
  for(const v of Object.values(GZ.acc)){if(v&&v.isObject3D){if(v.parent===GZ.head)GLB.headA.add(v);else if(v.parent===GZ.body)GLB.bodyA.add(v);}}
  GZ.legs.forEach((l,i)=>{[...l.children].filter(c=>c.userData.acc).forEach(c=>GLB.footA[i].add(c));});
+ const orig=[];root.traverse(o=>{if(o.isSkinnedMesh)orig.push(o);});
  try{glbWear(bones);}catch(e){console.error('glbWear',e);}
+ try{gooseFigure(orig);}catch(e){console.error('gooseFigure',e);}
  GZ.body.traverse(o=>{if(o.isMesh)o.visible=false;});GZ.legs.forEach(l=>l.traverse(o=>{if(o.isMesh)o.visible=false;}));
  GLB.ok=true;glbPlay('Idle');applyLook();}catch(e){console.warn('goose model',e);}},()=>{});}catch(e){}}
 function applyLook(){featherM.color=col(FEATHERS[SAVE.feather][0]);wingM.color=col(FEATHERS[SAVE.feather][1]);if(GLB.ok)GLB.feather.forEach((m,i)=>m.color.copy(GLB.base[i]).multiply(col(FEATHERS[SAVE.feather][i===0?0:1])));for(const k in GZ.acc)GZ.acc[k].visible=!!SAVE.equip[k];if(typeof lifeLook==='function')lifeLook();}

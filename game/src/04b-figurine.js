@@ -140,7 +140,7 @@ function figAttach(h,o,R){const f=figBuild(o,R),g=h.g;
 // swap the painted face (e.g. to alarmed while running from a goose)
 function figFace(h,cell){const F=h&&h.fig;if(!F||F.face===cell||F.faceStart<0)return;F.face=cell;const r=FIG.reg(cell),ua=F.geo.attributes.uv,a=ua.array;
  for(let k=0;k<F.faceCount;k++){a[(F.faceStart+k)*2]=r.x+F.faceUV[k*2]*r.w;a[(F.faceStart+k)*2+1]=1-(r.y+r.w)+F.faceUV[k*2+1]*r.w;}ua.needsUpdate=true;}
-function setCel(on){S.cel=on;celChunks(on);FIG.outM.visible=on;scene.traverse(o=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.needsUpdate=true;});persist();}
+function setCel(on){S.cel=on;celChunks(on);FIG.outM.visible=on;if(typeof GFIG!=='undefined'&&GFIG.outM)GFIG.outM.visible=on;scene.traverse(o=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.needsUpdate=true;});persist();}
 /* the ink pass: the scene renders into a target with a depth texture, then one full-screen pass draws a line
    wherever the depth folds or jumps. Planes are flat in 1/z, so the 4-tap Laplacian of 1/z is ~0 on any wall,
    road or roof and spikes at silhouettes and creases. Everything gets an outline: buildings, cars, trees, the goose. */
