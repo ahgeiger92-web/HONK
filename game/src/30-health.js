@@ -12,7 +12,7 @@ function hpEl(){let o=$('goosed');if(o)return o;const st=document.createElement(
 #hpbar i{background:#e0484b}#hpbar.low i{animation:hplow .8s infinite}@keyframes hplow{50%{opacity:.35}}
 #c.goosed{filter:grayscale(.85) contrast(1.1) brightness(.85);transition:filter 1.2s}`;document.head.appendChild(st);
  o=document.createElement('div');o.id='goosed';o.innerHTML='<h1>GOOSED</h1><p id="goosedwhy"></p>';document.body.appendChild(o);const f=document.createElement('div');f.id='hurtfx';document.body.appendChild(f);return o;}
-function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt/=skillMul('toughness');if(has('numb'))amt*=.6;qev('hurt',{s:amt});skXP('toughness',Math.min(3,amt*.12));if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
+function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt/=skillMul('toughness');detHurt(amt,why);if(has('numb'))amt*=.6;qev('hurt',{s:amt});skXP('toughness',Math.min(3,amt*.12));if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
  HP.v=Math.max(0,HP.v-amt);HP.lastHit=G.t;hpEl();const f=$('hurtfx');f.style.transition='none';f.style.opacity=String(clamp(.25+amt/40,.3,1));void f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity='0';
  if(amt>6)sTone(goose.pos,620,300,.12,'sawtooth',.06);if(HP.v<=0)goosed(why);}
 function healGoose(n){if(HP.dead)return;HP.v=Math.min(100,HP.v+n);}

@@ -96,7 +96,8 @@ const flowerM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}),bush
 const FLOWERC=[0xf2f2f2,0xf6d14a,0xb06ad6,0xf07aa6,0xe84a3c,0xf29a3a,0x7a9ef2];
 // flowers: on a green stem, never on pavement
 function paved(x,z){return onRoad(x,z)||onWalk(x,z)||onNewRoad(x,z,2.4);}
-function flowerAt(x,z,n,spread,seed){for(let i=0;i<n;i++){const r=hrand(x+i,z,seed);const s=.05+r*.04;const fx=x+(hrand(x,z+i,seed+1)-.5)*spread,fz=z+(hrand(z,x+i,seed+2)-.5)*spread*.6,fy=.14+r*.12;if(paved(fx,fz))continue;
+const FLOWERS=[];
+function flowerAt(x,z,n,spread,seed){FLOWERS.push([x,z,spread]);for(let i=0;i<n;i++){const r=hrand(x+i,z,seed);const s=.05+r*.04;const fx=x+(hrand(x,z+i,seed+1)-.5)*spread,fz=z+(hrand(z,x+i,seed+2)-.5)*spread*.6,fy=.14+r*.12;if(paved(fx,fz))continue;
  inst('flower',GEO.flower,flowerM,fx,fy,fz,r*3,0,0,s,s*.7,s,FLOWERC[Math.floor(hrand(i,seed,x)*FLOWERC.length)]);inst('tuft',GEO.tuft,tuftM,fx,fy/2,fz,0,r*3,0,.012,fy,.012,0x4f8a34);
  if(r>.5)inst('tuft',GEO.tuft,tuftM,fx+.03,fy*.3,fz,0,r*5,.9,.03,.08,.015,0x5d9a3a);}}
 function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];for(let i=0;i<3;i++){const r=(.45+hrand(x,z,seed+i)*.3)*s;inst('bush',GEO.ico,bushM,x+(hrand(i,x,seed)-.5)*.6*s,r*.75,z+(hrand(z,i,seed)-.5)*.5*s,i,i*2,0,r,r*.8,r,greens[(seed+i)%greens.length]);}}

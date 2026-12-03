@@ -89,7 +89,7 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
 
 /* footsteps on actual foot plants: the model's foot bones (or the fallback gait phase) decide when a webbed foot lands */
 const STEP={feet:[{y:0,vy:0,low:9,t:0},{y:0,vy:0,low:9,t:0}],ph:0,last:0};const _stP=new THREE.Vector3();
-function stepSound(side,spd){STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
+function stepSound(side,spd){detStep(side,spd);STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
  const v=(S.vol||.8)*clamp(spd/3.2,.35,1.2)*(g.crouch?.45:1);
  if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
  else{sNoise(g.pos,{len:.045,type:'bandpass',f:rand(1100,1600)+(side?90:0),q:1.4,vol:.3*v,a:.003});sTone(g.pos,rand(150,190),90,.05,'triangle',.07*v);}
@@ -143,7 +143,7 @@ function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ
  Z.g.visible=true;
  if(GLB.ok){let st='Idle',ts=1;if(keys.KeyG&&!G.paused){st='Flap';ts=.35;}else if(g.flapT>0||g.air){st='Flap';ts=g.jet?.6:1.7;}else if(g.peckT>0||g.eatT>0||g.idle==='graze'){st='Peck';ts=2.6;}else if(g.honkT>0||g.hissT>0){st='Honk';ts=2.2;}else if(spd>4.2&&!g.swim){st='Run';ts=spd/5.7;}else if(spd>.25){st='Walk';ts=Math.max(.5,spd/2.3);}
   glbPlay(st);GLB.actions[st].timeScale=ts;GLB.mixer.update(dt);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
-  if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}}}
+  if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}detPostAnim(dt);}}
 
 /* ---------- cars ---------- */
 const cp={x:0,z:0,dx:0,dz:0};

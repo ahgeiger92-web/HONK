@@ -196,7 +196,8 @@ const flowerM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.7}),bush
 const FLOWERC=[0xf2f2f2,0xf6d14a,0xb06ad6,0xf07aa6,0xe84a3c,0xf29a3a,0x7a9ef2];
 // flowers: on a green stem, never on pavement
 function paved(x,z){return onRoad(x,z)||onWalk(x,z)||onNewRoad(x,z,2.4);}
-function flowerAt(x,z,n,spread,seed){for(let i=0;i<n;i++){const r=hrand(x+i,z,seed);const s=.05+r*.04;const fx=x+(hrand(x,z+i,seed+1)-.5)*spread,fz=z+(hrand(z,x+i,seed+2)-.5)*spread*.6,fy=.14+r*.12;if(paved(fx,fz))continue;
+const FLOWERS=[];
+function flowerAt(x,z,n,spread,seed){FLOWERS.push([x,z,spread]);for(let i=0;i<n;i++){const r=hrand(x+i,z,seed);const s=.05+r*.04;const fx=x+(hrand(x,z+i,seed+1)-.5)*spread,fz=z+(hrand(z,x+i,seed+2)-.5)*spread*.6,fy=.14+r*.12;if(paved(fx,fz))continue;
  inst('flower',GEO.flower,flowerM,fx,fy,fz,r*3,0,0,s,s*.7,s,FLOWERC[Math.floor(hrand(i,seed,x)*FLOWERC.length)]);inst('tuft',GEO.tuft,tuftM,fx,fy/2,fz,0,r*3,0,.012,fy,.012,0x4f8a34);
  if(r>.5)inst('tuft',GEO.tuft,tuftM,fx+.03,fy*.3,fz,0,r*5,.9,.03,.08,.015,0x5d9a3a);}}
 function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];for(let i=0;i<3;i++){const r=(.45+hrand(x,z,seed+i)*.3)*s;inst('bush',GEO.ico,bushM,x+(hrand(i,x,seed)-.5)*.6*s,r*.75,z+(hrand(z,i,seed)-.5)*.5*s,i,i*2,0,r,r*.8,r,greens[(seed+i)%greens.length]);}}
@@ -1575,7 +1576,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();detHonk(power);crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -2454,7 +2455,7 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
 
 /* footsteps on actual foot plants: the model's foot bones (or the fallback gait phase) decide when a webbed foot lands */
 const STEP={feet:[{y:0,vy:0,low:9,t:0},{y:0,vy:0,low:9,t:0}],ph:0,last:0};const _stP=new THREE.Vector3();
-function stepSound(side,spd){STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
+function stepSound(side,spd){detStep(side,spd);STEP.n=(STEP.n||0)+1;if(!AC)return;const g=goose,grass=!onWalk(g.pos.x,g.pos.z)&&!onRoad(g.pos.x,g.pos.z)&&!g.inStore&&!INSIDE&&g.pos.y<.5,run=spd>4;
  const v=(S.vol||.8)*clamp(spd/3.2,.35,1.2)*(g.crouch?.45:1);
  if(grass){sNoise(g.pos,{len:run?.07:.09,type:'lowpass',f:rand(500,800),vol:.22*v,a:.004});}
  else{sNoise(g.pos,{len:.045,type:'bandpass',f:rand(1100,1600)+(side?90:0),q:1.4,vol:.3*v,a:.003});sTone(g.pos,rand(150,190),90,.05,'triangle',.07*v);}
@@ -2508,7 +2509,7 @@ function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ
  Z.g.visible=true;
  if(GLB.ok){let st='Idle',ts=1;if(keys.KeyG&&!G.paused){st='Flap';ts=.35;}else if(g.flapT>0||g.air){st='Flap';ts=g.jet?.6:1.7;}else if(g.peckT>0||g.eatT>0||g.idle==='graze'){st='Peck';ts=2.6;}else if(g.honkT>0||g.hissT>0){st='Honk';ts=2.2;}else if(spd>4.2&&!g.swim){st='Run';ts=spd/5.7;}else if(spd>.25){st='Walk';ts=Math.max(.5,spd/2.3);}
   glbPlay(st);GLB.actions[st].timeScale=ts;GLB.mixer.update(dt);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
-  if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}}}
+  if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}detPostAnim(dt);}}
 
 /* ---------- cars ---------- */
 const cp={x:0,z:0,dx:0,dz:0};
@@ -3805,7 +3806,7 @@ function carHud(){let e=$('carhud');const c=DRV.car;if(!c||G.prison){if(e)e.styl
  const f=c.fuel===undefined?100:c.fuel,fx=360,fy=190,fr=60;g.fillStyle='rgba(18,20,26,.82)';g.beginPath();g.arc(fx,fy,fr+16,Math.PI,0);g.lineTo(fx+fr+16,fy+40);g.lineTo(fx-fr-16,fy+40);g.closePath();g.fill();
  g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.15)';g.beginPath();g.arc(fx,fy,fr,Math.PI,0);g.stroke();g.strokeStyle=f<15?'#e0484b':f<35?'#f2c230':'#7ed97e';g.beginPath();g.arc(fx,fy,fr,Math.PI,Math.PI+f/100*Math.PI);g.stroke();
  g.fillStyle='#fff';g.font='800 20px Inter, Arial';g.fillText(Math.round(f)+'%',fx,fy-4);g.font='700 13px Inter, Arial';g.fillStyle='#aaa';g.fillText('E',fx-fr,fy+24);g.fillText('F',fx+fr,fy+24);g.fillText('⛽ FUEL',fx,fy+30);}
-function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);chatUpdate(dt);storyUpdate(dt);placesTick(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
+function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);chatUpdate(dt);storyUpdate(dt);placesTick(dt);detTick(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
  if(k==='door'&&I.kind==='club'){if(clubOpen())enterInterior(I,'door');else if(G.t>(G.clubTip||0)){G.clubTip=G.t+20;toast('<em>Locked.</em>A small sign: “OPEN 8 PM – 4 AM. KNOCK TWICE. HONK ONCE.”');}}
  else if(k==='door'&&I.kind==='biz')bizDoor(I);else if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
@@ -5251,6 +5252,90 @@ function moneyTalk(){if(G.prison)return false;const o=goose.holding;
  if(Math.hypot(goose.pos.x-ATM.x,goose.pos.z-ATM.z)<1.8){showDlg('ATM','PLEASE INSERT CARD. You peck the screen. PLEASE INSERT CARD. You peck it again. PLEASE SEE A TELLER.',[]);return true;}
  const dot=NPCS.find(n=>n.id==='dottie');if(dot&&dot.active!==false&&dist(dot.pos,goose.pos)<2.6){showDlg('Dottie · Gas-N-Go',SAVE.met.dottie?pick(['Pump 3 is broken. Pump 1 is also broken. What do you want.',scriptTx(CHAT.dottie.amb[0])]):(SAVE.met.dottie=1,scriptTx(CHAT.dottie.first)),[['Buy a hot dog ($4)',()=>{if(!spendCash(4,'Dottie'))return;const f=fwd();addObj('hotdog','Gas station hot dog',goose.pos.x+f.x,0,goose.pos.z+f.z,'none',{food:true}).rest=false;toast('<em>Gas station hot dog.</em>It has been rotating since 2019.');}],['Rob the register',()=>robStore('gas',dot)]]);return true;}
  return false;}
+/* ---------- little details, part 1: the goose ----------
+   DET is the hub every "details" file hangs off: each pushes functions into DET.tick / honk / hurt / step / anim,
+   and the existing systems call detTick, detHonk, detHurt, detStep and detPostAnim (one line each).
+   This file: footprints in mud and snow (and wet feet), shaking off water on people, feathers that fall when you're
+   hurt and stay, honks that echo indoors, honk ripples on water, sneezing in flower beds, dozing off standing up,
+   ducks that come over when you're holding bread, and a reflection in the water (and the first time, a hiss at it). */
+const DET={tick:[],honk:[],hurt:[],step:[],anim:[],slow:[],slowT:0};
+if(!SAVE.det)SAVE.det={};
+function detTick(dt){if(!G.started)return;for(const f of DET.tick)f(dt);DET.slowT-=dt;if(DET.slowT<=0){DET.slowT=.5;for(const f of DET.slow)f();}}
+function detHonk(power){for(const f of DET.honk)f(power);}
+function detHurt(amt,why){for(const f of DET.hurt)f(amt,why);}
+function detStep(side,spd){for(const f of DET.step)f(side,spd);}
+function detPostAnim(dt){for(const f of DET.anim)f(dt);}
+const GOOSEBUB={name:'',pos:goose.pos,h2:1.15,sayCD:0,bubbleT:0,isFriend:true};
+function gooseThink(t){GOOSEBUB.sayCD=0;sayText(GOOSEBUB,t,true);}
+const outdoors=()=>!INSIDE&&!G.prison&&!DRV.car;
+
+// --- footprints: snow, mud, and wet feet after a swim (reuses the paint-print ring buffer)
+DET.wetFeet=0;
+DET.step.push(()=>{const g=goose;if(!outdoors()||g.swim||g.pos.y>.35||g.paint)return;const paved=onRoad(g.pos.x,g.pos.z)||onWalk(g.pos.x,g.pos.z);
+ let c=null;if(WX.cover>.25)c=0xc4ccd6;else if(DET.wetFeet>0)c=paved?0x5e646c:0x4a3a28;else if(WX.wet>.45&&!paved)c=0x4a3a28;if(c===null)return;
+ const f=fwd();g.prS=-(g.prS||1);addPrint(g.pos.x+f.z*.1*g.prS,g.pos.z-f.x*.1*g.prS,g.h,c);});
+
+// --- shaking off: leaving the water, the goose shakes, and anyone close gets wet
+DET.tick.push(dt=>{const g=goose;DET.wetFeet=Math.max(0,DET.wetFeet-dt);
+ if(DET.wasSwim&&!g.swim&&outdoors()){DET.wetFeet=14;DET.shakeT=.7;}DET.wasSwim=g.swim;
+ if(DET.shakeT>0){DET.shakeT-=dt;if(DET.shakeT<=0&&!g.swim&&Math.abs(g.speed)<2.5){g.idle='shake';g.idleT2=1.2;puff(g.pos,5);sNoise(g.pos,{len:.35,type:'highpass',f:3000,vol:.18,a:.01});
+  for(const n of NPCS){if(n.active===false||n.state==='hurt')continue;if(dist(n.pos,g.pos)<2.8){sayText(n,pick(['Hey! HEY.','I just got this dry-cleaned.','Why is it raining on just me?','Ugh. Pond water.','Was that necessary?']),true);n.annoy+=.5;}}}}});
+
+// --- feathers: getting hurt knocks a few loose; they float down and stay where they land
+const FALLF=[];const featherGeo=new THREE.PlaneGeometry(.06,.2);featherGeo.translate(0,.1,0);
+function dropFeathers(n){const c=featherM.color;
+ for(let i=0;i<n;i++){let f;if(FALLF.length>=60){f=FALLF.shift();}else{f={m:mesh(featherGeo,new THREE.MeshStandardMaterial({color:c.clone(),side:THREE.DoubleSide,roughness:.9}),0,0,0,scene,false)};}
+  f.m.material.color.copy(c);f.m.visible=true;f.x=goose.pos.x+rand(-.3,.3);f.z=goose.pos.z+rand(-.3,.3);f.y=goose.pos.y+rand(.5,.9);f.vx=rand(-.6,.6);f.vz=rand(-.6,.6);f.ph=rand(0,6);f.rest=false;f.where=INSIDE?INSIDE.id:G.prison?'prison':'town';FALLF.push(f);}}
+DET.hurt.push(amt=>{if(amt>=3)dropFeathers(Math.min(5,1+Math.floor(amt/6)));});
+DET.tick.push(dt=>{for(const f of FALLF){if(f.rest)continue;f.ph+=dt*5;f.y-=dt*.55;f.x+=(f.vx+Math.sin(f.ph)*.5)*dt;f.z+=(f.vz+Math.cos(f.ph*.7)*.3)*dt;f.vx*=.98;f.vz*=.98;
+ const gy=INSIDE?.06:Math.max(0,groundY(f.x,f.z))+.015;if(f.y<=gy){f.y=gy;f.rest=true;f.m.rotation.set(-Math.PI/2,0,rand(0,6.28));}else f.m.rotation.set(Math.sin(f.ph)*.6,f.ph*.3,Math.cos(f.ph)*.4);f.m.position.set(f.x,f.y,f.z);}});
+
+// --- honk echo indoors; honk ripples on water
+DET.honk.push(pw=>{const power=Math.min(2.5,pw||1);const len=power>1?.45:.3;
+ if(INSIDE){for(const k of [1,2,3])setTimeout(()=>sHonk(len*.9,.42/(k*1.6)),150*k+40*k*k);}
+ else if(!G.prison){const f=fwd();const x=goose.pos.x+f.x*1.6,z=goose.pos.z+f.z*1.6;if(goose.swim||inPond(x,z,1.05)){const px=goose.swim?goose.pos.x:x,pz=goose.swim?goose.pos.z:z;ripple(px,pz,1.2);setTimeout(()=>ripple(px,pz,2.2*power),180);setTimeout(()=>ripple(px,pz,3.4*power),380);}}});
+
+// --- sneezing in the flower beds
+DET.slow.push(()=>{const g=goose;if(!outdoors()||G.t<(DET.sneezeCD||0)||g.air||g.swim||Math.abs(g.speed)>.6)return;
+ const fl=FLOWERS.find(([x,z,s])=>Math.hypot(g.pos.x-x,g.pos.z-z)<s*.45+.5);if(!fl||Math.random()>.12)return;DET.sneezeCD=G.t+rand(20,45);
+ setTimeout(()=>{sNoise(g.pos,{len:.09,type:'highpass',f:1800,vol:.35,a:.003});sHonk(.07,.3);g.honkT=.25;puff(g.pos,2);for(const b of BIRDS)if(dist(b.pos,g.pos)<6)scare(b);
+  if(!SAVE.det.sneeze){SAVE.det.sneeze=1;toast('<em>Achoo.</em>Pollen. It came out as a honk. Everything comes out as a honk.');}else gooseThink(pick(['Achoo.','*honk-choo*','…bless me.']));},400);});
+
+// --- dozing off standing up after a long while doing nothing
+DET.stillT=0;
+DET.tick.push(dt=>{const g=goose;const still=Math.abs(g.speed)<.5&&!g.air&&!g.sit&&!g.swim&&!(g.honkT>0&&g.idle!=='honklet')&&g.hissT<=0&&!g.holding&&!DRV.car&&!G.dlg&&!G.paused;
+ DET.stillT=still?DET.stillT+dt:(Math.abs(g.speed)>=.5||g.air||g.swim||g.hissT>0||g.honkT>0||DRV.car||G.dlg)?0:DET.stillT;DET.lastStill=still;const was=g.doze;g.doze=DET.stillT>45;if(g.doze){g.idle=null;g.idleT=0;if(G.t>(DET.zzT||0)){DET.zzT=G.t+5;gooseThink(pick(['Zzz.','zzz…','*tiny snore*']));}}
+ if(was&&!g.doze&&DET.stillT===0&&G.t-(DET.zzT||0)<6)gooseThink(pick(['!','Awake. Was always awake.']));});
+DET.anim.push(()=>{const g=goose;if(!GLB.bones)return;const k=DET.dozeK=lerp(DET.dozeK||0,g.doze?1:0,.05);if(k>.01){if(GLB.bones.Head)GLB.bones.Head.rotation.x+=.75*k;if(GLB.bones.Neck)GLB.bones.Neck.rotation.x+=.35*k;}});
+
+// --- ducks paddle over when you have bread
+DET.slow.push(()=>{const h=goose.holding;DET.breadNear=!!(h&&(h.food||h.kind==='bread'||h.kind==='roll'||h.kind==='baguette'))&&Math.hypot(goose.pos.x-POND.x,goose.pos.z-POND.z)<POND.rx+8&&outdoors();
+ if(DET.breadNear&&G.t>(DET.quackT||0)&&DUCKS.length){DET.quackT=G.t+rand(2.5,5);const d=pick(DUCKS);if(d.g)sTone(d.g.position,720,520,.1,'square',.06);}});
+DET.tick.push(dt=>{if(!DET.breadNear)return;const ta=Math.atan2((goose.pos.z-POND.z)/POND.rz,(goose.pos.x-POND.x)/POND.rx);
+ DUCKS.forEach((d,i)=>{if(d.flee>0)return;const t=ta+(i-(DUCKS.length-1)/2)*.12;d.a+=angD(d.a,t)*Math.min(1,dt*1.4);d.r=lerp(d.r,.86,dt*.8);});});
+
+// --- the reflection: a mirrored copy of the goose's skinned meshes, drawn only on visible water (stencil 1)
+for(const m of [waterM]){m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp;}
+const REFL={list:[],key:'',plane:.04,M:new THREE.Matrix4(),on:false};
+function reflBuild(){for(const r of REFL.list)scene.remove(r.m);REFL.list=[];const src=[];GLB.root.traverse(o=>{if(o.isSkinnedMesh)src.push(o);});
+ for(const o of src){const mat=o.material.clone();mat.side=THREE.FrontSide;mat.transparent=true;mat.opacity=.42;mat.depthTest=false;mat.depthWrite=false;mat.stencilWrite=true;mat.stencilRef=1;mat.stencilFunc=THREE.EqualStencilFunc;mat.stencilFail=mat.stencilZFail=mat.stencilZPass=THREE.KeepStencilOp;mat.stencilWriteMask=0;if(mat.color)mat.color.multiplyScalar(.75);
+  const r=new THREE.SkinnedMesh(o.geometry,mat);r.bindMode='detached';r.bind(o.skeleton,o.bindMatrix);r.bindMatrixInverse.identity();r.matrixAutoUpdate=false;r.frustumCulled=false;r.renderOrder=20;r.castShadow=false;r.receiveShadow=false;r.visible=false;scene.add(r);REFL.list.push({m:r,o});}
+ REFL.key=src.map(o=>o.uuid).join();}
+DET.slow.push(()=>{if(!GLB.ok||!GLB.root)return;let k='';GLB.root.traverse(o=>{if(o.isSkinnedMesh)k+=o.uuid+',';});if(k.slice(0,-1)!==REFL.key)reflBuild();
+ const g=goose;const pd=PUDDLES.find(p=>p.m.visible&&Math.hypot(p.x-g.pos.x,p.z-g.pos.z)<p.r+2.5);REFL.on=outdoors()&&(inPond(g.pos.x,g.pos.z,2.6)||!!pd);REFL.plane=inPond(g.pos.x,g.pos.z,2.6)?.04:pd?pd.m.position.y:.04;
+ for(const r of REFL.list){if(r.m.material.color&&r.o.material.color)r.m.material.color.copy(r.o.material.color).multiplyScalar(.75);}});
+DET.anim.push(()=>{const on=REFL.on&&!goose.rag;for(const r of REFL.list){r.m.visible=on&&r.o.visible&&(r.o.parent?r.o.parent.visible!==false:true);}if(!on)return;
+ const y=REFL.plane;REFL.M.set(1,0,0,0, 0,-1,0,2*y, 0,0,1,0, 0,0,0,1);for(const r of REFL.list){r.m.matrix.copy(REFL.M);r.m.matrixWorldNeedsUpdate=true;}});
+// ...and the first time you see him, you hiss at him
+DET.slow.push(()=>{if(SAVE.det.mirror||!REFL.on||!REFL.list.length)return;const g=goose,f=fwd();if(g.swim||Math.abs(g.speed)>.5||!inPond(g.pos.x+f.x*1.4,g.pos.z+f.z*1.4,1))return;
+ DET.mirT=(DET.mirT||0)+.5;if(DET.mirT<1.5)return;SAVE.det.mirror=1;persist();doHiss();toast('<em>Another goose.</em>He looks exactly like you. He hissed first. You do not trust him.');});
+
+// --- puddles after rain (they also hold a reflection), drying slowly
+const PUDDLES=[];{const pm=new THREE.MeshStandardMaterial({color:col(0x39424c),roughness:.04,metalness:.35,transparent:true,opacity:.78,depthWrite:false});pm.stencilWrite=true;pm.stencilRef=1;pm.stencilFunc=THREE.AlwaysStencilFunc;pm.stencilZPass=THREE.ReplaceStencilOp;
+ let n=0;for(let i=0;i<4000&&n<46;i++){const x=rand(-145,145),z=rand(-118,118);if(!(onWalk(x,z)||onRoad(x,z))||inPond(x,z,1.4)||PUDDLES.some(p=>Math.hypot(p.x-x,p.z-z)<9))continue;const r=rand(.5,1.1);
+  const m=mesh(new THREE.CircleGeometry(1,20),pm,x,groundY(x,z)+.025,z,scene,false);m.rotation.x=-Math.PI/2;m.scale.set(r*rand(1,1.6),r,1);m.rotation.z=rand(0,3);m.visible=false;m.renderOrder=1;PUDDLES.push({x,z,r,m});n++;}}
+DET.slow.push(()=>{const w=WX.cover>.2?0:clamp((WX.wet-.15)/.6,0,1);for(const p of PUDDLES){p.m.visible=w>.02;if(p.m.visible){const k=.35+.65*w;p.m.scale.x=p.r*k*1.3;p.m.scale.y=p.r*k;}}});
+DET.step.push(()=>{if(!outdoors())return;const g=goose;if(PUDDLES.some(p=>p.m.visible&&Math.hypot(p.x-g.pos.x,p.z-g.pos.z)<p.r*.8)){sNoise(g.pos,{len:.12,type:'bandpass',f:900,vol:.25,a:.005});DET.wetFeet=Math.max(DET.wetFeet,6);if(Math.random()<.4)ripple(g.pos.x,g.pos.z,.5);}});
 /* ---------- prompts & tick ---------- */
 function moneyPrompt(){if(G.prison||DRV.car)return null;const o=goose.holding;const g=goose.pos;
  if(o&&o.kind==='wallet'){if(dist(ROCCO.pos,g)<3||(WILDID.lenny&&dist(WILDID.lenny.pos,g)<3))return '<span class="kbd">T</span> Ask the raccoon to open it';return 'Wallet. Find Rocco, or call him (P)';}
@@ -6066,7 +6151,7 @@ function hpEl(){let o=$('goosed');if(o)return o;const st=document.createElement(
 #hpbar i{background:#e0484b}#hpbar.low i{animation:hplow .8s infinite}@keyframes hplow{50%{opacity:.35}}
 #c.goosed{filter:grayscale(.85) contrast(1.1) brightness(.85);transition:filter 1.2s}`;document.head.appendChild(st);
  o=document.createElement('div');o.id='goosed';o.innerHTML='<h1>GOOSED</h1><p id="goosedwhy"></p>';document.body.appendChild(o);const f=document.createElement('div');f.id='hurtfx';document.body.appendChild(f);return o;}
-function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt/=skillMul('toughness');if(has('numb'))amt*=.6;qev('hurt',{s:amt});skXP('toughness',Math.min(3,amt*.12));if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
+function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt/=skillMul('toughness');detHurt(amt,why);if(has('numb'))amt*=.6;qev('hurt',{s:amt});skXP('toughness',Math.min(3,amt*.12));if(EQ('hardhat'))amt*=.7;if(EQ('firehelmet')&&why==='fire')amt*=.3;if(EQ('bikehelmet')&&why==='crash')amt*=.6;
  HP.v=Math.max(0,HP.v-amt);HP.lastHit=G.t;hpEl();const f=$('hurtfx');f.style.transition='none';f.style.opacity=String(clamp(.25+amt/40,.3,1));void f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity='0';
  if(amt>6)sTone(goose.pos,620,300,.12,'sawtooth',.06);if(HP.v<=0)goosed(why);}
 function healGoose(n){if(HP.dead)return;HP.v=Math.min(100,HP.v+n);}
