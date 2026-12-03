@@ -101,16 +101,21 @@ scene.fog=new THREE.Fog(0xdbe7ee,80,300);
 /* ---------- world layout ---------- */
 const RX=36,RZ=26,RW=7;
 const POND={x:-6,z:2,rx:10,rz:6.5};
+// north Westhaven (pass 4): Lake Westhaven, the old garden center's pond, the nature trail, building plots
+const LAKE={x:-100,z:-166,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[POND,LAKE,GPOND];
+const TRAIL=[[-38,-124.5],[-42,-131],[-50,-137],[-62,-142],[-79.5,-147]];{const a0=Math.atan2((-147+166)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-166+Math.sin(a)*22]);}}
+function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
+const PLX=[[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
 const NEST={x:POND.x-POND.rx-2.3,z:POND.z};
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];
 function addCol(x0,x1,z0,z1,h=10){const c={x0,x1,z0,z1,h};CL.push(c);return c;}
 function addKnock(c,info){c.knock=info;c.h0=c.h;c.noStand=true;return c;}
 const inRect=(x,z,hx,hz)=>Math.abs(x)<hx&&Math.abs(z)<hz;
-function inPond(x,z,m=1){const a=(x-POND.x)/POND.rx,b=(z-POND.z)/POND.rz;return a*a+b*b<m;}
+function inPond(x,z,m=1){for(const P of WATERS){const a=(x-P.x)/P.rx,b=(z-P.z)/P.rz;if(a*a+b*b<m)return true;}return false;}
 function onRing(x,z){return inRect(x,z,RX+RW/2,RZ+RW/2)&&!inRect(x,z,RX-RW/2,RZ-RW/2);}
 /* ---------- greater Westhaven road network ---------- */
-const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26;
+const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge sits further out (lake, trail, mall)
 const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX]];
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 function onNewRoad(x,z,m=0){for(const r of RRECT)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
@@ -129,7 +134,7 @@ function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noSt
 
 // ground
 // ground: flat where people play, rolling hills past the edge of town; lawn colour varies in soft patches
-function hillH(x,z){const out=Math.max(Math.abs(x)-(EDGE_X+14),Math.abs(z)-(EDGE_Z+14),0);if(out<=0)return 0;
+function hillH(x,z){const out=Math.max(Math.abs(x)-(EDGE_X+14),z<0?-z-(EDGE_N+14):z-(EDGE_Z+14),0);if(out<=0)return 0;
  const n=.5+.5*Math.sin(x*.021+Math.cos(z*.017)*1.7)*Math.cos(z*.024-x*.008),m=.5+.5*Math.sin(x*.055+z*.031)*Math.sin(z*.06-x*.02);
  return (1-Math.exp(-out/38))*(9+26*n)+m*Math.min(out,40)*.08;}
 {const N=220,g=new THREE.PlaneGeometry(800,800,N,N);g.rotateX(-Math.PI/2);scaleUV(g,160,160);const p=g.attributes.position,c=new Float32Array(p.count*3);
@@ -559,9 +564,10 @@ occupy(-64,-42,-24,-10);occupy(-93,-61,-95,-69);// pickleball court and mini gol
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(64,87,2,26);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
-{let n=0;for(let i=0;i<2600&&n<330;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_Z,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
- for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_Z-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_Z,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_Z,EDGE_Z);x=EDGE_X+d;}tree(x,z,rand(1.3,2.2),false);}
- for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_Z-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_Z-6,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_Z-6,-EDGE_Z],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
+for(const r of PLX)occupy(...r);
+{let n=0;for(let i=0;i<3200&&n<420;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_N,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3)||inPond(x,z,1.5)||onTrail(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
+ for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_N-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_N,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;}tree(x,z,rand(1.3,2.2),false);}
+ for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_N-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_N-6,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
 
 /* ---------- backyard pools and garages ----------
    Some houses get a pool out back (swim in it: it counts as water, cools menace, cleans you) and some get a garage
@@ -588,14 +594,14 @@ function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)retu
 function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
 // ground cover: tall grass, wildflower patches, loose bushes, dirt patches; hill forests. All instanced.
 {const inCL=(x,z,m)=>CL.some(c=>c.h>0&&x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);const nearHouse=(x,z)=>HOUSES.some(h=>Math.abs(h.x-x)<7.5&&Math.abs(h.z-z)<12);
- const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&!(x>93&&x<149&&z>77&&z<119)&&!(x>-64&&x<-42&&z>-24&&z<-10)&&!(x>-93&&x<-61&&z>-95&&z<-69)&&!(x>63&&x<85&&z>62&&z<71.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2);
+ const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&!(x>93&&x<149&&z>77&&z<119)&&!(x>-64&&x<-42&&z>-24&&z<-10)&&!(x>-93&&x<-61&&z>-95&&z<-69)&&!(x>63&&x<85&&z>62&&z<71.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2)&&!PLX.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])&&!onTrail(x,z,1.4);
  const tg=[0x6f9e45,0x7fae4e,0x5d8a3a,0x8fb85a,0x77a24a];let n=0;
- for(let i=0;i<12000&&n<3000;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_Z+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
+ for(let i=0;i<14000&&n<3500;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_N+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
   for(let k=0;k<5;k++){const s=rand(.018,.032),h=rand(.28,.6),lx=rand(-.5,.5),lz=rand(-.5,.5);inst('tuft',GEO.tuft,tuftM,x+rand(-.12,.12),h/2,z+rand(-.12,.12),lx*.5,rand(0,3),lz*.5,s,h,s,c);}}
- let p=0;for(let i=0;i<900&&p<70;i++){const x=rand(-EDGE_X+4,EDGE_X-4),z=rand(-EDGE_Z+4,EDGE_Z-4);if(!ok(x,z)||!ok(x+1.5,z)||!ok(x-1.5,z))continue;p++;flowerAt(x,z,14+Math.floor(rand(0,14)),rand(2,3.5),p*7);}
- let b=0;for(let i=0;i<1500&&b<140;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_Z+3,EDGE_Z-3);if(!ok(x,z))continue;b++;bushAt(x,z,rand(.8,1.4),b);}
+ let p=0;for(let i=0;i<900&&p<70;i++){const x=rand(-EDGE_X+4,EDGE_X-4),z=rand(-EDGE_N+4,EDGE_Z-4);if(!ok(x,z)||!ok(x+1.5,z)||!ok(x-1.5,z))continue;p++;flowerAt(x,z,14+Math.floor(rand(0,14)),rand(2,3.5),p*7);}
+ let b=0;for(let i=0;i<1500&&b<140;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_N+3,EDGE_Z-3);if(!ok(x,z))continue;b++;bushAt(x,z,rand(.8,1.4),b);}
  const dirtG=new THREE.CircleGeometry(1,10);dirtG.rotateX(-Math.PI/2);const dirtM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,map:TX.concrete});let d=0;
- for(let i=0;i<800&&d<60;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_Z+3,EDGE_Z-3);if(!ok(x,z))continue;d++;const r=rand(.8,2.2);inst('dirt',dirtG,dirtM,x,.008+d*.0001,z,0,rand(0,6),0,r,1,r*rand(.6,1),[0x8a7a5a,0x7a6a4a,0x9a8a68][d%3]);}
+ for(let i=0;i<800&&d<60;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_N+3,EDGE_Z-3);if(!ok(x,z))continue;d++;const r=rand(.8,2.2);inst('dirt',dirtG,dirtM,x,.008+d*.0001,z,0,rand(0,6),0,r,1,r*rand(.6,1),[0x8a7a5a,0x7a6a4a,0x9a8a68][d%3]);}
  // forests on the hills
  let t=0;for(let i=0;i<4000&&t<900;i++){const x=rand(-390,390),z=rand(-390,390),h=hillH(x,z);if(h<1.2||Math.hypot(x,z)>395)continue;t++;tree(x,z,rand(1.2,2.3),false,h-.2);}}
 buildInst();for(const k in INST)delete INST[k];
@@ -1569,7 +1575,7 @@ function fwd(){return {x:Math.sin(goose.h),z:Math.cos(goose.h)};}
 const billW=V();
 function billTip(){GZ.g.updateMatrixWorld(true);if(GLB.ok)return billW.setFromMatrixPosition(GLB.billA.matrixWorld);return billW.set(0,-.01,.2).applyMatrix4(GZ.head.matrixWorld);}
 function standUp(){goose.sit=false;goose.sleep=false;}
-function doHonk(power){cmHonk();storyHonk();sqHonk();crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
+function doHonk(power){cmHonk();storyHonk();sqHonk();placesHonk();crewSee('honk');if(G.prison)prisonHonk();else{shiftHonk();const R0=[0,13,22,24,45][power]||13;qev('honk',{npcs:NPCS.filter(n=>n.active!==false&&dist(n.pos,goose.pos)<R0*.7)});const sc0=WILD.filter(a=>a.amb&&a.flee<=0&&dist(a.pos,goose.pos)<R0*.6).length;wildScare(R0*.6);if(sc0)qev('scare',{n:sc0});wakeHome();}standUp();const mega=goose.holding&&goose.holding.kind==='megaphone';if(mega)power=4;goose.honkT=power>1?.75:.32;if(mega)sMega();else sHonk(power>1?.6:.22,power>1?.7:.55);
  if(DUNCAN.follow)setTimeout(()=>{if(!playFile('quack',DUNCAN.pos,.9))sTone(DUNCAN.pos,520,380,.14,'square',.12);},300);
  const now=G.t;G.honks=G.honks.filter(t=>now-t<1.8);G.honks.push(now);if(G.honks.length>=4&&G.rapidCD<=0){power=3;G.rapidCD=5;chaos(6,'Rapid-fire honking',goose.pos);}
  const R=[0,13,22,24,45][power]*(EQ('viking')?1.5:1)*(EQ('tattoo')?1.25:1)*(LF.hunger<15?.5:1)*(G.attn||1);if(LF.hunger<15&&power===1&&G.t>(G.wheezeT||0)){G.wheezeT=G.t+15;toast('<em>Weak honk.</em>You haven’t eaten.');}let near=0,megaN=0;
@@ -2368,7 +2374,7 @@ function collide(p,r,y,car){if(CLG.n!==CL.length||CLG.dirty)clgBuild();const st=
  for(const c of _clq){if(c.h<=0)continue;const cx=clamp(p.x,c.x0,c.x1),cz=clamp(p.z,c.z0,c.z1);if(y>colTop(c,cx,cz)-.3)continue;const dx=p.x-cx,dz=p.z-cz,dd=dx*dx+dz*dz;if(dd>=r*r)continue;
  if(car&&c.knock&&Math.max(car.v||0,Math.abs(car.sp||0))>2.2){knockProp(c,car);continue;}
  if(dd>1e-8){const d=Math.sqrt(dd);p.x=cx+dx/d*r;p.z=cz+dz/d*r;}else{const l=p.x-c.x0,rr=c.x1-p.x,t=p.z-c.z0,b=c.z1-p.z,m=Math.min(l,rr,t,b);if(m===l)p.x=c.x0-r;else if(m===rr)p.x=c.x1+r;else if(m===t)p.z=c.z0-r;else p.z=c.z1+r;}}
- if(p.x<500&&p.x>-500){p.x=clamp(p.x,-EDGE_X-8,EDGE_X+8);p.z=clamp(p.z,-EDGE_Z-8,EDGE_Z+8);}}
+ if(p.x<500&&p.x>-500){p.x=clamp(p.x,-EDGE_X-8,EDGE_X+8);p.z=clamp(p.z,-EDGE_N-8,EDGE_Z+8);}}
 
 /* ---------- knocking things over ---------- */
 const KNOCKED=[];const _kq=new THREE.Quaternion(),_km=new THREE.Matrix4(),_km2=new THREE.Matrix4(),_kax=new THREE.Vector3();
@@ -2634,14 +2640,16 @@ function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEE
 
 /* ---------- HUD ---------- */
 const MAPK=4,MAPO=230;const mm=$('minimap'),mg=mm.getContext('2d');const base=document.createElement('canvas');base.width=base.height=MAPO*2*MAPK;
-{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK;const X=x=>o+x*k;g.fillStyle='#3d5a32';g.fillRect(0,0,base.width,base.height);g.fillStyle='#2c4426';g.fillRect(X(-EDGE_X-30),X(-EDGE_Z-30),(EDGE_X+30)*2*k,(EDGE_Z+30)*2*k);g.fillStyle='#3d5a32';g.fillRect(X(-EDGE_X),X(-EDGE_Z),EDGE_X*2*k,EDGE_Z*2*k);g.fillStyle='#53524e';for(const r of RRECT)g.fillRect(X(r.x0),X(r.z0),(r.x1-r.x0)*k,(r.z1-r.z0)*k);g.fillStyle='#4a6a3a';g.fillRect(X(-142),X(80),74*k,34*k);g.fillStyle='#b9b2a4';for(const b of BLDR)g.fillRect(X(b[0]),X(b[2]),(b[1]-b[0])*k,(b[3]-b[2])*k);g.fillStyle='#c9c2b2';for(const h of HOUSES)if(h.merged)g.fillRect(X(h.x-5),X(h.z-4),10*k,8*k);
+{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK;const X=x=>o+x*k;g.fillStyle='#3d5a32';g.fillRect(0,0,base.width,base.height);g.fillStyle='#2c4426';g.fillRect(X(-EDGE_X-30),X(-EDGE_N-30),(EDGE_X+30)*2*k,(EDGE_N+EDGE_Z+60)*k);g.fillStyle='#3d5a32';g.fillRect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.fillStyle='#53524e';for(const r of RRECT)g.fillRect(X(r.x0),X(r.z0),(r.x1-r.x0)*k,(r.z1-r.z0)*k);g.fillStyle='#4a6a3a';g.fillRect(X(-142),X(80),74*k,34*k);g.fillStyle='#b9b2a4';for(const b of BLDR)g.fillRect(X(b[0]),X(b[2]),(b[1]-b[0])*k,(b[3]-b[2])*k);g.fillStyle='#c9c2b2';for(const h of HOUSES)if(h.merged)g.fillRect(X(h.x-5),X(h.z-4),10*k,8*k);
  g.fillStyle='#53524e';g.fillRect(X(-RX-RW/2),X(-RZ-RW/2),(2*RX+RW)*k,(2*RZ+RW)*k);g.fillStyle='#3d5a32';g.fillRect(X(-RX+RW/2),X(-RZ+RW/2),(2*RX-RW)*k,(2*RZ-RW)*k);
  g.fillStyle='#53524e';g.fillRect(X(31.5),X(32),18.5*k,20*k);
- g.fillStyle='#3e7d8a';g.beginPath();g.ellipse(X(POND.x),X(POND.z),POND.rx*k,POND.rz*k,0,0,7);g.fill();
+ g.strokeStyle='#a08a62';g.lineWidth=2*k;g.beginPath();TRAIL.forEach(([x,z],i)=>i?g.lineTo(X(x),X(z)):g.moveTo(X(x),X(z)));g.stroke();
+ g.fillStyle='#3e7d8a';for(const P of WATERS){g.beginPath();g.ellipse(X(P.x),X(P.z),P.rx*k,P.rz*k,0,0,7);g.fill();}
+ g.fillStyle='#53524e';g.fillRect(X(108),X(-153.6),62*k,30*k);g.fillStyle='#b9b2a4';for(const [x0,x1,z0,z1] of [[10,40,-150,-136],[58,92,-152,-132],[108,170,-186,-154]])g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);
  g.fillStyle='#c9c2b2';for(const x of NHX)g.fillRect(X(x-5),X(NHZ-4),10*k,8*k);for(const x of SHX)g.fillRect(X(x-5),X(SHZ-4),10*k,8*k);
  g.fillStyle='#b08560';g.fillRect(X(8),X(37),22*k,14*k);g.fillStyle='#9a6a4a';g.fillRect(X(-13),X(37.5),10*k,8*k);g.fillStyle='#b9b2a4';g.fillRect(X(-60),X(-4.5),12*k,9*k);g.fillRect(X(-48),X(-1.5),3*k,3*k);g.fillStyle='#b33a2e';g.fillRect(X(56),X(12),6*k,6*k);g.fillStyle='#8a96a3';g.fillRect(X(46),X(-7),14*k,14*k);
  g.fillStyle='#2f4a28';for(const h of HEDGES)g.fillRect(X(h.x0),X(h.z0),(h.x1-h.x0)*k,(h.z1-h.z0)*k);
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';for(const b of BIG)g.fillText(b.name,X(b.x),X(b.z)+7);g.fillText('MARKET',X(19),X(44.5));g.fillText('TAVERN',X(-8),X(42));g.fillText('CHURCH',X(-54),X(1));g.fillText('HARDWARE',X(53),X(21));g.fillText('OFFICE',X(53),X(1));g.fillText('POND',X(POND.x),X(POND.z)+14);}
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';for(const b of BIG)g.fillText(b.name,X(b.x),X(b.z)+7);g.fillText('MARKET',X(19),X(44.5));g.fillText('TAVERN',X(-8),X(42));g.fillText('CHURCH',X(-54),X(1));g.fillText('HARDWARE',X(53),X(21));g.fillText('OFFICE',X(53),X(1));g.fillText('POND',X(POND.x),X(POND.z)+14);g.fillText('LAKE WESTHAVEN',X(LAKE.x),X(LAKE.z)+7);g.fillText('TRAIL',X(-44),X(-133));g.fillText('GARDEN CTR',X(25),X(-142));g.fillText('COMMUNITY CTR',X(75),X(-141));g.fillText('MALL',X(139),X(-169));g.fillText('SCHOOL',X(-112),X(-75));}
 /* ---------- waypoints and road directions ----------
    Click the big map to set a waypoint (right-click or K clears it), or use "Set waypoint" in the Missions / Side quests
    tabs. The route follows the road graph (NAV) and is drawn on both maps, with distance and the next turn under the minimap. */
@@ -3632,7 +3640,7 @@ function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,
  for(const n of NPCS)if(['chase','film','escort','follow'].includes(n.state))toRoute(n);
  const hm=I.home;if(hm){const night=G.time<6.5||G.time>22;const home=night||(Math.random()<.35&&SAVE.tipEmpty!==G.day);hm.state=home?(night?'sleep':'sit'):'away';hm.h.g.visible=home;if(home){if(night){hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.pos.set(I.X(-7),0,I.Z(0));hm.rot=Math.PI/2;}}
   if(how==='win'){chaos(18,`Broke into ${I.name}`,V(I.win.x,0,I.win.z));}if(hm.state==='sit'){hm.state='chase';sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house? Again?']),true);}}
- qev('enter',{id:I.id});if(I.kind==='gala'){galaEnter();return;}if(I.kind==='biz'){toast(`<em>${esc(I.name)}</em>${I.hello}`);return;}if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CLUB?'Smoke, noise, and a ring. Vinnie the bookie is by the bar (T).':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
+ qev('enter',{id:I.id});if(I.kind==='gala'){galaEnter();return;}if(I.kind==='biz'){toast(`<em>${esc(I.name)}</em>${I.hello}`);if(I.onEnter)I.onEnter();return;}if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CLUB?'Smoke, noise, and a ring. Vinnie the bookie is by the bar (T).':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
 function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
 // shopkeepers
 const VIC={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b2b2b,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14,glasses:0x111111}),pos:V(PAWN.X(0),0,PAWN.Z(-2.6)),rot:0,name:'Vic',h2:1.9,sayCD:0,bubbleT:0};
@@ -3739,7 +3747,7 @@ function qState(q){const r=SAVE.q[q.id];if(r)return r.s;if(q.req&&!(SAVE.q[q.req
 function qActive(type){return QUESTS.filter(q=>q.type===type&&SAVE.q[q.id]&&SAVE.q[q.id].s==='active');}
 function qProgress(q,inc,set){const r=SAVE.q[q.id];if(!r||r.s!=='active')return;r.n=set!==undefined?Math.max(r.n||0,set):(r.n||0)+inc;const need=q.p.n||q.p.t||q.p.pts||1;if(r.n>=need){r.s='ready';const giver=WILDID[q.g];toast(`<em>Quest ready: ${esc(q.t)}</em>Go back to ${esc(giver?giver.name:'them')} and press T.`);sTone(null,660,990,.2,'sine',.18);}persist();}
 function qev(type,d){const t=type;d=d||{};for(const q of qActive('ev'))if(q.p.ev===t&&(!q.p.id||d.id===q.p.id)&&(!q.p.min||(d.s||0)>=q.p.min)){if(q.p.sum)qProgress(q,d.s||0);else qProgress(q,1);}
- if(t==='honk'){for(const q of qActive('honkdt')){let k=0;for(const n of d.npcs)if(n.pos.z<-28&&n.pos.x>36)k++;if(k)qProgress(q,k);}for(const q of qActive('honknight')){if(G.time<6||G.time>20.5)qProgress(q,d.npcs.length);}for(const q of qActive('honkat')){let k=0;for(const id of q.p.who){if(id==='duck'){if(dist(DUNCAN.pos,goose.pos)<10)k++;}else if(d.npcs.some(n=>n.id===id)){const r=SAVE.q[q.id];r.hit=r.hit||[];if(!r.hit.includes(id)){r.hit.push(id);k++;}}}if(k)qProgress(q,k);}}
+ if(t==='honk'){for(const q of qActive('honkdt')){let k=0;for(const n of d.npcs)if(n.pos.z<-28&&n.pos.x>36)k++;if(k)qProgress(q,k);}for(const q of qActive('honknight')){if(G.time<6||G.time>20.5)qProgress(q,d.npcs.length);}for(const q of qActive('honkat')){let k=0;for(const id of q.p.who){if(id==='duck'){if(dist(DUNCAN.pos,goose.pos)<10)k++;}else if(d.npcs.some(n=>n.id===id&&!(q.p.nap&&!n.nap))){const r=SAVE.q[q.id];r.hit=r.hit||[];if(!r.hit.includes(id)){r.hit.push(id);k++;}}}if(k)qProgress(q,k);}}
  if(t==='tip')for(const q of qActive('tip'))qProgress(q,1);
  if(t==='chaos')for(const q of qActive('chaos')){const R=q.p.rect;if(d.pos&&d.pos.x>R[0]&&d.pos.x<R[1]&&d.pos.z>R[2]&&d.pos.z<R[3])qProgress(q,d.pts);}
  if(t==='fire')for(const q of qActive('fire'))qProgress(q,1);
@@ -3797,7 +3805,7 @@ function carHud(){let e=$('carhud');const c=DRV.car;if(!c||G.prison){if(e)e.styl
  const f=c.fuel===undefined?100:c.fuel,fx=360,fy=190,fr=60;g.fillStyle='rgba(18,20,26,.82)';g.beginPath();g.arc(fx,fy,fr+16,Math.PI,0);g.lineTo(fx+fr+16,fy+40);g.lineTo(fx-fr-16,fy+40);g.closePath();g.fill();
  g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.15)';g.beginPath();g.arc(fx,fy,fr,Math.PI,0);g.stroke();g.strokeStyle=f<15?'#e0484b':f<35?'#f2c230':'#7ed97e';g.beginPath();g.arc(fx,fy,fr,Math.PI,Math.PI+f/100*Math.PI);g.stroke();
  g.fillStyle='#fff';g.font='800 20px Inter, Arial';g.fillText(Math.round(f)+'%',fx,fy-4);g.font='700 13px Inter, Arial';g.fillStyle='#aaa';g.fillText('E',fx-fr,fy+24);g.fillText('F',fx+fr,fy+24);g.fillText('⛽ FUEL',fx,fy+30);}
-function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);chatUpdate(dt);storyUpdate(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
+function interiorsTick(dt){reUpdate(dt);carHud();if(FIGHT.a&&FIGHT.a.town)fightUpdate(dt);else if(!G.prison&&!ringFoe())fightUI(null);lotsUpdate(dt);mgUpdate(dt);fugitiveTick();chopUpdate(dt);deliveryUpdate(dt);clubUpdate(dt);bizUpdate(dt);chatUpdate(dt);storyUpdate(dt);placesTick(dt);if(INSIDE){interiorUpdate(dt);return;}if(DRV.car||G.cut>0)return;const nd=nearDoorOf();if(!nd)return;const [I,k]=nd;
  if(k==='door'&&I.kind==='club'){if(clubOpen())enterInterior(I,'door');else if(G.t>(G.clubTip||0)){G.clubTip=G.t+20;toast('<em>Locked.</em>A small sign: “OPEN 8 PM – 4 AM. KNOCK TWICE. HONK ONCE.”');}}
  else if(k==='door'&&I.kind==='biz')bizDoor(I);else if(k==='door'&&I.kind==='home'){if(reCanEnter(I))enterInterior(I,'door');}else if(k==='door'&&I.kind==='shop'&&shopOpen()&&shopAllows(I))enterInterior(I,'door');else if(k==='win'&&I.broken)enterInterior(I,'win');}
 function peckWindow(){if(INSIDE||DRV.car)return false;const nd=nearDoorOf();if(!nd||nd[1]!=='win'||nd[0].broken)return false;const I=nd[0];I.hits=(I.hits||0)+1;goose.peckT=.3;sNoise(V(I.win.x,1.9,I.win.z),{len:.12,type:'highpass',f:3200,vol:.3});
@@ -4883,6 +4891,126 @@ function biscuitNear(){return !INSIDE&&!G.prison&&(DOG.follow||(PRIYA.active!==f
 function biscuitToggle(){const d=DOG;if(!SAVE.met.crew_biscuit){crewMeet(d,'biscuit',on=>{SAVE.biscuitCrew=1;persist();if(on)biscuitFollow(true);});return;}if(!G.crewSkip&&(qWants(d)||qDeliver(d))){giverTalk(d);return;}biscuitFollow(!d.follow);}
 function biscuitFollow(on){const d=DOG;d.follow=on;if(on){d.state='crew';d.leash.visible=false;if(PRIYA.active!==false)setTimeout(()=>sayText(PRIYA,pick(['Biscuit! …Fine. Bring her back by dinner.','She’ll come back. She always comes back. Eventually.']),true),900);sayText(d,pick(CREWTX.biscuit.again),true);toast('<em>Friend</em>Biscuit is hanging out with you.');sTone(null,600,900,.12,'sine',.15);sBark(d.pos);}else{d.state='return';sayText(d,'*trots back to Priya, looking back twice*',true);}}
 
+/* ---------- north Westhaven: the places the dialogue bible needs (pass 4) ----------
+   The town's north edge was pushed out (EDGE_N) to make room. North of the north road:
+   Lake Westhaven (swimmable, it's in WATERS) with a nature trail looping round it, the old Greenleaf
+   Garden Center (closed) with Sheldon's pond behind it, the Westhaven Community Center (enter it:
+   Kevin's equipment room; Frank's drain is out back), and the Westhaven Mall (enter it; Wendell the
+   guard naps by the doors in the afternoon). The school got a classroom you can walk into.
+   Geometry (LAKE, GPOND, TRAIL, PLX) is defined up with the world layout so the scenery pass and the
+   map can avoid / draw it. */
+const PL={};
+{const bg=new THREE.Group();scene.add(bg);
+ const dirtM=M(0x8a7556,{roughness:1}),postM=M(0x6a4a2e,{roughness:.9}),wood=M(0x7a5a3a,{roughness:.85});
+ const post=(x,z,txt,w=3.2,fg='#f6efe0',bgc='#3a5a2a',rot=0)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;bg.add(g);for(const s of [-1,1])box(.14,2.2,.14,postM,s*(w/2-.1),1.1,0,g);const t=signTex(txt,bgc,fg,1024,200,`bold ${txt.length>26?58:80}px Inter, Arial`);mesh(new THREE.PlaneGeometry(w,w*200/1024),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,1.75,.08,g,false);const b=mesh(new THREE.PlaneGeometry(w,w*200/1024),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,1.75,-.08,g,false);b.rotation.y=Math.PI;addCol(x-.25,x+.25,z-.25,z+.25,2.2);return g;};
+ PL.post=post;
+ // --- the trail: dirt segments along TRAIL, a sign at the trailhead, mile markers, two benches
+ for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const L=Math.hypot(bx-ax,bz-az);const m=mesh(new THREE.PlaneGeometry(2.2,L+1.2),dirtM,(ax+bx)/2,.015+i*.0002,(az+bz)/2,bg,false);m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(bx-ax,bz-az);}
+ post(-35.5,-127.5,'WESTHAVEN NATURE TRAIL · LOOP',3.6);
+ const mk=[[14,'MILE 0.3'],[24,'MILE 0.6 · YOU ARE DOING GREAT'],[34,'MILE 0.9 · PLEASE STOP HONKING'],[44,'MILE 1.1']];
+ for(const [i,t] of mk){const p=TRAIL[Math.min(i,TRAIL.length-1)];post(p[0]+2,p[1]+1.6,t,2.6,'#2b2b2b','#e8dcb8');}
+ bench(TRAIL[22][0],TRAIL[22][1]+2.4,0);bench(TRAIL[36][0]+2.2,TRAIL[36][1],Math.PI/2);
+ // --- Lake Westhaven
+ {const w=mesh(new THREE.CircleGeometry(1,72),waterM,LAKE.x,.04,LAKE.z,bg,false);w.rotation.x=-Math.PI/2;w.scale.set(LAKE.rx,LAKE.rz,1);
+  const b=mesh(new THREE.RingGeometry(.98,1.06,72),M(0x6d5b43,{roughness:1}),LAKE.x,.03,LAKE.z,bg,false);b.rotation.x=-Math.PI/2;b.scale.set(LAKE.rx,LAKE.rz,1);
+  const reedM=M(0x5f7a3a),tailM=M(0x5b3a22),rockM=M(0x8b8a82,{roughness:.9});
+  for(let i=0;i<70;i++){const a=rand(0,6.28),k=rand(1,1.07),x=LAKE.x+Math.cos(a)*LAKE.rx*k,z=LAKE.z+Math.sin(a)*LAKE.rz*k;if(Math.abs(x-LAKE.x)<5&&z>LAKE.z)continue;
+   if(i%3===0){const r=rand(.2,.5);const m=mesh(new THREE.DodecahedronGeometry(r,0),rockM,x,r*.4,z,bg,false);m.scale.y=.6;}else for(let j=0;j<2;j++){const h=rand(.8,1.5);cyl(.025,.03,h,reedM,x+rand(-.3,.3),h/2,z+rand(-.3,.3),bg,4);if(j===0)cyl(.06,.06,.25,tailM,x,h,z,bg,6);}}
+  for(let i=0;i<14;i++){const a=rand(0,6.28),k=rand(.3,.85);const lp=mesh(new THREE.CircleGeometry(rand(.3,.5),12,.4,5.5),M(0x4f7d35,{roughness:.7}),LAKE.x+Math.cos(a)*LAKE.rx*k,.05,LAKE.z+Math.sin(a)*LAKE.rz*k,bg,false);lp.rotation.x=-Math.PI/2;}
+  // dock on the south shore
+  const dz0=LAKE.z+LAKE.rz+1.5;for(let i=0;i<9;i++)box(2.4,.1,.6,wood,LAKE.x,.32,dz0-i*.7,bg);for(const s of [-1,1])for(let i=0;i<3;i++)cyl(.08,.08,.9,postM,LAKE.x+s*1.1,.2,dz0-i*2.6,bg,6);
+  post(LAKE.x+4.5,LAKE.z+LAKE.rz+5,'LAKE WESTHAVEN · NO SWIMMING',3.6,'#f6efe0','#1f4a5a');
+  // the weather station Randy's radio keeps hearing (probably)
+  const wx=LAKE.x+LAKE.rx+6,wz=LAKE.z-4;box(1.6,1.4,1.2,M(0xd8d8d0),wx,.7,wz,bg);cyl(.05,.05,6,M(0x9a9a9a,{metalness:.6}),wx,4.4,wz,bg,6);
+  for(let i=0;i<3;i++){const a=cyl(.22,.22,.05,M(0xd8d8d0),wx+Math.cos(i*2.1)*.5,6.9,wz+Math.sin(i*2.1)*.5,bg,8);a.rotation.z=Math.PI/2;}addCol(wx-.8,wx+.8,wz-.6,wz+.6,1.4);
+  post(wx,wz+2.2,'WEATHER STATION (PROBABLY)',2.8,'#2b2b2b','#e8e3d8');PL.wx={x:wx,z:wz};}
+ // --- Greenleaf Garden Center (closed) and the pond behind it
+ {const gb=new THREE.Group();scene.add(gb);bldg(gb,10,40,-150,-136,4.6,0xa9b8a6,{map:null,sign:'GREENLEAF GARDENS',signBg:'#2f5a2a',label:'GARDEN CTR',trim:0x5a6a5a,mapCol:0x8aa088});
+  const plank=M(0x8a6a44,{roughness:1});for(const x of [16,25,34]){const a=box(4,.3,.06,plank,x,1.9,-135.82,gb);a.rotation.z=.35;const b2=box(4,.3,.06,plank,x,1.9,-135.8,gb);b2.rotation.z=-.35;}
+  {const t=signTex('CLOSED','#c0392b','#ffffff',512,160,'900 100px Impact, Arial');mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({map:t}),25+9,1.4,-135.85,gb,false);}
+  const potM=M(0xb05a3a,{roughness:.9}),deadM=M(0x6a5a3a,{roughness:1});for(let i=0;i<16;i++){const x=rand(11,39),z=rand(-134,-126);const p=cyl(.3,.2,.45,potM,x,.22,z,gb,8);if(i%3===0){p.rotation.z=Math.PI/2;p.position.y=.3;}else cyl(.03,.05,.6,deadM,x,.7,z,gb,4);}
+  const w=mesh(new THREE.CircleGeometry(1,48),waterM,GPOND.x,.04,GPOND.z,gb,false);w.rotation.x=-Math.PI/2;w.scale.set(GPOND.rx,GPOND.rz,1);
+  const bk=mesh(new THREE.RingGeometry(.97,1.08,48),M(0x6d5b43,{roughness:1}),GPOND.x,.03,GPOND.z,gb,false);bk.rotation.x=-Math.PI/2;bk.scale.set(GPOND.rx,GPOND.rz,1);
+  for(let i=0;i<24;i++){const a=rand(0,6.28),x=GPOND.x+Math.cos(a)*GPOND.rx*1.05,z=GPOND.z+Math.sin(a)*GPOND.rz*1.05;const h=rand(.7,1.3);cyl(.025,.03,h,M(0x5f7a3a),x,h/2,z,gb,4);}
+  // a broken fence line between the lot and the pond
+  for(let x=8;x<=42;x+=2.2){if(x>22&&x<27)continue;box(.12,1,.12,postM,x,.5,-155,gb);if(x<41)box(2.2,.1,.06,postM,x+1.1,.8,-155,gb);}
+  mergeStatic(gb);}
+ // --- Westhaven Community Center
+ {const cb=new THREE.Group();scene.add(cb);bldg(cb,58,92,-152,-132,6,0xc9b48a,{sign:'COMMUNITY CENTER',signBg:'#5a3a2a',label:'COMMUNITY CTR',windows:true,trim:0x7a6a54});
+  strip(70,90,-131.6,-124,.012,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95}),2);
+  // the drain out back (Frank's problem)
+  box(1.4,.05,1,M(0x2a2a2a,{metalness:.5,roughness:.5}),75,.03,-154.2,cb,false);for(let i=0;i<5;i++)box(.06,.06,1,M(0x111111),74.5+i*.25,.06,-154.2,cb,false);
+  const ball=mesh(new THREE.SphereGeometry(.12,10,8),M(0xd8e83a),75.6,.1,-154.9,cb);mergeStatic(cb);PL.drain={x:75,z:-154.2};}
+ // --- Westhaven Mall + its parking lot
+ {const mb=new THREE.Group();scene.add(mb);bldg(mb,108,170,-186,-154,9,0xd8cfc0,{map:TX.concrete,sign:'WESTHAVEN MALL',signBg:'#7a2a4a',label:'MALL',windows:true,trim:0x9a8e7e,mapCol:0xc8b8a8});
+  strip(108,170,-153.6,-123.6,.012,asph,8);
+  const lineM=M(0xe8e8e0,{roughness:.8});for(const row of [-148,-138,-129])for(let x=110;x<=168;x+=3.2)box(.12,.02,4.4,lineM,x,.03,row,mb,false);
+  mergeStatic(mb);
+  for(const [x,z,c,t] of [[115.6,-148,0x7a8a9a,'sedan'],[134.8,-138,0xc0392b,'suv'],[150.8,-129,0x2c3e50,'sedan']])addParked(x,z,Math.PI,t,c);}
+ mergeStatic(bg);}
+// interiors: community center, mall, classroom
+const COMM=interior('comm',{name:'Westhaven Community Center',kind:'biz',hours:[7,22],door:{x:85.2,z:-131.4},out:{x:85.2,z:-130.2,h:0},face:1,hello:'Folding tables, a bingo board, a ping-pong table with no ball. The equipment room is the door at the back.'});
+{const I=bizRoom(COMM,18,12,0xd8cba8,0x8a7a5a);
+ I.bg.updateMatrixWorld();
+ for(const [x,z] of [[-4,1],[-4,-2],[2,1],[2,-2]])furn(I,'table',x,z);
+ // ping pong
+ box(2.7,.06,1.5,M(0x1f6a4a),I.X(6),.76,I.Z(2.5),I.bg);box(.02,.15,1.5,M(0xf2f2f2),I.X(6),.86,I.Z(2.5),I.bg);for(const sx of [-1.2,1.2])for(const sz of [-.6,.6])box(.06,.76,.06,M(0x333333),I.X(6+sx),.38,I.Z(2.5+sz),I.bg);addCol(I.X(4.6),I.X(7.4),I.Z(1.7),I.Z(3.3),.8);
+ wallSign(I,'BINGO · TUESDAYS · NO GEESE','#2a2a5a','#f2d27a',-3,-5.85,4.2,2.6);
+ wallSign(I,'LOST & FOUND: 1 TENNIS BALL','#f2f2ee','#2b2b2b',8.85,0,2.6,1.9,-Math.PI/2);
+ // equipment room in the back-left corner: a partition, a rack with blinking lights, a loose cable
+ const part=M(0xbfb39a);box(.2,3.2,4,part,I.X(-5),1.6,I.Z(-4),I.bg);addCol(I.X(-5.1),I.X(-4.9),I.Z(-6),I.Z(-3.2),3.2);box(3.2,3.2,.2,part,I.X(-7.4),1.6,I.Z(-2),I.bg);addCol(I.X(-8.9),I.X(-6),I.Z(-2.1),I.Z(-1.9),3.2);
+ wallSign(I,'EQUIPMENT ROOM','#3a3a3a','#f2f2f2',-5.5,-2.1,1.8,2.6);
+ box(.8,1.8,.6,M(0x1e1e22,{metalness:.3}),I.X(-7.6),.9,I.Z(-5.3),I.bg);addCol(I.X(-8),I.X(-7.2),I.Z(-5.6),I.Z(-5),1.8);
+ COMM.leds=[];for(let i=0;i<6;i++){const m=new THREE.MeshStandardMaterial({color:col(0x111111),emissive:col(i%2?0x40ff60:0xffb040),emissiveIntensity:1});COMM.leds.push(m);box(.06,.04,.02,m,I.X(-7.9+i*.12),1.4,I.Z(-4.99),I.bg,false);}
+ const cable=cyl(.025,.025,1.6,M(0x2a7ac0),I.X(-6.9),.03,I.Z(-4.2),I.bg,6);cable.rotation.z=Math.PI/2;cable.rotation.y=.6;COMM.cable=cable;
+ // Kevin's "server"
+ furn(I,'table',-1,-4.6);box(.5,.45,.45,M(0xd8d8d0),I.X(-1.3),1.05,I.Z(-4.7),I.bg);box(.6,.4,.05,M(0x111111),I.X(-.5),1.05,I.Z(-4.8),I.bg);
+ {const t=signTex('PLEASE DO NOT TOUCH. THIS IS THE SERVER. —K','#f7e36a','#2b2b2b',1024,200,'bold 60px Inter, Arial');mesh(new THREE.PlaneGeometry(.9,.18),new THREE.MeshStandardMaterial({map:t}),I.X(-1.3),1.1,I.Z(-4.47),I.bg,false);}
+ COMM.server={x:I.X(-1),z:I.Z(-4)};COMM.closet={x:I.X(-7),z:I.Z(-4.2)};}
+const MALLI=interior('mall',{name:'Westhaven Mall',kind:'biz',hours:[10,21],door:{x:157.6,z:-153.4},out:{x:157.6,z:-152.2,h:0},face:1,hello:'Westhaven Mall. Six storefronts, two open. A fountain that has seen things. Somewhere, a pretzel.'});
+{const I=bizRoom(MALLI,26,16,0xe8e0d4,0xc8c0b4);
+ const stores=[['PRETZEL DESTINY','#c0782a','#fff3d0'],['SOCKS & MORE SOCKS','#3a5a8a','#ffffff'],['CELLULAR SOLUTIONS','#1a1a1a','#4fd0ff'],['CANDLE BARN','#7a2a4a','#ffe0b0'],['SPACE FOR LEASE','#bdb6aa','#3a3a3a'],['FOOD COURT (ONE TABLE)','#2a6a4a','#ffffff']];
+ stores.forEach(([n,b,f],i)=>{const side=i<3?-1:1,k=i%3;const z=-5+k*4.4;const x=side*12.85;wallSign(I,n,b,f,x,z,3.4,2.6,side<0?Math.PI/2:-Math.PI/2);
+  const shut=n==='SPACE FOR LEASE'||n==='CANDLE BARN'||n==='SOCKS & MORE SOCKS';box(.1,2.2,3,shut?M(0x8a8a8a,{metalness:.5}):M(0x9ac0d0,{transparent:true,opacity:.5}),I.X(x-side*.05),1.1,I.Z(z),I.bg,false);});
+ // the fountain
+ cyl(2,2.1,.6,M(0xbab2a4),I.X(0),.3,I.Z(-1),I.bg,24);const fw=cyl(1.8,1.8,.05,waterM,I.X(0),.58,I.Z(-1),I.bg,24);cyl(.3,.4,1.4,M(0xbab2a4),I.X(0),.9,I.Z(-1),I.bg,12);addCol(I.X(-2),I.X(2),I.Z(-3),I.Z(1),.6);
+ for(const [x,z,r] of [[-5,3,0],[5,3,0],[-5,-5,Math.PI],[5,-5,Math.PI]]){const g=new THREE.Group();g.position.set(I.X(x),0,I.Z(z));g.rotation.y=r;I.bg.add(g);box(2,.08,.5,M(0x7a5232),0,.45,0,g);box(.08,.45,.45,M(0x333333),-.9,.22,0,g);box(.08,.45,.45,M(0x333333),.9,.22,0,g);}
+ furn(I,'table',9,6.2);wallSign(I,'MALL WALKERS WELCOME 7–9AM','#f2f2ee','#7a2a4a',0,-7.85,4.6,2.7);
+ mergeStatic(I.bg);}
+// the classroom (the school was always there; now there's a door)
+const CLASS=interior('school',{name:'Westhaven Elementary · Room 4',kind:'biz',hours:[7,17],door:{x:-100,z:-65.4},out:{x:-100,z:-64.2,h:0},face:1,hello:'Tiny desks. A chalkboard. A science fair table with a suspicious empty spot in the middle.'});
+{const I=bizRoom(CLASS,14,11,0xe8dcc0,0x9a7a5a);
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=-4.5+c*2.4,z=-1+r*1.8;box(.9,.06,.6,M(0xc9a26a),I.X(x),.6,I.Z(z),I.bg);for(const sx of [-.38,.38])box(.05,.6,.05,M(0x555555),I.X(x+sx),.3,I.Z(z),I.bg);box(.45,.05,.45,M(0x3a6ab0),I.X(x),.38,I.Z(z+.55),I.bg);addCol(I.X(x-.45),I.X(x+.45),I.Z(z-.3),I.Z(z+.3),.65);}
+ box(6,2,.08,M(0x2a3a2e),I.X(-1),1.8,I.Z(-5.45),I.bg);
+ {const t=ctex(1024,340,g=>{g.fillStyle='#2a3a2e';g.fillRect(0,0,1024,340);g.fillStyle='rgba(240,240,230,.9)';g.font='64px "Comic Sans MS", cursive';g.fillText('SCIENCE FAIR FRIDAY!',90,110);g.font='44px "Comic Sans MS", cursive';g.fillText('Q: Is a goose a dinosaur?',90,200);g.fillText('A: Yes. Don’t make eye contact.',90,270);},false);mesh(new THREE.PlaneGeometry(5.8,1.9),new THREE.MeshStandardMaterial({map:t,roughness:.9}),I.X(-1),1.8,I.Z(-5.4),I.bg,false);}
+ furn(I,'table',4.6,-4.2);
+ // science fair table, with a gap where the solar system goes
+ box(3,.08,1,M(0xf2f2ee),I.X(4.5),.8,I.Z(2.8),I.bg);for(const sx of [-1.4,1.4])for(const sz of [-.4,.4])box(.06,.8,.06,M(0x555555),I.X(4.5+sx),.4,I.Z(2.8+sz),I.bg);addCol(I.X(3),I.X(6),I.Z(2.3),I.Z(3.3),.85);
+ box(.5,.4,.3,M(0xd84a3a),I.X(3.4),1,I.Z(2.8),I.bg);box(.4,.6,.06,M(0x4a8a3a),I.X(5.6),1.1,I.Z(2.8),I.bg);
+ const ss=new THREE.Group();ss.position.set(I.X(4.5),1.1,I.Z(2.8));I.bg.add(ss);cyl(.02,.02,.5,M(0x888888),0,0,0,ss,4);mesh(new THREE.SphereGeometry(.18,14,10),M(0xffc83a,{emi:0xffa020}),0,.32,0,ss);
+ [[.3,0x9a8a7a,.04],[.45,0xd8b06a,.06],[.6,0x3a7ad8,.065],[.75,0xc04a2a,.05],[.95,0xd8a86a,.11]].forEach(([r,c,s],i)=>mesh(new THREE.SphereGeometry(s,10,8),M(c),Math.cos(i*1.3)*r,.32,Math.sin(i*1.3)*r,ss));
+ ss.visible=false;CLASS.model=ss;
+ wallSign(I,'ROOM 4 · MS. KOWALSKI','#2f6b49','#ffffff',4.5,-5.5,3,2.7);
+ CLASS.onEnter=()=>{const k=NPCS.find(n=>n.id==='ms_k');if(!k||dist(k.pos,V(CLASS.door.x,0,CLASS.door.z))>30||G.t<(CLASS.saidT||0))return;CLASS.saidT=G.t+240;
+  setTimeout(()=>chainDlg([['Ms. Kowalski','Class, we have a visitor.'],['Ms. Kowalski','Please don’t feed it.'],['Ms. Kowalski','And please don’t name it.'],['Ms. Kowalski','We had a situation last year.']]),400);};}
+// Wendell, mall security. Sits by the mall doors. Asleep 13:00–17:00.
+LINES.wendell={first:['Mall’s open. Technically.','Welcome to Westhaven Mall. No running. No honking. No geese, probably.'],again:['You again.','Back for the pretzels? Everyone is.'],honk:['I’M AWAKE.','I was resting my eyes.','I saw nothing. I mean I saw everything.'],annoyed:['I’m going to write this down.','Do not make me stand up.'],peck:['That’s my leg.'],hiss:['No.']};
+const WENDELL=addNPC('wendell','Wendell','guard',{skin:0xc68b59,shirt:0x2a3a5a,pants:0x2a3a5a,cap:0x2a3a5a,belly:.5,mustache:0x3a2a1a,vest:0xd4e021},[[154.6,-152.2,1e9,0,'sit',0]],{speed:1.1,tol:8,sit:true,sitRot:0});
+WILDID.wendell=WILDID.wendell||WENDELL;
+// chair under him
+{const g=new THREE.Group();g.position.set(154.6,0,-152.6);scene.add(g);box(.5,.06,.5,M(0x3a3a3a),0,.45,0,g);box(.5,.5,.06,M(0x3a3a3a),0,.7,-.22,g);for(const sx of [-.2,.2])for(const sz of [-.2,.2])box(.04,.45,.04,M(0x222222),sx,.22,sz,g);}
+function placesTick(dt){
+ // Wendell's nap
+ const W=WENDELL;const napHrs=G.time>=13&&G.time<17;W.nap=napHrs&&!(G.t<(W.awakeT||0))&&!['chase','hurt','flee'].includes(W.state);
+ if(W.nap&&G.t>(W.zzT||0)&&dist(W.pos,goose.pos)<30){W.zzT=G.t+4;sayText(W,pick(['Zzz.','Zzzz…','*snore*','…mall’s… open…']),true);}
+ if(W.h&&W.h.g){W.h.g.rotation.x=W.nap?.18:0;}
+ if(INSIDE===COMM){for(let i=0;i<COMM.leds.length;i++)COMM.leds[i].emissiveIntensity=(Math.sin(G.t*(7+i*2.3)+i)>.2)?1.2:.05;
+  if(!COMM.sawServer&&Math.hypot(goose.pos.x-COMM.server.x,goose.pos.z-COMM.server.z)<1.6){COMM.sawServer=1;toast('<em>A sticky note</em>“Please don’t touch that. That’s the server. Well, technically it’s a desktop computer acting as a server. But it’s very important.” —Kevin');}}
+ if(INSIDE===CLASS){const q=QUESTS.find(q=>q.id==='sq_msk');CLASS.model.visible=!!q&&qState(q)==='done';}}
+function placesHonk(){const W=WENDELL;if(dist(W.pos,goose.pos)<9&&G.time>=13&&G.time<17&&!(G.t<(W.awakeT||0))){W.awakeT=G.t+120;setTimeout(()=>{sayText(W,pick(LINES.wendell.honk),true);},250);}}
+// quest targets inside a building point the waypoint at its front door
+function qTargetDoor(t){if(t&&t.x<-500){const I=INTL.find(I=>Math.abs(t.x-I.ox)<40&&Math.abs(t.z-I.oz)<34);if(I&&I.door&&I.door.x>-500)return {x:I.door.x,z:I.door.z,label:t.label+' · '+I.name};}return t;}
+
 /* ---------- side quests from the dialogue bible (pass 2) ----------
    Townspeople, the shops, the crew, Biscuit and the animal givers each have a job.
    Mechanics reuse the quest system: bring (with an item spawned on accept), dropAt, honkat, goto, chaos,
@@ -4890,7 +5018,7 @@ function biscuitFollow(on){const d=DOG;d.follow=on;if(on){d.state='crew';d.leash
 const QL=(...a)=>a.join('\n');
 const SQ=[
  // the crew (bread)
- {id:'sq_sh',g:'turtle',t:'A Private Pond',a:QL(`I have a small problem.`,`There’s a quiet spot past the pond. Very private.`,`Unfortunately, a family of ducks has moved in.`,`I don’t dislike ducks. I just don’t enjoy being watched while I eat.`,`Could you persuade them to find somewhere else?`),d:QL(`Wonderful. Peace and quiet.`,`I owe you one.`),type:'honkspot',p:{x:-26,z:-12,r:6,props:[['rubberduck','Duck (family member)',3]],reveal:'Three ducks look at you. You honk. They leave in single file, offended.'},r:30},
+ {id:'sq_sh',g:'turtle',t:'A Private Pond',a:QL(`I have a small problem.`,`There’s a pond behind the old garden center. Very quiet. Very private.`,`Unfortunately, a family of ducks has moved in.`,`I don’t dislike ducks. I just don’t enjoy being watched while I eat.`,`Could you persuade them to find somewhere else?`),d:QL(`Wonderful. Peace and quiet.`,`I owe you one.`),type:'honkspot',p:{x:GPOND.x,z:GPOND.z+GPOND.rz+1.5,r:7,props:[['rubberduck','Duck (family member)',3]],reveal:'Three ducks look at you. You honk. They leave in single file, offended.'},r:30},
  {id:'sq_rc',g:'raccoon',t:'Getting the Wheels',a:QL(`We need transportation.`,`I’m not walking across town. I have standards.`,`There’s a delivery van behind the hardware store. Keys are usually in the ignition.`,`Don’t ask why. Just appreciate the local commitment to poor security.`,`Bring it to the nest.`),d:QL(`Beautiful.`,`A little dented. Smells like fertilizer. But it moves.`,`That’s more than I can say for half the people in this town.`),type:'goto',p:{x:NEST.x,z:NEST.z,r:9,drive:'van',van:{x:50,z:31.5}},r:40},
  {id:'sq_dn',g:'duck',t:'The Wrong Package',a:QL(`I accidentally picked up someone’s mail.`,`I thought it was food. It was in a brown bag.`,`Turns out it’s a legal notice. For Gary.`,`Can you get it to him before he notices?`),d:QL(`Great! Problem solved.`,`Although now I think I have someone else’s sandwich.`),type:'deliver',p:{to:'gary',spawn:[['paper','Legal notice (slightly soggy)',1,9]],got:'A legal notice. It’s damp. Why is it damp. Why is a goose giving me this.'},r:25},
  {id:'sq_bs',g:'biscuit',t:'The Missing Sausage',a:QL(`Someone took my sausage.`,`It was a really good sausage.`,`I was saving it.`,`I don’t remember where I put it. But I remember it was sausage-shaped.`),d:QL(`THERE IT IS!`,`You found it!`,`You’re my best friend.`),type:'bring',p:{spawn:[['hotdog','Biscuit’s sausage',-14,29]]},r:20},
@@ -4901,19 +5029,19 @@ const SQ=[
  {id:'sq_dot',g:'dottie',t:'The Pump Problem',a:QL(`Pump four won’t stop clicking.`,`The repair guy says it’s a sensor problem.`,`The manager says it’s a customer problem.`,`I say it’s a pump problem.`,`Can you get the mechanic’s attention? He’s been sitting in his truck for forty minutes.`),d:QL(`Fixed already?`,`That’s nice.`,`I was starting to enjoy the clicking.`),type:'honkspot',p:{x:131,z:-115,r:6,reveal:'A man in a truck drops his sandwich, says a word Dottie would not allow, and goes to look at pump four.'},r:20},
  {id:'sq_ros',g:'rosa',t:'Wrong Address',a:QL(`I’ve got a package that keeps getting delivered to the wrong house.`,`The address is correct, but the house number has been painted over.`,`It’s Frank’s. Second blue door from the corner. Leave it on his step.`),d:QL(`There it is.`,`Thank you. That package has been on my truck for three days.`,`I was beginning to think it lived there.`),type:'dropAt',p:{kinds:['paper'],names:['Package for #14'],n:1,x:HOMES.frank[0],z:HOMES.frank[1]+1,r:4,spawn:[['paper','Package for #14',2,-28]]},r:20},
  {id:'sq_pat',g:'patrick',t:'The Missing Bell',a:QL(`Someone has taken the small bell from the church garden.`,`It isn’t valuable, but it means a great deal to the children.`,`They use it to begin the garden service.`,`Would you help me find it? Something that likes shiny things took it, I think.`),d:QL(`There it is.`,`Thank you. You’ve done a good thing today.`,`Don’t let it go to your head.`),type:'bring',p:{spawn:[['bell','The garden bell',140,31]]},r:25},
- {id:'sq_frk',g:'frank',t:'The Clogged Drain',a:QL(`The drain behind the community center is clogged.`,`Nobody knows what’s in it.`,`I pulled out a tennis ball, a toy car, and something that might have been a sandwich.`,`I need you to find the person responsible. Honk at them. Firmly.`),d:QL(`A child?`,`Of course.`,`It’s always a child.`),type:'honkat',p:{who:['tim'],n:1},r:20},
- {id:'sq_kev',g:'bixby',t:'Network Outage',a:QL(`The entire network is down.`,`I think someone unplugged the router.`,`Or the switch.`,`Or the router from the switch.`,`I don’t know anymore.`,`Can you check the equipment closet out the side of the office? There’s a cable I need reconnected.`),d:QL(`It’s back!`,`The network is back!`,`I can see the internet!`),type:'clue',p:{x:61.5,z:1,r:3,reveal:'You find the cable. You cannot plug it in. You have no thumbs. You step on it until it clicks. A light turns green. Somewhere, Kevin gasps.'},r:25},
+ {id:'sq_frk',g:'frank',t:'The Clogged Drain',a:QL(`The drain behind the community center is clogged.`,`Nobody knows what’s in it.`,`I pulled out a tennis ball, a toy car, and something that might have been a sandwich.`,`I need you to find the person responsible.`),d:QL(`A child?`,`Of course.`,`It’s always a child.`),type:'clue',p:{x:PL.drain.x,z:PL.drain.z,r:2.6,reveal:'You look into the drain behind the community center. A second toy car. A juice box with TIMMY written on it in marker. Small sneaker prints leading away, then back, then away again. Frank will want to know.'},r:20},
+ {id:'sq_kev',g:'bixby',t:'Network Outage',a:QL(`The entire community center network is down.`,`I think someone unplugged the router.`,`Or the switch.`,`Or the router from the switch.`,`I don’t know anymore.`,`Can you check the equipment room? There’s a cable I need reconnected.`),d:QL(`It’s back!`,`The network is back!`,`I can see the internet!`,`I haven’t been this happy since we upgraded to fiber.`),type:'clue',p:{x:COMM.closet.x,z:COMM.closet.z,r:1.4,reveal:'You find the cable. You cannot plug it in. You have no thumbs. You step on it until it clicks. A light turns green. Somewhere, Kevin gasps.'},r:25},
  {id:'sq_mar',g:'marcus',t:'The Security Footage',a:QL(`I need help reviewing the security footage.`,`Something keeps moving through the strip mall lot at night.`,`The cameras only catch a blur.`,`Could be a person. Could be an animal.`,`Could be the motion sensor acting up again. Go watch the lot after dark.`),d:QL(`A shopping cart.`,`A shopping cart has been moving through the parking lot.`,`I need to reconsider my career.`),type:'clue',p:{x:36,z:76,r:6,night:true,reveal:'At night the lot is quiet. Then a shopping cart rolls past on its own, slowly, toward the casino. The lot slopes. That is the whole mystery.'},r:25},
  {id:'sq_sal',g:'sal',t:'The Garden Shed',a:QL(`There’s smoke coming out of a garden shed near the park.`,`Nobody’s hurt, but we need to get the owner out of the way.`,`Can you find him? He’s probably inside looking for the garden hose.`),d:QL(`Good work.`,`You got him out before he tried to put it out with a watering can.`,`You’d be surprised how often that happens.`),type:'honkspot',p:{x:-26,z:18,r:5,reveal:'A man comes out of the shed holding a watering can. You honk. He drops it and walks away very fast. The smoke was a toaster. Sal handles the toaster.'},r:25},
  {id:'sq_msk',g:'ms_k',t:'The Science Fair',a:QL(`One of my students has lost the centerpiece for the science fair.`,`A model of the solar system.`,`It was made from foam balls and string.`,`I suspect it has been taken by someone who thought it was a toy. Someone with a tail.`),d:QL(`You found it.`,`Wonderful.`,`Now, if you’ll excuse me, I have to explain to twenty children why the sun is not made of Styrofoam.`),type:'bring',p:{spawn:[['ball','Foam solar system (Saturn missing)',-73,-77]]},r:20},
  {id:'sq_joe',g:'joe',t:'The Fence Problem',a:QL(`Something keeps getting into the chicken run.`,`I’ve patched the fence twice.`,`Whatever it is, it’s getting smarter.`,`Find where it’s getting through. Check the far side.`),d:QL(`A fox.`,`Figures.`,`I knew it wasn’t the wind.`),type:'clue',p:{x:-125,z:47,r:3.5,reveal:'A neat hole under the fence, just fox-sized. Next to it, a tiny pile of feathers and a business card that says VINCENT.'},r:25},
  {id:'sq_ran',g:'randy',t:'The Radio Parts',a:QL(`I need a few parts for my radio.`,`The old one picked up a signal from somewhere out by the lake.`,`Could be a weather station. Could be a government thing.`,`Could be a guy with a very powerful radio.`,`Bring me a copper coil and a couple of batteries. Junkyard has both.`),d:QL(`There we go.`,`Now let’s see what the government doesn’t want me to hear.`,`*Radio static.*`,`…It’s a farm report.`),type:'bring',p:{n:2,spawn:[['wrench','Copper coil',131,39],['toolbox','Box of batteries',133,42]]},r:30},
  {id:'sq_tb',g:'todd',t:'The Publicity Stunt',a:QL(`I have a big event coming up.`,`The Westhaven Summer Showcase. At the courts.`,`I need something memorable.`,`Something people will talk about.`,`You know what I’m saying?`,`*You honk.*`,`Exactly. Chaos.`),d:QL(`That was incredible.`,`The crowd loved it.`,`I got three new followers.`),type:'chaos',p:{pts:15,rect:[64,88,30,54]},r:35},
- {id:'sq_bri',g:'tyler',t:'The Viral Clip',a:QL(`I need a video that’ll go viral.`,`Not another dance trend. Something real.`,`Marcus, the security guard, falls asleep every afternoon.`,`If you can wake him up at the right moment, I can get the shot. Honk at him.`),d:QL(`Oh my gosh.`,`It’s already getting shared.`,`Someone commented that you’re a government experiment.`),type:'honkat',p:{who:['marcus'],n:1},r:25},
+ {id:'sq_bri',g:'tyler',t:'The Viral Clip',a:QL(`I need a video that’ll go viral.`,`Not another dance trend. Something real.`,`There’s a security guard at the mall who falls asleep every afternoon.`,`If you can get him to wake up at the right moment, I can get the shot.`),d:QL(`Oh my gosh.`,`It’s already getting shared.`,`Someone commented that you’re a government experiment.`,`Honestly, I can see it.`),type:'honkat',p:{who:['wendell'],n:1,nap:true},r:25},
  {id:'sq_tim',g:'tim',t:'The Lost Toy',a:QL(`My toy car is stuck in the drain.`,`It’s my favorite one.`,`It’s the red one. It goes really fast.`,`Can you get it? The drain by the school.`),d:QL(`YOU GOT IT!`,`You’re the best goose ever.`,`I’m going to tell everyone you’re my goose.`),type:'bring',p:{spawn:[['skateboard','Red toy car (goes really fast)',-88,-59]]},r:15},
  {id:'sq_mia',g:'mia',t:'The Garden Map',a:QL(`I made a map of the park.`,`But somebody spilled juice on it.`,`I can still see some of the landmarks: the pond, the church bell and the basketball hoop.`,`Could you help me find the missing places?`),d:QL(`That’s all of them.`,`Thank you.`,`You’re actually pretty good at this.`),type:'spots',p:{list:[[-6,-5,'The pond. It is wet. Mia will want to know.'],[-46,1.2,'The church bell rope. You do not pull it. You think about it.'],[76,46,'The basketball hoop. It has no net. Mia drew a net. Generous.']],r:3.5},r:20},
  {id:'sq_brd',g:'kevin',t:'The Fitness Tracker',a:QL(`I lost my fitness tracker.`,`It has all my data.`,`My pace, my heart rate, my elevation.`,`I need it back before my training app resets. Somewhere on my route.`),d:QL(`There it is.`,`Oh.`,`The battery’s dead.`),type:'bring',p:{spawn:[['card','Fitness tracker',41.8,-6]]},r:20},
- {id:'sq_jo',g:'jojo',t:'The Water Bottle',a:QL(`I left my water bottle somewhere on the trail.`,`It’s blue, and it has a sticker of a mountain on it.`,`Could you find it?`),d:QL(`Thanks!`,`I was getting pretty thirsty.`,`Brad says carrying water slows you down.`),type:'bring',p:{spawn:[['bottle','Blue water bottle (mountain sticker)',-139,-110]]},r:15},
+ {id:'sq_jo',g:'jojo',t:'The Water Bottle',a:QL(`I left my water bottle somewhere on the trail.`,`It’s blue, and it has a sticker of a mountain on it.`,`Could you find it?`),d:QL(`Thanks!`,`I was getting pretty thirsty.`,`Brad says carrying water slows you down.`),type:'bring',p:{spawn:[['bottle','Blue water bottle (mountain sticker)',TRAIL[30][0],TRAIL[30][1]]]},r:15},
  {id:'sq_pri',g:'priya',t:'The Missing Leash',a:QL(`One of the dogs got loose because the spare leash disappeared.`,`I think someone took it from the bench.`,`Can you help me find it before the next walk?`),d:QL(`Perfect.`,`Now everyone can go home safely.`,`Well, everyone except Pickles. He never wants to go home.`),type:'bring',p:{spawn:[['mailbag','Spare leash (in a bag, for some reason)',-34,-17]]},r:20},
  {id:'sq_nan',g:'nan',t:'The Garden Gnome',a:QL(`Someone stole my garden gnome.`,`His name is Harold.`,`He’s been in that garden for twenty years.`,`I don’t care who took him. I want him back. Try the cat by the trailers. The cat has a thing about gnomes.`),d:QL(`There he is.`,`Look at that face.`,`Not a thought in his little ceramic head.`),type:'bring',p:{spawn:[['gnome','Harold',45,103]]},r:25},
  {id:'sq_mar2',g:'margo',t:'The Shopping List',a:QL(`I’ve misplaced my shopping list.`,`I wrote it on the back of a receipt.`,`I remember needing eggs, flour, and something for the cat.`,`Could you help me find it? Probably in the market lot.`),d:QL(`Oh, there it is.`,`I also wrote down “buy more lists.”`,`That seems sensible.`),type:'bring',p:{spawn:[['coupon','Shopping list (on a receipt)',29,36]]},r:15},
@@ -4955,7 +5083,8 @@ function qSpawn(q,quiet){const out=[];const P=q.p;
  for(const [k,nm,n] of P.props||[])if(!OBJS.some(o=>o.qid===q.id&&!o.gone))for(let i=0;i<n;i++){const a=i*2.1;const p=qFree(P.x+Math.cos(a)*1.2,P.z+Math.sin(a)*1.2);const o=addObj(k,nm,p.x,.3,p.z,'none',{qid:q.id,prop:1});o.rest=false;}
  if(P.van&&!PARKED.some(c=>c.qid===q.id)){const p=qFree(P.van.x,P.van.z);addParked(p.x,p.z,0,'van',0xf2f2ee,{qid:q.id});}
  if(quiet)return;const t=qTarget(q);if(t)wpSet(t.x,t.z,t.label);}
-function qTarget(q){const P=q.p;
+function qTarget(q){return qTargetDoor(qTarget0(q));}
+function qTarget0(q){const P=q.p;
  if(P.spawn&&P.spawn[0][2]>-500)return {x:P.spawn[0][2],z:P.spawn[0][3],label:P.spawn[0][1]};
  if(P.van)return {x:P.van.x,z:P.van.z,label:'The delivery van'};
  if(q.type==='grab')return {x:CHI.door.x,z:CHI.door.z,label:'City Hall'};

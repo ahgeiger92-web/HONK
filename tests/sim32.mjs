@@ -23,7 +23,7 @@ console.log(await ev(()=>{const H=window.__honk,g=H.goose,G=H.G,out=[];const Q=i
  acc('sq_deb');go(24,52);out.push('deb clue: '+H.qState(Q('sq_deb')));
  acc('sq_hen');G.time=12;go(-97,75);const day=H.qState(Q('sq_hen'));G.time=23;go(-97,75.2);out.push('henrietta day:'+day+' night:'+H.qState(Q('sq_hen')));G.time=12;
  acc('sq_mia');for(const [x,z] of Q('sq_mia').p.list){go(x,z);}out.push('mia spots: '+H.qState(Q('sq_mia'))+' '+H.SAVE.q.sq_mia.n);
- acc('sq_sh');const ducks=H.OBJS.filter(o=>o.qid==='sq_sh'&&!o.gone).length;go(-26,-12);H.doHonk(1);H.step(2,1/60);out.push(`sheldon ducks ${ducks} -> ${H.OBJS.filter(o=>o.qid==='sq_sh'&&!o.gone).length}, ${H.qState(Q('sq_sh'))}`);
+ acc('sq_sh');const ducks=H.OBJS.filter(o=>o.qid==='sq_sh'&&!o.gone).length;go(Q('sq_sh').p.x,Q('sq_sh').p.z);H.doHonk(1);H.step(2,1/60);out.push(`sheldon ducks ${ducks} -> ${H.OBJS.filter(o=>o.qid==='sq_sh'&&!o.gone).length}, ${H.qState(Q('sq_sh'))}`);
  acc('sq_ros');const pk=H.OBJS.find(o=>o.name==='Package for #14'&&!o.gone);const q=Q('sq_ros');pk.pos.set(q.p.x,.3,q.p.z);pk.rest=false;H.step(30,1/60);out.push('rosa dropAt: '+H.qState(q));
  acc('sq_rc');const van=H.PARKED.find(c=>c.qid==='sq_rc');out.push('rocco van '+!!van+(van?' type '+van.type:''));
  return out.join('\n');}));
