@@ -1,5 +1,9 @@
 (()=>{
 'use strict';
+/* the town and every room are built from a fixed seed, so a layout is the same on every load; 30-health hands Math.random back for play */
+function seededRand(key){let h=1779033703^String(key).length;for(const ch of String(key)){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19;}let s=h>>>0;return ()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function withSeed(key,fn){const r=Math.random;Math.random=seededRand(key);try{return fn();}finally{Math.random=r;}}
+const TRUE_RANDOM=Math.random;Math.random=seededRand('westhaven');
 const $=id=>document.getElementById(id);
 function fail(m){let e=$('err');if(!e){e=document.createElement('div');e.id='err';document.body.appendChild(e);}e.textContent='Something went wrong in the game: '+m;}
 if(typeof THREE==='undefined'){$('loadnote').textContent='The 3D engine could not load. Check your connection and reload the page.';$('bNew').disabled=true;return;}

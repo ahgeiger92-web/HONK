@@ -71,6 +71,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  sky.position.copy(camera.position);inkRender(scene,camera);}
 applyNormalMaps();
 timeUpdate(0);
+Math.random=TRUE_RANDOM;// the build is done: play is random again
 $('loadnote').textContent='Desktop browser with keyboard and mouse recommended. Unlocks are saved in this browser.';
 requestAnimationFrame(frame);
 })();
