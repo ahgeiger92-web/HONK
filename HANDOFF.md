@@ -345,3 +345,9 @@ Roughly in order. Each line names the source file and the test that covers it.
 
 **Map bounds:** the town spans x ±176 (`EDGE_X`), z from −196 (`EDGE_N`, north) to +146 (`EDGE_Z`, south). The edge walls, `hillH`, tree scatter, ground cover, the minimap background and `collide()`'s clamp all use these; change them together.
 
+
+## Cel shading and figurine people (04b-figurine.js, 29i-figurine-life.js)
+- `S.cel` (Settings → Cel shading, on by default) patches three's light chunks so light falls in two bands, with sharper shadows and less ambient light. `customProgramCacheKey` adds '|cel' so toggling recompiles shaders.
+- Ink outlines: `inkRender()` in `frame()` renders the scene into a target with a DepthTexture. A full-screen pass then inks where the Laplacian of 1/z spikes (creases) or 1/z jumps (silhouettes), fading out past ~90–230 m. With cel off, the scene renders straight to screen.
+- People: `makeHuman` builds one skinned figurine mesh (`figAttach`) from the old limb groups, with knees and elbows. It has a painted atlas (faces, fabric) and an inverted-hull outline. `?oldpeople` turns it off. Faces swap to alarm when people flee, get hurt or chase.
+- The sidewalk crowd: 20 random pedestrians (`px0..px19`, `n.extra=true`) on sidewalk routes.
