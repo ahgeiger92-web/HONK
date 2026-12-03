@@ -1,5 +1,9 @@
 (()=>{
 'use strict';
+/* the town and every room are built from a fixed seed, so a layout is the same on every load; 30-health hands Math.random back for play */
+function seededRand(key){let h=1779033703^String(key).length;for(const ch of String(key)){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19;}let s=h>>>0;return ()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function withSeed(key,fn){const r=Math.random;Math.random=seededRand(key);try{return fn();}finally{Math.random=r;}}
+const TRUE_RANDOM=Math.random;Math.random=seededRand('westhaven');
 const $=id=>document.getElementById(id);
 function fail(m){let e=$('err');if(!e){e=document.createElement('div');e.id='err';document.body.appendChild(e);}e.textContent='Something went wrong in the game: '+m;}
 if(typeof THREE==='undefined'){$('loadnote').textContent='The 3D engine could not load. Check your connection and reload the page.';$('bNew').disabled=true;return;}
@@ -3909,7 +3913,8 @@ function buildRoom(I,w,d,wallHex,floorHex,parts){const bg=new THREE.Group();scen
  I.w=w;I.d=d;
  const mat=mesh(new THREE.PlaneGeometry(1.8,1),new THREE.MeshStandardMaterial({color:col(0xb84a3a),roughness:1}),X(0),.06,Z(d/2-.7),bg,false);mat.rotation.x=-Math.PI/2;
  I.exit={x:X(0),z:Z(d/2+1.1)};I.spawn={x:X(0),z:Z(d/2-1.4)};I.bg=bg;I.X=X;I.Z=Z;dressRoom(I,w,d,h,wallHex,home);return bg;}
-function furn(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.Group();g.position.set(X(x),0,Z(z));g.rotation.y=rot;bg.add(g);let cw=1,cd=1,ch=1;
+function furn(I,kind,x,z,rot=0){return withSeed('furn'+I.id+kind+x.toFixed(2)+z.toFixed(2),()=>furnRaw(I,kind,x,z,rot));}// the same piece every load, whatever was built before it
+function furnRaw(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.Group();g.position.set(X(x),0,Z(z));g.rotation.y=rot;bg.add(g);let cw=1,cd=1,ch=1;
  switch(kind){
   case 'sofa':{const leg=(lx,lz,lh,lm)=>{lathe('fleg',[[0,0],[.025,0],[.03,.1],[.04,.55],[.05,.62],[.05,.72],[.035,.78],[.045,.9],[.045,1],[0,1]],lm,lx,0,lz,g,8).scale.y=lh;};const m=M(pick([0x7a3b3b,0x3b5a7a,0x5a6a3a,0x8a6a4a,0x6a4a6a]),{roughness:.95}),dk=M(0x3a2a1e,{roughness:.6});roundedBox(2.3,.3,.86,.06,m,0,.3,0,g);for(const sx of [-.55,.55])roundedBox(1.08,.18,.74,.07,m,sx,.53,.04,g);roundedBox(2.2,.62,.24,.08,m,0,.72,-.33,g);for(const sx of [-.55,.55]){const bc=roundedBox(1.02,.46,.16,.07,m,sx,.82,-.2,g);bc.rotation.x=-.12;}for(const sx of [-1,1]){roundedBox(.22,.42,.86,.06,m,sx*1.14,.5,0,g);const ar=cyl(.13,.13,.88,m,sx*1.14,.72,0,g,14);ar.rotation.x=Math.PI/2;}for(const sx of [-1.05,1.05])for(const sz of [-.33,.33])leg(sx,sz,.16,dk);const pl=M(pick([0xe8dcc8,0xc0392b,0xf2c230,0x2bb3a0]),{roughness:.9});for(const sx of [-.82,.82]){const pw=roundedBox(.36,.34,.12,.06,pl,sx,.78,-.1,g);pw.rotation.set(-.3,sx>0?-.3:.3,sx>0?-.15:.15);}cw=2.5;cd=.95;ch=.6;break;}
   case 'tvstand':{const wd=M(pick([0x3a2a1e,0x5a3e2a,0x2b2b2b]),{roughness:.6});roundedBox(1.6,.5,.48,.02,wd,0,.3,0,g);for(const sx of [-.4,.4]){roundedBox(.74,.36,.02,.008,wd,sx,.3,.245,g,false);sph(.018,M(0xc9a24c,{metalness:.8}),sx+(sx<0?.3:-.3),.3,.26,g,6,5);}for(const sx of [-.74,.74])for(const sz of [-.2,.2])box(.05,.06,.05,wd,sx,.03,sz,g);cw=1.6;cd=.5;ch=.55;break;}
@@ -8368,6 +8373,10 @@ function sdWallTex(kind){return sdT('wa_'+kind,()=>ctex(256,256,(g,w,h)=>{
  },true));}
 
 /* ---------- small shared shapes ---------- */
+let SDCUR=null;const _sdv=new THREE.Vector3(),_sde=new THREE.Euler();
+function sdWorld(g,lx,ly,lz){SDCUR.dg.updateMatrixWorld(true);_sdv.set(lx,ly,lz).applyMatrix4(g.matrixWorld);_sde.setFromRotationMatrix(g.matrixWorld,'YXZ');return [_sdv.x,_sdv.y,_sdv.z,_sde.y];}
+function sdSeat(g,lx,ly,lz,kind){if(!SDCUR)return;const [x,y,z,r]=sdWorld(g,lx,ly,lz);SDCUR.seats.push({x,y,z,rot:r,kind});}// someone can sit here, facing the group's +z
+function sdSpot(g,lx,lz,ry=Math.PI){if(!SDCUR)return;const [x,,z,r]=sdWorld(g,lx,0,lz);SDCUR.spots.push({x,z,rot:r+ry});}// someone can stand here, facing the group's -z (at the thing)
 const sdG=(p,x,y,z,ry=0)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;p.add(g);return g;};
 const SDLEAF=new THREE.SphereGeometry(1,6,4);
 function sdLeaf(p,x,y,z,s,rx,ry,rz,hex=0x3f7a3a){const m=mesh(SDLEAF,M(hex,{roughness:.85}),x,y,z,p,false);m.scale.set(s*.45,s*.08,s);m.rotation.set(rx,ry,rz);return m;}
@@ -8419,19 +8428,19 @@ const SDWALL={
  pennants:{w:2.6,y0:2.0,y1:2.35,f:g=>{const C=[0xe74c3c,0xf1c40f,0x3498db,0x2ecc71,0x9b59b6];for(let k=0;k<9;k++){const x=-1.2+k*.3,y=2.3-Math.sin(k/8*Math.PI)*.12;const t=mesh(new THREE.ConeGeometry(.1,.22,3),M(C[k%5],{side:2}),x,y-.12,.03,g,false);t.rotation.z=Math.PI;t.scale.z=.1;}}},
 };
 /* ---------- things that stand against a wall (local +z into the room) ---------- */
-function sdChairBent(p,x,z,ry,hex=0x3a2a1e){const g=sdG(p,x,0,z,ry),m=M(hex,{roughness:.5});cyl(.2,.2,.04,m,0,.46,0,g,16);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=cyl(.015,.018,.46,m,lx,.23,lz,g,6);l.rotation.set(lz*.5,0,-lx*.5);}
+function sdChairBent(p,x,z,ry,hex=0x3a2a1e){const g=sdG(p,x,0,z,ry),m=M(hex,{roughness:.5});sdSeat(g,0,.46,.03);cyl(.2,.2,.04,m,0,.46,0,g,16);for(const [lx,lz] of [[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]]){const l=cyl(.015,.018,.46,m,lx,.23,lz,g,6);l.rotation.set(lz*.5,0,-lx*.5);}
  const b=mesh(new THREE.TorusGeometry(.18,.016,6,16,Math.PI),m,0,.7,-.17,g,false);b.scale.y=1.2;for(const sx of [-.17,.17])cyl(.015,.015,.26,m,sx,.6,-.17,g,6);return g;}
 function sdStool(p,x,z,h=.75){const m=M(0x2b2b2b,{metalness:.5,roughness:.4});cyl(.17,.17,.05,M(pick([0x8a5a3a,0xc0392b,0x1d1916])),x,h,z,p,14);cyl(.025,.025,h,m,x,h/2,z,p,8);const r=mesh(new THREE.TorusGeometry(.14,.012,5,14),m,x,h*.38,z,p,false);r.rotation.x=Math.PI/2;cyl(.18,.2,.03,m,x,.015,z,p,14);}
 function sdTufted(p,x,z,ry,hex=0x1d1d22){// a buttoned leather lounge chair on a chrome X frame
- const g=sdG(p,x,0,z,ry),lm=M(hex,{roughness:.35,metalness:.1}),cm=M(0xd8dce0,{metalness:.9,roughness:.2});const seat=sdG(g,0,.38,0);seat.rotation.x=-.12;roundedBox(.72,.1,.66,.04,lm,0,0,0,seat);
+ const g=sdG(p,x,0,z,ry),lm=M(hex,{roughness:.35,metalness:.1}),cm=M(0xd8dce0,{metalness:.9,roughness:.2});sdSeat(g,0,.42,.05);const seat=sdG(g,0,.38,0);seat.rotation.x=-.12;roundedBox(.72,.1,.66,.04,lm,0,0,0,seat);
  const back=sdG(g,0,.42,-.32);back.rotation.x=-.3;roundedBox(.72,.62,.1,.04,lm,0,.3,0,back);for(let r=0;r<3;r++)for(let c=0;c<4;c++)sph(.012,M(0x0a0a0c),-.27+c*.18,.12+r*.16,.055,back,5,4);for(let r=0;r<2;r++)for(let c=0;c<4;c++)sph(.012,M(0x0a0a0c),-.27+c*.18,.055,-.18+r*.3,seat,5,4);
  for(const sx of [-.36,.36]){const a=box(.03,.03,.9,cm,sx,.2,0,g,false);a.rotation.x=.45;const b=box(.03,.03,.9,cm,sx,.2,0,g,false);b.rotation.x=-.45;}}
 function sdEgg(p,x,z,ry,hex=0xd8402a){const g=sdG(p,x,0,z,ry),m=M(hex,{roughness:.95,side:2});const sh=mesh(new THREE.SphereGeometry(.5,18,12,Math.PI*.15,Math.PI*1.7,Math.PI*.3,Math.PI*.55),m,0,.62,0,g);sh.rotation.y=Math.PI*.5+Math.PI;sh.scale.set(1,.9,.85);
  roundedBox(.62,.12,.55,.05,m,0,.42,.05,g);const cm=M(0xd8dce0,{metalness:.9,roughness:.2});for(const [lx,lz] of [[-.3,-.25],[.3,-.25],[-.3,.3],[.3,.3]]){const l=cyl(.012,.012,.42,cm,lx,.2,lz,g,6);l.rotation.set(lz*.4,0,-lx*.4);}}
-function sdOfficeChair(p,x,z,ry){const g=sdG(p,x,0,z,ry),k=M(0x2b2b2b,{roughness:.5}),c=M(0xc0c4c8,{metalness:.8,roughness:.3});roundedBox(.5,.07,.48,.03,k,0,.48,0,g);const b=sdG(g,0,.52,-.22);b.rotation.x=-.12;roundedBox(.46,.55,.04,.03,M(0xe8e8e4,{roughness:.9}),0,.32,0,b);cyl(.025,.025,.4,c,0,.27,0,g,8);
+function sdOfficeChair(p,x,z,ry){const g=sdG(p,x,0,z,ry);sdSeat(g,0,.48,.02);const k=M(0x2b2b2b,{roughness:.5}),c=M(0xc0c4c8,{metalness:.8,roughness:.3});roundedBox(.5,.07,.48,.03,k,0,.48,0,g);const b=sdG(g,0,.52,-.22);b.rotation.x=-.12;roundedBox(.46,.55,.04,.03,M(0xe8e8e4,{roughness:.9}),0,.32,0,b);cyl(.025,.025,.4,c,0,.27,0,g,8);
  for(let q=0;q<5;q++){const a=q*1.2566,arm=box(.3,.025,.035,c,Math.cos(a)*.15,.06,Math.sin(a)*.15,g,false);arm.rotation.y=-a;sph(.025,k,Math.cos(a)*.29,.03,Math.sin(a)*.29,g,6,4);}}
 function sdRoundTable(p,x,z,r,h,top,S,surf=true){const g=sdG(p,x,0,z);const t=cyl(r,r,.035,top,0,h,0,g,24);lathe('sdped',[[0,0],[.22,0],[.22,.03],[.04,.06],[.035,h-.04],[.08,h-.02],[0,h-.02]],M(0x2b2b2b,{metalness:.5,roughness:.4}),0,0,0,g,12);if(surf)S.surf.push({x,z,y:h+.018,r:r*.6});return g;}
-function sdBoothSeat(g,x,w,hex){const m=M(hex,{roughness:.5});roundedBox(w,.14,.5,.04,m,x,.48,.25,g);box(w,.4,.45,M(0x3a2a1e),x,.21,.25,g);const n=Math.max(2,Math.round(w/.3));for(let k=0;k<n;k++)roundedBox(w/n-.02,.62,.12,.05,m,x-w/2+(k+.5)*w/n,.92,.07,g);}
+function sdBoothSeat(g,x,w,hex){sdSeat(g,x-w/4,.55,.3);sdSeat(g,x+w/4,.55,.3);const m=M(hex,{roughness:.5});roundedBox(w,.14,.5,.04,m,x,.48,.25,g);box(w,.4,.45,M(0x3a2a1e),x,.21,.25,g);const n=Math.max(2,Math.round(w/.3));for(let k=0;k<n;k++)roundedBox(w/n-.02,.62,.12,.05,m,x-w/2+(k+.5)*w/n,.92,.07,g);}
 const SDFLOOR={// w = along the wall, dep = out from it, h = height
  fig:{w:.8,dep:.8,h:2.0,f:g=>sdPlant(g,0,.4,'fig')},
  snake:{w:.55,dep:.55,h:1.0,f:g=>sdPlant(g,0,.28,'snake')},
@@ -8462,26 +8471,26 @@ const SDFLOOR={// w = along the wall, dep = out from it, h = height
 const SDGRP={
  lounge:{w:3.2,d:2.6,f:(g,o,S,surf)=>{mesh(new THREE.PlaneGeometry(3,2.3),sdMat(sdFloorTex(pick(['rug1','rug2','rug3'])),1),0,.065,0,g,false).rotation.x=-Math.PI/2;
   sdRoundTable(g,0,0,.42,.42,sdMat(sdBoard('marble'),.25),{surf:[]},false);surf(0,.44,0,.5,.5);
-  if(o.sofa!==false&&Math.random()<.55){const s=sdG(g,0,0,-1.0);const m=M(pick([0xc8c8c4,0x7a8a9a,0x8a6a4a,0x3a4a5a]),{roughness:1});roundedBox(2.2,.42,.85,.08,m,0,.26,0,s);roundedBox(2.2,.5,.22,.08,m,0,.6,-.33,s);for(const sx of [-1,1])roundedBox(.22,.56,.85,.08,m,sx*1.0,.34,0,s);for(let k=0;k<3;k++){const c=roundedBox(.42,.4,.14,.07,M(pick([0xd9a441,0x3a6a5a,0xf4a6b8,0xe8e4dc]),{roughness:1}),-.6+k*.6,.65,-.17,s);c.rotation.set(-.2,(Math.random()-.5)*.3,(Math.random()-.5)*.2);}}
+  if(o.sofa!==false&&Math.random()<.55){const s=sdG(g,0,0,-1.0);sdSeat(s,-.55,.47,.08);sdSeat(s,.55,.47,.08);const m=M(pick([0xc8c8c4,0x7a8a9a,0x8a6a4a,0x3a4a5a]),{roughness:1});roundedBox(2.2,.42,.85,.08,m,0,.26,0,s);roundedBox(2.2,.5,.22,.08,m,0,.6,-.33,s);for(const sx of [-1,1])roundedBox(.22,.56,.85,.08,m,sx*1.0,.34,0,s);for(let k=0;k<3;k++){const c=roundedBox(.42,.4,.14,.07,M(pick([0xd9a441,0x3a6a5a,0xf4a6b8,0xe8e4dc]),{roughness:1}),-.6+k*.6,.65,-.17,s);c.rotation.set(-.2,(Math.random()-.5)*.3,(Math.random()-.5)*.2);}}
   else sdTufted(g,0,-1.0,0,0x1d1d22);
   sdTufted(g,1.15,.55,-Math.PI*.7,0x1d1d22);if(Math.random()<.6)sdEgg(g,-1.15,.55,Math.PI*.7,pick([0xd8402a,0xe0a030,0x2a7a6a]));else sdTufted(g,-1.15,.55,Math.PI*.7,0x5a3a22);}},
  reading:{w:1.8,d:1.8,f:(g,o,S,surf)=>{mesh(new THREE.CircleGeometry(.85,24),sdMat(sdFloorTex(pick(['rug2','rug3'])),1),0,.065,0,g,false).rotation.x=-Math.PI/2;
   if(Math.random()<.5)sdEgg(g,0,-.15,0,pick([0xd8402a,0x2a7a6a,0xd9a441]));else sdTufted(g,0,-.15,0,pick([0x1d1d22,0x6a3a22]));
   const t=sdRoundTable(g,.62,.35,.2,.55,M(0x1d1d1f,{roughness:.3}),S,false);surf(.62,.57,.35,.2,.2);const l=sdG(g,-.6,0,-.4);SDFLOOR.lampF.f(l);}},
  cafe:{w:1.9,d:1.9,f:(g,o,S,surf)=>{sdRoundTable(g,0,0,.38,.75,M(o.tableTop||0x6a4a32,{roughness:.4}),S,false);surf(0,.77,0,.4,.4);const n=2+Math.floor(Math.random()*2);for(let k=0;k<n;k++){const a=k*Math.PI*2/n+.4;sdChairBent(g,Math.sin(a)*.62,Math.cos(a)*.62,a+Math.PI,o.chair||0x3a2a1e);}}},
- hightable:{w:1.6,d:1.6,f:(g,o,S,surf)=>{sdRoundTable(g,0,0,.34,1.05,M(o.tableTop||0x3a2a1e,{roughness:.4}),S,false);surf(0,1.07,0,.35,.35);for(const a of [.5,2.6,4.4])sdStool(g,Math.sin(a)*.55,Math.cos(a)*.55,.72);}},
+ hightable:{w:1.6,d:1.6,f:(g,o,S,surf)=>{sdRoundTable(g,0,0,.34,1.05,M(o.tableTop||0x3a2a1e,{roughness:.4}),S,false);surf(0,1.07,0,.35,.35);for(const a of [.5,2.6,4.4]){sdStool(g,Math.sin(a)*.55,Math.cos(a)*.55,.72);sdSpot(g,Math.sin(a)*.62,Math.cos(a)*.62,a+Math.PI);}}},
  deskrow:{w:3.3,d:2.0,f:(g,o,S,surf)=>{const top=M(0xf4f2ec,{roughness:.4}),leg=M(0x1d1d1f,{metalness:.4});box(3,.04,.8,top,0,.74,0,g);for(const sx of [-1.45,0,1.45])for(const sz of [-.34,.34])box(.04,.72,.04,leg,sx,.36,sz,g,false);box(3,.38,.03,M(0xb8b8b0,{roughness:1}),0,.95,0,g);
   for(const side of [-1,1])for(const sx of [-.75,.75]){const s=sdG(g,sx,.76,side*.22,side>0?0:Math.PI);roundedBox(.55,.34,.03,.01,M(0xd8dce0,{metalness:.6,roughness:.3}),0,.3,-.05,s);mesh(new THREE.PlaneGeometry(.5,.29),M(0x203040,{emi:pick([0x3a6a9a,0x2a5a4a,0x5a5a8a]),emissiveIntensity:.5}),0,.3,-.033,s,false);box(.04,.14,.04,M(0xd8dce0,{metalness:.6}),0,.07,-.07,s,false);box(.38,.012,.13,M(0xe8e8e4),0,.006,.08,s,false);
    sdOfficeChair(g,sx,side*.85,side>0?Math.PI:0);if(Math.random()<.5)SDCL[pick(['mug','papers','plantS'])](g,sx+.3,.76,side*.2);}}},
- display:{w:1.8,d:1.2,f:(g,o,S,surf)=>{const wd=M(pick([0xa07a52,0xf4f2ec,0x2b2b2b]),{roughness:.5});roundedBox(1.5,.06,.8,.02,wd,0,.78,0,g);box(1.4,.06,.7,wd,0,.3,0,g,false);for(const sx of [-.68,.68])for(const sz of [-.35,.35])box(.05,.78,.05,wd,sx,.39,sz,g,false);
+ display:{w:1.8,d:1.2,f:(g,o,S,surf)=>{sdSpot(g,0,.95,Math.PI);sdSpot(g,0,-.95,0);const wd=M(pick([0xa07a52,0xf4f2ec,0x2b2b2b]),{roughness:.5});roundedBox(1.5,.06,.8,.02,wd,0,.78,0,g);box(1.4,.06,.7,wd,0,.3,0,g,false);for(const sx of [-.68,.68])for(const sz of [-.35,.35])box(.05,.78,.05,wd,sx,.39,sz,g,false);
   for(let k=0;k<4;k++)roundedBox(.3,.08+Math.random()*.06,.25,.02,M(pick([0x2c5fa8,0xc0392b,0xe8e4dc,0x27ae60,0xf2c230]),{roughness:.9}),-.5+k*.34,.86,(Math.random()-.5)*.3,g);for(let k=0;k<3;k++)roundedBox(.3,.12,.25,.03,M(pick([0x8a5a3a,0x2c3e50,0xd9a441])),-.4+k*.4,.39,0,g,false);}},
- gondola:{w:2.6,d:1.3,f:(g,o,S)=>{for(const r of [0,Math.PI]){const s=sdG(g,0,0,0,r);SDFLOOR.gondolaW.f(sdG(s,0,0,-.03));}}},
+ gondola:{w:2.6,d:1.3,f:(g,o,S)=>{sdSpot(g,.4,.95,Math.PI);sdSpot(g,-.4,-.95,0);for(const r of [0,Math.PI]){const s=sdG(g,0,0,0,r);SDFLOOR.gondolaW.f(sdG(s,0,0,-.03));}}},
  roundtable:{w:3.0,d:3.0,f:(g,o,S,surf)=>{const c=mesh(new THREE.CylinderGeometry(.82,.95,.76,24,1,true),M(0xf4f1ea,{roughness:.9,side:2}),0,.38,0,g);cyl(.82,.82,.02,M(0xf4f1ea,{roughness:.9}),0,.76,0,g,24);surf(0,.77,0,.5,.5);for(let k=0;k<6;k++){const a=k*Math.PI/3;sdChairBent(g,Math.sin(a)*1.15,Math.cos(a)*1.15,a+Math.PI,0xc9a24c);}}},
- pooltable:{w:3.4,d:2.4,f:(g,o,S)=>{const wd=M(0x4a2a18,{roughness:.5});roundedBox(2.4,.2,1.35,.04,wd,0,.72,0,g);box(2.2,.03,1.15,M(0x1f6a3a,{roughness:1}),0,.82,0,g);for(const sx of [-1.05,1.05])for(const sz of [-.55,.55])lathe('sdpleg',[[0,0],[.08,0],[.09,.1],[.06,.3],[.08,.62],[0,.62]],wd,sx,0,sz,g,10);
+ pooltable:{w:3.4,d:2.4,f:(g,o,S)=>{sdSpot(g,1.45,.3,-Math.PI/2);sdSpot(g,-.6,-.95,0);const wd=M(0x4a2a18,{roughness:.5});roundedBox(2.4,.2,1.35,.04,wd,0,.72,0,g);box(2.2,.03,1.15,M(0x1f6a3a,{roughness:1}),0,.82,0,g);for(const sx of [-1.05,1.05])for(const sz of [-.55,.55])lathe('sdpleg',[[0,0],[.08,0],[.09,.1],[.06,.3],[.08,.62],[0,.62]],wd,sx,0,sz,g,10);
   for(let k=0;k<9;k++)sph(.03,M([0xf4f2ec,0xf2c230,0x2c5fa8,0xc0392b,0x8e44ad,0xe67e22,0x27ae60,0x7a2a2a,0x1d1d1f][k]),-.3+(k%4)*.07+(k>3?.5:0),.865,(Math.floor(k/4)-.5)*.07,g,8,6);const cue=cyl(.008,.014,1.4,M(0xc8a070),.2,.88,.3,g,6);cue.rotation.set(0,.3,Math.PI/2);}},
- foldtable:{w:2.6,d:2.0,f:(g,o,S,surf)=>{box(2,.04,.75,M(0xe8e4dc,{roughness:.5}),0,.74,0,g);for(const sx of [-.9,.9])for(const sz of [-.3,.3])box(.03,.72,.03,M(0x777777,{metalness:.6}),sx,.36,sz,g,false);surf(0,.76,0,.85,.28);for(const sx of [-.55,.55])for(const sd of [-1,1]){const c=sdG(g,sx,0,sd*.62,sd>0?Math.PI:0);box(.42,.03,.4,M(0x6a6a6e,{metalness:.4}),0,.46,0,c,false);box(.42,.28,.03,M(0x6a6a6e,{metalness:.4}),0,.7,-.2,c,false);for(const lx of [-.19,.19])for(const lz of [-.18,.18])box(.02,.46,.02,M(0x555555),lx,.23,lz,c,false);}}},
- kiddesk:{w:1.1,d:1.2,f:(g,o,S,surf)=>{box(.7,.03,.5,M(0xd8b88a),0,.58,0,g);box(.66,.12,.46,M(0x3a7aba),0,.5,0,g,false);for(const sx of [-.3,.3])box(.03,.56,.44,M(0x777777,{metalness:.5}),sx,.28,0,g,false);surf(0,.6,0,.25,.15);const c=sdG(g,0,0,.45,Math.PI);box(.34,.03,.32,M(pick([0xe74c3c,0x3498db,0xf1c40f,0x2ecc71])),0,.34,0,c,false);box(.34,.24,.03,M(pick([0xe74c3c,0x3498db,0xf1c40f])),0,.55,-.15,c,false);for(const lx of [-.15,.15])for(const lz of [-.14,.14])box(.02,.34,.02,M(0x555555),lx,.17,lz,c,false);}},
- island:{w:2.0,d:1.2,f:g=>{const wd=M(0xa88a62,{roughness:.6});box(1.6,.6,.6,wd,0,.3,0,g);box(1.5,.04,.5,M(0x5a4a38),0,.58,0,g,false);for(let k=0;k<4;k++){const s=sdG(g,-.55+k*.37,.6,0);sdPlant(s,0,0,k%2?'snake':'bush',.8);}}},
+ foldtable:{w:2.6,d:2.0,f:(g,o,S,surf)=>{box(2,.04,.75,M(0xe8e4dc,{roughness:.5}),0,.74,0,g);for(const sx of [-.9,.9])for(const sz of [-.3,.3])box(.03,.72,.03,M(0x777777,{metalness:.6}),sx,.36,sz,g,false);surf(0,.76,0,.85,.28);for(const sx of [-.55,.55])for(const sd of [-1,1]){const c=sdG(g,sx,0,sd*.62,sd>0?Math.PI:0);sdSeat(c,0,.46,.02);box(.42,.03,.4,M(0x6a6a6e,{metalness:.4}),0,.46,0,c,false);box(.42,.28,.03,M(0x6a6a6e,{metalness:.4}),0,.7,-.2,c,false);for(const lx of [-.19,.19])for(const lz of [-.18,.18])box(.02,.46,.02,M(0x555555),lx,.23,lz,c,false);}}},
+ kiddesk:{w:1.1,d:1.2,f:(g,o,S,surf)=>{box(.7,.03,.5,M(0xd8b88a),0,.58,0,g);box(.66,.12,.46,M(0x3a7aba),0,.5,0,g,false);for(const sx of [-.3,.3])box(.03,.56,.44,M(0x777777,{metalness:.5}),sx,.28,0,g,false);surf(0,.6,0,.25,.15);const c=sdG(g,0,0,.45,Math.PI);sdSeat(c,0,.34,.02,'kid');box(.34,.03,.32,M(pick([0xe74c3c,0x3498db,0xf1c40f,0x2ecc71])),0,.34,0,c,false);box(.34,.24,.03,M(pick([0xe74c3c,0x3498db,0xf1c40f])),0,.55,-.15,c,false);for(const lx of [-.15,.15])for(const lz of [-.14,.14])box(.02,.34,.02,M(0x555555),lx,.17,lz,c,false);}},
+ island:{w:2.0,d:1.2,f:g=>{sdSpot(g,0,.9,Math.PI);const wd=M(0xa88a62,{roughness:.6});box(1.6,.6,.6,wd,0,.3,0,g);box(1.5,.04,.5,M(0x5a4a38),0,.58,0,g,false);for(let k=0;k<4;k++){const s=sdG(g,-.55+k*.37,.6,0);sdPlant(s,0,0,k%2?'snake':'bush',.8);}}},
 };
 /* ---------- ceilings ---------- */
 function sdCeil(S,dg,o){const {w,d}=S,X=S.I.X,Z=S.I.Z,h=SDH,top=new THREE.Group();top.position.set(X(0),0,Z(0));dg.add(top);
@@ -8524,10 +8533,12 @@ const SDT={
  laund:{lights:'linear',hung:['poster','cork','tvW'],stand:['stackchairs','fig','cooler','arcade'],groups:['foldtable'],clutter:['papers','mug'],amb:[0xf4f8ff,0xc8ccc8,1.6]},
  tattoo:{floor:'checker',paint:0xb8262a,lights:'edison',hung:['flash','posters','flash','mirrorR','neon','shelfW'],neon:'NO REGRETS',neonC:'#ff3a5a',stand:['cabinet','toolchest','fig','cabinet'],groups:['reading'],clutter:['ink','jars','bottles','lampT'],amb:[0xfff0e0,0xa88070,1.45]},
 };
+const SDBROWSE=new Set(['gondolaW','bookcase','dispcase','arcade','jukebox','sideboard','cabinet','toolchest','cooler']),SDLOOK=new Set(['gallery','poster','posters','flash','menu','cork','kidart','whiteboard','neon']);
 const SDMAP={hendersons:'home',vandermeer:'home',mayor:'home',home_fixer:'shabby',home_cottage:'home',home_colonial:'home',home_loft:'loft',home_penthouse:'modern',realty:'office',cityhall:'office',bank:'office',
  club:'gym',bakery:'cafe',donut:'diner',pharmacy:'pharm',laundry:'laund',salon:'tattoo',comedy:'tiki',tavern:'pub',casino:'casino',comm:'hall',mall:'mall',school:'class',gala:'gala',pawn:'pawn',threads:'boutique'};
-function sdDress(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
- const dg=new THREE.Group();scene.add(dg);I.sdg=dg;/* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
+function sdDress(I){return withSeed('dress'+I.id,()=>sdDressRaw(I));}
+function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
+ const dg=new THREE.Group();scene.add(dg);I.sdg=dg;SDCUR={dg,seats:[],spots:[]};/* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
  const surfIn=(g)=>(lx,ly,lz,sw,sd)=>{dg.updateMatrixWorld(true);// from the top, or R's matrix is still identity and the clutter lands in town
  const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2});};
  // floor finish and a feature wall
@@ -8544,12 +8555,12 @@ function sdDress(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')]
  // standing pieces first, with gaps, so the walls don't become one long cabinet
  let si=Math.floor(Math.random()*th.stand.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.5;while(s<Wd.L/2-.5){const k=th.stand[si%th.stand.length],sp=SDFLOOR[k];const r=place(Wd,s+sp.w/2,sp,.12,sp.dep+.05,0,sp.h);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);const g=sdG(R,x+Wd.n[0]*.04,0,z+Wd.n[1]*.04,Wd.ry);sp.f(g,th,S,surfIn(g));if(sp.col)addCol(X(r[0]+.05),X(r[1]-.05),Z(r[2]+.05),Z(r[3]-.05),sp.h);
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const g=sdG(R,x+Wd.n[0]*.04,0,z+Wd.n[1]*.04,Wd.ry);sp.f(g,th,S,surfIn(g));if(SDBROWSE.has(k))sdSpot(g,0,sp.dep+.6);if(sp.col)addCol(X(r[0]+.05),X(r[1]-.05),Z(r[2]+.05),Z(r[3]-.05),sp.h);
    sdMark(S,r[0]-.2,r[1]+.2,r[2],r[3]+.55,0,1.2,false);si++;s+=sp.w+.6+Math.random()*1.4;}else s+=.25;}}
  // hung pieces wherever the wall is clear at their height
  let hi=Math.floor(Math.random()*th.hung.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.4;while(s<Wd.L/2-.4){const k=th.hung[hi%th.hung.length],sp=SDWALL[k];const r=place(Wd,s+sp.w/2,sp,0,.3,sp.y0,sp.y1);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);sp.f(sdG(R,x,0,z,Wd.ry),th);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
  // groups on the open floor: keep a walkway round each
  const area=w*d,nG=Math.max(1,Math.round(area/45));let gi=0;
  for(let tries=0;tries<120&&gi<nG;tries++){const k=th.groups[gi%th.groups.length],sp=SDGRP[k];const rot=Math.random()<.5?0:Math.PI/2,gw=rot?sp.d:sp.w,gd=rot?sp.w:sp.d;
@@ -8564,8 +8575,92 @@ function sdDress(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')]
   cand.push([-w/2+(i+.5)*SDC,t,-d/2+(j+.5)*SDC]);}
  for(let k=cand.length-1;k>0;k--){const q=Math.floor(Math.random()*(k+1));[cand[k],cand[q]]=[cand[q],cand[k]];}
  let nc=0;for(const [x,y,z] of cand){if(nc>=Math.round(area/9))break;if(!ok(x,z))continue;spots.push([x,z]);SDCL[pick(th.clutter)](R,x,y+.002,z);nc++;}
- I.amb=th.amb;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};mergeDeep(dg);}
+ I.amb=th.amb;I.seats=SDCUR.seats;I.spots=SDCUR.spots;I.sdS=S;SDCUR=null;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};mergeDeep(dg);}
 {const t0=performance.now();for(const I of INTL){try{sdDress(I);}catch(e){console.warn('set dressing',I.id,e);}}window.__sdms=performance.now()-t0;}
+/* ---------- patrons: every business has people in it, and nobody wants an animal in the store ----------
+   Built the first time you walk into a room (seeded by the room, so it's the same crowd every time), shown only
+   while you're inside. They sit in the chairs, booths and desks the set dressing recorded (I.seats), stand at
+   shelves and pictures (I.spots), queue at the counter and wander between spots.
+   Strays (raccoon, squirrel, possum, pigeon) wander in now and then; the nearest patron chases them out.
+   Honk in a store and someone comes for you too: they shoo you toward the door. */
+const PTRN={cur:null,goT:0};
+const PATN={pub:7,tiki:7,casino:8,gym:6,gala:4,hall:6,mall:8,class:9,pawn:3,boutique:4,cafe:5,diner:5,pharm:4,laund:4,tattoo:3,office:5};
+const PATLINE={
+ pub:['Another round.','He’s not wrong. He’s not right either.','I come here to be left alone. Together.','Is the jukebox on, or is that just Gary?'],
+ tiki:['Is this a drink or a decoration?','The umbrella is load-bearing.','I asked for “less tropical.”','Is the open mic still open?'],
+ casino:['I’m up. Emotionally.','This machine owes me money.','Just one more. Then one more.','Do you think the carpet sees things?'],
+ gym:['Put twenty on the raccoon.','No bets on the duck. He throws fights.','Is this legal? Don’t answer that.'],
+ hall:['Bingo is a contact sport.','Who took the ping-pong ball.','The minutes from last week are still being read.'],
+ mall:['I’m just walking. This is exercise.','Is the pretzel place open?','The fountain is louder than it used to be.'],
+ class:['Is a goose a dinosaur?','I need the bathroom.','My volcano is better.','Can we go outside?'],
+ pawn:['Is this a real antique or a sad one?','He offered me nine dollars for a piano.','Does it come with the ghost?'],
+ boutique:['Do they have this in beige?','Is this a shirt or a statement?','I’m just looking. Aggressively.'],
+ cafe:['Is it gluten-free, or just disappointed?','They’re out of croissants. They’re always out of croissants.','I’ll just smell it.'],
+ diner:['Refill. Thanks.','I’ve had six. I can see sounds.','The crullers are honest here.'],
+ pharm:['I’m picking up for my mother. My mother is me.','Is it supposed to be this color?','Fourth time this week. Same cough.'],
+ laund:['Somebody took one sock. One.','It’s been on spin since 2019.','This is the most relaxing place in town.'],
+ tattoo:['Is it supposed to hurt this much?','I want it to say “Mom” but in a cool way.','Do you do eyebrows? On purpose?'],
+ office:['I’ve been in line since Tuesday.','Take a number. The number is also in line.','They said “one more form” an hour ago.'],
+ gala:['Is that the goose from the papers?','Champagne is a personality.','I bought this dress to be seen leaving.']};
+const PATSEE=['Is that a goose?','Ma’am. There is a goose.','Don’t make eye contact.','Who let a goose in?','Is it a service goose?','There’s a sign. It’s a picture of you.'];
+const PATSHOO=['Out! OUT!','No animals in the store!','Not again.','Shoo! Go on!','We have a sign!','Get! Get!','This is a place of business!'];
+const PATGOOSE=['OUT!','Not in the store!','Get that thing out of here!','SHOO!','No geese! Read the sign!'];
+const PATNAME={pub:'Regular',tiki:'Patron',casino:'Gambler',gym:'Spectator',hall:'Neighbor',mall:'Shopper',class:'Student',pawn:'Customer',boutique:'Shopper',cafe:'Customer',diner:'Regular',pharm:'Customer',laund:'Customer',tattoo:'Client',office:'Citizen',gala:'Guest'};
+function patLook(kid){const L={skin:pick([0xf2d0b5,0xe0b18f,0xc68b59,0x8a5a3c,0x5a3a24,0xf4dcc8]),shirt:pick([0x2e86c1,0xc0392b,0x27ae60,0x8e44ad,0xf1c40f,0xe67e22,0x16a085,0xf4f4f4,0x2c3e50,0xd98aa8,0x6a8a5a]),
+ pants:pick([0x2b2b2b,0x3e5f9a,0x5a4a3a,0x7a6a5a,0x1d2b4a,0xa88a62]),hair:pick([0x1a1410,0x6b4a2f,0xb5651d,0xd8d8d8,0x2a1d14,0xe0c070,0x8a2a1a]),hairStyle:pick(['short','short','bob','curly','long','bald','mullet']),shoes:pick([0x111111,0x5a3a22,0xf4f4f4])};
+ if(Math.random()<.25)L.glasses=pick([0x222222,0x8a5a3a]);if(!kid&&Math.random()<.2)L.jacket=pick([0x2c3e50,0x5a3a22,0x1d1d1f,0x6a7a5a]);if(!kid&&Math.random()<.12)L.beard=true;if(Math.random()<.15)L.bun=true;if(!kid&&Math.random()<.1)L.cap=pick([0xc0392b,0x2c5fa8,0x1d1d1f]);return L;}
+function patBuild(I,th){return withSeed('pat'+I.id,()=>{const n=PATN[th]||0,out=[];if(!n)return out;const kid=th==='class';const seats=(I.seats||[]).filter(s=>kid?s.kind==='kid':s.kind!=='kid');
+ const spots=(I.spots||[]).filter(s=>Math.abs(s.x-I.X(0))<I.w/2-.3&&Math.abs(s.z-I.Z(0))<I.d/2-.3&&!(Math.abs(s.x-I.X(0))<1.5&&s.z-I.Z(0)>I.d/2-3));
+ // the counter: a short queue in front of each owner or clerk in this room
+ const staff=(typeof BIZOWN!=='undefined'?BIZOWN:[]).filter(a=>a.I===I);for(const a of staff){for(let q=0;q<2;q++){const d=1.3+q*.75;spots.push({x:a.pos.x+Math.sin(a.rot)*d,z:a.pos.z+Math.cos(a.rot)*d,rot:a.rot+Math.PI,queue:true});}}
+ const seatShare=kid?1:/pub|tiki|diner|cafe|casino|gala|hall|office|gym/.test(th)?.6:.25;const nSeat=Math.min(seats.length,Math.round(n*seatShare));
+ for(let k=seats.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[seats[k],seats[j]]=[seats[j],seats[k]];}
+ for(let k=spots.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[spots[k],spots[j]]=[spots[j],spots[k]];}spots.sort((a,b)=>(b.queue?1:0)-(a.queue?1:0));
+ const used=new Set();
+ for(let i=0;i<n;i++){const h=makeHuman(patLook(kid));const sc=kid?.62:1;h.g.scale.multiplyScalar(sc);h.g.visible=false;
+  const p={h,pos:V(),rot:0,spd:0,name:kid?'Student':PATNAME[th]||'Customer',h2:1.9*sc,sayCD:rand(3,12),bubbleT:0,sc,detT:0,stuckT:0,voice:kid?260:rand(110,190),st:'stand',t:rand(6,20),th,lines:{}};
+  if(i<nSeat){const s=seats[i];p.seat=s;p.st='sit';p.pos.set(s.x,0,s.z);p.rot=s.rot;}
+  else{let s=null;for(const c of spots){const k=c.x.toFixed(1)+','+c.z.toFixed(1);if(used.has(k))continue;used.add(k);s=c;break;}
+   if(!s){const S=I.sdS;for(let tries=0;tries<60&&!s;tries++){const x=(Math.random()-.5)*(I.w-1.5),z=(Math.random()-.5)*(I.d-1.5);if(S&&sdFree(S,x-.3,x+.3,z-.3,z+.3,0,1.7)&&!(Math.abs(x)<1.5&&z>I.d/2-3))s={x:I.X(x),z:I.Z(z),rot:Math.random()*6.28};}}
+   if(!s)s={x:I.X((Math.random()-.5)*2),z:I.Z(-I.d/4),rot:0};p.home=s;p.pos.set(s.x,0,s.z);p.rot=s.rot;p.st=s.queue?'queue':'stand';}
+  out.push(p);}
+ return out;});}
+function patShow(I,on){for(const p of I.pat||[]){p.h.g.visible=on;if(!on&&p.bub)p.bubbleT=0;}if(I.stray)I.stray.c.g.visible=on&&I.stray.st!=='gone';}
+function patPlace(p,dt,mode,spd){const g=p.h.g;g.position.set(p.pos.x,p.seat&&p.st==='sit'?p.seat.y-.46*p.sc:0,p.pos.z);g.rotation.y=p.rot;animHuman(p.h,dt,mode,spd||0,G.t);}
+const patStrays=()=>['raccoon','squirrel','possum','pigeon'].filter(k=>SPEC[k]);
+function patStray(I){if(!I.stray){const sp=pick(patStrays());const c=critter(specVary(SPEC[sp],sp));scene.add(c.g);I.stray={c,sp,pos:V(),rot:0,spd:0,st:'gone',t:0,detT:0,stuckT:0,swims:false};}
+ const s=I.stray;s.pos.set(I.X(rand(-.6,.6)),0,I.Z(I.d/2-.4));s.rot=Math.PI;s.st='in';s.t=rand(3,5);const tg=pick([...(I.spots||[]),...(I.seats||[])])||{x:I.X(0),z:I.Z(0)};s.tx=tg.x;s.tz=tg.z;s.c.g.visible=true;return s;}
+function patFree(I){return (I.pat||[]).filter(p=>p.st==='stand'||p.st==='queue'||p.st==='sit');}
+function patNearest(I,x,z){let best=null,bd=1e9;for(const p of patFree(I)){const d=Math.hypot(p.pos.x-x,p.pos.z-z)+(p.st==='sit'?3:0);if(d<bd){bd=d;best=p;}}return best;}
+function patBack(p){p.st=p.seat?'sit':(p.home&&p.home.queue?'queue':'stand');if(p.seat){p.pos.set(p.seat.x,0,p.seat.z);p.rot=p.seat.rot;}}
+function patTick(I,dt){const door={x:I.X(0),z:I.Z(I.d/2-.3)};
+ // the stray: in, nose about, then out at a run with someone behind it
+ const s=I.stray;if(s&&s.st!=='gone'){const run=s.st==='flee';const tx=run?door.x:s.tx,tz=run?door.z:s.tz;const at=walk(s,tx,tz,run?3.6:1.5,dt);s.t-=dt;
+  if(!run&&(at||s.t<=0)&&!s.chaser){const c=patNearest(I,s.pos.x,s.pos.z);if(c){c.prev=c.st;c.st='chase';c.tgt=s;s.chaser=c;sayText(c,pick(PATSHOO),true);}else s.st='flee';}
+  if(run&&Math.hypot(s.pos.x-door.x,s.pos.z-door.z)<.7){s.st='gone';s.c.g.visible=false;if(s.chaser){s.chaser.st='return';s.chaser.tgt=null;}s.chaser=null;PTRN.strayT=rand(35,80);}
+  const sw=Math.sin(G.t*Math.max(.1,s.spd)*3.2)*.45*Math.min(1,s.spd);s.c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
+ else{PTRN.strayT-=dt;if(PTRN.strayT<=0&&patStrays().length&&I.pat.length&&!G.dlg){patStray(I);}}
+ for(const p of I.pat){p.sayCD-=dt;
+  if(p.st==='sit'){patPlace(p,dt,'sit');if(p.sayCD<=0&&Math.random()<.004)sayText(p,pick(PATLINE[p.th]||PATLINE.office));continue;}
+  if(p.st==='chase'){const t=p.tgt;if(!t||t.st==='gone'){p.st='return';continue;}const d=Math.hypot(t.pos.x-p.pos.x,t.pos.z-p.pos.z);
+   if(d>1.6){walk(p,t.pos.x,t.pos.z,3.2,dt);patPlace(p,dt,'walk',p.spd);}else{face(p,t.pos.x,t.pos.z,dt);patPlace(p,dt,'shoo',0);if(t.st==='in'){t.st='flee';}if(p.sayCD<=0)sayText(p,pick(PATSHOO));}continue;}
+  if(p.st==='chaseG'){p.t-=dt;const d=Math.hypot(goose.pos.x-p.pos.x,goose.pos.z-p.pos.z);if(p.t<=0||INSIDE!==I){p.st='return';continue;}
+   if(d>1.7){walk(p,goose.pos.x,goose.pos.z,2.9,dt);patPlace(p,dt,'walk',p.spd);}else{face(p,goose.pos.x,goose.pos.z,dt);patPlace(p,dt,'shoo',0);const a=Math.atan2(door.x-goose.pos.x,door.z-goose.pos.z);goose.push.x+=Math.sin(a)*dt*7;goose.push.z+=Math.cos(a)*dt*7;if(p.sayCD<=0)sayText(p,pick(PATGOOSE));}continue;}
+  if(p.st==='return'||p.st==='go'){const t=p.st==='return'?(p.seat||p.home):p.go;if(!t){patBack(p);continue;}p.t-=dt;if(walk(p,t.x,t.z,1.3,dt)||p.t<-12){if(p.st==="go"){p.home=p.go;p.go=null;}p.pos.set(t.x,0,t.z);patBack(p);p.t=rand(10,26);if(!p.seat)p.rot=t.rot;}patPlace(p,dt,'walk',p.spd);continue;}
+  // standing: face the thing, idle, now and then move on to another spot
+  const want=(p.home&&p.home.rot)||p.rot;p.rot+=clamp(angD(p.rot,want),-3*dt,3*dt);patPlace(p,dt,'idle');p.t-=dt;
+  if(p.sayCD<=0&&Math.random()<.003)sayText(p,pick(PATLINE[p.th]||PATLINE.office));
+  if(p.t<=0&&p.st==='stand'){p.t=rand(10,26);const sp=(I.spots||[]).filter(s=>!(I.pat.some(q=>q!==p&&Math.hypot((q.go||q.home||q.pos).x-s.x,(q.go||q.home||q.pos).z-s.z)<.8)));if(sp.length){p.go=pick(sp);p.st='go';p.t=0;}}}}
+function patEnter(I){PTRN.goT=0;PTRN.strayT=rand(10,22);PTRN.seeT=1.2;}
+DET.tick.push(dt=>{const I=INSIDE&&INSIDE.w&&!G.prison?INSIDE:null;
+ if(PTRN.cur!==I){if(PTRN.cur)patShow(PTRN.cur,false);if(I){const th=SDMAP[I.id];if(!I.pat)I.pat=patBuild(I,th);patShow(I,true);patEnter(I);}PTRN.cur=I;}
+ if(!I||!I.pat||!I.pat.length)return;
+ if(PTRN.seeT>0){PTRN.seeT-=dt;if(PTRN.seeT<=0){const p=patNearest(I,goose.pos.x,goose.pos.z);if(p&&Math.random()<.8)sayText(p,pick(PATSEE),true);}}
+ PTRN.goT=Math.max(0,PTRN.goT-dt);patTick(I,dt);});
+// honk in a store and someone comes for you
+DET.honk.push(()=>{const I=PTRN.cur;if(!I||!I.pat||!I.pat.length||G.dlg||PTRN.goT>0)return;PTRN.goT=9;
+ for(const p of I.pat)if(Math.hypot(p.pos.x-goose.pos.x,p.pos.z-goose.pos.z)<7&&p.sayCD<=1&&Math.random()<.4)sayText(p,pick(['A GOOSE!','Oh, come on.','Is it going to do that again?','Somebody call someone.']),true);
+ const c=patNearest(I,goose.pos.x,goose.pos.z);if(c){c.st='chaseG';c.t=6;sayText(c,pick(PATGOOSE),true);}});
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
@@ -8639,6 +8734,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  sky.position.copy(camera.position);inkRender(scene,camera);}
 applyNormalMaps();
 timeUpdate(0);
+Math.random=TRUE_RANDOM;// the build is done: play is random again
 $('loadnote').textContent='Desktop browser with keyboard and mouse recommended. Unlocks are saved in this browser.';
 requestAnimationFrame(frame);
 })();
