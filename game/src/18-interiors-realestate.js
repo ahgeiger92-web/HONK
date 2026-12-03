@@ -27,8 +27,8 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
  // the door: a moulded casing round the opening
  {const cg=new THREE.Group();cg.position.set(0,0,d/2);cg.rotation.y=Math.PI;dec.add(cg);for(const sx of [-1,1])box(.14,2.42,.05,trim,sx*1.27,1.21,.03,cg);moulding(PROF.band,2.72,trim,0,2.42,0,cg);}
  // ceiling fixtures: a pendant shade on a rod at each light (the ceiling is cut away for the camera)
- for(const fx of [-w/4,w/4]){cyl(.01,.01,.5,M(0x333333),fx,h-.25,0,dec,4).castShadow=false;
-  lathe('shade',[[.05,0],[.07,0],[.24,-.22],[.25,-.24],[.05,-.03]],M(home?0xf2e2c0:0xd8dde2,{emi:0xffe8b0,emissiveIntensity:.25,side:2}),fx,h-.48,0,dec,14,false);}
+ for(const fx of [-w/4,w/4]){cyl(.01,.01,.14,M(0x333333),fx,h-.07,0,dec,4).castShadow=false;
+  lathe('shade',[[.05,0],[.07,0],[.24,-.22],[.25,-.24],[.05,-.03]],M(home?0xf2e2c0:0xd8dde2,{emi:0xffe8b0,emissiveIntensity:.25,side:2}),fx,h-.13,0,dec,14,false);}// kept above the camera's 2.85 m ceiling
  // art on the side walls in homes, in thin gilt or black frames
  if(home&&!(I.listing&&I.listing.id==='penthouse'))for(const [sx,ry] of [[-1,Math.PI/2],[1,-Math.PI/2]])for(const fz of [-d/4,d/4]){if(R(fz+sx*3)<.35)continue;const fw=.7+R(fz*2+sx)*.5,fh=fw*.75,g=new THREE.Group();g.position.set(sx*(w/2-.02),1.75,fz);g.rotation.y=ry;dec.add(g);
   const fm=M(R(sx+fz)<.5?0xb8902a:0x1d1d1f,{metalness:.3,roughness:.4});box(fw+.12,fh+.12,.04,fm,0,0,.02,g,false);mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshStandardMaterial({map:roomArtTex(Math.floor(R(fz+sx*7)*8)),roughness:.7}),0,0,.045,g,false);}
