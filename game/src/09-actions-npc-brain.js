@@ -155,11 +155,14 @@ function startFilm(n,live){if(n.state==='film'||n.active===false)return;n.state=
 function alertNearby(p){for(const n of NPCS){if(n.active===false||n.role==='animal')continue;if(dist(n.pos,p)<15&&n.state==='route'&&!n.sit){n.state='flee';n.stateT=2;}}}
 const tmpV=V();
 function walk(n,tx,tz,spd,dt){const dx=tx-n.pos.x,dz=tz-n.pos.z,d=Math.hypot(dx,dz);if(d<.2){n.spd=0;return true;}
- const want=Math.atan2(dx,dz);n.rot+=clamp(angD(n.rot,want),-8*dt,8*dt);const s=Math.min(spd,d/dt);const nx=n.pos.x+Math.sin(n.rot)*s*dt,nz=n.pos.z+Math.cos(n.rot)*s*dt;
+ // blocked: take a short detour sideways instead of running into the wall forever
+ let want=Math.atan2(dx,dz);if(n.detT>0){n.detT-=dt;want=n.detA;}n.rot+=clamp(angD(n.rot,want),-8*dt,8*dt);const s=Math.min(spd,d/dt);const nx=n.pos.x+Math.sin(n.rot)*s*dt,nz=n.pos.z+Math.cos(n.rot)*s*dt;
  if(!n.swims&&inPond(nx,nz,1.05)){if(inPond(tx,tz,1.12)){n.spd=0;n.atShore=true;return false;}
   const rx=(n.pos.x-POND.x)/POND.rx,rz=(n.pos.z-POND.z)/POND.rz;let ux=-rz*POND.rx,uz=rx*POND.rz;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;if(ux*dx+uz*dz<0){ux=-ux;uz=-uz;}
   const ox=n.pos.x+ux*s*dt,oz=n.pos.z+uz*s*dt;n.rot+=clamp(angD(n.rot,Math.atan2(ux,uz)),-8*dt,8*dt);if(inPond(ox,oz,1.02)){const k=1.06/Math.sqrt(rx*rx+rz*rz);n.pos.x=POND.x+rx*POND.rx*k;n.pos.z=POND.z+rz*POND.rz*k;}else{n.pos.x=ox;n.pos.z=oz;}n.spd=s;n.atShore=false;return false;}
- n.atShore=false;n.pos.x=nx;n.pos.z=nz;collide(n.pos,.28,0);n.spd=s;return d<.35;}
+ n.atShore=false;const px=n.pos.x,pz=n.pos.z;n.pos.x=nx;n.pos.z=nz;collide(n.pos,.28,0);const mv=Math.hypot(n.pos.x-px,n.pos.z-pz);n.spd=Math.min(s,mv/Math.max(dt,1e-4));
+ if(s>.6&&mv<s*dt*.35){n.stuckT=(n.stuckT||0)+dt;if(n.stuckT>.3){n.stuckT=0;n.stuckN=(n.stuckN||0)+1;n.detA=n.rot+(n.stuckN%2?1:-1)*rand(1.2,1.9);n.detT=rand(.6,1.1);}}else{n.stuckT=Math.max(0,(n.stuckT||0)-dt);if(n.stuckT===0&&n.detT<=0)n.stuckN=0;}
+ return d<.35;}
 function face(n,tx,tz,dt){n.rot+=clamp(angD(n.rot,Math.atan2(tx-n.pos.x,tz-n.pos.z)),-6*dt,6*dt);}
 function homeOf(n){const w=n.route[0];return w;}
 function curBlock(n){const t=G.time;let b=n.sched[n.sched.length-1];for(const q of n.sched)if(t>=q[0])b=q;return b;}

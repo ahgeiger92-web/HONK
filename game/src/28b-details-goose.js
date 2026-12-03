@@ -70,9 +70,9 @@ function reflBuild(){for(const r of REFL.list)scene.remove(r.m);REFL.list=[];con
   const r=new THREE.SkinnedMesh(o.geometry,mat);r.bindMode='detached';r.bind(o.skeleton,o.bindMatrix);r.bindMatrixInverse.identity();r.matrixAutoUpdate=false;r.frustumCulled=false;r.renderOrder=20;r.castShadow=false;r.receiveShadow=false;r.visible=false;scene.add(r);REFL.list.push({m:r,o});}
  REFL.key=src.map(o=>o.uuid).join();}
 DET.slow.push(()=>{if(!GLB.ok||!GLB.root)return;let k='';GLB.root.traverse(o=>{if(o.isSkinnedMesh)k+=o.uuid+',';});if(k.slice(0,-1)!==REFL.key)reflBuild();
- const g=goose;const pd=PUDDLES.find(p=>p.m.visible&&Math.hypot(p.x-g.pos.x,p.z-g.pos.z)<p.r+2.5);REFL.on=outdoors()&&(inPond(g.pos.x,g.pos.z,2.6)||!!pd);REFL.plane=inPond(g.pos.x,g.pos.z,2.6)?.04:pd?pd.m.position.y:.04;
+ const g=goose;const pd=PUDDLES.find(p=>p.m.visible&&Math.hypot(p.x-g.pos.x,p.z-g.pos.z)<p.r+2.5);REFL.on=outdoors()&&!g.swim&&(inPond(g.pos.x,g.pos.z,2.6)||!!pd);REFL.plane=inPond(g.pos.x,g.pos.z,2.6)?.04:pd?pd.m.position.y:.04;
  for(const r of REFL.list){if(r.m.material.color&&r.o.material.color)r.m.material.color.copy(r.o.material.color).multiplyScalar(.75);}});
-DET.anim.push(()=>{const on=REFL.on&&!goose.rag;for(const r of REFL.list){r.m.visible=on&&r.o.visible&&(r.o.parent?r.o.parent.visible!==false:true);}if(!on)return;
+DET.anim.push(()=>{const on=REFL.on&&!goose.rag&&!goose.swim;for(const r of REFL.list){r.m.visible=on&&r.o.visible&&(r.o.parent?r.o.parent.visible!==false:true);}if(!on)return;
  const y=REFL.plane;REFL.M.set(1,0,0,0, 0,-1,0,2*y, 0,0,1,0, 0,0,0,1);for(const r of REFL.list){r.m.matrix.copy(REFL.M);r.m.matrixWorldNeedsUpdate=true;}});
 // ...and the first time you see him, you hiss at him
 DET.slow.push(()=>{if(SAVE.det.mirror||!REFL.on||!REFL.list.length)return;const g=goose,f=fwd();if(g.swim||Math.abs(g.speed)>.5||!inPond(g.pos.x+f.x*1.4,g.pos.z+f.z*1.4,1))return;

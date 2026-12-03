@@ -139,7 +139,7 @@ const keys={};let locked=false,drag=null,qDown=-1,longDone=false;
 const KEYACT=[['KeyW','Waddle forward'],['KeyS','Waddle back'],['KeyA','Turn left'],['KeyD','Turn right'],['ShiftLeft','Sprint'],['Space','Flap · handbrake'],
  ['KeyE','Grab / drop'],['KeyQ','Honk'],['KeyF','Hiss'],['KeyX','Throw'],['KeyH','Aim (hold)'],['KeyG','Spread wings / glide'],['KeyT','Talk'],['KeyV','Steal / leave a vehicle'],
  ['KeyC','Crouch / sneak'],['KeyR','Eat'],['KeyZ','Sit / sleep'],['KeyP','Phone'],['KeyI','Bag'],['KeyN','Car radio'],['KeyB','Build mode'],['KeyO','Dressing room'],
- ['KeyM','Big map'],['KeyK','Clear waypoint'],['Tab','Missions & tabs'],['Equal','Speed up time'],['Minus','Slow down time']];
+ ['KeyM','Big map'],['KeyL','Headlights (driving)'],['KeyK','Clear waypoint'],['Tab','Missions & tabs'],['Equal','Speed up time'],['Minus','Slow down time']];
 const KEYDEF={};for(const [c] of KEYACT)KEYDEF[c]=c;
 let KEYB=Object.assign({},KEYDEF);try{const s=JSON.parse(localStorage.getItem('honk-keys')||'{}');for(const a in s)if(KEYDEF[a])KEYB[a]=s[a];}catch(e){}
 let KEYREV={};function keyRev(){KEYREV={};for(const a in KEYB)KEYREV[KEYB[a]]=a;}keyRev();

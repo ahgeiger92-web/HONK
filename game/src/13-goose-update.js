@@ -104,7 +104,7 @@ function stepUpdate(dt){const g=goose,spd=Math.abs(g.speed);if(!G.started||g.air
 function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ;Z.g.position.copy(g.pos);Z.g.rotation.y=g.h;
  const spd=Math.abs(g.speed);g.ph+=dt*(spd*6.5+(g.swim?2:0));const s=Math.sin(g.ph),a=clamp(spd/2.5,0,1.5);
  let by=.44,brz=0,brx=0;
- if(g.swim){by=.18+Math.sin(G.t*2)*.015;brz=Math.sin(G.t*1.3)*.03;}else if(g.sit){by=.26;}else{by=.44+Math.abs(Math.cos(g.ph))*.035*a;brz=s*.09*a;brx=-.08*clamp(spd/5,0,1);}
+ if(g.swim){by=.53+Math.sin(G.t*2)*.015;brz=Math.sin(G.t*1.3)*.03;}else if(g.sit){by=.26;}else{by=.44+Math.abs(Math.cos(g.ph))*.035*a;brz=s*.09*a;brx=-.08*clamp(spd/5,0,1);}
  if(g.crouch&&!g.swim&&!g.sit)by-=.08;
  if(g.idle==='shake'){brz+=Math.sin(G.t*40)*.15;}
  Z.body.position.y=lerp(Z.body.position.y,by,1-Math.exp(-12*dt));Z.body.rotation.z=brz;Z.body.rotation.x=lerp(Z.body.rotation.x,brx+(g.air?-.2:0),.2);
