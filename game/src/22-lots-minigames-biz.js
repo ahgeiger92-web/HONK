@@ -57,7 +57,7 @@ function lotsTalk(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&
 function lotsPrompt(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&!DRV.car)return `<span class="kbd">T</span> ${esc(DEALER[k].name)}${k==='park'?': your cars':': buy a car'}`;return null;}
 /* ---------- minigames: basketball, pickleball, mini golf ----------
    Basketball: talk to Dre at the court. 60 seconds, click to shoot at the hoop you're facing (aim with right mouse for a better look).
-   Pickleball: talk to Pat at the court by the church. First to 7. Get to the ring where the ball lands and click to hit it back.
+   Pickleball: talk to Pat at the court by the church. Real rules: diagonal serve, side-out scoring to 11 (win by 2), two-bounce rule, no volleys in the kitchen.
    Mini golf: Putt-Putt Paradise. Click to start the swing, click again to hit. Turn to aim. Three holes, par 3 each. */
 const MG={on:null,t:0,score:0};
 function mgHUD(html){let e=$('mghud');if(!e){e=document.createElement('div');e.id='mghud';e.style.cssText='position:fixed;left:50%;top:116px;transform:translateX(-50%);padding:8px 16px;border-radius:12px;background:rgba(18,20,26,.85);color:#fff;font:800 14px Inter,Arial;z-index:41;text-align:center;min-width:240px';document.body.appendChild(e);}
@@ -90,33 +90,99 @@ function bbUpdate(dt){const b=BB.ball;if(MG.on!=='bb'){if(b.position.y>-1)b.posi
 function bbFinish(){const s=MG.score;mgEnd();qev('bb',{s});BB.ball.position.y=-5;const best=SAVE.bbBest||0;if(s>best)SAVE.bbBest=s;const br=Math.floor(s/3);if(br)addBread(br,'Shootaround');skXP('strength',s*.2);persist();const dre=DRE_N();
  showDlg('Dre',`“${s} points. ${s>=30?'You got a jumper on you. A jumper. On a goose.':s>=15?'Not bad, feathers.':'Keep shooting. Your form is… avian.'}” Best: ${Math.max(best,s)}.${br?` +${br} bread.`:''}`,[['Run it back',()=>setTimeout(bbStart,60)]]);}
 // ===== pickleball =====
-const PB={x0:-62,x1:-44,z0:-21.5,z1:-12.5,net:-53,ball:null,vel:V(),st:'idle',me:0,them:0,side:0,bounces:0,ring:null,serve:'pat',hitT:0};
-{const g=new THREE.Group();scene.add(g);const P=PB,cx=(P.x0+P.x1)/2,cz=(P.z0+P.z1)/2;box(P.x1-P.x0,.04,P.z1-P.z0,M(0x3f8a6a,{roughness:.9}),cx,.02,cz,g);
- const ln=M(0xf4f4f4);for(const z of [P.z0+.3,P.z1-.3])box(P.x1-P.x0-.6,.01,.06,ln,cx,.05,z,g);for(const x of [P.x0+.3,P.x1-.3,P.net-2.1,P.net+2.1])box(.06,.01,P.z1-P.z0-.6,ln,x,.05,cz,g);box(.06,.01,P.z1-P.z0-.6,M(0xf4f4f4),cx,.05,cz,g).visible=false;
+/* Singles, by the rulebook (more or less). Serve underhand from behind the baseline, diagonally, past the
+   kitchen. Only the server scores; lose the rally on serve and it's a side out. Right court on an even score,
+   left on odd. The return of serve must bounce, and so must the third shot (two-bounce rule). No volleys from
+   the kitchen. Out, short or into the net is a fault on whoever hit it. Games to 11, win by 2. */
+const PB={x0:-62,x1:-44,z0:-21.5,z1:-12.5,net:-53,K:2.1,ball:null,vel:V(),st:'idle',me:0,them:0,bounces:0,ring:null,serve:'pat',hitter:null,shots:0,call:'',callT:0,netX:false};
+const PBCZ=(PB.z0+PB.z1)/2;
+function pbPaddle(col,p){const g=new THREE.Group();const f=box(.2,.25,.014,M(col,{roughness:.45}),0,.2,0,g);box(.21,.012,.018,M(0x222222),0,.33,0,g);cyl(.016,.018,.13,M(0x1c1c1c),0,.02,0,g,8);if(p)p.add(g);return g;}
+{const g=new THREE.Group();scene.add(g);const P=PB,cx=(P.x0+P.x1)/2,cz=PBCZ;box(P.x1-P.x0,.04,P.z1-P.z0,M(0x3f8a6a,{roughness:.9}),cx,.02,cz,g);
+ const ln=M(0xf4f4f4);for(const z of [P.z0+.3,P.z1-.3])box(P.x1-P.x0-.6,.01,.06,ln,cx,.05,z,g);for(const x of [P.x0+.3,P.x1-.3,P.net-P.K,P.net+P.K])box(.06,.01,P.z1-P.z0-.6,ln,x,.05,cz,g);
+ // centre service lines: baseline to kitchen line, both halves. The kitchen gets a different colour so nobody can claim they didn't see it
+ for(const [a,b] of [[P.x0+.3,P.net-P.K],[P.net+P.K,P.x1-.3]])box(b-a,.01,.06,ln,(a+b)/2,.05,cz,g);for(const s of [-1,1])box(P.K-.03,.012,P.z1-P.z0-.66,M(0x2f6f9a,{roughness:.9}),P.net+s*(P.K/2),.035,cz,g);
  box(.05,.9,P.z1-P.z0,new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.45}),P.net,.45,cz,g);box(.07,.06,P.z1-P.z0+.2,M(0xf4f4f4),P.net,.92,cz,g);for(const z of [P.z0-.1,P.z1+.1])cyl(.04,.04,1,M(0x555555),P.net,.5,z,g,6);
  addCol(P.net-.05,P.net+.05,P.z0,P.z1,.9);const t=signTex('PICKLEBALL · TALK TO PAT','#3f8a6a','#ffffff',1024,120,'900 60px Arial');mesh(new THREE.PlaneGeometry(4,.47),new THREE.MeshStandardMaterial({map:t}),cx,1.4,P.z0-.6,g,false).rotation.y=Math.PI;cyl(.04,.04,1.6,M(0x555555),cx-1.8,.8,P.z0-.62,g,6);cyl(.04,.04,1.6,M(0x555555),cx+1.8,.8,P.z0-.62,g,6);
- PB.ball=sph(.07,PBM,cx,-5,cz,scene,10,8);PB.ring=mesh(new THREE.RingGeometry(.35,.5,20),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.75,side:THREE.DoubleSide}),0,.06,0,scene,false);PB.ring.rotation.x=-Math.PI/2;PB.ring.visible=false;}
+ const r=signTex('RULES: SERVE DIAGONAL · LET IT BOUNCE TWICE · STAY OUT OF THE KITCHEN · TO 11, WIN BY 2','#f4f4f4','#2f6f9a',1400,90,'800 36px Arial');mesh(new THREE.PlaneGeometry(4,.26),new THREE.MeshStandardMaterial({map:r}),cx,.95,P.z0-.6,g,false).rotation.y=Math.PI;
+ // the paddle rack
+ const rx=P.x0-1.6,rz=P.z0-.8;box(.9,.06,.25,M(0x6b4a2a),rx,.75,rz,g);for(const s of [-1,1])box(.05,.8,.05,M(0x6b4a2a),rx+s*.42,.4,rz,g);
+ PB.ball=sph(.07,PBM,cx,-5,cz,scene,10,8);PB.ring=mesh(new THREE.RingGeometry(.35,.5,20),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.75,side:THREE.DoubleSide}),0,.06,0,scene,false);PB.ring.rotation.x=-Math.PI/2;PB.ring.visible=false;
+ PB.box=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}),0,.06,0,scene,false);PB.box.rotation.x=-Math.PI/2;PB.box.visible=false;
+ PB.gPad=pbPaddle(0xf2c230);PB.gPad.visible=false;scene.add(PB.gPad);}
 const PAT={h:makeHuman({skin:0xf2d0b5,shirt:0xf4f4f4,pants:0xf4f4f4,shorts:true,short:true,hair:0xd8d8d8,hairStyle:'bob',cap:0xf4f4f4,shoes:0xf4f4f4}),pos:V(-48,0,-17),rot:-Math.PI/2,name:'Pat',h2:1.9,sayCD:0,bubbleT:0,spd:0};PAT.h.g.position.copy(PAT.pos);
-function pbStart(){MG.on='pb';PB.me=0;PB.them=0;PB.serve='pat';goose.pos.set(-58,0,-17);goose.h=Math.PI/2;pbServe();toast(`<em>Pickleball!</em>First to 7. Get to the yellow ring and ${relabel('<span class="kbd">Click</span>')} to hit it back. Where you face is where it goes.`);}
-function pbLaunch(fromX,fromZ,toGoose,tx,tz){const P=PB;const T=rand(1.1,1.5);PB.ball.position.set(fromX,1,fromZ);PB.vel.set((tx-fromX)/T,(0-1+.5*9.8*T*T)/T,(tz-fromZ)/T);PB.st='fly';PB.toGoose=toGoose;PB.bounces=0;PB.land={x:tx,z:tz};PB.ring.visible=toGoose;PB.ring.position.set(tx,.06,tz);}
-function pbServe(){const P=PB;if(PB.serve==='pat')pbLaunch(PAT.pos.x,PAT.pos.z,true,rand(P.x0+1.5,P.net-2.5),rand(P.z0+1,P.z1-1));else pbLaunch(goose.pos.x,goose.pos.z,false,rand(P.net+2.5,P.x1-1.5),rand(P.z0+1,P.z1-1));}
-function pbPoint(me){if(me)PB.me++;else PB.them++;PB.st='wait';PB.wt=1.2;PB.ring.visible=false;PB.serve=me?'me':'pat';sTone(null,me?700:300,me?1000:200,.2,'triangle',.08);sayText(PAT,me?pick(['Nice shot!','Oh, come ON.','Lucky.']):pick(['Point Pat!','Dink!','You gotta move your feet. You have feet.']),true);
- if(PB.me>=7||PB.them>=7){const won=PB.me>PB.them;mgEnd();PB.ball.position.y=-5;SAVE.pbWins=(SAVE.pbWins||0)+(won?1:0);if(won)addBread(8,'Beat Pat at pickleball');skXP('stamina',6);persist();setTimeout(()=>showDlg('Pat',won?`“${PB.me}–${PB.them}. You beat me. I’ve been playing for forty years. You’ve been alive for three.”`:`“${PB.them}–${PB.me}. Good game. You’ll get there. Watch the kitchen line.”`,[['Rematch',()=>setTimeout(pbStart,60)]]),500);}}
-function pbClick(){if(MG.on!=='pb'||PB.st!=='fly'||!PB.toGoose)return false;const b=PB.ball.position;const d=Math.hypot(b.x-goose.pos.x,b.z-goose.pos.z);goose.peckT=.3;
- if(d<1.4&&b.y<1.6&&(PB.bounces>=1||b.y>.4)){const f=fwd();const aim=Math.atan2(f.x,f.z);const P=PB;let tx=goose.pos.x+Math.sin(aim)*rand(8,13),tz=goose.pos.z+Math.cos(aim)*rand(6,13)*.6;tx=Math.max(tx,P.net+1.2);
-  sTone(b,600,700,.04,'square',.1);pbLaunch(b.x,b.z,false,tx,tz);skXP('stamina',.5);return true;}
+{const pd=pbPaddle(0x2f6f9a,PAT.h.arms[0].hand);pd.rotation.x=-Math.PI/2;pd.position.set(0,-.05,.04);}
+// loose paddles in the rack (carry one around; bring it to a match if you like)
+setTimeout(()=>{try{for(let i=0;i<3;i++){const o=addObj('paddle','Pickleball paddle',PB.x0-1.9+i*.3,.8,PB.z0-.8,'none');o.rest=true;}}catch(e){}},0);
+const PBN=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
+const pbSide=x=>x<PB.net?'me':'pat';
+const pbIn=(x,z)=>x>=PB.x0&&x<=PB.x1&&z>=PB.z0&&z<=PB.z1;
+function pbCall(t,s){PB.call=t;PB.callT=s||2.4;}
+// which half of the court (z sign) a server stands in: right on even, left on odd. The goose faces +x (right is +z); Pat faces -x (right is -z)
+function pbServerZ(){const sc=PB.serve==='me'?PB.me:PB.them;const right=sc%2===0;return PB.serve==='me'?(right?1:-1):(right?-1:1);}
+function pbStart(){MG.on='pb';PB.me=0;PB.them=0;PB.serve=Math.random()<.5?'pat':'me';
+ const h=goose.holding;let own=false;if(h&&h.kind==='paddle'){own=true;}else{if(h)dropHeld(true);}PB.own=own;PB.gPad.visible=!own;
+ pbSetup();toast(`<em>Pickleball.</em>${own?'You brought your own paddle. Pat respects that.':'Pat lends you a paddle. You hold it in your beak.'} Serve diagonally, let the serve and the return bounce, no volleys from the kitchen (the blue part). To 11, win by 2. ${relabel('<span class="kbd">Click</span>')} to hit; where you face is where it goes.`);
+ sayText(PAT,PB.serve==='me'?'Your serve. Zero–zero. Go.':'My serve. Zero–zero.',true);}
+function pbSetup(){const P=PB,zs=pbServerZ();PB.setupT=0;PB.st=PB.serve==='me'?'serveMe':'wait';PB.wt=1.4;PB.shots=0;PB.hitter=null;PB.ring.visible=false;PB.ball.position.y=-5;
+ if(PB.serve==='me'){goose.pos.set(P.x0-.5,0,PBCZ+zs*2.2);goose.h=Math.PI/2-zs*.35;PAT.pos.set(P.x1-.6,0,PBCZ-zs*2.2);
+  // highlight the box the serve has to land in
+  PB.box.visible=true;PB.box.scale.set(P.x1-.3-(P.net+P.K),(P.z1-P.z0)/2-.3,1);PB.box.position.set((P.x1-.3+P.net+P.K)/2,.06,PBCZ-zs*(P.z1-P.z0)/4);}
+ else{PAT.pos.set(P.x1+.5,0,PBCZ+zs*2.2);goose.pos.set(P.x0+.6,0,PBCZ-zs*2.2);goose.h=Math.PI/2;PB.box.visible=false;}
+ goose.vel&&goose.vel.set(0,0,0);}
+function pbLaunch(fromX,fromZ,tx,tz,who,T){const P=PB;T=T||rand(1.1,1.5);PB.ball.position.set(fromX,1,fromZ);PB.vel.set((tx-fromX)/T,(0-1+.5*9.8*T*T)/T,(tz-fromZ)/T);PB.st='fly';PB.hitter=who;PB.toGoose=who==='pat';PB.bounces=0;PB.shots++;PB.land={x:tx,z:tz};PB.netX=false;PB.ring.visible=PB.toGoose;PB.ring.position.set(tx,.06,tz);}
+// a rally ends: winner of the rally is 'me' or 'pat'
+function pbRally(win,why){const P=PB;PB.st='wait';PB.wt=1.6;PB.ring.visible=false;PB.box.visible=false;
+ if(win===PB.serve){if(win==='me')PB.me++;else PB.them++;pbCall(`${why} · Point ${win==='me'?'goose':'Pat'}`);sTone(null,win==='me'?700:300,win==='me'?1000:200,.2,'triangle',.08);}
+ else{PB.serve=win;pbCall(`${why} · Side out. ${win==='me'?'Your':'Pat’s'} serve`);sTone(null,500,500,.12,'triangle',.06);}
+ if(win==='me')sayText(PAT,pick(['Nice shot!','Oh, come ON.','Lucky.','Good get.']),true);else sayText(PAT,pick(['Dink!','You gotta move your feet. You have feet.','That’s a fault, hon.','Rules are rules.']),true);
+ const a=PB.me,b=PB.them;if((a>=11||b>=11)&&Math.abs(a-b)>=2){const won=a>b;mgEnd();PB.ball.position.y=-5;PB.gPad.visible=false;SAVE.pbWins=(SAVE.pbWins||0)+(won?1:0);if(won)addBread(8,'Beat Pat at pickleball');skXP('stamina',6);persist();
+  setTimeout(()=>showDlg('Pat',won?`“${a}–${b}. You beat me. I’ve been playing for forty years. You’ve been alive for three.”`:`“${b}–${a}. Good game. You’ll get there. Watch the kitchen line.”`,[['Rematch',()=>setTimeout(pbStart,60)]]),500);return;}
+ PB.setupT=1.3;PB.wt=99;}
+function pbNext(){pbSetup();const s=PB.serve==='me'?PB.me:PB.them,r=PB.serve==='me'?PB.them:PB.me;if(PB.serve==='pat')sayText(PAT,`${PBN[s]||s}–${PBN[r]||r}.`,true);else pbCall(`Your serve: ${s}–${r}. Serve from the ${s%2?'left':'right'}.`,2);}
+function pbFault(who,why){pbRally(who==='me'?'pat':'me',why);}
+function pbClick(){if(MG.on!=='pb')return false;const P=PB,b=PB.ball.position,f=fwd();goose.peckT=.3;
+ if(PB.st==='serveMe'){// underhand from behind the baseline; aim by facing
+  const aim=Math.atan2(f.x,f.z);const dd=rand(12,17.5);const tx=goose.pos.x+Math.sin(aim)*dd,tz=goose.pos.z+Math.cos(aim)*dd;PB.shots=0;pbLaunch(goose.pos.x+.3,goose.pos.z,tx,tz,'me',rand(1.2,1.45));PB.ball.position.y=.6;sTone(b,600,700,.04,'square',.1);return true;}
+ if(PB.st!=='fly'||!PB.toGoose)return false;const d=Math.hypot(b.x-goose.pos.x,b.z-goose.pos.z);
+ if(d<1.4&&b.y<1.6&&(PB.bounces>=1||b.y>.4)){
+  if(PB.bounces===0&&PB.shots<3){pbFault('me','Fault: two-bounce rule. Let it bounce');return true;}
+  if(PB.bounces===0&&goose.pos.x>P.net-P.K){pbFault('me','Fault: volley from the kitchen');return true;}
+  const aim=Math.atan2(f.x,f.z);let tx=goose.pos.x+Math.sin(aim)*rand(8,13),tz=goose.pos.z+Math.cos(aim)*rand(6,13)*.6;
+  if(Math.random()<.04+(b.y<.15?.06:0)){tx=P.net-.5;}// dumped it into the net
+  sTone(b,600,700,.04,'square',.1);pbLaunch(b.x,b.z,tx,tz,'me');skXP('stamina',.5);return true;}
  sNoise(goose.pos,{len:.1,type:'highpass',f:2000,vol:.06});return true;}
-function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;if(PB.ball.position.y>-1)PB.ball.position.y=-5;animHuman(PAT.h,dt,'idle',0,G.t);return;}const P=PB,b=PB.ball.position;
- if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0)pbServe();}
- else if(PB.st==='fly'){PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+function pbPatServe(){const P=PB,zs=pbServerZ();const bad=Math.random()<.06;const tx=bad?rand(P.net-P.K+.2,P.net-.4):rand(P.x0+.8,P.net-P.K-.4);const tz=PBCZ-zs*rand(.6,(P.z1-P.z0)/2-.6);PB.shots=0;pbLaunch(PAT.pos.x,PAT.pos.z,tx,tz,'pat',rand(1.25,1.5));PB.ball.position.y=.6;sTone(PB.ball.position,620,720,.04,'square',.1);}
+function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;PB.box.visible=false;PB.gPad.visible=false;if(PB.ball.position.y>-1)PB.ball.position.y=-5;animHuman(PAT.h,dt,'idle',0,G.t);return;}const P=PB,b=PB.ball.position;PB.callT-=dt;
+ if(PB.gPad.visible){const t=billTip();PB.gPad.position.copy(t);PB.gPad.position.y-=.05;PB.gPad.rotation.set(0,goose.h,0,'YXZ');PB.gPad.rotateX(Math.PI/2.4);}
+ if(PB.setupT>0){PB.setupT-=dt;if(PB.setupT<=0)pbNext();}
+ else if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0&&PB.serve==='pat')pbPatServe();}
+ else if(PB.st==='serveMe'){goose.pos.x=Math.min(goose.pos.x,P.x0-.2);// stay behind the baseline until you serve
+  const zs=pbServerZ();if((goose.pos.z-PBCZ)*zs<0)goose.pos.z=PBCZ;}
+ else if(PB.st==='fly'){const px=b.x;PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+  // the net
+  if(!PB.netX&&(px-P.net)*(b.x-P.net)<=0&&b.z>P.z0&&b.z<P.z1){PB.netX=true;if(b.y<.92){b.x=px;PB.vel.x*=-.15;PB.vel.z*=.3;pbCall('Into the net');}}
   if(b.y<.07){b.y=.07;PB.vel.y=Math.abs(PB.vel.y)*.6;PB.vel.x*=.8;PB.vel.z*=.8;PB.bounces++;sTone(b,500,420,.03,'square',.05);
-   const out=b.x<P.x0||b.x>P.x1||b.z<P.z0||b.z>P.z1;if(PB.bounces===1&&out){pbPoint(PB.toGoose);return;}if(PB.bounces>=2){pbPoint(!PB.toGoose);return;}}
-  // Pat chases balls on his side
-  if(!PB.toGoose){const L=PB.land;const dx=L.x-PAT.pos.x,dz=L.z-PAT.pos.z,d=Math.hypot(dx,dz);const sp=3.6;if(d>.3){PAT.pos.x+=dx/d*Math.min(d,sp*dt);PAT.pos.z+=dz/d*Math.min(d,sp*dt);PAT.spd=sp;}else PAT.spd=0;PAT.rot=Math.atan2(dx,dz);
-   const bd=Math.hypot(b.x-PAT.pos.x,b.z-PAT.pos.z);if(bd<1.1&&b.y<1.5&&PB.bounces>=1){if(Math.random()<.86){pbLaunch(b.x,b.z,true,rand(P.x0+1,P.net-1.5),rand(P.z0+.8,P.z1-.8));sTone(b,620,720,.04,'square',.1);}else{PB.st='wait';PB.wt=1.2;sayText(PAT,'Whiff!',true);PB.me++;PB.serve='me';PB.ring.visible=false;if(PB.me>=7){PB.me--;pbPoint(true);}}}}}
+   const hit=PB.hitter,recv=hit==='me'?'pat':'me';
+   if(PB.bounces===1){
+    if(!pbIn(b.x,b.z)){pbFault(hit,hit==='me'?'Your shot lands out':'Pat hits it out');return;}
+    if(pbSide(b.x)===hit){pbFault(hit,hit==='me'?'You put it in the net':'Pat nets it');return;}
+    if(PB.shots===1){// the serve: diagonal box, past the kitchen
+     const zs=pbServerZ();const kitchen=Math.abs(b.x-P.net)<P.K;const wrong=(b.z-PBCZ)*zs>0;
+     if(kitchen){pbFault(hit,'Fault: serve landed in the kitchen');return;}if(wrong){pbFault(hit,'Fault: serve has to go diagonal');return;}}}
+   else if(PB.bounces>=2){pbRally(hit,hit==='me'?'Winner! Pat couldn’t reach it':'Pat’s shot gets past you');return;}}
+  // Pat: let the serve and the return bounce; otherwise volley if it's comfortable and he's out of the kitchen
+  if(PB.toGoose===false){const L=PB.land;const dx=L.x-PAT.pos.x,dz=L.z-PAT.pos.z,d=Math.hypot(dx,dz);const sp=3.6;if(d>.3){PAT.pos.x+=dx/d*Math.min(d,sp*dt);PAT.pos.z+=dz/d*Math.min(d,sp*dt);PAT.spd=sp;}else PAT.spd=0;PAT.rot=Math.atan2(dx,dz);
+   const bd=Math.hypot(b.x-PAT.pos.x,b.z-PAT.pos.z);const canVolley=PB.shots>=3&&PAT.pos.x>P.net+P.K&&b.y>.5&&b.y<1.5&&b.x>P.net;
+   if(bd<1.1&&b.y<1.5&&(PB.bounces>=1||canVolley)&&pbSide(b.x)==='pat'){const r=Math.random();let tx,tz;
+    if(r<.06){tx=rand(P.x0-2.5,P.x0-.6);tz=rand(P.z0+.8,P.z1-.8);}// long
+    else if(r<.11){tx=P.net+.5;tz=b.z;}// net
+    else if(r<.25){tx=rand(P.net-P.K+.2,P.net-.5);tz=rand(P.z0+.8,P.z1-.8);}// a dink into the kitchen
+    else{tx=rand(P.x0+1,P.net-1.5);tz=rand(P.z0+.8,P.z1-.8);}
+    pbLaunch(b.x,b.z,tx,tz,'pat',PB.bounces===0?rand(.9,1.1):undefined);sTone(b,620,720,.04,'square',.1);}}}
  PAT.pos.x=clamp(PAT.pos.x,P.net+.8,P.x1+1.5);PAT.pos.z=clamp(PAT.pos.z,P.z0-1,P.z1+1);PAT.h.g.position.copy(PAT.pos);PAT.h.g.rotation.y=PAT.rot;animHuman(PAT.h,dt,PAT.spd>.3?'walk':'idle',PAT.spd,G.t);
- if(goose.pos.x>P.net-.3)goose.pos.x=P.net-.3;if(Math.hypot(goose.pos.x-(P.x0+P.x1)/2,goose.pos.z-(P.z0+P.z1)/2)>20){toast('<em>Left the court.</em>Pat wins by forfeit.');mgEnd();return;}
- mgHUD(`🏓 PICKLEBALL · You <span style="color:#f2c230">${PB.me}</span> – ${PB.them} Pat · first to 7`);}
+ if(goose.pos.x>P.net-.3)goose.pos.x=P.net-.3;if(Math.hypot(goose.pos.x-(P.x0+P.x1)/2,goose.pos.z-PBCZ)>20){toast('<em>Left the court.</em>Pat wins by forfeit.');mgEnd();return;}
+ const sv=PB.serve==='me',s=sv?PB.me:PB.them,r=sv?PB.them:PB.me;
+ mgHUD(`🏓 PICKLEBALL · You <span style="color:#f2c230">${PB.me}</span> – ${PB.them} Pat · ${sv?'your':'Pat’s'} serve (${s}–${r}) · to 11, win by 2${PB.callT>0?`<br><span style="color:#f2c230">${PB.call}</span>`:PB.st==='serveMe'?'<br>Serve: face the yellow box and click':''}`);}
 // ===== mini golf =====
 const GOLF={x0:-90,x1:-64,z0:-92,z1:-72,holes:[],h:0,strokes:0,total:[],ball:null,vel:V(),st:'idle',pow:0,pdir:1,aim:null};
 {const g=new THREE.Group();scene.add(g);const G2=GOLF;const felt=M(0x2f9e4a,{roughness:1}),wall=M(0xe8e3d8,{roughness:.6});
@@ -155,7 +221,7 @@ function mgUpdate(dt){bbUpdate(dt);pbUpdate(dt);golfUpdate(dt);}
 function mgClick(){if(MG.on==='bb'){bbShoot();return true;}if(MG.on==='pb')return pbClick();if(MG.on==='golf')return golfClick();return false;}
 function mgTalk(){if(MG.on||DRV.car||INSIDE)return false;const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14){showDlg('Dre',(SAVE.met.dre?'':(SAVE.met.dre=1,scriptTx(CHAT.dre.first)+'\n\n'))+`“Wanna shoot around? 60 seconds. Twos and threes.” Best: ${SAVE.bbBest||0}.`,[['Shootaround',()=>setTimeout(bbStart,60)]]);return true;}
  if(BB.hoops.some(h=>Math.hypot(goose.pos.x-h.x,goose.pos.z-(h.z-h.f*.9))<2.2)){bbStart();return true;}
- if(dist(PAT.pos,goose.pos)<3){showDlg('Pat',`“Pickleball? First to seven. I’ll go easy on you.” (Pat will not go easy on you.)`,[['Play Pat',()=>setTimeout(pbStart,60)]]);return true;}
+ if(dist(PAT.pos,goose.pos)<3){showDlg('Pat',`“Pickleball? Eleven, win by two. Real rules. I’ll go easy on you.” (Pat will not go easy on you.)`,[['Play Pat',()=>setTimeout(pbStart,60)]]);return true;}
  if(Math.hypot(goose.pos.x-GOLF.sign.x,goose.pos.z-GOLF.sign.z)<3){showDlg('Putt-Putt Paradise',`Three holes, par 3 each. The third one has a windmill. $3. Best: ${SAVE.golfBest||'—'}.`,[['Play ($3)',()=>setTimeout(golfStart,60)]]);return true;}return false;}
 function mgPrompt(){if(MG.on)return MG.on==='golf'?(GOLF.st==='swing'?'<span class="kbd">Click</span> Hit!':'<span class="kbd">A</span>/<span class="kbd">D</span> aim · <span class="kbd">Click</span> swing'):MG.on==='pb'?'Get to the ring · <span class="kbd">Click</span> hit':'<span class="kbd">Click</span> shoot · hold right mouse to aim';if(DRV.car||INSIDE)return null;
  const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14)return '<span class="kbd">T</span> Shoot around with Dre';if(BB.hoops.some(h=>Math.hypot(goose.pos.x-h.x,goose.pos.z-(h.z-h.f*.9))<2.2))return '<span class="kbd">T</span> Shootaround (60 s)';if(dist(PAT.pos,goose.pos)<3)return '<span class="kbd">T</span> Play pickleball with Pat';if(Math.hypot(goose.pos.x-GOLF.sign.x,goose.pos.z-GOLF.sign.z)<3)return '<span class="kbd">T</span> Putt-Putt Paradise ($3)';return null;}
@@ -219,3 +285,10 @@ function clubEnd(won){const a=CLUB.foe;if(!a)return;CLUB.foe=null;setTimeout(()=
 function clubUpdate(dt){if(INSIDE!==CLUB)return;animHuman(VINNIE.h,dt,'idle',0,G.t);for(const m of CLUB.crowd){m.g.rotation.x=Math.sin(G.t*6+m.g.position.x)*.05;}
  const a=CLUB.foe;if(!a)return;if(a.fight)fightActor(a,dt);const m=a.mesh;m.g.position.set(a.pos.x,0,a.pos.z);m.g.rotation.y=a.rot;fightPose(a);fightUpdate(dt);
  if(!a.fight){clubEnd(false);return;}if(a.fight.st==='down'&&!a.won){a.won=true;clubEnd(true);}}
+/* pickleball gets a broadcast camera: high behind the goose's baseline, looking down the court, so the
+   building behind the court can't get in the way */
+const PBCAM={k:0,pos:V(),look:V()};
+{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);PBCAM.k=approach(PBCAM.k,MG.on==='pb'&&!DRV.car?1:0,dt*2.5);if(PBCAM.k<=0)return;const P=PB,e=PBCAM.k*PBCAM.k*(3-2*PBCAM.k);
+ const w=V(P.x0-3.6,7.4,PBCZ+(goose.pos.z-PBCZ)*.45),l=V(P.net-2.5,.2,PBCZ+(goose.pos.z-PBCZ)*.3);
+ if(PBCAM.pos.y===0){PBCAM.pos.copy(w);PBCAM.look.copy(l);}PBCAM.pos.lerp(w,1-Math.exp(-5*dt));PBCAM.look.lerp(l,1-Math.exp(-5*dt));
+ camera.position.lerp(PBCAM.pos,e);const lk=V(0,0,-1).applyQuaternion(camera.quaternion).multiplyScalar(10).add(camera.position);camera.lookAt(lk.lerp(PBCAM.look,e));};}
