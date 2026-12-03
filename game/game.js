@@ -765,6 +765,7 @@ function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;con
  case 'melon':{const m=sph(.18,M(0x2e6b2f,{roughness:.5}),0,.18,0,g);m.scale.z=1.3;h=.36;r=.22;mass=5;break;}
  case 'chainsaw':{box(.14,.16,.32,M(0xe8641c,{roughness:.5}),0,.09,0,g);box(.04,.06,.5,M(0xb8bec4,{metalness:.8,roughness:.3}),0,.08,.4,g);box(.1,.05,.12,M(0x222222),0,.19,-.08,g);h=.2;r=.3;mass=1.8;break;}
  case 'wrench':{box(.035,.025,.3,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,0,g);box(.09,.025,.05,M(0x9aa0a6,{metalness:.8,roughness:.3}),0,.015,.16,g);h=.03;r=.17;mass=.6;break;}
+ case 'paddle':{const pd=pbPaddle(0x2f6f9a,g);pd.rotation.x=-Math.PI/2;pd.position.y=.03;h=.05;r=.22;mass=.4;break;}
  case 'crate':{const w=M(0xb08850,{roughness:.9});box(.7,.6,.7,w,0,.3,0,g);for(const y of [.12,.48])box(.72,.07,.72,M(0x8a6a3c,{roughness:.9}),0,y,0,g);h=.62;r=.42;mass=15;break;}
  case 'pallet':{const w=M(0xc2a070,{roughness:.95});for(const z of [-.42,0,.42])box(1.1,.04,.16,w,0,.13,z,g);for(const x of [-.45,0,.45])box(.12,.1,1,w,x,.05,0,g);h=.15;r=.55;mass=8;break;}
  case 'toolbox':{box(.42,.2,.2,M(0xc0392b,{roughness:.5,metalness:.3}),0,.1,0,g);box(.2,.04,.03,M(0x222222),0,.23,0,g);h=.25;r=.24;mass=4;break;}
@@ -2559,7 +2560,7 @@ function carsUpdate(dt){let stopped=0,blockedAny=false;if(!TCOP.car)tcopMake();t
    // two cars nosed into each other at a junction: after a while one squeezes past
    c.ghostT=Math.max(0,(c.ghostT||0)-dt);if(free&&c.v<.3&&!c.blocked&&tv<.5)c.waitT=(c.waitT||0)+dt;else c.waitT=0;if(c.waitT>5){c.waitT=0;c.ghostT=2.5;}}for(const o of PARKED)if(onRoad(o.pos.x,o.pos.z))chk(o.pos,false);if(TRUCK.g.visible&&onRoad(TRUCK.pos.x,TRUCK.pos.z)&&DRV.car!==TRUCK)chk(TRUCK.pos,false);for(const n of NPCS)if(n.active!==false)chk(n.pos,false);chk(DOG.pos,false);for(const f of FRIENDS)if(f.follow)chk(f.pos,true);
   for(const t of TREES)if(t.state==='down'&&t.onRoad){const dx=Math.sin(t.fa),dz=Math.cos(t.fa);for(let k=1;k<=5;k++)chk({x:t.x+dx*k*1.1*t.s,z:t.z+dz*k*1.1*t.s},true);}
-  let yield_=false;for(const r of RESP){const rc=r.car;if(rc===c||!rc.g.visible||rc.v<2||r.state==='leave')continue;if(Math.hypot(rc.pos.x-c.pos.x,rc.pos.z-c.pos.z)<26){yield_=true;break;}}if(DRV.car&&((DRV.car.lr&&DRV.car.siren)||EQ('sirenhat'))&&DRV.car.v>3&&Math.hypot(DRV.car.pos.x-c.pos.x,DRV.car.pos.z-c.pos.z)<26)yield_=true;if(yield_){tv=0;c.pullT=2.5;}c.pullT=Math.max(0,(c.pullT||0)-dt);c.off=approach(c.off||0,c.pullT>0?1.5:0,1.6*dt);
+  let yield_=false;for(const r of RESP){const rc=r.car;if(rc===c||!rc.g.visible||rc.v<2||r.state==='leave')continue;if(Math.hypot(rc.pos.x-c.pos.x,rc.pos.z-c.pos.z)<26){yield_=true;break;}}if(DRV.car&&((DRV.car.lr&&DRV.car.siren)||EQ('sirenhat'))&&DRV.car.v>3&&Math.hypot(DRV.car.pos.x-c.pos.x,DRV.car.pos.z-c.pos.z)<26)yield_=true;if(yield_||c.hold){tv=0;c.pullT=Math.max(c.pullT||0,2.5);}c.pullT=Math.max(0,(c.pullT||0)-dt);c.off=approach(c.off||0,c.pullT>0?1.5:0,1.6*dt);
   if(c.tr){trafMove(c,tv,dt);}else{c.v=approach(c.v,tv,(tv<c.v?14:3.5)*dt);c.s+=c.v*dt;
   pathAt(c.lane,c.s,cp);{let px=cp.dz,pz=-cp.dx;const out=px*cp.x/RX+pz*cp.z/RZ>0;if(out!==(c.lane===LANES[1])){px=-px;pz=-pz;}cp.x+=px*(c.off||0);cp.z+=pz*(c.off||0);}c.pos.set(cp.x,0,cp.z);c.dir.x=cp.dx;c.dir.z=cp.dz;c.g.position.copy(c.pos);c.g.rotation.y=Math.atan2(cp.dx,cp.dz);}
   if(c.blocked&&!c.wasBlocked&&c.v>4.5&&G.t>(c.brakeCD||0)){c.brakeCD=G.t+5;playFile('brake',c.pos,.8);}c.wasBlocked=c.blocked;
@@ -4319,7 +4320,7 @@ function lotsTalk(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&
 function lotsPrompt(){for(const k in DEALER)if(dist(DEALER[k].pos,goose.pos)<2.8&&!DRV.car)return `<span class="kbd">T</span> ${esc(DEALER[k].name)}${k==='park'?': your cars':': buy a car'}`;return null;}
 /* ---------- minigames: basketball, pickleball, mini golf ----------
    Basketball: talk to Dre at the court. 60 seconds, click to shoot at the hoop you're facing (aim with right mouse for a better look).
-   Pickleball: talk to Pat at the court by the church. First to 7. Get to the ring where the ball lands and click to hit it back.
+   Pickleball: talk to Pat at the court by the church. Real rules: diagonal serve, side-out scoring to 11 (win by 2), two-bounce rule, no volleys in the kitchen.
    Mini golf: Putt-Putt Paradise. Click to start the swing, click again to hit. Turn to aim. Three holes, par 3 each. */
 const MG={on:null,t:0,score:0};
 function mgHUD(html){let e=$('mghud');if(!e){e=document.createElement('div');e.id='mghud';e.style.cssText='position:fixed;left:50%;top:116px;transform:translateX(-50%);padding:8px 16px;border-radius:12px;background:rgba(18,20,26,.85);color:#fff;font:800 14px Inter,Arial;z-index:41;text-align:center;min-width:240px';document.body.appendChild(e);}
@@ -4352,33 +4353,99 @@ function bbUpdate(dt){const b=BB.ball;if(MG.on!=='bb'){if(b.position.y>-1)b.posi
 function bbFinish(){const s=MG.score;mgEnd();qev('bb',{s});BB.ball.position.y=-5;const best=SAVE.bbBest||0;if(s>best)SAVE.bbBest=s;const br=Math.floor(s/3);if(br)addBread(br,'Shootaround');skXP('strength',s*.2);persist();const dre=DRE_N();
  showDlg('Dre',`“${s} points. ${s>=30?'You got a jumper on you. A jumper. On a goose.':s>=15?'Not bad, feathers.':'Keep shooting. Your form is… avian.'}” Best: ${Math.max(best,s)}.${br?` +${br} bread.`:''}`,[['Run it back',()=>setTimeout(bbStart,60)]]);}
 // ===== pickleball =====
-const PB={x0:-62,x1:-44,z0:-21.5,z1:-12.5,net:-53,ball:null,vel:V(),st:'idle',me:0,them:0,side:0,bounces:0,ring:null,serve:'pat',hitT:0};
-{const g=new THREE.Group();scene.add(g);const P=PB,cx=(P.x0+P.x1)/2,cz=(P.z0+P.z1)/2;box(P.x1-P.x0,.04,P.z1-P.z0,M(0x3f8a6a,{roughness:.9}),cx,.02,cz,g);
- const ln=M(0xf4f4f4);for(const z of [P.z0+.3,P.z1-.3])box(P.x1-P.x0-.6,.01,.06,ln,cx,.05,z,g);for(const x of [P.x0+.3,P.x1-.3,P.net-2.1,P.net+2.1])box(.06,.01,P.z1-P.z0-.6,ln,x,.05,cz,g);box(.06,.01,P.z1-P.z0-.6,M(0xf4f4f4),cx,.05,cz,g).visible=false;
+/* Singles, by the rulebook (more or less). Serve underhand from behind the baseline, diagonally, past the
+   kitchen. Only the server scores; lose the rally on serve and it's a side out. Right court on an even score,
+   left on odd. The return of serve must bounce, and so must the third shot (two-bounce rule). No volleys from
+   the kitchen. Out, short or into the net is a fault on whoever hit it. Games to 11, win by 2. */
+const PB={x0:-62,x1:-44,z0:-21.5,z1:-12.5,net:-53,K:2.1,ball:null,vel:V(),st:'idle',me:0,them:0,bounces:0,ring:null,serve:'pat',hitter:null,shots:0,call:'',callT:0,netX:false};
+const PBCZ=(PB.z0+PB.z1)/2;
+function pbPaddle(col,p){const g=new THREE.Group();const f=box(.2,.25,.014,M(col,{roughness:.45}),0,.2,0,g);box(.21,.012,.018,M(0x222222),0,.33,0,g);cyl(.016,.018,.13,M(0x1c1c1c),0,.02,0,g,8);if(p)p.add(g);return g;}
+{const g=new THREE.Group();scene.add(g);const P=PB,cx=(P.x0+P.x1)/2,cz=PBCZ;box(P.x1-P.x0,.04,P.z1-P.z0,M(0x3f8a6a,{roughness:.9}),cx,.02,cz,g);
+ const ln=M(0xf4f4f4);for(const z of [P.z0+.3,P.z1-.3])box(P.x1-P.x0-.6,.01,.06,ln,cx,.05,z,g);for(const x of [P.x0+.3,P.x1-.3,P.net-P.K,P.net+P.K])box(.06,.01,P.z1-P.z0-.6,ln,x,.05,cz,g);
+ // centre service lines: baseline to kitchen line, both halves. The kitchen gets a different colour so nobody can claim they didn't see it
+ for(const [a,b] of [[P.x0+.3,P.net-P.K],[P.net+P.K,P.x1-.3]])box(b-a,.01,.06,ln,(a+b)/2,.05,cz,g);for(const s of [-1,1])box(P.K-.03,.012,P.z1-P.z0-.66,M(0x2f6f9a,{roughness:.9}),P.net+s*(P.K/2),.035,cz,g);
  box(.05,.9,P.z1-P.z0,new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.45}),P.net,.45,cz,g);box(.07,.06,P.z1-P.z0+.2,M(0xf4f4f4),P.net,.92,cz,g);for(const z of [P.z0-.1,P.z1+.1])cyl(.04,.04,1,M(0x555555),P.net,.5,z,g,6);
  addCol(P.net-.05,P.net+.05,P.z0,P.z1,.9);const t=signTex('PICKLEBALL · TALK TO PAT','#3f8a6a','#ffffff',1024,120,'900 60px Arial');mesh(new THREE.PlaneGeometry(4,.47),new THREE.MeshStandardMaterial({map:t}),cx,1.4,P.z0-.6,g,false).rotation.y=Math.PI;cyl(.04,.04,1.6,M(0x555555),cx-1.8,.8,P.z0-.62,g,6);cyl(.04,.04,1.6,M(0x555555),cx+1.8,.8,P.z0-.62,g,6);
- PB.ball=sph(.07,PBM,cx,-5,cz,scene,10,8);PB.ring=mesh(new THREE.RingGeometry(.35,.5,20),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.75,side:THREE.DoubleSide}),0,.06,0,scene,false);PB.ring.rotation.x=-Math.PI/2;PB.ring.visible=false;}
+ const r=signTex('RULES: SERVE DIAGONAL · LET IT BOUNCE TWICE · STAY OUT OF THE KITCHEN · TO 11, WIN BY 2','#f4f4f4','#2f6f9a',1400,90,'800 36px Arial');mesh(new THREE.PlaneGeometry(4,.26),new THREE.MeshStandardMaterial({map:r}),cx,.95,P.z0-.6,g,false).rotation.y=Math.PI;
+ // the paddle rack
+ const rx=P.x0-1.6,rz=P.z0-.8;box(.9,.06,.25,M(0x6b4a2a),rx,.75,rz,g);for(const s of [-1,1])box(.05,.8,.05,M(0x6b4a2a),rx+s*.42,.4,rz,g);
+ PB.ball=sph(.07,PBM,cx,-5,cz,scene,10,8);PB.ring=mesh(new THREE.RingGeometry(.35,.5,20),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.75,side:THREE.DoubleSide}),0,.06,0,scene,false);PB.ring.rotation.x=-Math.PI/2;PB.ring.visible=false;
+ PB.box=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}),0,.06,0,scene,false);PB.box.rotation.x=-Math.PI/2;PB.box.visible=false;
+ PB.gPad=pbPaddle(0xf2c230);PB.gPad.visible=false;scene.add(PB.gPad);}
 const PAT={h:makeHuman({skin:0xf2d0b5,shirt:0xf4f4f4,pants:0xf4f4f4,shorts:true,short:true,hair:0xd8d8d8,hairStyle:'bob',cap:0xf4f4f4,shoes:0xf4f4f4}),pos:V(-48,0,-17),rot:-Math.PI/2,name:'Pat',h2:1.9,sayCD:0,bubbleT:0,spd:0};PAT.h.g.position.copy(PAT.pos);
-function pbStart(){MG.on='pb';PB.me=0;PB.them=0;PB.serve='pat';goose.pos.set(-58,0,-17);goose.h=Math.PI/2;pbServe();toast(`<em>Pickleball!</em>First to 7. Get to the yellow ring and ${relabel('<span class="kbd">Click</span>')} to hit it back. Where you face is where it goes.`);}
-function pbLaunch(fromX,fromZ,toGoose,tx,tz){const P=PB;const T=rand(1.1,1.5);PB.ball.position.set(fromX,1,fromZ);PB.vel.set((tx-fromX)/T,(0-1+.5*9.8*T*T)/T,(tz-fromZ)/T);PB.st='fly';PB.toGoose=toGoose;PB.bounces=0;PB.land={x:tx,z:tz};PB.ring.visible=toGoose;PB.ring.position.set(tx,.06,tz);}
-function pbServe(){const P=PB;if(PB.serve==='pat')pbLaunch(PAT.pos.x,PAT.pos.z,true,rand(P.x0+1.5,P.net-2.5),rand(P.z0+1,P.z1-1));else pbLaunch(goose.pos.x,goose.pos.z,false,rand(P.net+2.5,P.x1-1.5),rand(P.z0+1,P.z1-1));}
-function pbPoint(me){if(me)PB.me++;else PB.them++;PB.st='wait';PB.wt=1.2;PB.ring.visible=false;PB.serve=me?'me':'pat';sTone(null,me?700:300,me?1000:200,.2,'triangle',.08);sayText(PAT,me?pick(['Nice shot!','Oh, come ON.','Lucky.']):pick(['Point Pat!','Dink!','You gotta move your feet. You have feet.']),true);
- if(PB.me>=7||PB.them>=7){const won=PB.me>PB.them;mgEnd();PB.ball.position.y=-5;SAVE.pbWins=(SAVE.pbWins||0)+(won?1:0);if(won)addBread(8,'Beat Pat at pickleball');skXP('stamina',6);persist();setTimeout(()=>showDlg('Pat',won?`“${PB.me}–${PB.them}. You beat me. I’ve been playing for forty years. You’ve been alive for three.”`:`“${PB.them}–${PB.me}. Good game. You’ll get there. Watch the kitchen line.”`,[['Rematch',()=>setTimeout(pbStart,60)]]),500);}}
-function pbClick(){if(MG.on!=='pb'||PB.st!=='fly'||!PB.toGoose)return false;const b=PB.ball.position;const d=Math.hypot(b.x-goose.pos.x,b.z-goose.pos.z);goose.peckT=.3;
- if(d<1.4&&b.y<1.6&&(PB.bounces>=1||b.y>.4)){const f=fwd();const aim=Math.atan2(f.x,f.z);const P=PB;let tx=goose.pos.x+Math.sin(aim)*rand(8,13),tz=goose.pos.z+Math.cos(aim)*rand(6,13)*.6;tx=Math.max(tx,P.net+1.2);
-  sTone(b,600,700,.04,'square',.1);pbLaunch(b.x,b.z,false,tx,tz);skXP('stamina',.5);return true;}
+{const pd=pbPaddle(0x2f6f9a,PAT.h.arms[0].hand);pd.rotation.x=-Math.PI/2;pd.position.set(0,-.05,.04);}
+// loose paddles in the rack (carry one around; bring it to a match if you like)
+setTimeout(()=>{try{for(let i=0;i<3;i++){const o=addObj('paddle','Pickleball paddle',PB.x0-1.9+i*.3,.8,PB.z0-.8,'none');o.rest=true;}}catch(e){}},0);
+const PBN=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen','Twenty'];
+const pbSide=x=>x<PB.net?'me':'pat';
+const pbIn=(x,z)=>x>=PB.x0&&x<=PB.x1&&z>=PB.z0&&z<=PB.z1;
+function pbCall(t,s){PB.call=t;PB.callT=s||2.4;}
+// which half of the court (z sign) a server stands in: right on even, left on odd. The goose faces +x (right is +z); Pat faces -x (right is -z)
+function pbServerZ(){const sc=PB.serve==='me'?PB.me:PB.them;const right=sc%2===0;return PB.serve==='me'?(right?1:-1):(right?-1:1);}
+function pbStart(){MG.on='pb';PB.me=0;PB.them=0;PB.serve=Math.random()<.5?'pat':'me';
+ const h=goose.holding;let own=false;if(h&&h.kind==='paddle'){own=true;}else{if(h)dropHeld(true);}PB.own=own;PB.gPad.visible=!own;
+ pbSetup();toast(`<em>Pickleball.</em>${own?'You brought your own paddle. Pat respects that.':'Pat lends you a paddle. You hold it in your beak.'} Serve diagonally, let the serve and the return bounce, no volleys from the kitchen (the blue part). To 11, win by 2. ${relabel('<span class="kbd">Click</span>')} to hit; where you face is where it goes.`);
+ sayText(PAT,PB.serve==='me'?'Your serve. Zero–zero. Go.':'My serve. Zero–zero.',true);}
+function pbSetup(){const P=PB,zs=pbServerZ();PB.setupT=0;PB.st=PB.serve==='me'?'serveMe':'wait';PB.wt=1.4;PB.shots=0;PB.hitter=null;PB.ring.visible=false;PB.ball.position.y=-5;
+ if(PB.serve==='me'){goose.pos.set(P.x0-.5,0,PBCZ+zs*2.2);goose.h=Math.PI/2-zs*.35;PAT.pos.set(P.x1-.6,0,PBCZ-zs*2.2);
+  // highlight the box the serve has to land in
+  PB.box.visible=true;PB.box.scale.set(P.x1-.3-(P.net+P.K),(P.z1-P.z0)/2-.3,1);PB.box.position.set((P.x1-.3+P.net+P.K)/2,.06,PBCZ-zs*(P.z1-P.z0)/4);}
+ else{PAT.pos.set(P.x1+.5,0,PBCZ+zs*2.2);goose.pos.set(P.x0+.6,0,PBCZ-zs*2.2);goose.h=Math.PI/2;PB.box.visible=false;}
+ goose.vel&&goose.vel.set(0,0,0);}
+function pbLaunch(fromX,fromZ,tx,tz,who,T){const P=PB;T=T||rand(1.1,1.5);PB.ball.position.set(fromX,1,fromZ);PB.vel.set((tx-fromX)/T,(0-1+.5*9.8*T*T)/T,(tz-fromZ)/T);PB.st='fly';PB.hitter=who;PB.toGoose=who==='pat';PB.bounces=0;PB.shots++;PB.land={x:tx,z:tz};PB.netX=false;PB.ring.visible=PB.toGoose;PB.ring.position.set(tx,.06,tz);}
+// a rally ends: winner of the rally is 'me' or 'pat'
+function pbRally(win,why){const P=PB;PB.st='wait';PB.wt=1.6;PB.ring.visible=false;PB.box.visible=false;
+ if(win===PB.serve){if(win==='me')PB.me++;else PB.them++;pbCall(`${why} · Point ${win==='me'?'goose':'Pat'}`);sTone(null,win==='me'?700:300,win==='me'?1000:200,.2,'triangle',.08);}
+ else{PB.serve=win;pbCall(`${why} · Side out. ${win==='me'?'Your':'Pat’s'} serve`);sTone(null,500,500,.12,'triangle',.06);}
+ if(win==='me')sayText(PAT,pick(['Nice shot!','Oh, come ON.','Lucky.','Good get.']),true);else sayText(PAT,pick(['Dink!','You gotta move your feet. You have feet.','That’s a fault, hon.','Rules are rules.']),true);
+ const a=PB.me,b=PB.them;if((a>=11||b>=11)&&Math.abs(a-b)>=2){const won=a>b;mgEnd();PB.ball.position.y=-5;PB.gPad.visible=false;SAVE.pbWins=(SAVE.pbWins||0)+(won?1:0);if(won)addBread(8,'Beat Pat at pickleball');skXP('stamina',6);persist();
+  setTimeout(()=>showDlg('Pat',won?`“${a}–${b}. You beat me. I’ve been playing for forty years. You’ve been alive for three.”`:`“${b}–${a}. Good game. You’ll get there. Watch the kitchen line.”`,[['Rematch',()=>setTimeout(pbStart,60)]]),500);return;}
+ PB.setupT=1.3;PB.wt=99;}
+function pbNext(){pbSetup();const s=PB.serve==='me'?PB.me:PB.them,r=PB.serve==='me'?PB.them:PB.me;if(PB.serve==='pat')sayText(PAT,`${PBN[s]||s}–${PBN[r]||r}.`,true);else pbCall(`Your serve: ${s}–${r}. Serve from the ${s%2?'left':'right'}.`,2);}
+function pbFault(who,why){pbRally(who==='me'?'pat':'me',why);}
+function pbClick(){if(MG.on!=='pb')return false;const P=PB,b=PB.ball.position,f=fwd();goose.peckT=.3;
+ if(PB.st==='serveMe'){// underhand from behind the baseline; aim by facing
+  const aim=Math.atan2(f.x,f.z);const dd=rand(12,17.5);const tx=goose.pos.x+Math.sin(aim)*dd,tz=goose.pos.z+Math.cos(aim)*dd;PB.shots=0;pbLaunch(goose.pos.x+.3,goose.pos.z,tx,tz,'me',rand(1.2,1.45));PB.ball.position.y=.6;sTone(b,600,700,.04,'square',.1);return true;}
+ if(PB.st!=='fly'||!PB.toGoose)return false;const d=Math.hypot(b.x-goose.pos.x,b.z-goose.pos.z);
+ if(d<1.4&&b.y<1.6&&(PB.bounces>=1||b.y>.4)){
+  if(PB.bounces===0&&PB.shots<3){pbFault('me','Fault: two-bounce rule. Let it bounce');return true;}
+  if(PB.bounces===0&&goose.pos.x>P.net-P.K){pbFault('me','Fault: volley from the kitchen');return true;}
+  const aim=Math.atan2(f.x,f.z);let tx=goose.pos.x+Math.sin(aim)*rand(8,13),tz=goose.pos.z+Math.cos(aim)*rand(6,13)*.6;
+  if(Math.random()<.04+(b.y<.15?.06:0)){tx=P.net-.5;}// dumped it into the net
+  sTone(b,600,700,.04,'square',.1);pbLaunch(b.x,b.z,tx,tz,'me');skXP('stamina',.5);return true;}
  sNoise(goose.pos,{len:.1,type:'highpass',f:2000,vol:.06});return true;}
-function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;if(PB.ball.position.y>-1)PB.ball.position.y=-5;animHuman(PAT.h,dt,'idle',0,G.t);return;}const P=PB,b=PB.ball.position;
- if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0)pbServe();}
- else if(PB.st==='fly'){PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+function pbPatServe(){const P=PB,zs=pbServerZ();const bad=Math.random()<.06;const tx=bad?rand(P.net-P.K+.2,P.net-.4):rand(P.x0+.8,P.net-P.K-.4);const tz=PBCZ-zs*rand(.6,(P.z1-P.z0)/2-.6);PB.shots=0;pbLaunch(PAT.pos.x,PAT.pos.z,tx,tz,'pat',rand(1.25,1.5));PB.ball.position.y=.6;sTone(PB.ball.position,620,720,.04,'square',.1);}
+function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;PB.box.visible=false;PB.gPad.visible=false;if(PB.ball.position.y>-1)PB.ball.position.y=-5;animHuman(PAT.h,dt,'idle',0,G.t);return;}const P=PB,b=PB.ball.position;PB.callT-=dt;
+ if(PB.gPad.visible){const t=billTip();PB.gPad.position.copy(t);PB.gPad.position.y-=.05;PB.gPad.rotation.set(0,goose.h,0,'YXZ');PB.gPad.rotateX(Math.PI/2.4);}
+ if(PB.setupT>0){PB.setupT-=dt;if(PB.setupT<=0)pbNext();}
+ else if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0&&PB.serve==='pat')pbPatServe();}
+ else if(PB.st==='serveMe'){goose.pos.x=Math.min(goose.pos.x,P.x0-.2);// stay behind the baseline until you serve
+  const zs=pbServerZ();if((goose.pos.z-PBCZ)*zs<0)goose.pos.z=PBCZ;}
+ else if(PB.st==='fly'){const px=b.x;PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+  // the net
+  if(!PB.netX&&(px-P.net)*(b.x-P.net)<=0&&b.z>P.z0&&b.z<P.z1){PB.netX=true;if(b.y<.92){b.x=px;PB.vel.x*=-.15;PB.vel.z*=.3;pbCall('Into the net');}}
   if(b.y<.07){b.y=.07;PB.vel.y=Math.abs(PB.vel.y)*.6;PB.vel.x*=.8;PB.vel.z*=.8;PB.bounces++;sTone(b,500,420,.03,'square',.05);
-   const out=b.x<P.x0||b.x>P.x1||b.z<P.z0||b.z>P.z1;if(PB.bounces===1&&out){pbPoint(PB.toGoose);return;}if(PB.bounces>=2){pbPoint(!PB.toGoose);return;}}
-  // Pat chases balls on his side
-  if(!PB.toGoose){const L=PB.land;const dx=L.x-PAT.pos.x,dz=L.z-PAT.pos.z,d=Math.hypot(dx,dz);const sp=3.6;if(d>.3){PAT.pos.x+=dx/d*Math.min(d,sp*dt);PAT.pos.z+=dz/d*Math.min(d,sp*dt);PAT.spd=sp;}else PAT.spd=0;PAT.rot=Math.atan2(dx,dz);
-   const bd=Math.hypot(b.x-PAT.pos.x,b.z-PAT.pos.z);if(bd<1.1&&b.y<1.5&&PB.bounces>=1){if(Math.random()<.86){pbLaunch(b.x,b.z,true,rand(P.x0+1,P.net-1.5),rand(P.z0+.8,P.z1-.8));sTone(b,620,720,.04,'square',.1);}else{PB.st='wait';PB.wt=1.2;sayText(PAT,'Whiff!',true);PB.me++;PB.serve='me';PB.ring.visible=false;if(PB.me>=7){PB.me--;pbPoint(true);}}}}}
+   const hit=PB.hitter,recv=hit==='me'?'pat':'me';
+   if(PB.bounces===1){
+    if(!pbIn(b.x,b.z)){pbFault(hit,hit==='me'?'Your shot lands out':'Pat hits it out');return;}
+    if(pbSide(b.x)===hit){pbFault(hit,hit==='me'?'You put it in the net':'Pat nets it');return;}
+    if(PB.shots===1){// the serve: diagonal box, past the kitchen
+     const zs=pbServerZ();const kitchen=Math.abs(b.x-P.net)<P.K;const wrong=(b.z-PBCZ)*zs>0;
+     if(kitchen){pbFault(hit,'Fault: serve landed in the kitchen');return;}if(wrong){pbFault(hit,'Fault: serve has to go diagonal');return;}}}
+   else if(PB.bounces>=2){pbRally(hit,hit==='me'?'Winner! Pat couldn’t reach it':'Pat’s shot gets past you');return;}}
+  // Pat: let the serve and the return bounce; otherwise volley if it's comfortable and he's out of the kitchen
+  if(PB.toGoose===false){const L=PB.land;const dx=L.x-PAT.pos.x,dz=L.z-PAT.pos.z,d=Math.hypot(dx,dz);const sp=3.6;if(d>.3){PAT.pos.x+=dx/d*Math.min(d,sp*dt);PAT.pos.z+=dz/d*Math.min(d,sp*dt);PAT.spd=sp;}else PAT.spd=0;PAT.rot=Math.atan2(dx,dz);
+   const bd=Math.hypot(b.x-PAT.pos.x,b.z-PAT.pos.z);const canVolley=PB.shots>=3&&PAT.pos.x>P.net+P.K&&b.y>.5&&b.y<1.5&&b.x>P.net;
+   if(bd<1.1&&b.y<1.5&&(PB.bounces>=1||canVolley)&&pbSide(b.x)==='pat'){const r=Math.random();let tx,tz;
+    if(r<.06){tx=rand(P.x0-2.5,P.x0-.6);tz=rand(P.z0+.8,P.z1-.8);}// long
+    else if(r<.11){tx=P.net+.5;tz=b.z;}// net
+    else if(r<.25){tx=rand(P.net-P.K+.2,P.net-.5);tz=rand(P.z0+.8,P.z1-.8);}// a dink into the kitchen
+    else{tx=rand(P.x0+1,P.net-1.5);tz=rand(P.z0+.8,P.z1-.8);}
+    pbLaunch(b.x,b.z,tx,tz,'pat',PB.bounces===0?rand(.9,1.1):undefined);sTone(b,620,720,.04,'square',.1);}}}
  PAT.pos.x=clamp(PAT.pos.x,P.net+.8,P.x1+1.5);PAT.pos.z=clamp(PAT.pos.z,P.z0-1,P.z1+1);PAT.h.g.position.copy(PAT.pos);PAT.h.g.rotation.y=PAT.rot;animHuman(PAT.h,dt,PAT.spd>.3?'walk':'idle',PAT.spd,G.t);
- if(goose.pos.x>P.net-.3)goose.pos.x=P.net-.3;if(Math.hypot(goose.pos.x-(P.x0+P.x1)/2,goose.pos.z-(P.z0+P.z1)/2)>20){toast('<em>Left the court.</em>Pat wins by forfeit.');mgEnd();return;}
- mgHUD(`🏓 PICKLEBALL · You <span style="color:#f2c230">${PB.me}</span> – ${PB.them} Pat · first to 7`);}
+ if(goose.pos.x>P.net-.3)goose.pos.x=P.net-.3;if(Math.hypot(goose.pos.x-(P.x0+P.x1)/2,goose.pos.z-PBCZ)>20){toast('<em>Left the court.</em>Pat wins by forfeit.');mgEnd();return;}
+ const sv=PB.serve==='me',s=sv?PB.me:PB.them,r=sv?PB.them:PB.me;
+ mgHUD(`🏓 PICKLEBALL · You <span style="color:#f2c230">${PB.me}</span> – ${PB.them} Pat · ${sv?'your':'Pat’s'} serve (${s}–${r}) · to 11, win by 2${PB.callT>0?`<br><span style="color:#f2c230">${PB.call}</span>`:PB.st==='serveMe'?'<br>Serve: face the yellow box and click':''}`);}
 // ===== mini golf =====
 const GOLF={x0:-90,x1:-64,z0:-92,z1:-72,holes:[],h:0,strokes:0,total:[],ball:null,vel:V(),st:'idle',pow:0,pdir:1,aim:null};
 {const g=new THREE.Group();scene.add(g);const G2=GOLF;const felt=M(0x2f9e4a,{roughness:1}),wall=M(0xe8e3d8,{roughness:.6});
@@ -4417,7 +4484,7 @@ function mgUpdate(dt){bbUpdate(dt);pbUpdate(dt);golfUpdate(dt);}
 function mgClick(){if(MG.on==='bb'){bbShoot();return true;}if(MG.on==='pb')return pbClick();if(MG.on==='golf')return golfClick();return false;}
 function mgTalk(){if(MG.on||DRV.car||INSIDE)return false;const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14){showDlg('Dre',(SAVE.met.dre?'':(SAVE.met.dre=1,scriptTx(CHAT.dre.first)+'\n\n'))+`“Wanna shoot around? 60 seconds. Twos and threes.” Best: ${SAVE.bbBest||0}.`,[['Shootaround',()=>setTimeout(bbStart,60)]]);return true;}
  if(BB.hoops.some(h=>Math.hypot(goose.pos.x-h.x,goose.pos.z-(h.z-h.f*.9))<2.2)){bbStart();return true;}
- if(dist(PAT.pos,goose.pos)<3){showDlg('Pat',`“Pickleball? First to seven. I’ll go easy on you.” (Pat will not go easy on you.)`,[['Play Pat',()=>setTimeout(pbStart,60)]]);return true;}
+ if(dist(PAT.pos,goose.pos)<3){showDlg('Pat',`“Pickleball? Eleven, win by two. Real rules. I’ll go easy on you.” (Pat will not go easy on you.)`,[['Play Pat',()=>setTimeout(pbStart,60)]]);return true;}
  if(Math.hypot(goose.pos.x-GOLF.sign.x,goose.pos.z-GOLF.sign.z)<3){showDlg('Putt-Putt Paradise',`Three holes, par 3 each. The third one has a windmill. $3. Best: ${SAVE.golfBest||'—'}.`,[['Play ($3)',()=>setTimeout(golfStart,60)]]);return true;}return false;}
 function mgPrompt(){if(MG.on)return MG.on==='golf'?(GOLF.st==='swing'?'<span class="kbd">Click</span> Hit!':'<span class="kbd">A</span>/<span class="kbd">D</span> aim · <span class="kbd">Click</span> swing'):MG.on==='pb'?'Get to the ring · <span class="kbd">Click</span> hit':'<span class="kbd">Click</span> shoot · hold right mouse to aim';if(DRV.car||INSIDE)return null;
  const dre=DRE_N();if(dre&&dre.active!==false&&dist(dre.pos,goose.pos)<3&&Math.hypot(goose.pos.x-76,goose.pos.z-42)<14)return '<span class="kbd">T</span> Shoot around with Dre';if(BB.hoops.some(h=>Math.hypot(goose.pos.x-h.x,goose.pos.z-(h.z-h.f*.9))<2.2))return '<span class="kbd">T</span> Shootaround (60 s)';if(dist(PAT.pos,goose.pos)<3)return '<span class="kbd">T</span> Play pickleball with Pat';if(Math.hypot(goose.pos.x-GOLF.sign.x,goose.pos.z-GOLF.sign.z)<3)return '<span class="kbd">T</span> Putt-Putt Paradise ($3)';return null;}
@@ -4481,6 +4548,13 @@ function clubEnd(won){const a=CLUB.foe;if(!a)return;CLUB.foe=null;setTimeout(()=
 function clubUpdate(dt){if(INSIDE!==CLUB)return;animHuman(VINNIE.h,dt,'idle',0,G.t);for(const m of CLUB.crowd){m.g.rotation.x=Math.sin(G.t*6+m.g.position.x)*.05;}
  const a=CLUB.foe;if(!a)return;if(a.fight)fightActor(a,dt);const m=a.mesh;m.g.position.set(a.pos.x,0,a.pos.z);m.g.rotation.y=a.rot;fightPose(a);fightUpdate(dt);
  if(!a.fight){clubEnd(false);return;}if(a.fight.st==='down'&&!a.won){a.won=true;clubEnd(true);}}
+/* pickleball gets a broadcast camera: high behind the goose's baseline, looking down the court, so the
+   building behind the court can't get in the way */
+const PBCAM={k:0,pos:V(),look:V()};
+{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);PBCAM.k=approach(PBCAM.k,MG.on==='pb'&&!DRV.car?1:0,dt*2.5);if(PBCAM.k<=0)return;const P=PB,e=PBCAM.k*PBCAM.k*(3-2*PBCAM.k);
+ const w=V(P.x0-3.6,7.4,PBCZ+(goose.pos.z-PBCZ)*.45),l=V(P.net-2.5,.2,PBCZ+(goose.pos.z-PBCZ)*.3);
+ if(PBCAM.pos.y===0){PBCAM.pos.copy(w);PBCAM.look.copy(l);}PBCAM.pos.lerp(w,1-Math.exp(-5*dt));PBCAM.look.lerp(l,1-Math.exp(-5*dt));
+ camera.position.lerp(PBCAM.pos,e);const lk=V(0,0,-1).applyQuaternion(camera.quaternion).multiplyScalar(10).add(camera.position);camera.lookAt(lk.lerp(PBCAM.look,e));};}
 /* ---------- main street: ten more places and the people who run them ----------
    Strip mall on the south road (old self storage): Rise & Shine Bakery, Holy Donut, Quack's Pharmacy, Suds City, Plume & Ink, The Honk Hole.
    Murphy's Tavern (side door, east wall): darts and bar fights. The Lucky Duck casino (corner of the south road and the west road).
@@ -7567,6 +7641,52 @@ DET.tick.push(dt=>{const s=modv('gsize');if(GZ&&GZ.g&&Math.abs(GZ.g.scale.x-s)>1
  const w=modv('weather');if(w&&!G.prison){const k=['','clear','overcast','rain','storm','snow','fog'][w];if(WX.kind!==k)wxSet(k,true);WX.left=999;}else if(MODS2.wx&&!w){WX.left=Math.min(WX.left,30);}MODS2.wx=w;
  const ck=modv('clock');if(ck&&!G.prison){G.time=[0,9,12.5,19.2,23.8][ck];G.lastTime=G.time;}});
 DET.slow.push(()=>{const h=modv('bigHead');if(h===MODS2.hs)return;MODS2.hs=h;for(const n of NPCS){const hd=n.h&&n.h.head;if(!hd)continue;if(hd.userData.s0===undefined)hd.userData.s0=hd.scale.x;hd.scale.setScalar(hd.userData.s0*h);}});
+/* =====================================================================
+   ICET CREAM TRUCK · Dot drives Westhaven Soft Serve around a traffic
+   lane, playing the song. Every so often she pulls over and serves.
+   On foot: T at the window to buy. Steal it: E plays the song, and
+   anyone nearby who hears it comes up and pays you. Nobody asks why
+   a goose is running the truck.
+   ===================================================================== */
+const ICET={truck:null,songT:0,note:0,phase:'drive',t:0,sold:new Map()};
+const ICETSONG=[[659,.16],[784,.16],[880,.16],[784,.16],[659,.24],[523,.16],[587,.16],[659,.32],[0,.18],[784,.16],[880,.16],[988,.16],[880,.16],[784,.24],[659,.16],[587,.16],[523,.36]];
+function iceMake(){const c=makeCar('van',0xf7f2e6);const pink=M(0xf39ac0,{roughness:.6}),mint=M(0x9fe0c8,{roughness:.6}),dk=M(0x2b2b2b);
+ for(const s of [-1,1]){box(.03,.22,c.L*.92,pink,s*(c.W/2+.012),1.0,0,c.g,false);box(.03,.1,c.L*.92,mint,s*(c.W/2+.013),1.17,0,c.g,false);
+  box(.03,.55,1.1,dk,s*(c.W/2+.01),1.6,-.3,c.g,false);// serving window
+  const aw=box(.5,.04,1.3,pink,s*(c.W/2+.22),1.95,-.3,c.g,false);aw.rotation.z=s*-.35;
+  const t=signTex('WESTHAVEN SOFT SERVE','#f7f2e6','#d2477f',1024,140,'900 74px Arial');const p=mesh(new THREE.PlaneGeometry(2.6,.36),new THREE.MeshStandardMaterial({map:t,roughness:.6}),s*(c.W/2+.02),2.2,.2,c.g,false);p.rotation.y=s*Math.PI/2;}
+ // the giant cone on the roof
+ const cn=cone(.32,.9,M(0xd8a55a,{roughness:.8}),0,c.roofY+.5,.4,c.g,14);cn.rotation.x=Math.PI;sph(.36,M(0xf7a1c4,{roughness:.55}),0,c.roofY+1.05,.4,c.g,14,10);sph(.12,M(0xc0392b),0,c.roofY+1.42,.4,c.g,10,8);
+ c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(c.g);
+ const lane=LANES[2]||LANES[0];Object.assign(c,{lane,s:lane.L*.3,v:5,vmax:6.5,hornCD:0,blocked:false,pos:V(),dir:{x:0,z:1},name:'Dot',h:1.6,sayCD:0,bubbleT:0,voice:170,ice:true,stock:24,jingle:false,label:'the ice cream truck',
+  lines:{flat:['My TIRE. I have a schedule.','That tire was holding a lot of ice cream.'],block:['Ice cream coming through!','Sweetie, move.','The song means MOVE, goose.']}});
+ cars.push(c);return c;}
+ICET.truck=iceMake();
+function icePlay(pos,vol){const [f,d]=ICETSONG[ICET.note%ICETSONG.length];ICET.note++;if(f&&AC)sTone(pos,f,f*1.001,d*.9,'triangle',vol);return d;}
+/* buying, on foot */
+function iceNear(){const c=ICET.truck;if(!c||DRV.car||c.stolen||c===DRV.car||c.g.visible===false)return false;return dist(c.pos,goose.pos)<c.L/2+2.2&&ICET.phase==='serve'&&!isNight();}
+function iceTalk(){if(!iceNear())return false;const c=ICET.truck;
+ showDlg('Dot · Westhaven Soft Serve',c.stock>0?pick(['What’ll it be, hon? Don’t say bread.','A goose. At the window. Sure. Why not.','I’ve served worse. Mostly teenagers.']):'Sold out, hon. Some goose bought it all.',
+  c.stock>0?[[`Soft serve cone ($${priceOf(2)})`,()=>{if(!spendCash(2)){sayText(c,'That’s not enough money, hon. That’s a feather.',true);return;}c.stock--;const f=fwd();const o=addObj('icecream','Soft serve (yours)',goose.pos.x+f.x*.7,0,goose.pos.z+f.z*.7,'none',{food:true});o.rest=true;toast('<em>Soft serve.</em>Dot hands it down. You don’t have hands. It’s on the ground now. Still counts.');}],
+   [`The Goose-Sized Sundae ($${priceOf(6)})`,()=>{if(!spendCash(6)){sayText(c,'Six dollars, hon. In money.',true);return;}c.stock=Math.max(0,c.stock-3);LF.hunger=Math.min(100,LF.hunger+35);sNoise(goose.pos,{len:.4,type:'bandpass',f:900,vol:.2});toast('<em>Sundae.</em>Three scoops, sprinkles, a cherry. Gone in four bites. Brain freeze in five.');if(typeof buff==='function')try{buff('sugar',240);}catch(e){}}],
+   ['Just play the song again',()=>{ICET.note=0;toast('<em>Dot</em>“The song is free. Everything else costs money.”');}],
+   ['Leave',()=>{}]]:[['Leave',()=>{}]]);return true;}
+{const _fi=friendInteract;friendInteract=function(){if(iceTalk())return;return _fi.apply(this,arguments);};}
+DET.prompt.push(()=>iceNear()?'<span class="kbd">T</span> Buy ice cream from Dot':null);
+/* the truck's day: drive and play, pull over and serve, repeat. At night it drives home quietly. */
+DET.tick.push(dt=>{const c=ICET.truck;if(!c||G.prison||INSIDE)return;const mine=c===DRV.car;const night=isNight();if(ICET.phase!=='serve')ICET.called=false;
+ if(c.stolen||mine)c.hold=false;if(!c.stolen&&!mine){ICET.t+=dt;if(ICET.phase==='drive'&&ICET.t>45&&!night){ICET.phase='serve';ICET.t=0;}else if(ICET.phase==='serve'){c.hold=true;if(ICET.t>20){ICET.phase='drive';ICET.t=0;c.hold=false;}
+   if(!ICET.called){ICET.called=true;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit||n.state!=='route')continue;if(dist(n.pos,c.pos)<16&&Math.random()<.5){sayText(n,pick(n.role==='kid'?['ICET CREAM!!','MOM. MOM. ICET CREAM.','I want the blue one!']:['Oh, the ice cream truck.','I shouldn’t. (I will.)','Is that song getting longer?']),true);}}}}}
+ // the song: louder up close, only while driving (AI) or when you switch it on
+ const play=night?false:mine?c.jingle:(c.stolen?false:ICET.phase==='drive'||ICET.t<3);const d=dist(c.pos,goose.pos);
+ if(play&&d<60){ICET.songT-=dt;if(ICET.songT<=0)ICET.songT=icePlay(c.pos,.05*clamp(1-d/60,.15,1)*(mine?1.6:1));}
+ // running it yourself: E plays the song; anyone who hears it while you're stopped comes up and pays
+ if(mine&&c.jingle&&Math.abs(c.sp||0)<1&&c.stock>0&&G.t>(ICET.saleT||0)){ICET.saleT=G.t+2.4;let b=null,bd=16;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit||n.state==='hurt'||n.state==='flee'||n.rag)continue;const dd=dist(n.pos,c.pos);if(dd<bd&&(ICET.sold.get(n)||-1e9)<G.t-90){bd=dd;b=n;}}
+  if(b){ICET.sold.set(b,G.t);c.stock--;const pay=b.role==='kid'?4:3;addCash(pay,'Sold ice cream');relAdd(b,2,true);sayText(b,pick(b.role==='kid'?['A GOOSE IS SELLING ICET CREAM!','Can I have two? I have four dollars.','Best day ever.']:['I’m not going to ask.','One cone, please. Don’t look at me like that.','Is this… licensed?','Keep the change. Please leave.']),true);sNoise(c.pos,{len:.1,type:'highpass',f:3500,vol:.12});
+   if(!SAVE.det.iceBiz){SAVE.det.iceBiz=1;persist();toast('<em>Small business owner.</em>You are now selling ice cream. Nobody has asked to see a permit. Nobody wants to be the one.');}
+   if(c.stock<=0)toast('<em>Sold out.</em>Twenty-four cones. A goose sold every one.');}}});
+{const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.ice&&code==='KeyE'){c.jingle=!c.jingle;ICET.note=0;ICET.songT=0;toast(c.jingle?'<em>The song.</em>Stop somewhere. People will come. They always come.':'<em>Song off.</em>The silence is somehow worse.');return true;}return _k.apply(this,arguments);};}
+{const _h=spHint2;spHint2=function(c){if(c&&c.ice)return ` &nbsp; <span class="kbd">E</span> ${c.jingle?'Song off':'Play the song'} · ${c.stock} cones`;return _h.apply(this,arguments);};}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
