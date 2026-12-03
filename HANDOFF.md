@@ -235,7 +235,7 @@ Next ideas, in priority order:
 ## 7. Known issues
 
 - Animal Control (Chad, `DALE`) sometimes switches to a "catching" state while the goose is still in his stolen truck, instead of leaving (sim8 shows it).
-- Interiors are flat-shaded and sparse. There's no lighting inside at night beyond the hemisphere light.
+- Interiors have no per-lamp light sources; they're lit by a raised hemisphere light while inside.
 - Some HUD panels get crowded at small window sizes.
 - `farCull` uses render layers, which also exclude far objects from shadows (intended).
 - Responder vehicles can wedge on houses. They reverse when stuck and bail out on foot after repeated stuck events, which is by design but looks odd. (Before 5fc00fb the stuck check never fired at all: `stuckT` started undefined and `undefined<=0` is false.)
@@ -276,6 +276,8 @@ All of this lives in `game/game.js`. Tests: `tests/sim15.mjs` (cars/debris), `si
 - `makeHuman`: lathe torso, rounded shoes, mitten hands with thumbs, faces with eyes, brows, ears and a mouth. Plain-coloured meshes on each joint group are merged into one vertex-coloured mesh (`humanMerge`, `HUMAN_VC`), so a person is about 13 draw calls. Pivots are unchanged.
 - Cars: `roundBox` bodies and cabins, wheel arches and underside merged into one `deco` mesh.
 - Houses: trim and detail go into a `dg` subgroup that is merged per material (`mergeKids`) for the unmerged houses.
+- Ornament kit (`00b-ornament.js`, before 01-world so `house()` can use it): cached `lathe`, `turnedPost`, `railing`, `moulding` with `PROF` profiles, `dentils`, `bracket`, `roundedBox`, `framedWindow` (flat/cornice/pediment/arch/keystone heads, shutters, window boxes), `panelDoor`, striped `awning`, `lantern`, lamp-post geometry, and `mergeDeep(grp)` which merges nested meshes by material. Houses pick a style (colonial / victorian / craftsman / cottage) by hash; shops get storefronts, cornices and awnings.
+- Interiors (`18-interiors-realestate.js`): `wallpaperTex` (stripe/damask/floral), `plankTex` floors, `dressRoom` adds baseboard, crown, chair rail and raised-panel wainscot (homes), door casing, pendant shades and framed art (`roomArtTex`). `furn()` pieces are lathe/extrude shapes with turned `leg()`s. While `INSIDE`, the hemisphere light is set to a warm, even 1.25 in `14-camera-hud-map.js`.
 - Trees: a lumpy `GEO.canopy`, 3 blobs per tree.
 - Textures: `ctex` draws at 2× on High (same pattern scale). `applyNormalMaps()` derives normal maps from texture brightness for brick, siding, roof, asphalt, concrete, tile and grass.
 - Net: about 1,430 draw calls (same as before), about 600k triangles in view (was 370k).
