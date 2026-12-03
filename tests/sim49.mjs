@@ -16,7 +16,7 @@ for(const k of ['forklift','golf','mower','tractor','cart1','row','speed']){
   const moved=Math.hypot(c.pos.x-sx,c.pos.z-sz);const wet=H.inPond(c.pos.x,c.pos.z,1);let extra='';
   if(k==='mower'||k==='tractor')extra=` stripes ${H.STRIPE.m.count}`;
   if(k==='forklift'){c.hd=c.hd;const o=H.OBJS.find(o=>!o.gone&&!o.heldBy&&!o.worn&&(o.mass||1)<=3);const fx=Math.sin(c.hd),fz=Math.cos(c.hd);o.pos.set(c.pos.x+fx*(c.L/2+.6),0,c.pos.z+fz*(c.L/2+.6));o.rest=true;if(o.mesh)o.mesh.position.copy(o.pos);
-   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',key:'e'}));H.step(60,1/60);const up=H.V2.forkObj===o?o.pos.y.toFixed(2):'none';window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',key:'e'}));H.step(60,1/60);extra=` forks lifted ${o.kind} to y ${up}, dropped ${!H.V2.forkObj}`;}
+   window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',key:'e'}));H.step(60,1/60);const up=o.heldBy===c?o.pos.y.toFixed(2):'none';window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',key:'e'}));H.step(60,1/60);extra=` forks lifted ${o.kind} to y ${up}, dropped ${o.heldBy!==c}`;}
   H.exitCar();H.step(20,1/60);return `${k}: spot ${sx.toFixed(1)},${sz.toFixed(1)} entered ${inIt}; speed ${v.toFixed(1)}; moved ${moved.toFixed(1)} m; on water ${wet}; goose out at ${g.pos.x.toFixed(1)},${g.pos.z.toFixed(1)} swim ${g.swim}${extra}`;},k));}
 console.log('toasts:',await ev(()=>[...document.querySelectorAll('#feed .toast')].map(e=>e.textContent.slice(0,40)).join(' | ')));
 await ev(()=>{const H=window.__honk,g=H.goose,c=H.VEH2.speed;g.pos.set(c.pos.x+Math.cos(c.hd)*(c.W/2+.6),0,c.pos.z-Math.sin(c.hd)*(c.W/2+.6));H.step(3,1/60);H.stealPress();H.keys.KeyW=true;H.step(60,1/60);});

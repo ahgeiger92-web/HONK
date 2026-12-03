@@ -36,7 +36,7 @@ function aimUpdate(){const on=AIM.k>.6&&aimActive(),xh=$('xhair');xh.classList.t
 function camUpdate(dt){const aimOn=aimActive();if(aimOn&&dt>0){goose.h+=cam.yaw;cam.yaw=0;}else cam.pitch=Math.max(cam.pitch,-.15);
  AIM.k=approach(AIM.k,aimOn?1:0,dt*6);
  if(!aimOn&&G.t-cam.lastMouse>2.5&&Math.abs(goose.speed)>.5)cam.yaw*=Math.exp(-1.6*dt);
- const dc=DRV.car;const a=(dc?dc.hd:goose.h)+cam.yaw+Math.PI;const tgt=dc?V(dc.pos.x,1.3,dc.pos.z):V(goose.pos.x,goose.pos.y+.75,goose.pos.z);const dd=dc?(dc.type==='bus'?14:9.5):S.dist*(goose.inStore?.7:1);if(dc&&G.t-cam.lastMouse>1.5)cam.yaw*=Math.exp(-3*dt);
+ const dc=DRV.car;const a=(dc?dc.hd:goose.h)+cam.yaw+Math.PI;const tgt=dc?V(dc.pos.x,1.3,dc.pos.z):V(goose.pos.x,goose.pos.y+.75*Math.max(1,modv('gsize')*.8),goose.pos.z);const dd=dc?(dc.type==='bus'?14:9.5):S.dist*(goose.inStore?.7:1)*Math.max(1,modv('gsize')*.75);if(dc&&G.t-cam.lastMouse>1.5)cam.yaw*=Math.exp(-3*dt);
  const want=V(tgt.x+Math.sin(a)*Math.cos(cam.pitch)*dd,tgt.y+Math.sin(cam.pitch)*dd+.4,tgt.z+Math.cos(a)*Math.cos(cam.pitch)*dd);
  const dir=want.clone().sub(tgt);const len=dir.length();dir.normalize();ray.set(tgt,dir);ray.far=len;const hit=ray.intersectObjects(blockers,false);if(hit.length)want.copy(tgt).addScaledVector(dir,Math.max(.6,hit[0].distance-.35));
  want.y=Math.max(want.y,groundY(want.x,want.z)+.3);
@@ -63,7 +63,7 @@ function speedStep(d){const i=TSPEEDS.indexOf(G.speed);setSpeed(TSPEEDS[clamp(i+
 function tspeedUI(){let e=$('tspeed');if(!e){e=document.createElement('div');e.id='tspeed';$('clock').appendChild(e);const st=document.createElement('style');st.textContent=`#clock{flex-wrap:wrap;row-gap:6px}#tspeed{flex-basis:100%;display:flex;gap:4px;align-items:center}#tspeed button{flex:1;min-height:0;padding:3px 0;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f3ece0;font:800 12px Inter,Arial;cursor:pointer;pointer-events:auto}#tspeed button.on{background:#f2c230;color:#1a1a1a;border-color:#f2c230}#tspeed small{font:700 10px Inter,Arial;color:var(--dim);margin-right:2px}`;document.head.appendChild(st);
   e.addEventListener('mousedown',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-sp]');if(b)setSpeed(+b.dataset.sp);});}
  e.innerHTML=`<small>SPEED</small>`+TSPEEDS.map(v=>`<button data-sp="${v}" class="${v===G.speed?'on':''}" title="${v>3?'Fast forward: 1 game hour per second':v+'× speed'}">${v>3?'▶▶▶▶':'▶'.repeat(v)}</button>`).join('');}
-function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEEDS.includes(G.speed))G.speed=1;if(!isFinite(G.time))G.time=7.5;const rate=G.speed/120;G.hourRate=rate;G.time=(G.time+dt*rate)%24;const t=G.time;const ang=(t-6)/12*Math.PI;const el=Math.sin(ang);
+function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEEDS.includes(G.speed))G.speed=1;if(!isFinite(G.time))G.time=7.5;const rate=G.speed/(120*modv('dayLen'));G.hourRate=rate;G.time=(G.time+dt*rate)%24;const t=G.time;const ang=(t-6)/12*Math.PI;const el=Math.sin(ang);
  const day=clamp(el*2.2+.15,0,1),dusk=clamp(1-Math.abs(el)*3.2,0,1)*(el>-.25?1:0);
  _c1.copy(NIGHT.top).lerp(DAY.top,day).lerp(DUSK.top,dusk*.6);_c2.copy(NIGHT.bot).lerp(DAY.bot,day).lerp(DUSK.bot,dusk*.75);skyU.top.value.copy(_c1);skyU.bot.value.copy(_c2);scene.fog.color.copy(_c2).convertSRGBToLinear();
  const sd=el>-.05?V(-Math.cos(ang),Math.max(el,.06),.45).normalize():V(.3,.8,-.4).normalize();skyU.sunDir.value.copy(sd);
@@ -209,7 +209,7 @@ function hudUpdate(dt){const lv=G.level;$('lvname').textContent=LEVELS[lv][1];pi
  hudT-=dt;if(hudT<=0){hudT=.25;renderObj();}
  // prompt
  let pr='';const fr=DRV.car?null:(FRIENDS.find(f=>dist(f.pos,goose.pos)<2.8)||(biscuitNear()?DOG:null));const sc=DRV.car?null:(goose.holding?null:nearestStealable());
- if(DRV.car)pr='<span class="kbd">W/S</span> Drive &nbsp; <span class="kbd">A/D</span> Steer &nbsp; <span class="kbd">Space</span> Brake &nbsp; <span class="kbd">Q</span> Horn &nbsp; <span class="kbd">V</span> Get out';
+ if(DRV.car)pr='<span class="kbd">W/S</span> Drive &nbsp; <span class="kbd">A/D</span> Steer &nbsp; <span class="kbd">Space</span> Brake &nbsp; <span class="kbd">Q</span> Horn &nbsp; <span class="kbd">V</span> Get out'+spHint(DRV.car);
  else if(sc&&!fr)pr=`<span class="kbd">V</span> Steal ${esc(carLabel(sc))}`;
  else 
 if(fr)pr=`<span class="kbd">T</span> ${fr.follow?'Tell '+esc(fr.name)+' to stay':'Hang out with '+esc(fr.name)}`;
