@@ -92,7 +92,7 @@ box(1,.05,.5,M(0x8b5a2b),-36.4,.78,33.6);for(const s of [-1,1])box(.05,.78,.45,M
  // dumpster behind the market
  box(3,1.4,1.6,M(0x2f5d3a,{roughness:.6,metalness:.3}),12,.7,53.2);box(3.1,.08,1.7,M(0x24472c),12,1.44,53.2);addCol(10.5,13.5,52.4,54,1.5);
  // hydrants
- for(const [x,z] of [[-6,-30.9],[5,30.9],[40.9,-20],[-40.9,10]]){const r=M(0xc8231b,{roughness:.45,metalness:.2});cyl(.13,.16,.55,r,x,.375,z,scene,12);sph(.13,r,x,.66,z,scene,10,8);for(const s of [-1,1]){const n=cyl(.05,.05,.16,r,x+s*.14,.45,z,scene,8);n.rotation.z=Math.PI/2;}addCol(x-.18,x+.18,z-.18,z+.18,.8);HYD.push({x,z,on:0,sndT:0});}
+ for(const [x,z] of [[-6,-30.9],[5,30.9],[40.9,-20],[-40.9,10]]){const r=M(0xc8231b,{roughness:.45,metalness:.2}),hg=new THREE.Group();hg.position.set(x,0,z);scene.add(hg);lathe('hyd',[[0,0],[.2,0],[.2,.06],[.16,.09],[.15,.12],[.13,.14],[.13,.5],[.16,.52],[.16,.56],[.13,.6],[.12,.66],[.08,.74],[.04,.76],[.04,.8],[.06,.82],[0,.84]],r,0,0,0,hg,14);for(const s of [-1,1]){const n=cyl(.055,.055,.12,r,s*.15,.42,0,hg,10);n.rotation.z=Math.PI/2;const c=cyl(.07,.07,.04,M(0xb5b9bd,{metalness:.7,roughness:.35}),s*.22,.42,0,hg,6);c.rotation.z=Math.PI/2;}const fc=cyl(.08,.08,.1,r,0,.4,.15,hg,10);fc.rotation.x=Math.PI/2;cyl(.095,.095,.04,M(0xb5b9bd,{metalness:.7,roughness:.35}),0,.4,.21,hg,6).rotation.x=Math.PI/2;mergeDeep(hg);addCol(x-.18,x+.18,z-.18,z+.18,.8);HYD.push({x,z,on:0,sndT:0});}
  // HOA table
  const tw=M(0xe9e6df);box(1.8,.05,.8,tw,-4,.76,-12);for(const s of [-1,1])for(const t of [-1,1])box(.04,.76,.04,M(0x333333),-4+s*.8,.38,-12+t*.33);addCol(-4.9,-3.1,-12.4,-11.6,.8);
  const ht=signTex('HOA MEETING · 7 PM','#ffffff','#1b3a5c',1024,150,'800 70px Inter, Arial');const hs=mesh(new THREE.PlaneGeometry(1.6,.24),new THREE.MeshStandardMaterial({map:ht,roughness:.6}),-4,.62,-11.59,scene,false);
@@ -123,8 +123,16 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
  const f=o.front||'s';const fx=f==='e'?x1:f==='w'?x0:(x0+x1)/2,fz=f==='s'?z1:f==='n'?z0:(z0+z1)/2;const along=f==='s'||f==='n'?w:d;const rot=f==='s'?0:f==='n'?Math.PI:f==='e'?Math.PI/2:-Math.PI/2;
  const fg=new THREE.Group();fg.position.set(fx,0,fz);fg.rotation.y=rot;bg.add(fg);
  if(map!==TX.office)for(const s of [-1,1])box(.45,h,.3,M(o.trim||0x6d6a64),s*(along/2-.2),h/2,.12,fg);
- if(o.shop!==false){box(along*.8,1.8,.1,sharedWin,0,1.7,.05,fg);box(1.4,2.4,.12,M(0x2b2f33),along*.3,1.2,.07,fg);if(o.awning)box(along*.84,.12,1.4,M(o.awning),0,3,.7,fg);}
- if(o.windows){const rows=Math.floor((h-2)/3.2);for(let r=0;r<rows;r++)for(let i=0;i<Math.floor(along/3.2);i++)box(1.6,1.6,.08,sharedWin,-along/2+1.6+i*3.2,3.6+r*3.2,.04,fg,false);}
+ const R2=k=>hrand(x0*3+x1,z0*7+z1,k),off=map===TX.office,tr=M(o.trim||(off?0x6d6a64:[0xe9e2d0,0xd8cdb5,0xf4f2ec,0x6d6a64,0x3a3f45][Math.floor(R2(31)*5)]));
+ if(o.shop!==false){// a storefront: kick plate, mullions, a transom band, a recessed glass door
+  const sw=along*.8,dx=along*.3;box(sw,.45,.14,M(0x3a3f45,{roughness:.5}),0,.225,.07,fg);box(sw,1.55,.08,sharedWin,0,1.25,.04,fg,false);
+  const nm=Math.max(2,Math.round(sw/1.6));for(let i=0;i<=nm;i++)box(.09,1.6,.12,tr,-sw/2+i*sw/nm,1.25,.08,fg);box(sw+.1,.1,.14,tr,0,2.06,.08,fg);box(sw,.42,.06,sharedWin,0,2.33,.04,fg,false);box(sw+.2,.12,.16,tr,0,2.6,.09,fg);
+  moulding(PROF.band,sw+.4,tr,0,2.66,.04,fg);box(1.3,2.3,.3,M(0x1d1f22),dx,1.15,.1,fg);box(1.05,1.95,.05,sharedWin,dx,1.12,.27,fg,false);box(1.05,.08,.06,M(0xb8bcc0,{metalness:.7,roughness:.3}),dx,1.1,.3,fg,false);
+  if(o.awning)awning(fg,0,3.35,.12,along*.84,1.3,'#'+o.awning.toString(16).padStart(6,'0'),'#f4f2ec');}
+ if(o.windows){const rows=Math.floor((h-2)/3.2),hd=off?'flat':['keystone','pediment','arch','cornice','flat'][Math.floor(R2(32)*5)];
+  for(let r=0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
+ // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
+ if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);dentils(along+.2,tr,0,h-.62,.0,fg);if(R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
  if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);const sw=Math.min(along*.9,o.sign.length*1.2+3);mesh(new THREE.PlaneGeometry(sw,sw*170/1024),sm,0,o.signY||Math.min(h-.6,4.2),.12,fg,false);
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
  return b;}
@@ -140,8 +148,8 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  for(const s of RSEG){if(s[0]==='h'){for(let x=s[2]+6;x<=s[3]-6;x+=5)if(!nearX(x,s[1])&&!(Math.abs(x)<RX+4&&Math.abs(s[1])<=RZ))pts.push([x,s[1],Math.PI/2]);}else{for(let z=s[2]+6;z<=s[3]-6;z+=5)if(!nearZ(s[1],z)&&!(Math.abs(z)<RZ+4&&Math.abs(s[1])<=RX))pts.push([s[1],z,0]);}}
  const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();pts.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
  // street lamps along the new roads
- const lp=new THREE.CylinderGeometry(.07,.1,5.5,6),lb=new THREE.SphereGeometry(.2,8,6);const pm=M(0x2d3136,{metalness:.6,roughness:.4});
- for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-5:5);}else{x=s[1]+(s[1]>0?-5:5);z=a;}if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.5,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2],what:'a street lamp'});}}
+ const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
+ for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-5:5);}else{x=s[1]+(s[1]>0?-5:5);z=a;}if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
 }
 // ---- downtown ----
 {const bg=dist2('downtown');
