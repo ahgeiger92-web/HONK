@@ -995,7 +995,7 @@ void main(){vec4 c=texture2D(tC,vU);float c0=iz(vU);
  gl_FragColor=vec4(mix(c.rgb,ink,e*.9*k),1.);}`,depthTest:false,depthWrite:false});
  INK.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),sh);INK.q.frustumCulled=false;INK.sc=new THREE.Scene();INK.sc.add(INK.q);INK.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
 function inkSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());if(INK.rt&&INK.w===v.x&&INK.h===v.y)return;INK.w=v.x;INK.h=v.y;if(INK.rt){INK.rt.depthTexture.dispose();INK.rt.dispose();}
- INK.rt=new THREE.WebGLRenderTarget(v.x,v.y,{depthBuffer:true,stencilBuffer:false});INK.rt.texture.encoding=THREE.sRGBEncoding;INK.rt.depthTexture=new THREE.DepthTexture(v.x,v.y);INK.rt.depthTexture.type=THREE.UnsignedIntType;
+ INK.rt=new THREE.WebGLRenderTarget(v.x,v.y,{depthBuffer:true,stencilBuffer:true});INK.rt.texture.encoding=THREE.sRGBEncoding;INK.rt.depthTexture=new THREE.DepthTexture(v.x,v.y);INK.rt.depthTexture.format=THREE.DepthStencilFormat;INK.rt.depthTexture.type=THREE.UnsignedInt248Type;// the stencil keeps the goose's reflection on the water
  const s=Math.max(1,renderer.getPixelRatio()*.8);INK.q.material.uniforms.px.value.set(s/v.x,s/v.y);}
 function inkRender(scene,camera){if(!S.cel){renderer.render(scene,camera);return;}if(!INK.q)inkInit();inkSize();const U=INK.q.material.uniforms;
  U.tC.value=INK.rt.texture;U.tD.value=INK.rt.depthTexture;U.nf.value.set(camera.near,camera.far);
@@ -1385,7 +1385,7 @@ function applyHumanModel(n){const gltf=HUMANGLB[n.id],h=n.h;if(!gltf||!h||h.glb)
 function glbGarment(sm,bones,off,colorFn,matOpts){const g=sm.geometry,P=g.attributes.position,Nn=g.attributes.normal,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,sk=sm.skeleton;
  const bodyI=sk.bones.findIndex(b=>b.name==='Body'),inv=new THREE.Matrix4().multiplyMatrices(sk.boneInverses[bodyI],sm.bindMatrix);
  const dom=i=>{let bi=0,bw=0;for(let k=0;k<4;k++){const w=sw.array[i*4+k];if(w>bw){bw=w;bi=si.array[i*4+k];}}return sk.bones[bi].name;};
- const parts=[];sm.parent.traverse(o=>{if(o.isSkinnedMesh&&o.geometry.attributes.position===P)parts.push(o);});
+ const parts=[];sm.parent.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.noRefl&&o.geometry.attributes.position===P)parts.push(o);});
  // smooth normals by position, so pushing out keeps the shell closed (the goose is flat-shaded: every corner has its own normal)
  if(!GLB.smoothN){const key=i=>Math.round(P.getX(i)*500)+','+Math.round(P.getY(i)*500)+','+Math.round(P.getZ(i)*500);const acc=new Map();for(let i=0;i<P.count;i++){const k=key(i);const a=acc.get(k)||[0,0,0];a[0]+=Nn.getX(i);a[1]+=Nn.getY(i);a[2]+=Nn.getZ(i);acc.set(k,a);}
   GLB.smoothN=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const a=acc.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;GLB.smoothN[i*3]=a[0]/l;GLB.smoothN[i*3+1]=a[1]/l;GLB.smoothN[i*3+2]=a[2]/l;}}const SN=GLB.smoothN;
@@ -1399,7 +1399,7 @@ function glbGarment(sm,bones,off,colorFn,matOpts){const g=sm.geometry,P=g.attrib
  const mat=new THREE.MeshStandardMaterial(Object.assign({vertexColors:true,flatShading:true,roughness:.8},matOpts||{}));const m=new THREE.SkinnedMesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
  sm.parent.add(m);m.position.copy(sm.position);m.quaternion.copy(sm.quaternion);m.scale.copy(sm.scale);m.bind(sk,sm.bindMatrix);m.visible=false;return m;}
 const hash3=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);};
-function glbWear(bones){let sm=null;GLB.root.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o;});if(!sm)return;const Z=GZ;
+function glbWear(bones){let sm=GFIG.mf||null;if(!sm)GLB.root.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o;});if(!sm)return;const Z=GZ;
  const TORSO=['Body','WingL','WingR'],O=GFIG.on?.06:.03;
  const swap=(id,m)=>{const old=Z.acc[id];if(old&&old.isObject3D&&old.parent)old.parent.remove(old);Z.acc[id]=m;};
  swap('vest',glbGarment(sm,['Body'],O,(x,y,z)=>0xd9f21f,{emissive:col(0x3a4400)}));
@@ -1415,11 +1415,11 @@ function glbWear(bones){let sm=null;GLB.root.traverse(o=>{if(o.isSkinnedMesh&&!s
  const FEET=['FootL','FootR'];
  const shoe=(id,bs,off,fn,o)=>{const m=glbGarment(sm,bs,off,fn,o);swap(id,m);};
  // in body-bone units the feet sit at y ≈ -1.05 … -0.96; below -1.02 is the sole
- shoe('sneakers',FEET,.045,(x,y,z)=>y<-1.02?0xd62828:0xf4f4f4,{roughness:.6});
- shoe('skates',FEET,.05,(x,y,z)=>y<-1.02?0x222222:0xf06aa8,{roughness:.5});
+ shoe('sneakers',FEET,.045,(x,y,z)=>y<-1.075?0xd62828:0xf4f4f4,{roughness:.6});
+ shoe('skates',FEET,.05,(x,y,z)=>y<-1.075?0x222222:0xf06aa8,{roughness:.5});
  shoe('drivegloves',FEET,.035,(x,y,z)=>0x2a2a2a,{roughness:.7});
- shoe('rainboots',[...FEET,'ShinL','ShinR'],.05,(x,y,z)=>y<-1.02?0x1c3f7a:0x2c5fa8,{roughness:.3});
- shoe('boots',[...FEET,'ShinL','ShinR'],.05,(x,y,z)=>y<-1.02?0x9a7a10:0xf5c518,{roughness:.4});
+ shoe('rainboots',[...FEET,'ShinL','ShinR'],.05,(x,y,z)=>y<-1.075?0x1c3f7a:0x2c5fa8,{roughness:.3});
+ shoe('boots',[...FEET,'ShinL','ShinR'],.05,(x,y,z)=>y<-1.075?0x9a7a10:0xf5c518,{roughness:.4});
  // skate wheels ride on the foot bones
  const wheels=[];for(const fb of ['FootL','FootR']){const a=new THREE.Object3D();bones[fb].add(a);a.scale.setScalar(1/GLB.k);for(const z of [-.02,.11]){const w=cyl(.026,.026,.07,M(0xffe14d),0,-.03,z,a,10);w.rotation.z=Math.PI/2;}a.visible=false;wheels.push(a);}
  const sk=Z.acc.skates;Z.acc.skates={set visible(v){sk.visible=v;wheels.forEach(w=>w.visible=v);},get visible(){return sk.visible;}};
@@ -1444,12 +1444,12 @@ function loadGooseModel(){if(!THREE.GLTFLoader||!window.GOOSE_GLB)return;try{con
  GLB.feather=[mats[0],mats[3],mats[4]].filter(Boolean);GLB.base=GLB.feather.map(m=>m.color.clone());
  GZ.g.add(root);GLB.root=root;GLB.bones=bones;GLB.mixer=new THREE.AnimationMixer(root);GLB.actions={};for(const c of gltf.animations)GLB.actions[c.name]=GLB.mixer.clipAction(c);
  const mk=(bone,x,y,z)=>{const a=new THREE.Object3D();a.position.set(x,y,z);a.scale.setScalar(1/GLB.k);bone.add(a);return a;};
- GLB.headA=mk(bones.Head,0,.04,.02);GLB.bodyA=mk(bones.Body,0,0,0);GLB.billA=mk(bones.Bill||bones.Head,0,0,.12);GLB.footA=[mk(bones.FootL,0,.68,-.05),mk(bones.FootR,0,.68,-.05)];
+ GLB.headA=mk(bones.Head,0,GFIG.on?.012:.04,.02);GLB.bodyA=mk(bones.Body,0,0,0);GLB.billA=mk(bones.Bill||bones.Head,0,0,.12);GLB.footA=[mk(bones.FootL,0,.68,-.05),mk(bones.FootR,0,.68,-.05)];
  for(const v of Object.values(GZ.acc)){if(v&&v.isObject3D){if(v.parent===GZ.head)GLB.headA.add(v);else if(v.parent===GZ.body)GLB.bodyA.add(v);}}
  GZ.legs.forEach((l,i)=>{[...l.children].filter(c=>c.userData.acc).forEach(c=>GLB.footA[i].add(c));});
  const orig=[];root.traverse(o=>{if(o.isSkinnedMesh)orig.push(o);});
- try{glbWear(bones);}catch(e){console.error('glbWear',e);}
  try{gooseFigure(orig);}catch(e){console.error('gooseFigure',e);}
+ try{glbWear(bones);}catch(e){console.error('glbWear',e);}
  GZ.body.traverse(o=>{if(o.isMesh)o.visible=false;});GZ.legs.forEach(l=>l.traverse(o=>{if(o.isMesh)o.visible=false;}));
  GLB.ok=true;glbPlay('Idle');applyLook();}catch(e){console.warn('goose model',e);}},()=>{});}catch(e){}}
 function applyLook(){featherM.color=col(FEATHERS[SAVE.feather][0]);wingM.color=col(FEATHERS[SAVE.feather][1]);if(GLB.ok)GLB.feather.forEach((m,i)=>m.color.copy(GLB.base[i]).multiply(col(FEATHERS[SAVE.feather][i===0?0:1])));for(const k in GZ.acc)GZ.acc[k].visible=!!SAVE.equip[k];if(typeof lifeLook==='function')lifeLook();}
@@ -1487,7 +1487,7 @@ function gooseFigGeo(){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let bas
  const M4=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
  const BILL=0xec6e3c,LOWB=0xd25d36,W=0xf8f5ef,WG=0xe4e0d8,PRI=0xc9c5bd,OR=0xf08a2a,WEB=0xe2762a,CLAW=0x3b2e28,ss=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
  const up=new THREE.Vector3(0,1,0);
- const between=(a,b,r1,r2,seg=8)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),new THREE.Vector3(1,1,1)));return g;};
+ const between=(a,b,r1,r2,seg=8,hs=1)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg,hs);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),new THREE.Vector3(1,1,1)));return g;};
  const wedge=(len,w0,h0,w1,h1,droop,dy=0)=>{const g=new THREE.BoxGeometry(1,1,1,2,2,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getZ(i)+.5,w=w0+(w1-w0)*t,h=h0+(h1-h0)*t;p.setXYZ(i,p.getX(i)*w,p.getY(i)*h-droop*t*t-dy*t,t*len);}g.computeVertexNormals();return g;};
  // body: deep breast carried high, a slight paunch, a short up-tilted tail
  add(new THREE.SphereGeometry(.3,28,18),M4(0,.52,0,.82,.78,1.5,-.14),1,W,9);
@@ -1516,7 +1516,7 @@ function gooseFigGeo(){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let bas
  fine=false;
  // legs: long, under the middle of the body; webbed feet built toe by toe
  for(const [s,lb,fb] of [[-1,7,10],[1,8,11]]){const fx=.105*s,fz=.06;
-  add(between(new THREE.Vector3(fx,.4,.04),new THREE.Vector3(fx,.07,fz),.032,.026),null,lb,OR,8);
+  add(between(new THREE.Vector3(fx,.4,.04),new THREE.Vector3(fx,.07,fz),.032,.026,10,10),null,lb,OR,8);
   add(new THREE.SphereGeometry(.032,10,8),M4(fx,.065,fz),fb,OR,8);
   const A=new THREE.Vector3(fx,.032,fz);
   const toes=[-.6,0,.6].map(a=>{const L=a?.19:.21,an=a+s*.05;return [Math.sin(an)*L,Math.cos(an)*L];});

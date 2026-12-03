@@ -29,7 +29,7 @@ function gooseFigGeo(){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let bas
  const M4=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
  const BILL=0xec6e3c,LOWB=0xd25d36,W=0xf8f5ef,WG=0xe4e0d8,PRI=0xc9c5bd,OR=0xf08a2a,WEB=0xe2762a,CLAW=0x3b2e28,ss=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
  const up=new THREE.Vector3(0,1,0);
- const between=(a,b,r1,r2,seg=8)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),new THREE.Vector3(1,1,1)));return g;};
+ const between=(a,b,r1,r2,seg=8,hs=1)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg,hs);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),new THREE.Vector3(1,1,1)));return g;};
  const wedge=(len,w0,h0,w1,h1,droop,dy=0)=>{const g=new THREE.BoxGeometry(1,1,1,2,2,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getZ(i)+.5,w=w0+(w1-w0)*t,h=h0+(h1-h0)*t;p.setXYZ(i,p.getX(i)*w,p.getY(i)*h-droop*t*t-dy*t,t*len);}g.computeVertexNormals();return g;};
  // body: deep breast carried high, a slight paunch, a short up-tilted tail
  add(new THREE.SphereGeometry(.3,28,18),M4(0,.52,0,.82,.78,1.5,-.14),1,W,9);
@@ -58,7 +58,7 @@ function gooseFigGeo(){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let bas
  fine=false;
  // legs: long, under the middle of the body; webbed feet built toe by toe
  for(const [s,lb,fb] of [[-1,7,10],[1,8,11]]){const fx=.105*s,fz=.06;
-  add(between(new THREE.Vector3(fx,.4,.04),new THREE.Vector3(fx,.07,fz),.032,.026),null,lb,OR,8);
+  add(between(new THREE.Vector3(fx,.4,.04),new THREE.Vector3(fx,.07,fz),.032,.026,10,10),null,lb,OR,8);
   add(new THREE.SphereGeometry(.032,10,8),M4(fx,.065,fz),fb,OR,8);
   const A=new THREE.Vector3(fx,.032,fz);
   const toes=[-.6,0,.6].map(a=>{const L=a?.19:.21,an=a+s*.05;return [Math.sin(an)*L,Math.cos(an)*L];});

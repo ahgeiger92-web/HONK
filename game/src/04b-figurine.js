@@ -158,7 +158,7 @@ void main(){vec4 c=texture2D(tC,vU);float c0=iz(vU);
  gl_FragColor=vec4(mix(c.rgb,ink,e*.9*k),1.);}`,depthTest:false,depthWrite:false});
  INK.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),sh);INK.q.frustumCulled=false;INK.sc=new THREE.Scene();INK.sc.add(INK.q);INK.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
 function inkSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2());if(INK.rt&&INK.w===v.x&&INK.h===v.y)return;INK.w=v.x;INK.h=v.y;if(INK.rt){INK.rt.depthTexture.dispose();INK.rt.dispose();}
- INK.rt=new THREE.WebGLRenderTarget(v.x,v.y,{depthBuffer:true,stencilBuffer:false});INK.rt.texture.encoding=THREE.sRGBEncoding;INK.rt.depthTexture=new THREE.DepthTexture(v.x,v.y);INK.rt.depthTexture.type=THREE.UnsignedIntType;
+ INK.rt=new THREE.WebGLRenderTarget(v.x,v.y,{depthBuffer:true,stencilBuffer:true});INK.rt.texture.encoding=THREE.sRGBEncoding;INK.rt.depthTexture=new THREE.DepthTexture(v.x,v.y);INK.rt.depthTexture.format=THREE.DepthStencilFormat;INK.rt.depthTexture.type=THREE.UnsignedInt248Type;// the stencil keeps the goose's reflection on the water
  const s=Math.max(1,renderer.getPixelRatio()*.8);INK.q.material.uniforms.px.value.set(s/v.x,s/v.y);}
 function inkRender(scene,camera){if(!S.cel){renderer.render(scene,camera);return;}if(!INK.q)inkInit();inkSize();const U=INK.q.material.uniforms;
  U.tC.value=INK.rt.texture;U.tD.value=INK.rt.depthTexture;U.nf.value.set(camera.near,camera.far);
