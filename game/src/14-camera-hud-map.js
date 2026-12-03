@@ -68,7 +68,7 @@ function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEE
  _c1.copy(NIGHT.top).lerp(DAY.top,day).lerp(DUSK.top,dusk*.6);_c2.copy(NIGHT.bot).lerp(DAY.bot,day).lerp(DUSK.bot,dusk*.75);skyU.top.value.copy(_c1);skyU.bot.value.copy(_c2);scene.fog.color.copy(_c2).convertSRGBToLinear();
  const sd=el>-.05?V(-Math.cos(ang),Math.max(el,.06),.45).normalize():V(.3,.8,-.4).normalize();skyU.sunDir.value.copy(sd);
  sun.color.copy(col(0x9fb4e8)).lerp(col(0xffc58a),clamp(day*2,0,1)).lerp(col(0xfff3e0),clamp(el*2,0,1));sun.intensity=el>-.05?.3+2.3*day:.28;
- hemi.color.copy(col(0x8fb0ff)).lerp(col(0xcfe3ff),day);hemi.groundColor.copy(col(0x1a1c22)).lerp(col(0x6b6a4a),day);hemi.intensity=.22+.5*day;
+ hemi.color.copy(col(0x8fb0ff)).lerp(col(0xcfe3ff),day);hemi.groundColor.copy(col(0x1a1c22)).lerp(col(0x6b6a4a),day);hemi.intensity=.22+.5*day;if(INSIDE&&INSIDE.w){hemi.color.copy(col(0xfff2e0));hemi.groundColor.copy(col(0xcdbca4));hemi.intensity=1.25;}// rooms have their own lamps: lit evenly, day or night
  sun.position.set(goose.pos.x+sd.x*80,sd.y*80,goose.pos.z+sd.z*80);sun.target.position.copy(goose.pos);
  const night=1-day;for(const m of windowMats)m.emissiveIntensity=night*(m.map===TX.office?.9:.8);bulbM.emissiveIntensity=night*3;for(const l of lampLights)l.intensity=night*1.6;detLamps(night);
  renderer.toneMappingExposure=1.05+night*.25;sky.position.copy(camera.position);
