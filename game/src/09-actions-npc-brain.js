@@ -277,11 +277,11 @@ function slip(n,o){if(n.state==='slip'||n.sit)return;n.state='slip';n.stateT=2.4
  chaos(8,`${n.name} slipped`+(o?' on a banana':' over Sheldon'),n.pos);P.slipped.add(n.id);if(P.slipped.size>=3)complete('slip');if(P.slipped.size===2&&!G.slipPost){G.slipPost=1;post('Westhaven Neighbors (Admin)','Why are there banana peels everywhere. Who is doing this.');}}
 const _w=V();
 function objUpdate(o,dt){if(o.gone){if(o.respawn&&G.t>o.respawn){o.gone=false;o.mesh.visible=true;o.pos.copy(o.home);o.rest=true;o.vel.set(0,0,0);o.respawn=0;if(o.owner==='ed'&&dist(ED.pos,goose.pos)<25)say(ED,'back',true);}return;}
- const m=o.mesh;m.visible=!(o.heldBy&&o.heldBy.active===false&&!o.heldBy.isFriend&&o.heldBy!==goose);
+ const m=o.mesh;m.visible=!o.inHopper&&!(o.heldBy&&o.heldBy.active===false&&!o.heldBy.isFriend&&o.heldBy!==goose);
  if(o.heldBy===goose&&o.worn){const hA=GLB.ok?GLB.headA:GZ.head;hA.updateMatrixWorld(true);_w.set(0,.07,0).applyMatrix4(hA.matrixWorld);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(GZ.hpitch,goose.h+GZ.hyaw,0,'YXZ');m.scale.setScalar(.62);return;}
  m.scale.setScalar(1);
  if(o.heldBy===goose){const t=billTip();o.pos.set(t.x,t.y-o.h*.45,t.z);m.position.copy(o.pos);m.rotation.set(0,goose.h+(o.kind==='baguette'||o.kind==='paper'?Math.PI/2:0),0);return;}
- if(o.heldBy&&o.heldBy.vcarry){const c=o.heldBy;_w.set(o.fkx||0,(o.fky||0)+(o.h||.3)*.5,o.fkz||0);(c.type==='forklift'?c.forks:c.g).localToWorld(_w);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(0,c.hd,0);return;}
+ if(o.heldBy&&(o.heldBy.vcarry||o.heldBy.garb)){const c=o.heldBy;_w.set(o.fkx||0,(o.fky||0)+(o.h||.3)*.5,o.fkz||0);(c.type==='forklift'?c.forks:o.inClaw?c.claw:c.g).localToWorld(_w);o.pos.copy(_w);m.position.copy(_w);m.rotation.set(0,c.hd,0);return;}
  if(o.heldBy&&(o.heldBy.isFriend||o.heldBy===DOG)){const f=o.heldBy;o.pos.set(f.pos.x+Math.sin(f.rot)*(f===DOG?.5:.38),f===DOG?.32:.2,f.pos.z+Math.cos(f.rot)*(f===DOG?.5:.38));m.position.copy(o.pos);m.rotation.set(0,f.rot,0);return;}
  if(o.heldBy){const n=o.heldBy;if(o.headOf&&n.carry!==o){n.h.head.updateMatrixWorld(true);_w.set(0,n.h.hatY||.09,-.01).applyMatrix4(n.h.head.matrixWorld);m.position.copy(_w);m.rotation.set(n.h.head.rotation.x,n.rot,0);o.pos.copy(_w);}else{n.h.arms[1].hand.updateMatrixWorld(true);_w.setFromMatrixPosition(n.h.arms[1].hand.matrixWorld);o.pos.set(_w.x,_w.y-o.h*.5,_w.z);m.position.copy(o.pos);m.rotation.set(0,n.rot,0);}return;}
  const gd=dist(o.pos,goose.pos);
