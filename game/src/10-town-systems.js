@@ -60,7 +60,7 @@ function treesUpdate(dt){for(const t of TREES){if(t.state!=='falling')continue;t
    for(const c of ALLCARS()){for(let k=1;k<=5;k++){const px=t.x+dx*k*1.1*t.s,pz=t.z+dz*k*1.1*t.s;if(Math.hypot(c.pos.x-px,c.pos.z-pz)<1.7){dentCar(c);break;}}}}}
  for(const t of TREES)if(t.state==='down'&&t.onRoad&&G.t>t.clearAt&&dist(goose.pos,t)>15){t.state='gone';t.g.visible=false;t.cols.forEach(c=>c.h=-1);post('Westhaven Public Works','Cleared a fallen tree from the loop road. A goose was seen nearby holding a chainsaw.');}}
 function dentCar(c){if(c.dented)return;playFile('crash',c.pos,1);c.dented=true;c.g.scale.y=.86;carAlarm(c,true);chaos(12,'Dropped a tree on a car',c.pos);complete('alarm');}
-function carAlarm(c,force){if(c.alarmT>0)return;c.alarmT=6;sAlarm(c.pos);if(!force)chaos(6,'Set off a car alarm',c.pos);complete('alarm');const n=NPCS.filter(n=>n.active!==false&&n.role!=='animal').sort((a,b)=>dist(a.pos,c.pos)-dist(b.pos,c.pos))[0];if(n&&dist(n.pos,c.pos)<25)say(n,'alarm',true);}
+function carAlarm(c,force){if(c.alarmT>0||c.noAlarm)return;c.alarmT=6;sAlarm(c.pos);if(!force)chaos(6,'Set off a car alarm',c.pos);complete('alarm');const n=NPCS.filter(n=>n.active!==false&&n.role!=='animal').sort((a,b)=>dist(a.pos,c.pos)-dist(b.pos,c.pos))[0];if(n&&dist(n.pos,c.pos)<25)say(n,'alarm',true);}
 /* ---------- hydrants ---------- */
 const GEY={n:260,i:0,vel:[],life:[]};
 {const g=new THREE.BufferGeometry();GEY.pos=new Float32Array(GEY.n*3).fill(-50);g.setAttribute('position',new THREE.BufferAttribute(GEY.pos,3));GEY.pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xd6eef7,size:.18,transparent:true,opacity:.75,depthWrite:false}));GEY.pts.frustumCulled=false;scene.add(GEY.pts);for(let i=0;i<GEY.n;i++){GEY.vel.push(V());GEY.life.push(0);}}

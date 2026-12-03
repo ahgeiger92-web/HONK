@@ -26,7 +26,7 @@ DET.step.push(()=>{const g=goose;if(!outdoors()||g.swim||g.pos.y>.35||g.paint)re
 // --- shaking off: leaving the water, the goose shakes, and anyone close gets wet
 DET.tick.push(dt=>{const g=goose;DET.wetFeet=Math.max(0,DET.wetFeet-dt);
  if(DET.wasSwim&&!g.swim&&outdoors()){DET.wetFeet=14;DET.shakeT=.7;}DET.wasSwim=g.swim;
- if(DET.shakeT>0){DET.shakeT-=dt;if(DET.shakeT<=0&&!g.swim&&Math.abs(g.speed)<2.5){g.idle='shake';g.idleT2=1.2;puff(g.pos,5);sNoise(g.pos,{len:.35,type:'highpass',f:3000,vol:.18,a:.01});
+ if(DET.shakeT>0){DET.shakeT-=dt;if(DET.shakeT<=0&&!g.swim&&Math.abs(g.speed)<2.5){g.idle='shake';g.idleT2=1.2;puff(g.pos,2);sNoise(g.pos,{len:.35,type:'highpass',f:3000,vol:.18,a:.01});
   for(const n of NPCS){if(n.active===false||n.state==='hurt')continue;if(dist(n.pos,g.pos)<2.8){sayText(n,pick(['Hey! HEY.','I just got this dry-cleaned.','Why is it raining on just me?','Ugh. Pond water.','Was that necessary?']),true);n.annoy+=.5;}}}}});
 
 // --- feathers: getting hurt knocks a few loose; they float down and stay where they land
@@ -34,7 +34,7 @@ const FALLF=[];const featherGeo=new THREE.PlaneGeometry(.06,.2);featherGeo.trans
 function dropFeathers(n){const c=featherM.color;
  for(let i=0;i<n;i++){let f;if(FALLF.length>=60){f=FALLF.shift();}else{f={m:mesh(featherGeo,new THREE.MeshStandardMaterial({color:c.clone(),side:THREE.DoubleSide,roughness:.9}),0,0,0,scene,false)};}
   f.m.material.color.copy(c);f.m.visible=true;f.x=goose.pos.x+rand(-.3,.3);f.z=goose.pos.z+rand(-.3,.3);f.y=goose.pos.y+rand(.5,.9);f.vx=rand(-.6,.6);f.vz=rand(-.6,.6);f.ph=rand(0,6);f.rest=false;f.where=INSIDE?INSIDE.id:G.prison?'prison':'town';FALLF.push(f);}}
-DET.hurt.push(amt=>{if(amt>=3)dropFeathers(Math.min(5,1+Math.floor(amt/6)));});
+DET.hurt.push(amt=>{if(amt<12||G.t<(DET.fthCD||0))return;DET.fthCD=G.t+20;const k=modv('feathers');const c=Math.round(Math.min(3,1+amt/25)*k*2);if(c>0)dropFeathers(c);});
 DET.tick.push(dt=>{for(const f of FALLF){if(f.rest)continue;f.ph+=dt*5;f.y-=dt*.55;f.x+=(f.vx+Math.sin(f.ph)*.5)*dt;f.z+=(f.vz+Math.cos(f.ph*.7)*.3)*dt;f.vx*=.98;f.vz*=.98;
  const gy=INSIDE?.06:Math.max(0,groundY(f.x,f.z))+.015;if(f.y<=gy){f.y=gy;f.rest=true;f.m.rotation.set(-Math.PI/2,0,rand(0,6.28));}else f.m.rotation.set(Math.sin(f.ph)*.6,f.ph*.3,Math.cos(f.ph)*.4);f.m.position.set(f.x,f.y,f.z);}});
 

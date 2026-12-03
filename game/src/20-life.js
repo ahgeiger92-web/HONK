@@ -16,31 +16,31 @@ const narrated={};
 function lifeEat(o){const v=FOODV[o.kind]||15;healGoose(v*.8);LF.hunger+=v;if(o.kind==='roll'&&Math.random()<.6){buff('hiccups',25);}
  
  if(LF.hunger>115){buff('coma',30);LF.hunger=100;}LF.hunger=Math.min(110,LF.hunger);}
-function moodVal(){let m=(Math.min(100,LF.hunger)+LF.energy+LF.hyg)/3;if(has('rested'))m+=10;if(has('relaxed'))m+=15;if(has('zen'))m+=12;if(has('therapy'))m+=25;if(has('ready'))m+=10;if(has('party'))m+=25;if(has('groggy'))m-=10;if(has('hiccups'))m-=5;
+function moodVal(){let m=(Math.min(100,LF.hunger)+LF.energy+LF.hyg)/3;if(has('rested'))m+=10;if(has('sleptin'))m+=5;if(has('relaxed'))m+=15;if(has('zen'))m+=12;if(has('therapy'))m+=25;if(has('ready'))m+=10;if(has('party'))m+=25;if(has('groggy'))m-=10;if(has('hiccups'))m-=5;
  const dirty=Object.keys(SAVE.equip).some(k=>SAVE.equip[k]&&(SAVE.dirt[k]||0)>=100);if(dirty)m-=8;if(SAVE.furn.includes('portrait'))m+=4;return clamp(m,0,100);}
 const MOODN=m=>m>=80?'Delighted':m>=65?'Content':m>=45?'Okay':m>=30?'Irritable':'Grumpy';
-function lifeSpeedMul(){return (LF.hunger<20?.85:1)*(has('coma')?.6:1)*(LF.energy<15?.9:1)*(has('groggy')?.9:1)*(has('rested')?1.1:1)*(has('swole')?1.05:1)*(has('caff')?1.08:1)*(G.nodT>0?0:1);}
+function lifeSpeedMul(){return (LF.hunger<20?.85:1)*(has('coma')?.6:1)*(LF.energy<15?1-.07*modv('tiredSlow'):1)*(has('groggy')?1-.05*modv('tiredSlow'):1)*(has('sleptin')?1.04:1)*(has('rested')?1.1:1)*(has('swole')?1.05:1)*(has('caff')?1.08:1)*(G.nodT>0?Math.max(.15,1-.6*modv('tiredSlow')):1);}
 let lifeT=0,lastWake=false,lifeDay=null,neglectDay=-1;
 function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  VIBEID=calcVibe();VIBE=VIBES[VIBEID];G.attn=attnMul();
  const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate||1/120);
- if(!g.sleep){LF.hunger-=gh*11*act;LF.energy-=gh*6*(g.air?1.3:1)*(G.time<6||G.time>22?1.25:1);}
- else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
+ if(!g.sleep){LF.hunger-=gh*11*act;LF.energy-=gh*4*modv('tireRate')*(g.air?1.3:1)*(G.time<6||G.time>22?1.15:1);}
+ else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);if(LF.energy>=99.5)G.sleepIn=(G.sleepIn||0)+gh;LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
  if(G.prison){if(['breakfast','lunch','dinner'].includes(G.prison.period)&&pIn('mess'))LF.hunger=Math.min(100,LF.hunger+dt*4);LF.hyg=Math.min(100,LF.hyg+dt*.05);}
  else{if(g.swim){LF.hyg=LF.hyg<70?LF.hyg+dt*3:LF.hyg;for(const k in SAVE.equip)if(SAVE.equip[k])SAVE.dirt[k]=(SAVE.dirt[k]||0)+gh*6;}
   else LF.hyg-=gh*.95;if(g.hidden&&!g.swim){LF.hyg-=gh*4;}for(const f of FIRES)if(Math.hypot(f.x-g.pos.x,f.z-g.pos.z)<5)LF.hyg-=gh*10;}
  for(const k in SAVE.equip)if(SAVE.equip[k]&&k!=='jumpsuit'){const before=SAVE.dirt[k]||0;SAVE.dirt[k]=before+gh*1.4;if(before<100&&SAVE.dirt[k]>=100){const w=WARD.find(x=>x.id===k);toast(`<em>Filthy.</em>Your ${esc(w?w.name:k)} is too dirty to work. Its bonus stopped. Do laundry.`,'bad');}}
  LF.hunger=clamp(LF.hunger,0,110);LF.energy=clamp(LF.energy,0,100);LF.hyg=clamp(LF.hyg,0,100);
  // waking up
- if(lastWake&&!g.sleep){const t=SAVE.nest+(SAVE.furn.includes('comforter')?1:0);if(t<=1&&!G.prison)buff('groggy',90);else if(t>=3)buff('rested',300);}lastWake=g.sleep;
+ if(!lastWake&&g.sleep)G.sleepIn=0;if(lastWake&&!g.sleep&&(G.sleepIn||0)>=1){buff('sleptin',480);LF.hunger=Math.max(0,LF.hunger-4);}if(lastWake&&!g.sleep){const t=SAVE.nest+(SAVE.furn.includes('comforter')?1:0);if(t<=1&&!G.prison)buff('groggy',90);else if(t>=3)buff('rested',300);}lastWake=g.sleep;
  // narration
  for(const k of ['hunger','energy','hyg']){if(LF[k]<25&&!narrated[k]){narrated[k]=1;toast(`<em>${k==='hyg'?'Hygiene':k==='hunger'?'Hunger':'Sleep'}</em>${NAR[k]}`,'bad');}if(LF[k]>40)narrated[k]=0;}
  // effects
- if(has('hiccups')&&G.t>(G.hicT||0)){G.hicT=G.t+rand(2.5,4.5);sTone(g.pos,700,500,.08,'square',.12);g.vy=Math.max(g.vy,g.air?g.vy:1.6);if(!g.air){g.air=true;}}
+ if(has('hiccups')&&!g.sleep&&G.t>(G.hicT||0)){G.hicT=G.t+rand(2.5,4.5);sTone(g.pos,700,500,.08,'square',.12);g.vy=Math.max(g.vy,g.air?g.vy:1.6);if(!g.air){g.air=true;}}
  const m=moodVal();
- if(m<30&&!G.prison&&G.t>(G.grumpT||0)){G.grumpT=G.t+rand(16,28);doHonk(1);toast('<em>Grumpy.</em>You honked at nobody in particular.');}
- if(LF.energy<25&&!DRV.car&&G.t>(G.lampT||0)){G.lampT=G.t+rand(20,35);const lp=Math.random()<.6;doHonk(1);toast(lp?'<em>Tired.</em>You honked at a lamppost. It didn’t flinch.':'<em>Tired.</em>You honked at nothing. Nothing honked back.');}
- G.nodT=Math.max(0,(G.nodT||0)-dt);if(LF.energy<10&&G.t>(G.nodNext||0)&&!g.sleep){G.nodNext=G.t+rand(22,40);G.nodT=2.5;toast(DRV.car?'<em>You nodded off at the wheel.</em>Briefly. Very briefly. The car didn’t.':'<em>You nodded off.</em>Standing up. In public.','bad');if(DRV.car)DRV.car.yawV=(DRV.car.yawV||0)+rand(-1.5,1.5);}
+ if(m<30&&!G.prison&&!g.sit&&!g.sleep&&G.t>(G.grumpT||0)){G.grumpT=G.t+rand(16,28);doHonk(1);toast('<em>Grumpy.</em>You honked at nobody in particular.');}
+ if(LF.energy<25&&!DRV.car&&!g.sit&&!g.sleep&&modv('tiredSlow')>0&&G.t>(G.lampT||0)){G.lampT=G.t+rand(20,35);const lp=Math.random()<.6;doHonk(1);toast(lp?'<em>Tired.</em>You honked at a lamppost. It didn’t flinch.':'<em>Tired.</em>You honked at nothing. Nothing honked back.');}
+ G.nodT=Math.max(0,(G.nodT||0)-dt);if(LF.energy<8&&modv('tiredSlow')>0&&G.t>(G.nodNext||0)&&!g.sleep&&!g.sit){G.nodNext=G.t+rand(45,75);G.nodT=1.5;toast(DRV.car?'<em>You nodded off at the wheel.</em>Briefly. Very briefly. The car didn’t.':'<em>You nodded off.</em>Standing up. In public.','bad');if(DRV.car)DRV.car.yawV=(DRV.car.yawV||0)+rand(-1.5,1.5);}
  if(LF.hyg<30&&!G.prison&&Math.random()<dt*4)puff(V(g.pos.x+rand(-.4,.4),g.pos.y+.6,g.pos.z+rand(-.4,.4)),1,0x8ab04a);
  if(lifeDay===null)lifeDay=G.day;if(G.day!==lifeDay){lifeDay=G.day;newMorning();}
  const low=['hunger','energy','hyg'].filter(k=>LF[k]<20).length;if(low>=2&&neglectDay!==G.day){neglectDay=G.day;post('Westhaven Neighbors (Admin)',pick(['Has anyone seen the goose eat lately? Asking for a concerned neighbor.','The goose looks rough. Like, emotionally. Someone check on it. Not me.','I saw the goose asleep standing up outside the diner. Should we… do something? (No.)']));}
@@ -270,7 +270,7 @@ const PUMPS=[[104,-92],[110,-92],[116,-92]];const WASHBAY={x0:97,x1:103,z0:-110,
 {const g=new THREE.Group();scene.add(g);for(const x of [WASHBAY.x0,WASHBAY.x1])for(const z of [WASHBAY.z0,WASHBAY.z1])box(.3,4,.3,M(0x2c5fa8),x,2,z,g);box(6.3,.4,8.3,M(0x2c5fa8),100,4.1,-106,g);
  for(const s of [-1,1])for(const z of [-108,-104]){const br=cyl(.5,.5,3,M(0x3fa9f5,{roughness:1}),100+s*2.4,1.6,z,g,10);g.userData['b'+s+z]=br;}const t=signTex('SUDS-N-GO CAR WASH','#2c5fa8','#ffffff',1024,150,'900 90px Impact, Arial');mesh(new THREE.PlaneGeometry(5,.6),new THREE.MeshStandardMaterial({map:t}),100,3.6,-101.8,g,false);WASHBAY.g=g;}
 function fuelInit(c){if(c.fuel===undefined)c.fuel=c.lr?100:c.parked?rand(25,90):rand(35,100);}
-function carLifeUpdate(dt){const c=DRV.car;if(!c)return;fuelInit(c);if(c.two&&c.type==='bike'){c.fuel=100;}
+function carLifeUpdate(dt){const c=DRV.car;if(!c)return;fuelInit(c);if((c.two&&c.type==='bike')||c.nofuel){c.fuel=100;}
  else{c.fuel=Math.max(0,c.fuel-dt*.32*clamp(Math.abs(c.sp)/12,.15,1.6));if(c.fuel<=0){c.sp=clamp(c.sp,-2,2);if(c.vel)c.vel.multiplyScalar(Math.exp(-1.5*dt));if(!c.emptyT||G.t>c.emptyT){c.emptyT=G.t+8;toast('<em>Out of gas.</em>Refuel at the Gas-N-Go, or find another car.','bad');}}}
  for(const [px,pz] of PUMPS)if(Math.hypot(c.pos.x-px,c.pos.z-pz)<3.8&&Math.abs(c.sp)<1&&c.fuel<99&&!c.two){if(!G.fuelMsg||G.t-G.fuelMsg>20){G.fuelMsg=G.t;toast('<em>Filling up.</em>Dottie is pumping your gas.');}const add=Math.min(100-c.fuel,dt*20);const cost=add/8;if(SAVE.cash>=cost){c.fuel+=add;G.fuelDebt=(G.fuelDebt||0)+cost;if(G.fuelDebt>=1){SAVE.cash-=Math.floor(G.fuelDebt);G.fuelDebt-=Math.floor(G.fuelDebt);}}else if(!G.fuelNo||G.t-G.fuelNo>15){G.fuelNo=G.t;toast('<em>Dottie</em>“We don’t take bread. It’s bread. It’s not money.”','bad');}}
  const inBay=c.pos.x>WASHBAY.x0&&c.pos.x<WASHBAY.x1&&c.pos.z>WASHBAY.z0&&c.pos.z<WASHBAY.z1;if(inBay&&!c.inBay){c.inBay=true;if(SAVE.biz.wash||SAVE.cash>=5){if(!SAVE.biz.wash)SAVE.cash-=5;c.dmg=Math.max(0,(c.dmg||0)-40);carRepair(c);for(let i=0;i<14;i++)puff(V(c.pos.x+rand(-1.5,1.5),rand(.5,2.5),c.pos.z+rand(-2,2)),1,0xbfe6ff);toast('<em>Car wash.</em>$5. Exterior wash.');}else toast('<em>Car wash.</em>$5. Not enough cash.');}if(!inBay)c.inBay=false;
