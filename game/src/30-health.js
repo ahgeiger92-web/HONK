@@ -29,16 +29,19 @@ function hpRespawn(){const o=$('goosed');o.classList.remove('in','on');$('c').cl
 function hpUpdate(dt){if(!G.started)return;hpEl();if(HP.dead){HP.deadT+=dt;if(HP.deadT>5)hpRespawn();}
  else if(G.t-HP.lastHit>6&&HP.v<100)HP.v=Math.min(100,HP.v+dt*(goose.sit||goose.sleep?6:2.5));
  const b=$('hpbar');if(b){b.firstChild.style.width=HP.v+'%';b.classList.toggle('low',HP.v<30&&!HP.dead);}}
+/* fast-forward: the town runs at the clock's speed (fast-forward caps at 6x so cars don't skip junctions) */
+function worldMul(){return !G.started||G.prison||INSIDE?1:G.speed>3?6:G.speed;}
 function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max(0,G.cut-dt);
  if(G.started)gooseUpdate(dt);
  gooseAnim(dt);stepUpdate(dt);
  if(G.prison){prisonUpdate(dt);}else{
- for(const n of NPCS){scheduleCheck(n,!n.blockId);if(n.fight&&n.town)brawlNPC(n,dt);else npcUpdate(n,dt);detNPC(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.fight&&n.town)brawlPose(n);if(n.ragBlend){ragBlendStep(n,dt);continue;}
-  const gd=dist(n.pos,goose.pos);const watchR=G.level>=2||G.t-G.lastChaos<6?10+G.level*2:3.5;if(gd<watchR&&n.mode!=='sit'&&!goose.hidden){const rel=angD(n.rot,Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z));n.h.head.rotation.y=lerp(n.h.head.rotation.y,clamp(rel,-1.1,1.1),.12);}else n.h.head.rotation.y*=.9;}
- townUpdate(dt);driversUpdate(dt);fireUpdate(dt);econTick(dt);wildUpdate(dt);questTick(dt);interiorsTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}cowsUpdate(dt);farCull(dt);
+ const npcStep=dt=>{for(const n of NPCS){scheduleCheck(n,!n.blockId);if(n.fight&&n.town)brawlNPC(n,dt);else npcUpdate(n,dt);detNPC(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.fight&&n.town)brawlPose(n);if(n.ragBlend){ragBlendStep(n,dt);continue;}
+  const gd=dist(n.pos,goose.pos);const watchR=G.level>=2||G.t-G.lastChaos<6?10+G.level*2:3.5;if(gd<watchR&&n.mode!=='sit'&&!goose.hidden){const rel=angD(n.rot,Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z));n.h.head.rotation.y=lerp(n.h.head.rotation.y,clamp(rel,-1.1,1.1),.12);}else n.h.head.rotation.y*=.9;}};
+ {const wm=worldMul(),ns=Math.max(1,Math.ceil(dt*wm/.05)),wdt=dt*wm/ns;for(let si=0;si<ns;si++){npcStep(wdt);townUpdate(wdt);driversUpdate(wdt);wildUpdate(wdt);interiorsTick(wdt);cowsUpdate(wdt);dogUpdate(wdt);carsUpdate(wdt);birdsUpdate(wdt);friendsUpdate(wdt);}}
+ fireUpdate(dt);econTick(dt);questTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}farCull(dt);
  if(GZ.sirenL&&SAVE.equip.sirenhat){const fl=Math.sin(G.t*14)>0;GZ.sirenL[0].material.emissiveIntensity=fl?3:.2;GZ.sirenL[1].material.emissiveIntensity=fl?.2:3;}
  SLIPPY=OBJS.filter(o=>o.slippery&&!o.gone&&!o.heldBy&&o.pos.y<.25);
- dogUpdate(dt);carsUpdate(dt);birdsUpdate(dt);friendsUpdate(dt);treesUpdate(dt);hydUpdate(dt);boxesUpdate(dt);physUpdate(dt);}
+ treesUpdate(dt);hydUpdate(dt);boxesUpdate(dt);physUpdate(dt);}
  for(const o of OBJS)objUpdate(o,dt);
  lifeUpdate(dt);moneyUpdate(dt);sbUpdate(dt);wxUpdate(dt);wpUpdate(dt);
  // particles

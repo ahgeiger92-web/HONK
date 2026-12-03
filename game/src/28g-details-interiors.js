@@ -60,7 +60,7 @@ DET.peck.push(()=>{const B=bathNear();if(!B||goose.holding)return false;goose.pe
 const FANS=[];function addFan(I,x,z){const g=new THREE.Group();g.position.set(I.X(x),3.02,I.Z(z));scene.add(g);cyl(.02,.02,.16,M(0x555555),0,.1,0,g,6);cyl(.12,.1,.12,M(0xd8d2c0),0,0,0,g,12);const r=new THREE.Group();g.add(r);
  for(let i=0;i<4;i++){const b=box(.7,.015,.16,M(0x8a6a4a),.42,-.03,0,r);const p=new THREE.Group();p.rotation.y=i*Math.PI/2;r.remove(b);p.add(b);r.add(p);}FANS.push({I,g,r,x:I.X(x),z:I.Z(z),t:0});}
 for(const I of INTL)if(I.kind==='house'&&I.X)addFan(I,-4.5,0);addFan(TAVERN,0,0);
-DET.tick.push(dt=>{for(const F of FANS){if(F.I!==INSIDE)continue;F.r.rotation.y+=dt*7;if(near2(F.x,F.z,1.4)&&!goose.sit){F.t-=dt;if(F.t<=0){F.t=.9;dropFeathers(1);if(!D6.fan){D6.fan=1;persist();toast('<em>Ceiling fan</em>It’s doing something to your feathers. You let it.');}}}}});
+DET.tick.push(dt=>{for(const F of FANS){if(F.I!==INSIDE)continue;F.r.rotation.y+=dt*7;if(near2(F.x,F.z,1.4)&&!goose.sit){F.t-=dt;if(F.t<=0){F.t=4;dropFeathers(1);if(!D6.fan){D6.fan=1;persist();toast('<em>Ceiling fan</em>It’s doing something to your feathers. You let it.');}}}}});
 
 // --- the mall fountain: toss a dollar and wish, or rob it
 const FOUNT={x:MALLI.X(0),z:MALLI.Z(-1)};

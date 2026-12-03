@@ -18,6 +18,9 @@ const approach=(v,t,s)=>v<t?Math.min(t,v+s):Math.max(t,v-s);
 const S={sens:1,dist:6,vol:0.8,inv:false,shadow:true,hi:true,gfx:null,fps:false};
 let SAVE={done:[],found:[],equip:{},feather:'white',honk:'classic'};
 try{const s=JSON.parse(localStorage.getItem('honk-save')||'null');if(s)SAVE=Object.assign(SAVE,s);if(!Array.isArray(SAVE.found))SAVE.found=[];const st=JSON.parse(localStorage.getItem('honk-settings')||'null');if(st)Object.assign(S,st);}catch(e){}
+/* mods: player-tunable rules. Defaults are what the game was tuned for. */
+const MODDEF={tiredSlow:1,tireRate:1,feathers:.35};
+function modv(k){const m=SAVE.mods;return m&&m[k]!=null?m[k]:MODDEF[k];}
 function persist(){try{localStorage.setItem('honk-save',JSON.stringify(SAVE));localStorage.setItem('honk-settings',JSON.stringify(S));}catch(e){}}
 
 /* ---------- renderer ---------- */

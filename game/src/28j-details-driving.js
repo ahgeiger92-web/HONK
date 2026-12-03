@@ -8,7 +8,7 @@ const D9=SAVE.det;const carLocal=(c,x,y,z,parent)=>{const g=new THREE.Group();g.
 // --- the goose in the driver's seat, just over the dashboard
 const SEATG=new THREE.Group();{const w=featherM;sph(.13,w,0,0,0,SEATG,10,8).scale.set(.9,.8,1.1);const n=cyl(.05,.06,.3,w,0,.17,.04,SEATG,8);sph(.075,w,0,.36,.1,SEATG,10,8);cone(.035,.12,M(0xf08a1c),0,.35,.2,SEATG,6).rotation.x=Math.PI/2;
  for(const s of [-1,1])sph(.012,M(0x111111),.05*s,.38,.15,SEATG,5,4);box(.34,.05,.3,M(0xd8c8a0),0,-.14,0,SEATG);SEATG.visible=false;}
-DET.tick.push(()=>{const c=DRV.car;if(c&&!c.two&&c.g){if(SEATG.parent!==c.g){c.g.add(SEATG);SEATG.position.set(-(c.W||1.8)*.22,(c.roofY||1.5)-.78,-(c.L||4)*.04);SEATG.visible=true;
+DET.tick.push(()=>{const c=DRV.car;if(c&&!c.two&&!c.open&&c.g){if(SEATG.parent!==c.g){c.g.add(SEATG);SEATG.position.set(-(c.W||1.8)*.22,(c.roofY||1.5)-.78,-(c.L||4)*.04);SEATG.visible=true;
   if(!D9.seat){D9.seat=1;persist();toast('<em>Driving</em>You can just see over the dashboard. You’re sitting on a phone book. Where did you get a phone book.');}}
   SEATG.children[2].position.y=.36+Math.sin(G.t*3)*.01;}else if(SEATG.parent&&SEATG.parent!==scene){SEATG.parent.remove(SEATG);SEATG.visible=false;}});
 

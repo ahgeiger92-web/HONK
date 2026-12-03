@@ -74,7 +74,7 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
  if(g.sit){g.sleepT=(g.sleepT||0)+dt;const inNest=Math.hypot(g.pos.x-NEST.x,g.pos.z-NEST.z)<1.6||(G.prison&&prisonInBed())||reInBed();if(inNest&&g.sleepT>3&&!g.sleep){g.sleep=true;toast(`<em>Zzz.</em>Sleeping. Speed up time with the clock buttons or ${relabel('<span class="kbd">=</span>')} / ${relabel('<span class="kbd">-</span>')}.`);}}
  // idle personality
  const moving=Math.abs(g.speed)>.2||turn||g.air;
- if(moving||g.peckT||g.honkT||g.hissT){g.idleT=0;g.idle=null;}else{g.idleT+=dt;if(!g.idle&&g.idleT>3.5&&!g.sit&&Math.random()<dt*.6){g.idle=pick(['look','preen','shake','graze','stretch','honklet']);g.idleT2=g.idle==='preen'?2.4:g.idle==='graze'?2:1.4;if(g.idle==='honklet'){sHonk(.12,.3);g.honkT=.2;}if(g.idle==='shake')puff(g.pos,2);}
+ if(moving||g.peckT||g.honkT||g.hissT){g.idleT=0;g.idle=null;}else{g.idleT+=dt;if(!g.idle&&g.idleT>3.5&&!g.sit&&Math.random()<dt*.6){g.idle=pick(['look','preen','shake','graze','stretch','honklet']);g.idleT2=g.idle==='preen'?2.4:g.idle==='graze'?2:1.4;if(g.idle==='honklet'){sHonk(.12,.3);g.honkT=.2;}}
   if(g.idle){g.idleT2-=dt;if(g.idleT2<=0){g.idle=null;g.idleT=rand(0,2);}}}
  // traffic blocking / store / mission checks
  const ty=G.t;

@@ -184,7 +184,7 @@ function driftFx(c,vf,vl,dt){const drifting=!c.two&&Math.abs(vl)>2.2&&c.vel.leng
 if(SAVE.inwash&&SAVE.inwash.length){for(const k of SAVE.inwash)SAVE.equip[k]=true;SAVE.inwash=[];}
 if(!SAVE.life)SAVE.life={hunger:80,energy:85,hyg:85};if(!SAVE.dirt)SAVE.dirt={};if(!SAVE.shrunk)SAVE.shrunk={};if(!SAVE.pinked)SAVE.pinked={};if(!SAVE.furn)SAVE.furn=[];if(!SAVE.mail)SAVE.mail=[];if(!SAVE.unpaid)SAVE.unpaid=[];if(!SAVE.inwash)SAVE.inwash=[];if(SAVE.shifts===undefined)SAVE.shifts=0;if(SAVE.lionelSue===undefined)SAVE.lionelSue=0;
 const LF=SAVE.life;const BUFF={};
-const BUFFN={groggy:'Groggy',rested:'Well rested',coma:'Food coma',hiccups:'Hiccups',zen:'Pigeon zen',swole:'Swole',relaxed:'Spa-relaxed',therapy:'Emotionally processed',ready:'Ready for the day',party:'Full and loved'};
+const BUFFN={sleptin:'Slept in',groggy:'Groggy',rested:'Well rested',coma:'Food coma',hiccups:'Hiccups',zen:'Pigeon zen',swole:'Swole',relaxed:'Spa-relaxed',therapy:'Emotionally processed',ready:'Ready for the day',party:'Full and loved'};
 function buff(k,t,quiet){BUFF[k]=Math.max(BUFF[k]||0,t);if(!quiet&&BUFFN[k])toast(`<em>${BUFFN[k]}</em>${esc(BUFFTX[k]||'')}`);}
-const BUFFTX={groggy:'Poor sleep. Moving slower.',rested:'Moving 10% faster.',coma:'Too full to fly.',hiccups:'From the stale roll.',zen:'You fed the pigeons. Menace cools off faster.',swole:'Stamina recovers 50% faster.',relaxed:'Mood up. Hygiene: immaculate.',therapy:'Mood up.',ready:'Mood up for the day.',party:'Mood way up.'};
+const BUFFTX={sleptin:'You stayed in the nest past full. A little faster, a little happier. Don’t make it a habit.',groggy:'Poor sleep. Moving slower.',rested:'Moving 10% faster.',coma:'Too full to fly.',hiccups:'From the stale roll.',zen:'You fed the pigeons. Menace cools off faster.',swole:'Stamina recovers 50% faster.',relaxed:'Mood up. Hygiene: immaculate.',therapy:'Mood up.',ready:'Mood up for the day.',party:'Mood way up.'};
 const has=k=>(BUFF[k]||0)>0;

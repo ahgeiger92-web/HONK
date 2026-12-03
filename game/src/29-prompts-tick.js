@@ -212,7 +212,7 @@ function wheelOff(c,dx,dz,sp){const i=c.flat.findIndex(f=>!f);if(i<0)return;cons
  debAdd(nm,wp,V(rand(-3,3)-dx*2,rand(3,5),rand(-3,3)-dz*2),V(rand(-12,12),rand(-4,4),rand(-12,12)),480);c.flat[i]=1;c.flatN=(c.flatN||0)+1;c.flatT=G.t;c.wheelOff=true;tiltCar(c);}
 function crashFx(c,sp,dx,dz){if(!c||!c.g||sp<5||G.t<(c.fxCD||0)||(c.parts&&!c.two))return;c.fxCD=G.t+.3;const pm=carPaint(c);const fp=V(c.pos.x+dx*c.L*.45,.7,c.pos.z+dz*c.L*.45);const n=Math.min(9,Math.round(sp/2.5));
  for(let i=0;i<n;i++){const glass=Math.random()<.45;const m=new THREE.Mesh(DGEO[i%4],glass?GLASSM:pm);m.castShadow=!glass;debAdd(m,fp,V(-dx*rand(.5,2.5)+rand(-2.5,2.5),rand(2,5)+sp*.1,-dz*rand(.5,2.5)+rand(-2.5,2.5)),V(rand(-10,10),rand(-10,10),rand(-10,10)));}
- if(!c.two){const np=sp>15?2:sp>8?1:0;for(let k=0;k<np;k++)detachPart(c,dx,dz,sp);if((c.dmg||0)>140&&!c.wheelOff&&Math.random()<.6)wheelOff(c,dx,dz,sp);}}
+ if(!c.two&&!c.open){const np=sp>15?2:sp>8?1:0;for(let k=0;k<np;k++)detachPart(c,dx,dz,sp);if((c.dmg||0)>140&&!c.wheelOff&&Math.random()<.6)wheelOff(c,dx,dz,sp);}}
 function debUpdate(dt){if(!DEB.length)return;const dc=DRV.car&&DRV.car.v>3?DRV.car:null;
  for(let i=DEB.length-1;i>=0;i--){const d=DEB[i],m=d.m;
   if(d.rest){d.t-=dt;if(dc&&Math.abs(m.position.x-dc.pos.x)<1.4&&Math.abs(m.position.z-dc.pos.z)<1.4){d.rest=false;d.v.set(dc.dir.x*dc.v*.6+rand(-1,1),1.5+dc.v*.12,dc.dir.z*dc.v*.6+rand(-1,1));d.av.set(rand(-8,8),rand(-8,8),rand(-8,8));if(Math.random()<.3)sTone(m.position,900,600,.05,'square',.05);}if(d.t<0){scene.remove(m);DEB.splice(i,1);}continue;}

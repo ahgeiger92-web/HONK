@@ -7,7 +7,7 @@ for(let i=0;i<3;i++){const g=new THREE.Group();const b=sph(.16,M(0x6b5a45,{rough
 
 /* ---------- particles ---------- */
 const FEATH=[];{const fg=new THREE.PlaneGeometry(.08,.16);for(let i=0;i<30;i++){const m=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({color:col(0xf7f5ee),side:THREE.DoubleSide,roughness:1}));m.visible=false;scene.add(m);FEATH.push({m,vel:V(),t:0});}}
-function puff(p,n=6){let k=0;for(const f of FEATH){if(f.t>0)continue;f.t=rand(1.5,2.5);f.m.visible=true;f.m.position.set(p.x,p.y+.5,p.z);f.vel.set(rand(-1.5,1.5),rand(1,2.5),rand(-1.5,1.5));f.m.material.color.copy(featherM.color);if(++k>=n)break;}}
+function puff(p,n=6,c){if(c===undefined)n=Math.round(n*modv('feathers'));if(n<=0)return;let k=0;for(const f of FEATH){if(f.t>0)continue;f.t=rand(1.5,2.5);f.m.visible=true;f.m.position.set(p.x,p.y+.5,p.z);f.vel.set(rand(-1.5,1.5),rand(1,2.5),rand(-1.5,1.5));if(c!==undefined)f.m.material.color.setHex(c);else f.m.material.color.copy(featherM.color);if(++k>=n)break;}}
 const RIPS=[];{const rg=new THREE.RingGeometry(.85,1,32);for(let i=0;i<10;i++){const m=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xdfeef0,transparent:true,opacity:0,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);RIPS.push({m,t:0});}}
 function ripple(x,z,s=1){const r=RIPS.find(q=>q.t<=0);if(!r)return;r.t=1.4;r.s=s;r.m.position.set(x,.06,z);}
 
