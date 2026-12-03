@@ -182,7 +182,7 @@ addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes
  if(e.code==='KeyM'||e.code==='Backquote'){toggleBigMap();return;}
  if(e.code==='KeyK'){wpClear(true);return;}
  if(e.code==='KeyV'){stealPress();return;}
- if(DRV.car){if(e.code==='KeyQ'){gooseHorn(DRV.car);doHonk(2);}if(e.code==='KeyT')chopTalk();return;}
+ if(DRV.car){if(spKey(e.code))return;if(e.code==='KeyQ'){gooseHorn(DRV.car);doHonk(2);}if(e.code==='KeyT')chopTalk();return;}
  const k=e.code;
  if(k==='KeyQ'){qDown=G.t;longDone=false;doHonk(1);}
  if(k==='KeyE')grabDrop();

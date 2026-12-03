@@ -19,7 +19,7 @@ const S={sens:1,dist:6,vol:0.8,inv:false,shadow:true,hi:true,gfx:null,fps:false}
 let SAVE={done:[],found:[],equip:{},feather:'white',honk:'classic'};
 try{const s=JSON.parse(localStorage.getItem('honk-save')||'null');if(s)SAVE=Object.assign(SAVE,s);if(!Array.isArray(SAVE.found))SAVE.found=[];const st=JSON.parse(localStorage.getItem('honk-settings')||'null');if(st)Object.assign(S,st);}catch(e){}
 /* mods: player-tunable rules. Defaults are what the game was tuned for. */
-const MODDEF={tiredSlow:1,tireRate:1,feathers:.35};
+const MODDEF={tiredSlow:1,tireRate:1,feathers:.35,gsize:1,gspeed:1,grav:1,flap:1,dmg:1,hunger:1,honk:1,honkBlast:0,confetti:0,menace:1,cops:1,wspd:1,bigHead:1,carSpeed:1,fuel:0,carFrag:1,prices:1,bread:1,cash:1,skill:1,weather:0,clock:0,dayLen:1,ragdoll:0};
 function modv(k){const m=SAVE.mods;return m&&m[k]!=null?m[k]:MODDEF[k];}
 function persist(){try{localStorage.setItem('honk-save',JSON.stringify(SAVE));localStorage.setItem('honk-settings',JSON.stringify(S));}catch(e){}}
 

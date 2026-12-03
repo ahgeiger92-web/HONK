@@ -24,7 +24,7 @@ let lifeT=0,lastWake=false,lifeDay=null,neglectDay=-1;
 function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  VIBEID=calcVibe();VIBE=VIBES[VIBEID];G.attn=attnMul();
  const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate||1/120);
- if(!g.sleep){LF.hunger-=gh*11*act;LF.energy-=gh*4*modv('tireRate')*(g.air?1.3:1)*(G.time<6||G.time>22?1.15:1);}
+ if(!g.sleep){LF.hunger-=gh*11*act*modv('hunger');LF.energy-=gh*4*modv('tireRate')*(g.air?1.3:1)*(G.time<6||G.time>22?1.15:1);}
  else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);if(LF.energy>=99.5)G.sleepIn=(G.sleepIn||0)+gh;LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
  if(G.prison){if(['breakfast','lunch','dinner'].includes(G.prison.period)&&pIn('mess'))LF.hunger=Math.min(100,LF.hunger+dt*4);LF.hyg=Math.min(100,LF.hyg+dt*.05);}
  else{if(g.swim){LF.hyg=LF.hyg<70?LF.hyg+dt*3:LF.hyg;for(const k in SAVE.equip)if(SAVE.equip[k])SAVE.dirt[k]=(SAVE.dirt[k]||0)+gh*6;}
@@ -65,7 +65,7 @@ function buildFurn0(id){if(FURN[id])return;const g=new THREE.Group();scene.add(g
  if(id==='paper'){}
  if(id==='comforter'){const c=mesh(new THREE.CircleGeometry(.5,20),M(0x6bcbff,{roughness:1}),NEST.x,.17,NEST.z,g,false);c.rotation.x=-Math.PI/2;}}
 for(const id of SAVE.furn)buildFurn(id);
-const MAILBOX=(()=>{const g=new THREE.Group();g.position.set(NX(.4),0,NZ(-3));scene.add(g);cyl(.04,.04,1,M(0x5a4a3a),0,.5,0,g,6);box(.3,.25,.45,M(0x444b55,{metalness:.5}),0,1.1,0,g);const flag=box(.03,.25,.06,M(0xc0392b),.17,1.2,.1,g);return {g,flag,x:NX(.4),z:NZ(-3)};})();
+const MAILBOX=(()=>{const g=new THREE.Group();g.position.set(NX(.4),0,NZ(-3));scene.add(g);cyl(.04,.04,1,M(0x5a4a3a),0,.5,0,g,6);box(.3,.25,.45,M(0x444b55,{metalness:.5}),0,1.1,0,g);const flag=box(.03,.25,.06,M(0xc0392b),.17,1.2,.1,g);addCol(NX(.4)-.2,NX(.4)+.2,NZ(-3)-.25,NZ(-3)+.25,1.3);return {g,flag,x:NX(.4),z:NZ(-3)};})();
 const NOHOMEOK=['comforter','pillows','paper'];
 function buyFurn(id){const it=CATALOG.find(c=>c[0]===id);if(SAVE.furn.includes(id)){toast('<em>Already own it.</em>');return false;}if(!HOME.own&&!NOHOMEOK.includes(id)){toast('<em>No house.</em>NESTIA does not deliver furniture to a pond. Buy a home first: Sterling Realty, downtown.','bad');return false;}if(!spendCash(it[2],'NESTIA'))return;
  if(id==='pillows'){setTimeout(()=>{addCash(priceOf(it[2]),'Refund: pillows recalled');showDlg('Luxury pillows','The pillows arrive. The tag reads “100% GOOSE DOWN.” You return them. You also file a formal complaint with the manufacturer. Three weeks later, they issue a nationwide recall and a written apology.',[]);buff('therapy',120,true);},500);return;}

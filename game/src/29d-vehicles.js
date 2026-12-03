@@ -3,7 +3,7 @@
    in the seat (no SEATG). Per-vehicle limits ride on the car object:
    vmax0 / acc0 (top speed, acceleration), coast (rolling friction), boat
    (water only, see driveUpdate), nofuel, noAlarm.
-   - Forklift (lumber yard): E raises the forks and picks up what's in front.
+   - Forklift (lumber yard): forks on R/F/E (29e-special-vehicles).
    - Golf cart (mini golf). Beeps in reverse.
    - Riding mower (a front lawn): mows stripes into the grass. Tips by day.
    - Tractor (the cow pasture): slow, heavy, leaves furrows.
@@ -54,7 +54,7 @@ DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.open){V2.lastX=null;return;}
  for(const w of c.wheels)w.m.rotation.x+=(c.sp||0)*dt/Math.max(.1,w.m.geometry.parameters.radiusTop||.3);
  const fx=Math.sin(c.hd),fz=Math.cos(c.hd);
  if(V2.lastX===null){V2.lastX=c.pos.x;V2.lastZ=c.pos.z;}const moved=Math.hypot(c.pos.x-V2.lastX,c.pos.z-V2.lastZ);
- if(c.type==='mower'||c.type==='tractor'){if(moved>.45){const bx=c.pos.x-fx*(c.type==='tractor'?1.8:.2),bz=c.pos.z-fz*(c.type==='tractor'?1.8:.2);if(onLawn(bx,bz)){stripeAt(bx,bz,c.hd,c.type==='tractor'?1.6:1,moved+.05,c.type==='tractor'?0x6b4a2c:0x9ad86a);if(c.type==='mower')V2.mowed+=moved;}V2.lastX=c.pos.x;V2.lastZ=c.pos.z;}
+ if((c.type==='mower'||c.type==='tractor')&&!c.toolUp){if(moved>.45){const bx=c.pos.x-fx*(c.type==='tractor'?1.8:.2),bz=c.pos.z-fz*(c.type==='tractor'?1.8:.2);if(onLawn(bx,bz)){stripeAt(bx,bz,c.hd,c.type==='tractor'?1.6:1,moved+.05,c.type==='tractor'?0x6b4a2c:0x9ad86a);if(c.type==='mower')V2.mowed+=moved;}V2.lastX=c.pos.x;V2.lastZ=c.pos.z;}
   if(c.type==='mower'&&Math.abs(c.sp)>.5){if(AC&&Math.random()<dt*6)sNoise(c.pos,{len:.12,type:'bandpass',f:180,vol:.08});if(Math.random()<dt*8&&onLawn(c.pos.x,c.pos.z))puff(V(c.pos.x+rand(-.4,.4),.2,c.pos.z+rand(-.4,.4)),1,0x7ec850);}
   if(c.type==='mower'&&V2.mowed>=60){V2.mowed=0;const day=G.time>8&&G.time<19;const n=NPCS.filter(q=>q.active!==false&&q.role!=='kid'&&q.name&&dist(q.pos,c.pos)<25)[0];
    if(day&&n){addCash(3,'Mowed a lawn');sayText(n,pick(['Did… did the goose just mow my lawn?','Nice stripes. I hate that it’s nice.','I’m not paying you. (pays you)']),true);toast(`<em>Mowed.</em>${esc(n.name)} gave you $3. Nobody asked you to. You did it anyway.`);}
@@ -68,11 +68,6 @@ DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.open){V2.lastX=null;return;}
  // forklift: forks follow forkY; the carried object rides on them
  if(c.type==='forklift'){c.forks.position.y=lerp(c.forks.position.y,.12+c.forkY*1.4,1-Math.exp(-4*dt));}
  // first ride lines
- const k='veh_'+c.type;if(!SAVE.det[k]){SAVE.det[k]=1;persist();const L={forklift:'Forklift. E raises the forks and picks up whatever is in front. OSHA has been notified.',golfcart:'Golf cart. Top speed: leisurely. It beeps in reverse. It is so proud of that.',mower:'Riding mower. Mow a lawn by day and someone might pay you. By night, everyone will hate you.',tractor:'Tractor. Slow. Unstoppable. It leaves furrows in anything green.',rowboat:'Rowboat. You don’t row. You paddle with your feet over the side. It works.',speedboat:'Speedboat. Lake Westhaven, 20 knots. You found the keys under the seat cushion. Everyone does that.'};if(L[c.type])toast(`<em>${esc(c.name)}</em>${L[c.type]}`);}});
-/* E in a forklift: forks up (picking up what's in front) / down (setting it down) */
-addEventListener('keydown',e=>{const c=DRV.car;if(!c||c.type!=='forklift'||e.code!=='KeyE'||e.repeat||G.paused||G.dlg||G.tab)return;e.stopImmediatePropagation();e.preventDefault();
- if(c.forkY<.5){c.forkY=1;const fx=Math.sin(c.hd),fz=Math.cos(c.hd);const tx=c.pos.x+fx*(c.L/2+.6),tz=c.pos.z+fz*(c.L/2+.6);let b=null,bd=1.5;for(const o of OBJS){if(o.gone||o.heldBy||o.worn)continue;const d=Math.hypot(o.pos.x-tx,o.pos.z-tz);if(d<bd){bd=d;b=o;}}
-  if(b){V2.forkObj=b;b.heldBy=c;sTone(c.pos,300,500,.4,'sawtooth',.05);toast(`<em>Forklift</em>Lifted: ${esc(b.name||b.kind)}.`);}else sTone(c.pos,300,500,.4,'sawtooth',.05);}
- else{c.forkY=0;const o=V2.forkObj;if(o){V2.forkObj=null;o.heldBy=null;o.rest=false;o.vel&&o.vel.set(0,0,0);}sTone(c.pos,500,300,.4,'sawtooth',.05);}},true);
+ const k='veh_'+c.type;if(!SAVE.det[k]){SAVE.det[k]=1;persist();const L={forklift:'Forklift. Hold R and F to raise and lower the forks; E does it all the way. Slide under something and lift. OSHA has been notified.',golfcart:'Golf cart. Top speed: leisurely. It beeps in reverse. It is so proud of that.',mower:'Riding mower. Mow a lawn by day and someone might pay you. By night, everyone will hate you.',tractor:'Tractor. Slow. Unstoppable. It leaves furrows in anything green.',rowboat:'Rowboat. You don’t row. You paddle with your feet over the side. It works.',speedboat:'Speedboat. Lake Westhaven, 20 knots. You found the keys under the seat cushion. Everyone does that.'};if(L[c.type])toast(`<em>${esc(c.name)}</em>${L[c.type]}`);}});
 /* getting out of a forklift drops what's on the forks; boats leave you swimming */
-{const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.type==='forklift'&&V2.forkObj){const o=V2.forkObj;V2.forkObj=null;o.heldBy=null;o.rest=false;c.forkY=0;}const r=_ex.apply(this,arguments);if(c&&c.boat){c.g.position.y=-.05;}return r;};}
+{const _ex=exitCar;exitCar=function(){const c=DRV.car;const r=_ex.apply(this,arguments);if(c&&c.boat){c.g.position.y=-.05;}return r;};}

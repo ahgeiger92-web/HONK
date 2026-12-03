@@ -38,7 +38,7 @@ function bust(by){if(G.cut>0||G.prison)return;G.cut=1.4;sTone(null,700,300,.3,'s
  post('Westhaven PD','A goose was taken into custody. It has been transferred to County Animal Detention. We have no further comment.');setTimeout(()=>enterPrison('busted'),900);}
 function respUpdate(dt){const lv=G.level;
  // dispatch
- const want={police:lv>=8?3:lv>=6?2:lv>=5?1:0,fed:lv>=8?2:lv>=7?1:0};
+ const want={police:lv>=8?3:lv>=6?2:lv>=5?1:0,fed:lv>=8?2:lv>=7?1:0};{const cm=modv('cops');want.police=Math.round(want.police*cm);want.fed=Math.round(want.fed*cm);}
  for(const k of ['police','fed']){const have=RESP.filter(r=>r.kind===k&&r.state!=='leave').length;if(have<want[k]&&G.t>(G.dispCD||0)){G.dispCD=G.t+7;spawnResp(k);}}
  const needAmb=[...HURT].some(n=>!n.medicOn);if(needAmb&&!RESP.some(r=>r.kind==='ambulance'&&r.state!=='leave')&&G.t>(G.ambCD||0)){G.ambCD=G.t+6;const v=[...HURT][0];spawnResp('ambulance',v.pos);}
  const fire=FIRES.find(f=>f.t>5);if(fire&&!RESP.some(r=>r.kind==='fire'&&r.state!=='leave')&&G.t>(G.fireCD||0)){G.fireCD=G.t+6;spawnResp('fire',fire);}
@@ -118,7 +118,7 @@ function carOverlap(c,o){const dx=c.pos.x-o.pos.x,dz=c.pos.z-o.pos.z;const r=(c.
   const dist2=dx*ax[0]+dz*ax[1];const ov=pa+pb+.05-Math.abs(dist2);if(ov<=0)return null;if(ov<best){best=ov;const sg=dist2<0?-1:1;bx=ax[0]*sg;bz=ax[1]*sg;}}
  return {d:best,nx:bx,nz:bz};}
 function exitCar(){const c=DRV.car;if(!c)return;DRV.car=null;c.parked=true;c.v=0;c.sp=0;c.dir={x:Math.sin(c.hd),z:Math.cos(c.hd)};parkCar(c);const lx=c.W/2+.8;goose.pos.set(c.pos.x+Math.cos(c.hd)*lx,0,c.pos.z-Math.sin(c.hd)*lx);goose.h=c.hd;goose.speed=0;goose.sit=false;goose.air=false;goose.vy=0;collide(goose.pos,.32,0);sTone(c.pos,220,180,.1,'square',.2);}
-function driveUpdate(dt){const c=DRV.car,k=keys,input=!(G.cut>0);const fast=(EQ('leatherjacket')?1.3:1)*(1+.02*skLv('driving'))*(c.perf||1);const max=(c.vmax0||(c.type==='moto'?28:c.type==='moped'?14:c.type==='bike'?10:c.type==='bus'?14:c.type==='van'?18:c.lr?26:c.isTruck?22:c.type==='suv'?21:22))*fast;
+function driveUpdate(dt){const c=DRV.car,k=keys,input=!(G.cut>0);const fast=modv('carSpeed')*(EQ('leatherjacket')?1.3:1)*(1+.02*skLv('driving'))*(c.perf||1);const max=(c.vmax0||(c.type==='moto'?28:c.type==='moped'?14:c.type==='bike'?10:c.type==='bus'?14:c.type==='van'?18:c.lr?26:c.isTruck?22:c.type==='suv'?21:22))*fast;
  const thr=input&&(k.KeyW||k.ArrowUp),brk=input&&(k.KeyS||k.ArrowDown),steer=input?((k.KeyA||k.ArrowLeft?1:0)-(k.KeyD||k.ArrowRight?1:0)):0;
  if(c.flatN)c.sp=Math.min(c.sp,c.flatN>=3?2:6);
  if(!c.vel)c.vel=V(Math.sin(c.hd)*c.sp,0,Math.cos(c.hd)*c.sp);const hb=input&&k.Space;
