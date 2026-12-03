@@ -68,7 +68,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;fpsTick((now-(frame.p||now))/1000||.016);frame.p=now;
  if(!G.paused&&!G.tab&&!G.dlg&&!G.loading&&!WR.on){update(dt);timeUpdate(G.started?dt:0);wxLight();}
  if(WR.on)wrCam(dt);else if(G.started)camUpdate(G.paused||G.tab?0:dt);else menuCam(dt);
- sky.position.copy(camera.position);renderer.render(scene,camera);}
+ sky.position.copy(camera.position);inkRender(scene,camera);}
 applyNormalMaps();
 timeUpdate(0);
 $('loadnote').textContent='Desktop browser with keyboard and mouse recommended. Unlocks are saved in this browser.';

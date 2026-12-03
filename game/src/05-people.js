@@ -1,7 +1,7 @@
 /* ---------- humans ---------- */
 /* Each joint group's plain-coloured meshes are merged into one vertex-coloured mesh: more detail, fewer draw calls.
    Textured, double-sided, transparent, metallic or glowing parts stay separate. Props added later (hands, heads) are untouched. */
-const HUMAN_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,flatShading:true});
+const HUMAN_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,flatShading:!FIG.on});
 function humanMerge(g){const groups=[];g.traverse(o=>{if(!o.isMesh)groups.push(o);});
  for(const grp of groups){const kids=grp.children.filter(o=>{const m=o.material;return o.isMesh&&m&&m.isMeshStandardMaterial&&!m.map&&m.side===THREE.FrontSide&&!m.transparent&&!m.vertexColors&&m.metalness<.3&&(m.emissiveIntensity===0||m.emissive.getHex()===0)&&!o.children.length;});
   if(kids.length<2)continue;const parts=[];let n=0,cast=false;
@@ -10,7 +10,7 @@ function humanMerge(g){const groups=[];g.traverse(o=>{if(!o.isMesh)groups.push(o
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('color',new THREE.BufferAttribute(C,3));bg.computeBoundingSphere();
   const m=new THREE.Mesh(bg,HUMAN_VC);m.castShadow=cast;m.receiveShadow=true;m.userData.proc=true;grp.add(m);}}
 function makeHuman(o){
- const g=new THREE.Group(),root=new THREE.Group();g.add(root);
+ const g=new THREE.Group(),root=new THREE.Group();g.add(root);const F=FIG.on&&!o.noFig;// F: the body is a figurine (04b); only accessories are built here
  // stylised low-poly (flat-shaded, ~16–24 segments). Body shape per character:
  //   ht height · bT torso width · belly 0..1 · sh shoulder breadth · bA arm and bL leg thickness · shoeType sneaker|boot|dress
  // Unspecified townsfolk get a stable random build from their colours.
@@ -26,35 +26,37 @@ function makeHuman(o){
  const tr=(r,y)=>r*bT*(y>.05?B.sh:1)+B.belly*.075*Math.exp(-Math.pow((y+.09)/.14,2));
  const waistR=tr(.19,-.29)+.005,shoulderX=Math.max(.245,tr(.234,.2)+.03);
  // legs
- for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(.1*s*Math.max(1,bT*.95),hipY,0);root.add(hip);sph(.12*bL,pants,0,-.02,0,hip,14,10);
-  if(o.shorts){cyl(.125*bL,.115*bL,.3,pants,0,-.15,0,hip,16);cyl(.127*bL,.127*bL,.04,pants,0,-.285,0,hip,16);cyl(.098*bL,.088*bL,.18,skin,0,-.37,0,hip,16);}else cyl(.122*bL,.102*bL,.46,pants,0,-.23,0,hip,16);
-  const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);const leg=o.shorts?skin:pants;sph(.09*bL,leg,0,0,0,knee,14,10);cyl(.096*bL,.074*bL,.42,leg,0,-.21,0,knee,16);
+ for(const s of [-1,1]){const hip=new THREE.Group();hip.position.set(.1*s*Math.max(1,bT*.95),hipY,0);root.add(hip);
+  const knee=new THREE.Group();knee.position.y=-.46;hip.add(knee);
   if(o.socks)cyl(.078,.078,.12,M(o.socks),0,-.31,0,knee,16);if(o.cuffs&&!o.shorts)cyl(.1*bL,.104*bL,.07,M(o.cuffs),0,-.335,0,knee,16);
-  // shoe: sole, rounded toe/vamp, heel counter; boots get a tall shaft, sneakers a white sole and a toe cap
+  if(!F){sph(.12*bL,pants,0,-.02,0,hip,14,10);
+  if(o.shorts){cyl(.125*bL,.115*bL,.3,pants,0,-.15,0,hip,16);cyl(.127*bL,.127*bL,.04,pants,0,-.285,0,hip,16);cyl(.098*bL,.088*bL,.18,skin,0,-.37,0,hip,16);}else cyl(.122*bL,.102*bL,.46,pants,0,-.23,0,hip,16);
+  const leg=o.shorts?skin:pants;sph(.09*bL,leg,0,0,0,knee,14,10);cyl(.096*bL,.074*bL,.42,leg,0,-.21,0,knee,16);
   const solC=shoeType==='sneaker'?0xf2f0ea:shoeType==='boot'?0x2a1c12:0x1b1714,sth=shoeType==='boot'?.045:shoeType==='sneaker'?.04:.028;
   mesh(roundBox(.15,sth,.3,.014,[4,1,8]),M(solC,{roughness:.8}),0,-.475+sth/2,.06,knee);
   const toe=sph(.077,shoe,0,-.44+sth,.085,knee,18,12);toe.scale.set(1,.62,1.95);cyl(.07,.074,.1,shoe,0,-.42+sth,-.045,knee,18);
   if(shoeType==='boot')cyl(.083,.08,.17,shoe,0,-.355,-.01,knee,18);
-  if(shoeType==='sneaker'){const c=sph(.078,M(solC,{roughness:.8}),0,-.452+sth,.17,knee,14,8);c.scale.set(.98,.45,.9);}
+  if(shoeType==='sneaker'){const c=sph(.078,M(solC,{roughness:.8}),0,-.452+sth,.17,knee,14,8);c.scale.set(.98,.45,.9);}}
   legs.push({hip,knee});}
- const waist=cyl(waistR,waistR+.012,.2,pants,0,hipY+.02,0,root,24);waist.scale.z=zs+.02;
+ if(!F){const waist=cyl(waistR,waistR+.012,.2,pants,0,hipY+.02,0,root,24);waist.scale.z=zs+.02;}
  const lathe=(y0,k)=>new THREE.LatheGeometry(TP.filter(p=>p[1]>=y0-1e-6).map(p=>new THREE.Vector2(tr(p[0],p[1])*k,p[1])),24);
- if(o.crop){mesh(lathe(-.29,.96),skin,0,hipY+.33,0,root).scale.z=zs-.02;mesh(lathe(-.1,1.02),shirt,0,hipY+.33,0,root).scale.z=zs;}
+ if(F){}else if(o.crop){mesh(lathe(-.29,.96),skin,0,hipY+.33,0,root).scale.z=zs-.02;mesh(lathe(-.1,1.02),shirt,0,hipY+.33,0,root).scale.z=zs;}
  else{mesh(lathe(-.29,1),shirt,0,hipY+.33,0,root).scale.z=zs;}
  let sleeve=o.tank?skin:o.jacket?M(o.jacket,{roughness:.85}):o.shirtMap&&!o.sleeve?shirt:M(o.sleeve||o.shirt,{roughness:.85});
- if(o.jacket){const j=mesh(new THREE.CylinderGeometry(tr(.24,.17)+.018,waistR+.016,.58,24,1,true,.5,Math.PI*2-1),new THREE.MeshStandardMaterial({color:col(o.jacket),roughness:.85,side:THREE.DoubleSide,flatShading:true}),0,hipY+.33,0,root);j.scale.z=zs+.04;}
+ if(o.jacket&&!F){const j=mesh(new THREE.CylinderGeometry(tr(.24,.17)+.018,waistR+.016,.58,24,1,true,.5,Math.PI*2-1),new THREE.MeshStandardMaterial({color:col(o.jacket),roughness:.85,side:THREE.DoubleSide,flatShading:true}),0,hipY+.33,0,root);j.scale.z=zs+.04;}
  if(!o.tank&&!o.crop&&!o.collarTab&&o.collar!==false){const cm=o.jacket?M(o.jacket,{roughness:.85}):shirt;const r=cyl(.074,.094,.05,cm,0,hipY+.635,0,root,16);r.scale.z=.85;
   for(const s of [-1,1]){const f=box(.075,.012,.07,cm,s*.042,hipY+.62,.08,root);f.rotation.set(.55,s*-.45,s*.3);}}
  // arms: the dome matches the arm radius (no puff); short sleeves get a hem; mitten hand with a thumb (humans have those; it's very unfair)
- for(const s of [-1,1]){const sh=new THREE.Group();sh.position.set(shoulderX*s,hipY+.56,0);root.add(sh);sph(.074*bA,sleeve,0,0,0,sh,16,10).scale.set(1,.75,1);cyl(.074*bA,.063*bA,.33,sleeve,0,-.15,0,sh,16);
+ for(const s of [-1,1]){const sh=new THREE.Group();sh.position.set(shoulderX*s,hipY+.56,0);root.add(sh);const el=new THREE.Group();el.position.y=-.31;sh.add(el);const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);
+  if(!F){sph(.074*bA,sleeve,0,0,0,sh,16,10).scale.set(1,.75,1);cyl(.074*bA,.063*bA,.33,sleeve,0,-.15,0,sh,16);
   if(o.short&&!o.tank)cyl(.073*bA,.076*bA,.04,sleeve,0,-.29,0,sh,16);
-  const el=new THREE.Group();el.position.y=-.31;sh.add(el);const fore=(o.short||o.tank)?skin:sleeve;sph(.063*bA,fore,0,0,0,el,14,10);cyl(.063*bA,.05*bA,.27,fore,0,-.135,0,el,16);
-  const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);mesh(roundBox(.082*Math.max(1,bA*.9),.112,.062,.027,[3,4,3]),skin,0,-.055,0,hand);const th=mesh(roundBox(.03,.06,.032,.013,[2,3,2]),skin,-s*.04,-.03,.035,hand);th.rotation.z=s*.35;arms.push({sh,el,hand});}
- cyl(.058*Math.max(1,bT*.95),.066*Math.max(1,bT*.95),.12,skin,0,hipY+.66,0,root,16);
+  const fore=(o.short||o.tank)?skin:sleeve;sph(.063*bA,fore,0,0,0,el,14,10);cyl(.063*bA,.05*bA,.27,fore,0,-.135,0,el,16);
+  mesh(roundBox(.082*Math.max(1,bA*.9),.112,.062,.027,[3,4,3]),skin,0,-.055,0,hand);const th=mesh(roundBox(.03,.06,.032,.013,[2,3,2]),skin,-s*.04,-.03,.035,hand);th.rotation.z=s*.35;}arms.push({sh,el,hand});}
+ if(!F)cyl(.058*Math.max(1,bT*.95),.066*Math.max(1,bT*.95),.12,skin,0,hipY+.66,0,root,16);
  // head (scaled 1.3 at the end; accessories scale with it)
- const head=new THREE.Group();head.position.y=hipY+.8;root.add(head);sph(.118,skin,0,0,0,head,20,16).scale.set(.92,1.08,1);sph(.088,skin,0,-.055,.012,head,16,10).scale.set(1.05+B.belly*.12,.75,1.05);
- for(const s of [-1,1])sph(.03,skin,s*.106,-.005,-.005,head,10,8).scale.set(.45,1,.75);
- const st=o.hairStyle||'short';
+ const head=new THREE.Group();head.position.y=hipY+.8;root.add(head);if(!F){sph(.118,skin,0,0,0,head,20,16).scale.set(.92,1.08,1);sph(.088,skin,0,-.055,.012,head,16,10).scale.set(1.05+B.belly*.12,.75,1.05);
+ for(const s of [-1,1])sph(.03,skin,s*.106,-.005,-.005,head,10,8).scale.set(.45,1,.75);}
+ const st=o.hairStyle||'short';if(!F){
  if(st==='bald'){mesh(new THREE.CylinderGeometry(.122,.118,.07,20,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshStandardMaterial({color:col(o.hair||0xdddddd),roughness:.9,side:THREE.DoubleSide,flatShading:true}),0,-.005,0,head);}
  else{const hc=mesh(new THREE.SphereGeometry(.126,20,10,0,Math.PI*2,0,Math.PI*.5),hair,0,.015,-.012,head);hc.rotation.x=-.2;}
  if(st==='curly'){for(let i=0;i<11;i++){const a=i/11*Math.PI*2;sph(.05,hair,Math.cos(a)*.1,.06+Math.sin(i*2.1)*.02,Math.sin(a)*.09-.02,head,10,8);}sph(.07,hair,0,.11,-.02,head,12,8);}
@@ -66,13 +68,13 @@ function makeHuman(o){
  {const mood=o.mood||'grump',ey=M(0x1a1a1a,{roughness:.3}),wh=M(0xf4f1ea,{roughness:.35}),brow=M(o.brows||o.hair||0x3a2a1e,{roughness:.9}),tilt=mood==='grump'?.3:mood==='smile'?-.14:.06;
   for(const s of [-1,1]){sph(.017,wh,.04*s,.017,.101,head,12,8).scale.set(1,1.1,.55);sph(.01,ey,.04*s,.015,.109,head,10,6);const b=mesh(roundBox(.05,.014,.018,.006,[2,1,1]),brow,.043*s,.05,.107,head,false);b.rotation.z=s*tilt;}
   sph(.027,skin,0,-.012,.118,head,12,8).scale.set(.85,1.15,1.2);const mm=M(0x3a2220,{roughness:.7});
-  if(mood==='neutral')box(.04,.009,.012,mm,0,-.06,.106,head,false);else{const t=mesh(new THREE.TorusGeometry(.021,.0045,6,14,Math.PI),mm,0,mood==='smile'?-.05:-.068,.104,head,false);if(mood==='smile')t.rotation.z=Math.PI;}}
+  if(mood==='neutral')box(.04,.009,.012,mm,0,-.06,.106,head,false);else{const t=mesh(new THREE.TorusGeometry(.021,.0045,6,14,Math.PI),mm,0,mood==='smile'?-.05:-.068,.104,head,false);if(mood==='smile')t.rotation.z=Math.PI;}}}
  if(o.glasses){const gm=M(o.glasses,{roughness:.3});for(const s of [-1,1])mesh(new THREE.TorusGeometry(.03,.007,6,18),gm,.043*s,.02,.113,head);box(.026,.007,.007,gm,0,.025,.116,head);}
  if(o.sunglasses){const sm=M(0x0d0d0d,{roughness:.08,metalness:.6});for(const s of [-1,1])mesh(roundBox(.056,.034,.012,.008,[2,2,1]),sm,.042*s,.02,.117,head);box(.03,.008,.008,sm,0,.028,.119,head);}
  if(o.headShades){const pm=M(0xff5fa8,{roughness:.2});for(const s of [-1,1]){const b=box(.05,.03,.01,pm,.04*s,.13,.06,head);b.rotation.x=-.9;}}
- if(o.mustache)mesh(roundBox(.1,.03,.032,.012,[3,2,2]),M(o.mustache),0,-.036,.114,head);
- if(o.beard){const b=sph(.1,hair,0,-.06,.03,head,14,10);b.scale.set(.95,.8,.9);}
- if(o.cap){const c=mesh(new THREE.SphereGeometry(.13,20,10,0,Math.PI*2,0,Math.PI*.5),M(o.cap),0,.03,0,head);mesh(roundBox(.18,.02,.13,.008,[3,1,3]),M(o.cap),0,.035,o.capBack?-.17:.17,head);if(o.capLogo)box(.05,.03,.01,M(0xffffff),0,.08,.122,head);}
+ if(o.mustache&&!F)mesh(roundBox(.1,.03,.032,.012,[3,2,2]),M(o.mustache),0,-.036,.114,head);
+ if(o.beard&&!F){const b=sph(.1,hair,0,-.06,.03,head,14,10);b.scale.set(.95,.8,.9);}
+ if(o.cap&&!F){const c=mesh(new THREE.SphereGeometry(.13,20,10,0,Math.PI*2,0,Math.PI*.5),M(o.cap),0,.03,0,head);mesh(roundBox(.18,.02,.13,.008,[3,1,3]),M(o.cap),0,.035,o.capBack?-.17:.17,head);if(o.capLogo)box(.05,.03,.01,M(0xffffff),0,.08,.122,head);}
  head.scale.setScalar(1.3);
  // clothing on the torso surface (front z = radius × zs)
  const fz=y=>tr(.23,y)*zs+.012;
@@ -87,7 +89,9 @@ function makeHuman(o){
  if(o.badge)box(.04,.045,.008,M(0xd4a62a,{metalness:1,roughness:.3}),.09,hipY+.48,fz(.15),root);
  g.scale.setScalar((o.scale||1)*B.ht);
  g.traverse(x=>{if(x.isMesh){x.castShadow=true;x.userData.proc=true;}});
- humanMerge(g);scene.add(g);return {g,root,legs,arms,head,ph:Math.random()*6,slipK:0};
+ humanMerge(g);scene.add(g);const h={g,root,legs,arms,head,ph:Math.random()*6,slipK:0};
+ if(F)figAttach(h,o,{hipY,bT,bA,bL,zs,TP,tr,waistR,shoulderX,B,hipX:.1*Math.max(1,bT*.95),shoeType,faceCell:FIG.faceCells[o.mood||'grump'][Math.floor(hs*997)%2]});
+ return h;
 }
 function animHuman(h,dt,mode,spd,t){
  const a=clamp(spd/1.5,0,1.7);h.ph+=dt*(spd*4.4);
