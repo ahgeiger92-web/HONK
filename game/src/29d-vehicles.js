@@ -6,7 +6,7 @@
    - Forklift (lumber yard): forks on R/F/E (29e-special-vehicles).
    - Golf cart (mini golf). Beeps in reverse.
    - Riding mower (a front lawn): mows stripes into the grass. Tips by day.
-   - Tractor (the cow pasture): slow, heavy, leaves furrows.
+   - Tractor (Holloway Dairy, east annex): slow, heavy, leaves furrows.
    - Shopping carts (the market): you ride in it. It does not stop well.
    - Rowboat (the pond), speedboat (Lake Westhaven).
    ===================================================================== */
@@ -40,7 +40,7 @@ const VEH2={};
 VEH2.forklift=vehPark(makeForklift(),161,87,Math.PI/2);
 VEH2.golf=vehPark(makeGolfCart(),-62,-80,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
-VEH2.tractor=vehPark(makeTractor(),-70,96,-Math.PI/2);
+VEH2.tractor=vehPark(makeTractor(),254,142,-Math.PI/2);
 VEH2.cart1=vehPark(makeShopCart(),23,34,Math.PI);VEH2.cart2=vehPark(makeShopCart(),24.2,34,Math.PI);
 VEH2.row=vehPark(makeRowboat(),POND.x+POND.rx*.72,POND.z,-Math.PI/2,true);
 VEH2.speed=vehPark(makeSpeedboat(),LAKE.x,LAKE.z+LAKE.rz*.6,Math.PI,true);
