@@ -7,7 +7,9 @@
 function rvSide(x,z){return z<rivZ(x)?-1:1;}
 function rvBank(x,z){const s=rvSide(x,z);return rivZ(x)+s*17;}
 {let n=0;const b=new THREE.Box3(),v=new THREE.Vector3();
- const look=(o,par)=>{if(o.userData.rv||o.isInstancedMesh||o.isCamera)return;
+ /* actors are not scenery: traffic cars, people and loose items start at the origin (mid-river) before their first update */
+ const actor=new Set([...ALLCARS(),...PARKED,...cars].map(c=>c&&c.g).concat(NPCS.map(p=>p.h&&p.h.g),OBJS.map(o=>o.g||o.mesh||o.m)).filter(Boolean));
+ const look=(o,par)=>{if(o.userData.rv||o.isInstancedMesh||o.isCamera||actor.has(o))return;
   if(o.isLight){if(!o.isPointLight&&!o.isSpotLight)return;o.getWorldPosition(v);if(Math.abs(v.x)<420&&rvWet(v.x,v.z)){par.remove(o);n++;}return;}
   b.setFromObject(o);if(b.isEmpty()){for(const c of [...o.children])look(c,o);return;}
   const w=b.max.x-b.min.x,d=b.max.z-b.min.z,cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;if(Math.abs(cx)>420||Math.abs(cz)>420)return;

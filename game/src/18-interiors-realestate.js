@@ -172,7 +172,7 @@ const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
 // City Hall: you can walk in now. The clerk does jury duty, taxes and house closings.
-const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-55.4},out:{x:132,z:-53.8,h:0}});
+const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-61.9},out:{x:132,z:-63.6,h:Math.PI}});
 {const I=CHI;buildRoom(I,16,11,0xe8e2d4,0x9a8a7a);furn(I,'counter',-3,-2.6);furn(I,'counter',3.6,-2.6);furn(I,'shelf',-7.3,-4.6,Math.PI/2);furn(I,'shelf',7.3,-4.6,-Math.PI/2);
  for(const x of [-5,-2,2,5])furn(I,'sofa',x,2.8,Math.PI);
  const sign=(txt,x,z,w)=>{const t=signTex(txt,'#1d2b44','#f4efe4',1024,140,'800 64px Georgia');mesh(new THREE.PlaneGeometry(w,w*140/1024),new THREE.MeshStandardMaterial({map:t}),I.X(x),2.5,I.Z(z),I.bg,false);};

@@ -73,13 +73,15 @@ const winTex=ctex(64,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.ad
 function plaidTex(a,b,c){return ctex(128,128,(g,w,h)=>{g.fillStyle=a;g.fillRect(0,0,w,h);g.globalAlpha=.55;g.fillStyle=b;for(let i=0;i<w;i+=32){g.fillRect(i,0,12,h);g.fillRect(0,i,w,12);}g.globalAlpha=.8;g.fillStyle=c;for(let i=0;i<w;i+=32){g.fillRect(i+20,0,3,h);g.fillRect(0,i+20,w,3);}g.globalAlpha=1;});}
 function floralTex(){return ctex(128,128,(g,w,h)=>{g.fillStyle='#f3efe6';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=Math.random()*w,y=Math.random()*h;g.fillStyle=pick(['#9b6fd1','#e07aa8','#6aa0d8','#f2b84b']);for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.26)*4,y+Math.sin(k*1.26)*4,3,0,7);g.fill();}g.fillStyle='#5f9e5a';g.fillRect(x+4,y+2,5,2);}});}
 function tankTex(){const t=ctex(256,128,(g,w,h)=>{g.fillStyle='#1d1d1f';g.fillRect(0,0,w,h);g.fillStyle='#e8a33a';g.font='900 40px Impact, Arial';g.textAlign='center';g.fillText('T-BONE',w/2,52);g.beginPath();g.moveTo(w/2+6,62);g.lineTo(w/2-14,96);g.lineTo(w/2,96);g.lineTo(w/2-8,122);g.lineTo(w/2+16,84);g.lineTo(w/2+2,84);g.closePath();g.fill();});t.offset.x=.5;return t;}
-function signTex(text,bg,fg,w=1024,h=160,font='bold 96px Inter, Arial'){return ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4);},false);}
+/* a lettered sign shows its paint from behind, not its words backwards */
+const SIGNBK={};function signBack(m){const mat=m.material,bg=mat.map.signBg;mat.side=THREE.FrontSide;const k=bg+'|'+mat.roughness;const bm=SIGNBK[k]||(SIGNBK[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(bg).multiplyScalar(.8),roughness:mat.roughness,side:THREE.BackSide}));const b=new THREE.Mesh(m.geometry,bm);b.receiveShadow=true;m.add(b);return b;}
+function signTex(text,bg,fg,w=1024,h=160,font='bold 96px Inter, Arial'){const t=ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4);},false);t.signBg=bg;return t;}
 function scaleUV(geo,sx,sy){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*sx,uv.getY(i)*sy);uv.needsUpdate=true;return geo;}
 
 /* ---------- materials & mesh helpers ---------- */
 const MC={};
 function M(hex,o={}){const k=hex+'|'+JSON.stringify(o);if(MC[k])return MC[k];const p=Object.assign({roughness:.8,metalness:0},o);delete p.emi;const m=new THREE.MeshStandardMaterial(p);m.color=col(hex);if(o.emi!==undefined){m.emissive=col(o.emi);m.emissiveIntensity=o.emissiveIntensity||1;}return MC[k]=m;}
-function mesh(geo,mat,x=0,y=0,z=0,parent=scene,cast=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+function mesh(geo,mat,x=0,y=0,z=0,parent=scene,cast=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);if(mat&&mat.side===THREE.DoubleSide&&mat.map&&mat.map.signBg)signBack(m);return m;}
 const box=(w,h,d,mat,x,y,z,p,c)=>mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p,c);
 const cyl=(rt,rb,h,mat,x,y,z,p,seg=14)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,p);
 const sph=(r,mat,x,y,z,p,ws=16,hs=12)=>mesh(new THREE.SphereGeometry(r,ws,hs),mat,x,y,z,p);
@@ -222,7 +224,7 @@ const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge si
 const ANX={x0:EDGE_X,x1:264,z0:-110,z1:EDGE_Z};
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
 function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0);return Math.min(t,a);}
-const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX]];
+const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX],['v',0,75,OZ]];/* v0: the cut-through north from the z75 road (walkthrough request) */
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 /* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
    below it the river is lower. The channel is cut into the flat town; roads cross on bridges (BRIDGES), paved ground keeps its level.
@@ -259,7 +261,7 @@ const RESV=[[-174,-155,-44,-26],[-174,-155,20,33],[154,172,28,46],[154,176,48,78
 /* districts are merged into one mesh each (mergeStatic): drop the pieces standing in the riverbed first */
 {const _ms=mergeStatic;mergeStatic=function(grp){grp.updateMatrixWorld(true);const b=new THREE.Box3(),kill=[];grp.traverse(o=>{if(!o.isMesh||o.userData.rv)return;b.setFromObject(o);if(b.max.x-b.min.x>50||b.max.z-b.min.z>50)return;if(rvWet((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2))kill.push(o);});for(const o of kill)o.parent.remove(o);return _ms.apply(this,arguments);};}
 /* instanced scenery (trees, bushes, flowers, rocks) in the riverbed or on a cleared lot is hidden when the batches are built */
-{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&rvClear(x,z))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
+{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&(rvClear(x,z)||(VEGK.test(k)&&(onSide(x,z,.3)||onPaved(x,z,.3)))))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
 /* rvMove(dx,dz,fn): run a block of town-building code, then shift everything it made (scene meshes, colliders, ledges,
    instanced bits, reserved ground) by dx,dz. Used for the buildings that moved out of the riverbed. */
 function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.length,o0=OCC.length,oi=inst;
@@ -272,7 +274,7 @@ function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.le
    (rwLay), so trees and tufts that stand on it are cleared with the rest. RWK.c[side][i]: 1 path, 2 already paved (road, bridge), 0 blocked */
 const RWK={c:null,X0:-176,N:352,D:17.6,HW:1.3};
 function rwBlock(c,x0,x1,z0,z1){return c.h>.3&&!c.rv&&!c.drowned&&Math.max(c.x1-c.x0,c.z1-c.z0)>1.2&&c.x0<x1&&c.x1>x0&&c.z0<z1&&c.z1>z0;}
-function rwLay(){const out={};for(const s of [-1,1]){const a=new Uint8Array(RWK.N);for(let i=0;i<RWK.N;i++){const x=RWK.X0+i+.5,zc=rivZ(x)+s*RWK.D;if(onRoad(x,zc)||inBridge(x,zc)||onWalk(x,zc)){a[i]=2;continue;}let ok=1;if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=0;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-RWK.HW,zc+RWK.HW)){ok=0;break;}a[i]=ok;}out[s]=a;}RWK.c=out;}
+function rwLay(){const out={};for(const s of [-1,1]){const a=new Uint8Array(RWK.N);for(let i=0;i<RWK.N;i++){const x=RWK.X0+i+.5,zc=rivZ(x)+s*RWK.D;if(onRoad(x,zc)||inBridge(x,zc)||onWalk(x,zc)){a[i]=2;continue;}/* the ribbon must not lap onto a road it runs beside: stop it short */{const e=RWK.HW+.2;if(onRoad(x,zc-e)||onRoad(x,zc+e)||onSide(x,zc-e)||onSide(x,zc+e)||onSide(x-.5,zc-e)||onSide(x+.5,zc+e)||onSide(x-.5,zc+e)||onSide(x+.5,zc-e)){a[i]=2;continue;}}/* the street's own sidewalk takes over here */let ok=1;if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=0;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-RWK.HW,zc+RWK.HW)){ok=0;break;}a[i]=ok;}out[s]=a;}RWK.c=out;}
 function rwOn(x,z,m=0){if(!RWK.c)return false;const i=Math.floor(x-RWK.X0);if(i<0||i>=RWK.N)return false;const dz=z-rivZ(x),s=dz<0?-1:1;return RWK.c[s][i]===1&&Math.abs(Math.abs(dz)-RWK.D)<RWK.HW+m;}
 function rvClear(x,z){if(rvWet(x,z))return true;if(rwOn(x,z,.6))return true;for(const r of RESV)if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false;}
 function onNewRoad(x,z,m=0){for(const r of RRECT)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
@@ -282,6 +284,11 @@ function occupied(x,z,m=0){for(const r of OCC)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z
 occupy(-62,64,-48,54);for(const r of RESV)occupy(...r);
 
 function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
+/* sidewalks along the outer streets (RSEG): 2 m wide, right at the curb, both sides, where people walk (29l puts them 4.6 m off the
+   centre line). SIDEW is the cell list (built in 02); onSide is a cheap rect test used to clear grass and trees off them. */
+const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false});}}}
+function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
+function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
 function groundY(x,z){if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
@@ -317,6 +324,11 @@ function hillH(x,z){const out=anxOut(x,z,14);if(out<=0)return 0;
 // roads
 const asph=new THREE.MeshStandardMaterial({map:TX.asphalt,roughness:.92,color:col(0xffffff)});
 function strip(x0,x1,z0,z1,y,mat,uvs,h){const w=x1-x0,d=z1-z0;let m;if(h){const g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w/uvs,d/uvs);m=mesh(g,mat,(x0+x1)/2,h/2,(z0+z1)/2,scene,false);}else{const g=new THREE.PlaneGeometry(w,d);scaleUV(g,w/uvs,d/uvs);m=mesh(g,mat,(x0+x1)/2,y,(z0+z1)/2,scene,false);m.rotation.x=-Math.PI/2;}return m;}
+/* paved ground (asphalt and concrete strips: lots, lanes, paths, the cul-de-sac) is listed in PAVEX, and grass, flowers, bushes and trees
+   (the VEGK instanced kinds) are cleared off it when the instanced scenery is built */
+const PAVEX=[];const VEGK=/^(tuft|flower|dirt|bush|hb|trunk|btrunk|ptrunk|pine|can|au|bcan)/;
+{const _s=strip;strip=function(x0,x1,z0,z1,y,mat,uvs,h){if(mat&&mat.map&&(mat.map===TX.asphalt||mat.map===TX.concrete))PAVEX.push({x0,x1,z0,z1});return _s.apply(this,arguments);};}
+function onPaved(x,z,m=0){for(const r of PAVEX)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
 {const o=RW/2;strip(-RX-o,RX+o,-RZ-o,-RZ+o,.012,asph,8);strip(-RX-o,RX+o,RZ-o,RZ+o,.012,asph,8);strip(-RX-o,-RX+o,-RZ+o,RZ-o,.012,asph,8);strip(RX-o,RX+o,-RZ+o,RZ-o,.012,asph,8);
  const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
  const A=RX+o,B=RZ+o,a=RX-o,b=RZ-o;
@@ -456,7 +468,7 @@ const leafM=new THREE.MeshStandardMaterial({map:TX.leaves,roughness:.95,color:co
 function hedge(x0,x1,z0,z1){const w=x1-x0,d=z1-z0;const g=new THREE.BoxGeometry(w,1.05,d);scaleUV(g,w/1.5,1);const m=mesh(g,leafM,(x0+x1)/2,.52,(z0+z1)/2);
  for(let i=0;i<Math.max(2,(w*d)/1.2);i++){const r=rand(.35,.55);inst('hb',GEO.ico,leafM,rand(x0+.3,x1-.3),rand(.8,1.05),rand(z0+.2,z1-.2),rand(0,3),rand(0,3),0,r,r,r);}
  HEDGES.push({x0,x1,z0,z1,m});}
-hedge(-23,-19.5,7.5,9.2);hedge(19,25,-14,-12.6);hedge(-35,-27,33.2,34.6);hedge(-14,-12.6,-37,-32.4);hedge(26,29,9,12.5);
+hedge(-23,-19.5,7.5,9.2);/* (the riverbank box hedge at x19–25 is gone: it ran through the round shrubs) */hedge(-35,-27,33.2,34.6);hedge(-14,-12.6,-37,-32.4);hedge(26,29,9,12.5);
 {const cg=new THREE.IcosahedronGeometry(1,2),p=cg.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const n=1+.13*Math.sin(v.x*5.1+v.y*2.3)*Math.cos(v.z*4.7-v.x*1.3)+.07*Math.sin(v.y*9.3+v.z*7.1);p.setXYZ(i,v.x*n,v.y*n*.92,v.z*n);cg.attributes.normal.setXYZ(i,v.x,v.y,v.z);}cg.attributes.normal.needsUpdate=true;GEO.canopy=cg;}
 const trunkM=M(0x5b4636,{roughness:.95});const TREES=[];
 const canopyMs=[0x3f6d2c,0x4c7a33,0x355f26,0x5a8a3c].map(c=>new THREE.MeshStandardMaterial({map:TX.leaves,color:col(c|0x101010),roughness:.95}));
@@ -479,14 +491,15 @@ for(let x=52;x<64;x+=4)tree(x,rand(32,52),rand(.9,1.2));
 // street lamps
 const bulbM=new THREE.MeshStandardMaterial({color:col(0xfff3d0),emissive:col(0xffe2a0),emissiveIntensity:0});
 const lampLights=[];
-[[-20,-30.6],[20,-30.6],[-20,30.6],[3,30.6],[-31,0],[31,0],[40.8,-14],[40.8,14]].forEach((p,i)=>{const pole=mesh(lampPostGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),p[0],0,p[1]);const arm=box(1.2,.08,.08,M(0x2d3136),p[0]+(p[0]>0?-.5:.5)*(Math.abs(p[0])>30?1:0),5.4,p[1]+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));arm.rotation.y=Math.abs(p[0])>30?0:Math.PI/2;const b=sph(.18,bulbM,arm.position.x+(Math.abs(p[0])>30?(p[0]>0?-.5:.5):0),5.25,arm.position.z+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));b.castShadow=false;const hood=mesh(lampHoodGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),b.position.x,5.36,b.position.z);addKnock(addCol(p[0]-.13,p[0]+.13,p[1]-.13,p[1]+.13,5.5),{x:p[0],z:p[1],meshes:[pole,arm,b,hood],what:'a street lamp'});
+/* ring lamps stand at the curb edge of the sidewalk, arms out over the road */
+[[-20,-29.85],[20,-29.85],[-20,29.85],[3,29.85],[-32.15,0],[32.15,0],[39.85,-14],[39.85,14]].forEach((p,i)=>{const ax=Math.abs(p[0])>30?(Math.abs(p[0])<RX?Math.sign(p[0]):-Math.sign(p[0]))*.5:0;const pole=mesh(lampPostGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),p[0],0,p[1]);const arm=box(1.2,.08,.08,M(0x2d3136),p[0]+ax,5.4,p[1]+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));arm.rotation.y=Math.abs(p[0])>30?0:Math.PI/2;const b=sph(.18,bulbM,arm.position.x+ax,5.25,arm.position.z+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));b.castShadow=false;const hood=mesh(lampHoodGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),b.position.x,5.36,b.position.z);addKnock(addCol(p[0]-.13,p[0]+.13,p[1]-.13,p[1]+.13,5.5),{x:p[0],z:p[1],meshes:[pole,arm,b,hood],what:'a street lamp'});
  if(i%2===0){const l=new THREE.PointLight(0xffd9a0,0,22,1.6);l.position.copy(b.position);l.position.y-=.3;scene.add(l);lampLights.push(l);}});
 // bench
 function bench(x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);const wood=M(0x7a5232,{roughness:.8}),iron=M(0x222222,{metalness:.6,roughness:.5});
  // cast-iron ends: front leg, seat rail, a curved back and a scrolled armrest, cut as one profile
  const sh=new THREE.Shape();sh.moveTo(.2,0);sh.lineTo(.26,0);sh.quadraticCurveTo(.2,.2,.22,.42);sh.lineTo(.3,.6);sh.quadraticCurveTo(.34,.68,.27,.68);sh.quadraticCurveTo(.2,.66,.18,.6);sh.lineTo(.12,.46);sh.lineTo(-.2,.46);
  sh.quadraticCurveTo(-.3,.6,-.36,.95);sh.lineTo(-.41,.95);sh.quadraticCurveTo(-.36,.6,-.28,.42);sh.lineTo(-.3,0);sh.lineTo(-.24,0);sh.lineTo(-.22,.38);sh.lineTo(.18,.4);sh.quadraticCurveTo(.16,.2,.2,0);
- const eg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false,curveSegments:5});eg.translate(0,0,-.025);eg.rotateY(Math.PI/2);for(const sx of [-.82,.82])mesh(eg,iron,sx,0,-.05,g);
+ const eg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false,curveSegments:5});eg.translate(0,0,-.025);eg.rotateY(-Math.PI/2);/* -π/2: the curved back post has to land behind the seat, under the back slats */for(const sx of [-.82,.82])mesh(eg,iron,sx,0,-.05,g);
  for(let i=0;i<4;i++)roundedBox(1.9,.045,.1,.015,wood,0,.47,-.22+i*.13,g);
  for(let i=0;i<3;i++){const sl=roundedBox(1.9,.1,.035,.012,wood,0,.6+i*.13,-.27-i*.035,g);sl.rotation.x=-.25;}
  cyl(.015,.015,1.64,iron,0,.3,-.05,g,6).rotation.z=Math.PI/2;
@@ -506,14 +519,14 @@ TX.water.repeat.set(3,3);
  const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4b8)}),dark=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0x9a958a)});
  const iron=M(0x3a3f45,{metalness:.6,roughness:.45}),K=o=>rvKeep(o);
  /* the dam: a concrete wall with a lowered spillway in the middle, a walkway across the top, buttresses on the downstream face */
- const zc=rivZ(DAMX),Z0=zc-17,Z1=zc+17,sp0=zc-6,sp1=zc+6;
- for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){K(box(3,3.9,zb-za,conc,DAMX,-1.45,(za+zb)/2));}
+ const zc=rivZ(DAMX),Z0=zc-16,Z1=zc+16,sp0=zc-6,sp1=zc+6;
+ for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){K(box(3,3.55,zb-za,conc,DAMX,-1.625,(za+zb)/2));}
  K(box(3,3.05,sp1-sp0,dark,DAMX,-1.875,(sp0+sp1)/2));/* the spillway crest sits just under the mill pond, so water pours over */
- K(box(3.4,.16,Z1-Z0,conc,DAMX,.42,(Z0+Z1)/2));/* walkway slab */
- for(let z=Z0+1;z<Z1;z+=1.6){for(const sx of [-1,1])K(box(.07,.9,.07,iron,DAMX+sx*1.6,.95,z));}
- for(const sx of [-1,1]){K(box(.06,.06,Z1-Z0,iron,DAMX+sx*1.6,1.38,(Z0+Z1)/2));K(box(.05,.05,Z1-Z0,iron,DAMX+sx*1.6,.95,(Z0+Z1)/2));
-  const c=addCol(DAMX+sx*1.6-.12,DAMX+sx*1.6+.12,Z0,Z1,1.45);c.rv=1;}
- {const c=addCol(DAMX-1.5,DAMX+1.5,Z0,Z1,.5);c.rv=1;}
+ K(box(3.4,.16,Z1-Z0,conc,DAMX,.07,(Z0+Z1)/2));/* walkway slab, nearly flush with the banks (and short of the road) */
+ for(let z=Z0+1;z<Z1;z+=1.6){for(const sx of [-1,1])K(box(.07,.9,.07,iron,DAMX+sx*1.6,.6,z));}
+ for(const sx of [-1,1]){K(box(.06,.06,Z1-Z0,iron,DAMX+sx*1.6,1.03,(Z0+Z1)/2));K(box(.05,.05,Z1-Z0,iron,DAMX+sx*1.6,.6,(Z0+Z1)/2));
+  const c=addCol(DAMX+sx*1.6-.12,DAMX+sx*1.6+.12,Z0,Z1,1.1);c.rv=1;}
+ {const c=addCol(DAMX-1.5,DAMX+1.5,Z0,Z1,.15);c.rv=1;}
  for(let z=Z0+3;z<Z1-2;z+=5)K(box(1.4,3.1,1,conc,DAMX+2.2,-1.9,z));
  /* the falls: a sheet of water over the spillway, white water below */
  {const sh=new THREE.PlaneGeometry(sp1-sp0,1.35,1,4);const pp=sh.attributes.position;for(let i=0;i<pp.count;i++){const v=(pp.getY(i)+.675)/1.35;pp.setXYZ(i,pp.getX(i),0,0);
@@ -621,7 +634,7 @@ rvMove(-112,26.5,()=>{const stone=new THREE.MeshStandardMaterial({map:TX.concret
  box(.12,2.4,1.4,M(0x5a3420,{roughness:.7}),-44.98,1.2,0);
  const glass=['#c0392b','#2e6fd6','#f2c418','#27ae60','#8e44ad'];for(let i=0;i<4;i++)for(const z of [-4.53,4.53]){const t=ctex(64,128,(g,w,h)=>{for(let k=0;k<24;k++){g.fillStyle=pick(glass);g.fillRect((k%4)*16,Math.floor(k/4)*22,16,22);}g.strokeStyle='#222';g.lineWidth=3;for(let k=0;k<=4;k++){g.beginPath();g.moveTo(k*16,0);g.lineTo(k*16,h);g.stroke();}},false);const wm=mesh(new THREE.PlaneGeometry(1,2.2),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.35,roughness:.2}),-58+i*2.6,3.2,z,scene,false);wm.rotation.y=z>0?0:Math.PI;}
  const cs=signTex("ST. BRENDAN'S",'#e8e2d4','#3a2a1e',1024,140,'700 80px Georgia, serif');const csm=mesh(new THREE.PlaneGeometry(2.6,.36),new THREE.MeshStandardMaterial({map:cs,roughness:.7}),-44.97,3.1,0,scene,false);csm.rotation.y=Math.PI/2;
- strip(-45,-34.5,-1,1,.015,new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8cdb8)}),2);
+ strip(-45,-41.6,-1,1,.015,new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8cdb8)}),2);/* the front walk stops at the curb */
  box(.8,.05,.5,M(0xe8e2d4),-43.6,.75,-2.7);for(const s of [-1,1])box(.05,.75,.4,M(0x6b4a2b),-43.6+s*.35,.37,-2.7);addCol(-44.05,-43.15,-2.95,-2.45,.8);
 });
 CHURCH.door[0]-=112;CHURCH.door[1]+=26.5;CHURCH.rope.x-=112;CHURCH.rope.z+=26.5;
@@ -688,12 +701,12 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
   const sw=along*.8,dx=along*.3;box(sw,.45,.14,M(0x3a3f45,{roughness:.5}),0,.225,.07,fg);box(sw,1.55,.08,sharedWin,0,1.25,.04,fg,false);
   const nm=Math.max(2,Math.round(sw/1.6));for(let i=0;i<=nm;i++)box(.09,1.6,.12,tr,-sw/2+i*sw/nm,1.25,.08,fg);box(sw+.1,.1,.14,tr,0,2.06,.08,fg);box(sw,.42,.06,sharedWin,0,2.33,.04,fg,false);box(sw+.2,.12,.16,tr,0,2.6,.09,fg);
   moulding(PROF.band,sw+.4,tr,0,2.66,.04,fg);box(1.3,2.3,.3,M(0x1d1f22),dx,1.15,.1,fg);box(1.05,1.95,.05,sharedWin,dx,1.12,.27,fg,false);box(1.05,.08,.06,M(0xb8bcc0,{metalness:.7,roughness:.3}),dx,1.1,.3,fg,false);
-  if(o.awning)awning(fg,0,3.35,.12,along*.84,1.3,'#'+o.awning.toString(16).padStart(6,'0'),'#f4f2ec');}
+  if(o.awning)awning(fg,0,3.05,.12,along*.84,1.3,'#'+o.awning.toString(16).padStart(6,'0'),'#f4f2ec');}
  if(o.windows){const rows=Math.floor((h-2)/3.2),hd=off?'flat':['keystone','pediment','arch','cornice','flat'][Math.floor(R2(32)*5)];
   for(let r=0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
  // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
- if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);dentils(along+.2,tr,0,h-.62,.0,fg);if(R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
- if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);const sw=Math.min(along*.9,o.sign.length*1.2+3);mesh(new THREE.PlaneGeometry(sw,sw*170/1024),sm,0,o.signY||Math.min(h-.6,4.2),.12,fg,false);
+ const fasc=o.sign&&!o.signY&&h<8;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
+ if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3),sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
  return b;}
 function gable(bg,x0,x1,z0,z1,y,rise,hex){const w=x1-x0,d=z1-z0;const sh=new THREE.Shape();sh.moveTo(-d/2-.4,0);sh.lineTo(d/2+.4,0);sh.lineTo(0,rise);sh.lineTo(-d/2-.4,0);const g=new THREE.ExtrudeGeometry(sh,{depth:w+.6,bevelEnabled:false});scaleUV(g,.25,.25);const m=mesh(g,wallMat(hex,TX.roof),x0-.3,y,(z0+z1)/2,bg);m.rotation.y=Math.PI/2;}
@@ -709,7 +722,7 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();pts.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
  // street lamps along the new roads
  const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
- for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-5:5);}else{x=s[1]+(s[1]>0?-5:5);z=a;}if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
+ for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-3.85:3.85);}else{x=s[1]+(s[1]>0?-3.85:3.85);z=a;}/* at the curb edge of the sidewalk, out of the walking line */if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
 }
 // ---- downtown ----
 {const bg=dist2('downtown');
@@ -725,8 +738,12 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT'});
  for(let i=0;i<3;i++)box(5.4,5,.12,M(0xe9e3d6),125.5+i*7,2.6,-36.9,bg);
  strip(95,145,-37,-29.5,.013,asph,8);
- bldg(bg,100,140,-66,-56,9,0xd8d2c6,{map:TX.concrete,sign:'CITY HALL',signBg:'#f4f1ea',signFg:'#1d2b44',label:'CITY HALL'});
- for(let i=0;i<6;i++)cyl(.45,.5,8.4,M(0xf4f1ea),104+i*6.4,4.2,-55,bg,10);
+ /* City Hall faces the z−70 road (it used to face the alley behind the police station) */
+ bldg(bg,100,140,-61.5,-52.5,9,0xd8d2c6,{map:TX.concrete,label:'CITY HALL',front:'n'});BIG.push({x:120,z:-57,name:'CITY HALL'});
+ /* a portico: columns carry a beam, and the name goes on the beam where the columns can't cover it */
+ {const cw=M(0xf4f1ea);for(let i=0;i<6;i++)if(i!==4)cyl(.45,.5,6.2,cw,104+i*6.4,3.1,-62.6,bg,10);/* no column in front of the door (x≈132) */
+  box(36,.8,1.6,cw,120,6.6,-62.4,bg);box(36.6,.25,1.9,cw,120,7.1,-62.4,bg);for(let i=0;i<6;i++)if(i!==4)box(1.1,.2,1.1,cw,104+i*6.4,.1,-62.6,bg);
+  const t=signTex('CITY HALL','#f4f1ea','#1d2b44',1024,120,'900 100px Georgia, serif');mesh(new THREE.PlaneGeometry(6,.7),new THREE.MeshStandardMaterial({map:t,roughness:.7}),120,6.6,-63.22,bg,false).rotation.y=Math.PI;}
  // gas station
  const cp=new THREE.Group();bg.add(cp);box(24,.6,14,M(0xf6f6f6),110,5.2,-92,cp);box(24.2,.9,.2,M(0xc0201e),110,5,-85,cp);for(const x of [100,110,120])for(const z of [-96,-88])box(.4,5,.4,M(0xd8d8d8),x,2.5,z,cp);
  PLAT.push({x0:98,x1:122,z0:-99,z1:-85,y:5.5});for(const x of [104,110,116]){box(.8,1.6,.6,M(0xc0201e),x,.8,-92,cp);addCol(x-.4,x+.4,-92.3,-91.7,1.6);}
@@ -753,7 +770,7 @@ const COWS=[];
  box(.2,5,7,M(0xf4f1ea),-99.9,2.5,58,bg);
  const sil=cyl(3,3,15,M(0xb8bcc0,{metalness:.5,roughness:.4}),-94,7.5,54,bg,18);const dome=mesh(new THREE.SphereGeometry(3,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),-94,15,54,bg);addCol(-97,-91,51,57,15.6).noStand=false;occupy(-98,-90,50,58);
  /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
- {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;
+ {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
   const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
   occupy(X0-9,X1,Z-hw-.5,Z+hw+.5);occupy(X0-9,X0+9,Z-9,Z+9);
   const hc=[[0xf3efe4,0x5a3a2a,0x2f4a6a],[0xe9dcc6,0x4a4f56,0x8a2a22],[0xdfe6e8,0x3a3f45,0x3d5a3a]];let k=0;
@@ -767,20 +784,63 @@ const COWS=[];
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
   scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
-const ACHQ={x:-32,z:97};
+const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 {const bg=dist2('south');
  bldg(bg,-46,-18,88,104,6,0xe6e6e0,{map:TX.concrete,sign:'COUNTY ANIMAL CONTROL',signBg:'#f4f4f4',signFg:'#1a1a1a',front:'s',label:'ANIMAL CONTROL'});
  strip(-52,-10,104,118,.013,asph,8);
  const fm=M(0x9aa0a6,{metalness:.6,roughness:.4});const fenceRun=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);for(let t=0;t<=L;t+=3){const x=x0+(x1-x0)*t/L,z=z0+(z1-z0)*t/L;cyl(.05,.05,2.4,fm,x,1.2,z,bg,6);}const p=mesh(new THREE.PlaneGeometry(L,2.2),new THREE.MeshStandardMaterial({color:col(0xb8bec4),transparent:true,opacity:.35,side:THREE.DoubleSide,metalness:.5}),(x0+x1)/2,1.2,(z0+z1)/2,bg,false);p.rotation.y=Math.atan2(-(z1-z0),x1-x0);
   addCol(Math.min(x0,x1)-.08,Math.max(x0,x1)+.08,Math.min(z0,z1)-.08,Math.max(z0,z1)+.08,2.4).noStand=true;};
  fenceRun(-54,84,-54,116);fenceRun(-54,84,-8,84);fenceRun(-8,84,-8,116);fenceRun(-54,116,-38,116);fenceRun(-24,116,-8,116);
- // trailer park
- const tc=[0xf2efe6,0xd9e6ee,0xe8dcc8,0xc9d8cf,0xf3d9c4,0xe0e0e0];let k=0;
- for(let x=8;x<=74;x+=13)for(const z of [86,104]){const c2=tc[k++%tc.length];bldg(bg,x,x+4,z,z+11,3,c2,{map:TX.siding,shop:false,trim:0x9a9a9a});box(1,2,.1,M(0x7a5c3a),x+4.05,1,z+5,bg).rotation.y=Math.PI/2;}
+ // trailer park: Willow Bend. Single-wides on gravel lots off one gravel lane, hitch ends to the lane, porches and carports on the side
+ {const gravel=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(0xb9ad94)});strip(3.5,84,99.4,102.6,.012,gravel,3);
+  const tc=[0xf2efe6,0xd9e6ee,0xe8dcc8,0xc9d8cf,0xf3e0c4,0xe4e4e0,0xcfdcc4,0xf0e8d8],st=[0x8a3a2a,0x2f5a7a,0x6a7a3a,0x7a5a2a,0x3a3a3a,0x9a6a2a];
+  const lat=ctex(128,64,(g,w,h)=>{g.fillStyle='#e8e2d4';g.fillRect(0,0,w,h);g.strokeStyle='#8a8478';g.lineWidth=3;for(let i=-64;i<w+64;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+h,h);g.stroke();g.beginPath();g.moveTo(i+h,0);g.lineTo(i,h);g.stroke();}});
+  const latM=new THREE.MeshStandardMaterial({map:lat,roughness:.9}),wood=M(0x8a6a48,{roughness:.9}),alu=M(0xc8ccd0,{metalness:.5,roughness:.45}),wht=M(0xf4f2ec,{roughness:.6}),dark=M(0x3a3a3a,{roughness:.7});
+  const W=4.3,L=11.5;let n=0;
+  const home=(x,z,ry,hex,i)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;bg.add(g);const R=k=>hrand(x*3+i,z,k);n++;
+   {const geo=new THREE.BoxGeometry(W-.12,.55,L-.12);scaleUV(geo,L/2,1);mesh(geo,latM,0,.275,0,g);}
+   {const geo=new THREE.BoxGeometry(W,2.35,L);scaleUV(geo,L/3,2.35/3);mesh(geo,wallMat(hex,TX.siding),0,1.725,0,g);}
+   const sm=M(st[i%st.length],{roughness:.6});box(W+.03,.2,L+.03,sm,0,1.3,0,g);box(W+.03,.07,L+.03,sm,0,1.48,0,g);
+   for(const s2 of [-1,1]){const r=box(W/2+.3,.08,L+.3,wht,s2*(W/4+.07),3.0,0,g);r.rotation.z=-s2*.09;}box(.2,.08,L+.3,wht,0,3.1,0,g);
+   /* hitch: an A-frame tongue, a coupler and a crank jack, at the lane end */
+   for(const s2 of [-1,1]){const t=box(.1,.1,1.5,dark,s2*.33,.42,-L/2-.62,g);t.rotation.y=-s2*.42;}box(.16,.12,.32,dark,0,.42,-L/2-1.32,g);cyl(.05,.05,.55,dark,0,.2,-L/2-1.05,g,6);box(.18,.03,.18,dark,0,.02,-L/2-1.05,g);
+   /* windows with white aluminium frames; a big one at the lane end */
+   const win=(px,pz,ry2,w2,h2)=>{const f=new THREE.Group();f.position.set(px,1.95,pz);f.rotation.y=ry2;g.add(f);box(w2+.12,h2+.12,.05,wht,0,0,0,f);box(w2,h2,.06,sharedWin,0,0,.01,f,false);box(.04,h2,.07,wht,0,0,.02,f);};
+   for(const s2 of [-1,1])for(const wz of [-3.4,.6,4])if(!(s2>0&&wz<-2))win(s2*(W/2+.01),wz,s2*Math.PI/2,1.1,.8);win(0,-L/2-.01,Math.PI,1.9,.9);win(0,L/2+.01,0,.9,.7);
+   if(R(1)<.55){box(.6,.4,.5,M(0xd8d8d0),W/2+.25,1.75,.6,g);box(.02,.3,.4,dark,W/2+.51,1.75,.6,g);}
+   /* the door, a deck, three steps and a little awning */
+   const zd=-L/2+2.3;box(.05,1.95,.85,M([0xf4f2ec,0x7a5a3a,0x3a5a7a][i%3]),W/2+.03,1.55,zd,g);box(.06,.08,.08,M(0xb8b4aa,{metalness:.7}),W/2+.06,1.5,zd+.3,g);
+   box(1.9,.12,2.4,wood,W/2+.95,.56,zd,g);for(let k=0;k<3;k++)box(.32,.1,1.2,wood,W/2+2.05+k*.32,.42-k*.15,zd,g);
+   for(const pz of [zd-1.15,zd+1.15]){box(.07,.95,.07,wood,W/2+1.85,1.05,pz,g);box(1.8,.06,.06,wood,W/2+.95,1.5,pz,g);}box(.07,.95,.07,wood,W/2+1.85,1.05,zd-1.15,g);
+   {const aw=box(1.5,.05,2.6,alu,W/2+.75,2.85,zd,g);aw.rotation.z=-.1;for(const pz of [zd-1.2,zd+1.2])cyl(.035,.035,2.3,alu,W/2+1.45,1.7,pz,g,6);}
+   if(R(2)<.6)for(const k of [0,1]){const c=M([0xf4f4f4,0x2e8b57,0x2c5fa8][(i+k)%3]);box(.45,.05,.45,c,W/2+.6+k*.7,.85,zd+.6,g);box(.45,.45,.05,c,W/2+.6+k*.7,1.08,zd+.82,g);}
+   /* carport over a gravel pad */
+   const cx=W/2+3.9,cz=-L/2+2.4;box(3.6,.03,6.2,gravel,cx,.03,cz,g);for(const px of [cx-1.75,cx+1.75])for(const pz of [cz-2.9,cz+2.9])cyl(.05,.05,2.4,alu,px,1.2,pz,g,6);
+   box(3.9,.06,6.4,alu,cx,2.42,cz,g);for(let k=0;k<7;k++)box(3.9,.03,.05,M(0x9aa0a6,{metalness:.5}),cx,2.47,cz-3+k,g);
+   /* yard stuff */
+   for(const k of [0,1])cyl(.19,.19,1.05,wht,-W/2-.4,.55,-L/2+1.2+k*.5,g,10);
+   if(R(3)<.5){const d=sph(.42,M(0xdedede),-.9,3.55,2.5,g,10,6);d.scale.set(1,.35,1);d.rotation.z=.6;cyl(.03,.03,.5,dark,-.9,3.3,2.5,g,4);}
+   if(R(4)<.45)for(const k of [0,1]){const f=new THREE.Group();f.position.set(W/2+.5+k*.6,0,L/2-1.5);g.add(f);cyl(.015,.015,.7,dark,0,.35,0,f,4);const b=sph(.16,M(0xf08cb0),0,.8,0,f,8,6);b.scale.set(1,.8,1.6);cyl(.03,.03,.35,M(0xf08cb0),0,1.02,.18,f,5);}
+   if(R(5)<.5){const lx=-W/2-1.7;for(const pz of [-2.5,2.5]){cyl(.04,.04,2,alu,lx,1,pz,g,6);box(.9,.05,.05,alu,lx,1.95,pz,g);}box(.01,.01,5,M(0xeeeeee),lx-.35,1.93,0,g);box(.01,.01,5,M(0xeeeeee),lx+.35,1.93,0,g);
+    for(let k=0;k<4;k++)box(.02,.5+R(10+k)*.3,.55,M([0xc0392b,0xf4f4f4,0x2c5fa8,0xf2c230][k]),lx+(k%2?.35:-.35),1.6,-1.8+k*1.1,g);}
+   if(R(6)<.35){cyl(.28,.24,.35,dark,W/2+.7,.75,L/2-3,g,10);cyl(.03,.03,.6,dark,W/2+.7,.3,L/2-3,g,5);}
+   {const t=signTex('LOT '+n,'#f4f1ea','#3a3a3a',256,128,'900 64px Arial');box(.06,1.1,.06,wood,W/2+.4,.55,-L/2-.3,g);mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}),W/2+.4,1.1,-L/2-.34,g,false).rotation.y=Math.PI;}
+   /* colliders: the home, the deck you can stand on, the carport posts */
+   const s=Math.cos(ry)>0?1:-1,X=a=>x+s*a,Z=b2=>z+s*b2,ab=(a0,a1,b0,b1,h)=>addCol(Math.min(X(a0),X(a1)),Math.max(X(a0),X(a1)),Math.min(Z(b0),Z(b1)),Math.max(Z(b0),Z(b1)),h);
+   ab(-W/2,W/2,-L/2,L/2,3.1);proxy(x-W/2,x+W/2,z-L/2,z+L/2,3.1);PLAT.push({x0:Math.min(X(W/2),X(W/2+1.9)),x1:Math.max(X(W/2),X(W/2+1.9)),z0:Math.min(Z(zd-1.2),Z(zd+1.2)),z1:Math.max(Z(zd-1.2),Z(zd+1.2)),y:.62});
+   for(const px of [cx-1.75,cx+1.75])for(const pz of [cz-2.9,cz+2.9])ab(px-.06,px+.06,pz-.06,pz+.06,2.4);
+   occupy(Math.min(X(-W/2-2.2),X(cx+2)),Math.max(X(-W/2-2.2),X(cx+2)),Math.min(Z(-L/2-1.5),Z(L/2+.5)),Math.max(Z(-L/2-1.5),Z(L/2+.5)));
+   return {cx:X(cx),cz:Z(cz),hd:ry};};
+  let k=0;
+  for(let j=0;j<6;j++){TPARK.push(home(10+j*13,104+L/2,0,tc[k%tc.length],k));k++;TPARK.push(home(16+j*13,98-L/2,Math.PI,tc[k%tc.length],k));k++;}
+  {const sg=new THREE.Group();sg.position.set(5.6,0,96.6);sg.rotation.y=Math.PI/2;bg.add(sg);for(const s2 of [-1,1])box(.14,2.6,.14,wood,s2*1.9,1.3,0,sg);
+   const t=signTex('WILLOW BEND MOBILE HOME PARK','#3a5a3a','#f2ead8',1024,170,'900 64px Impact, Arial');mesh(new THREE.PlaneGeometry(4.2,.7),new THREE.MeshStandardMaterial({map:t,roughness:.7,side:THREE.DoubleSide}),0,2.1,.08,sg,false);
+   const t2=signTex('QUIET HOURS 10 PM · GEESE INCLUDED','#f4f1ea','#7a2a22',1024,170,'900 58px Impact, Arial');mesh(new THREE.PlaneGeometry(3.4,.56),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.3,.08,sg,false);addCol(5.4,5.8,94.6,98.6,2.6);}
+  }
  BIG.push({x:41,z:99,name:'TRAILER PARK'});
  // strip mall (was self storage): six shops, doors at x+5.6 on the south road
  {const nb=BIG.length;const SH=[['RISE & SHINE','#b5651d','#fff4dc',0xf3e3c3,0xb5651d],['HOLY DONUT','#e84393','#ffffff',0xf7c6d9,0xe84393],["QUACK'S RX",'#2e8b57','#ffffff',0xe8f0ea,0x2e8b57],['SUDS CITY','#2c5fa8','#ffffff',0xcfe3f0,0x2c5fa8],['PLUME & INK','#9b59b6','#ffffff',0x4a4a52,0x9b59b6],['THE HONK HOLE','#111111','#ff4fa8',0x4a3434,0x111111]];
-  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,58,70,4,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});}
+  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,58,70,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});}
  // The Lucky Duck casino
  bldg(bg,-54,-32,56,69,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO'});
  for(let i=0;i<9;i++){const b=sph(.09,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(i%2?0xf2c230:0xff4fa8),emissiveIntensity:1.2}),-52+i*2.4,5.6,69.2,bg,6,4);b.castShadow=false;}
@@ -841,7 +901,6 @@ const POOLS=[],GARAGES=[];
     const back=cz-fz*d/2;box(w,H,.2,garM,cx,H/2,back,g);addCol(cx-w/2,cx+w/2,Math.min(back,back-fz*.2),Math.max(back,back-fz*.2),H);
     for(const sx of [-1,1]){box(.2,H,d,garM,cx+sx*w/2,H/2,cz,g);addCol(cx+sx*w/2-.1,cx+sx*w/2+.1,cz-d/2,cz+d/2,H);}
     box(w+.3,.18,d+.3,M(0x5a4a44),cx,H+.09,cz,g);box(w-.3,.55,.08,doorM,cx,H-.3,cz+fz*d/2,g);box(w,.05,d,M(0x8a8478),cx,.02,cz,g);
-    const t=signTex('GARAGE','#d8d2c6','#5a5f66',512,96,'800 56px Arial');mesh(new THREE.PlaneGeometry(1.4,.26),new THREE.MeshStandardMaterial({map:t}),cx,H-.75,cz+fz*(d/2+.06),g,false).rotation.y=fz>0?0:Math.PI;
     GARAGES.push({x0:cx-w/2+.2,x1:cx+w/2-.2,z0:cz-d/2+.2,z1:cz+d/2-.2,cx,cz,face:fz});occupy(cx-w/2-1,cx+w/2+1,cz-d/2-1,cz+d/2+4);break;}}});}
 function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return p;return null;}
 function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
@@ -939,7 +998,7 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  // school bikes
  for(let i=0;i<4;i++)addParked(-120+i*1.4,-63.5,0,'bike',[0xc0392b,0x27ae60,0x2c5fa8,0xf1c40f][i],{label:'a bicycle'});
  // trailer park, animal control, warehouse
- addParked(14,100.5,Math.PI/2,'pickup',0x6b4a2b);addParked(40,100.5,Math.PI/2,'moped',0x9b59b6,{label:'a moped'});addParked(60,100.5,-Math.PI/2,'bike',0x16a085,{label:'a bicycle'});
+ {const P=TPARK;addParked(P[0].cx,P[0].cz,P[0].hd,'pickup',0x6b4a2b);addParked(P[3].cx,P[3].cz,P[3].hd,'sedan',0x8a8f7a);addParked(P[6].cx,P[6].cz,P[6].hd,'suv',0x5a2a2a);addParked(P[9].cx,P[9].cz,P[9].hd,'pickup',0xb8b0a0);}addParked(40,100.5,Math.PI/2,'moped',0x9b59b6,{label:'a moped'});addParked(60,100.5,-Math.PI/2,'bike',0x16a085,{label:'a bicycle'});
  for(const x of [-46,-38]){const c=addParked(x,110,0,'pickup',0xf4f4f4,{label:'an Animal Control truck'});const t=signTex('ANIMAL CONTROL','#f4f4f4','#1a1a1a',1024,150,'900 96px Impact, Arial');for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(2.6,.4),new THREE.MeshStandardMaterial({map:t}),s*(c.W/2+.01),.7,-.2,c.g,false);p.rotation.y=s*Math.PI/2;}}
  addParked(96.5,-6,0,'van',0xf2f2f0);addParked(96.5,32,Math.PI,'van',0xd9d9d0);
  addParked(-110,46,Math.PI/2,'pickup',0xa33a2e);
@@ -3434,11 +3493,11 @@ function lightFor(j,axis){const t=j.t%25,x=axis==='x';if(t<9)return x?'g':'r';if
     for(const axis of ['x','z']){const h=new THREE.Group();h.position.set(axis==='x'?0:-s*.0,3.6,0);g.add(h);h.rotation.y=axis==='x'?(s>0?Math.PI/2:-Math.PI/2):(s>0?0:Math.PI);h.translateZ(.18);box(.32,.95,.26,headM,0,0,0,h);
      const lamp=mesh(new THREE.SphereGeometry(.11,10,8),LMAT.r,0,.3,.14,h,false);j.heads.push({axis,lamp,st:''});}}}
   else for(const u of j.arms){const rx=u.z,rz=-u.x;const px=j.x+u.x*6.2+rx*4.6,pz=j.z+u.z*6.2+rz*4.6;if(onRoad(px,pz))continue;const g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=Math.atan2(u.x,u.z);scene.add(g);addKnock(addCol(px-.1,px+.1,pz-.1,pz+.1,2.3),{x:px,z:pz,group:g,what:'a stop sign'});
-   cyl(.04,.04,2.3,poleM,0,1.15,0,g,6);const f=mesh(new THREE.CircleGeometry(.38,8),stopM,0,2.2,.03,g,false);f.rotation.z=Math.PI/8;const bk=mesh(new THREE.CircleGeometry(.38,8),backM,0,2.2,.02,g,false);bk.rotation.y=Math.PI;bk.rotation.z=Math.PI/8;}}
+   cyl(.04,.04,2.3,poleM,0,1.15,0,g,6);/* the octagon's corners match the painted one, so STOP reads level; both faces sit in front of the pole */const og=new THREE.CircleGeometry(.38,8,Math.PI/8);mesh(og,stopM,0,2.2,.07,g,false);const bk=mesh(og,backM,0,2.2,.055,g,false);bk.rotation.y=Math.PI;}}
  // a few speed limit signs on the long roads
  const slT=ctex(200,260,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,200,260);g.strokeStyle='#111';g.lineWidth=8;g.strokeRect(8,8,184,244);g.fillStyle='#111';g.textAlign='center';g.font='900 30px Arial';g.fillText('SPEED',100,48);g.fillText('LIMIT',100,82);g.font='900 92px Arial';g.fillText('25',100,160);g.font='700 17px Arial';g.fillText('GEESE: PLEASE',100,212);g.fillText('DON’T',100,234);},false);
  const slM=new THREE.MeshStandardMaterial({map:slT,roughness:.6});
- for(const [x,z,ry] of [[0,-31,0],[0,31,Math.PI],[-41,0,Math.PI/2],[41,0,-Math.PI/2],[110,-123,0],[-110,123,Math.PI],[-153,60,Math.PI/2],[153,-10,-Math.PI/2],[60,-73,0]]){if(onRoad(x,z))continue;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);cyl(.04,.04,2.2,poleM,0,1.1,0,g,6);addKnock(addCol(x-.1,x+.1,z-.1,z+.1,2.2),{x,z,group:g,what:'a speed limit sign'});mesh(new THREE.PlaneGeometry(.55,.72),slM,0,2.1,.03,g,false);}})();
+ for(const [x,z,ry] of [[0,-31,0],[0,31,Math.PI],[-41,0,Math.PI/2],[41,0,-Math.PI/2],[110,-123,0],[-110,123,Math.PI],[-153,60,Math.PI/2],[153,-10,-Math.PI/2],[60,-73,0]]){if(onRoad(x,z))continue;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);cyl(.04,.04,2.2,poleM,0,1.1,0,g,6);addKnock(addCol(x-.1,x+.1,z-.1,z+.1,2.2),{x,z,group:g,what:'a speed limit sign'});mesh(new THREE.PlaneGeometry(.55,.72),slM,0,2.1,.07,g,false);mesh(new THREE.PlaneGeometry(.55,.72),backM,0,2.1,.055,g,false).rotation.y=Math.PI;}})();
 function trafLights(dt){for(const j of TR.J){if(j.kind!=='light')continue;j.t+=dt;for(const h of j.heads){const st=lightFor(j,h.axis);if(st===h.st)continue;h.st=st;h.lamp.material=LMAT[st];h.lamp.position.y=st==='r'?.3:st==='y'?0:-.3;}}}
 function trafLane(i,d1,d2,out){const n=NAV.nodes[i];let rx=-d1.z,rz=d1.x;if(d2){const r2x=-d2.z,r2z=d2.x;let ax=rx+r2x,az=rz+r2z;const l=Math.hypot(ax,az);if(l>.2){ax/=l;az/=l;const k=Math.max(.6,ax*rx+az*rz);rx=ax/k;rz=az/k;}}out.x=n.x+rx*1.75;out.z=n.z+rz*1.75;return out;}
 function trafDir(a,b){const A=NAV.nodes[a],B=NAV.nodes[b],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1;return {x:dx/l,z:dz/l};}
@@ -4154,7 +4213,7 @@ const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
 // City Hall: you can walk in now. The clerk does jury duty, taxes and house closings.
-const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-55.4},out:{x:132,z:-53.8,h:0}});
+const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-61.9},out:{x:132,z:-63.6,h:Math.PI}});
 {const I=CHI;buildRoom(I,16,11,0xe8e2d4,0x9a8a7a);furn(I,'counter',-3,-2.6);furn(I,'counter',3.6,-2.6);furn(I,'shelf',-7.3,-4.6,Math.PI/2);furn(I,'shelf',7.3,-4.6,-Math.PI/2);
  for(const x of [-5,-2,2,5])furn(I,'sofa',x,2.8,Math.PI);
  const sign=(txt,x,z,w)=>{const t=signTex(txt,'#1d2b44','#f4efe4',1024,140,'800 64px Georgia');mesh(new THREE.PlaneGeometry(w,w*140/1024),new THREE.MeshStandardMaterial({map:t}),I.X(x),2.5,I.Z(z),I.bg,false);};
@@ -4601,7 +4660,7 @@ function mailText(m){const sbm=sbMail(m)||detMail(m);if(sbm)return sbm;switch(m.
  case 'catalog':return ['NESTIA CATALOG','The new NESTIA catalog has arrived.'];
  case 'paper':return ['THE WESTHAVEN GAZETTE',gazette()];}return ['MAIL',''];}
 /* the mailbox: new mail, the pile, every letter you've already read, and the catalog (you keep it now) */
-const CITYHALL={x:132,z:-55};
+const CITYHALL={x:132,z:-62.2};
 function mailDone(){const m=SAVE.mail.shift();if(m){SAVE.mailOld=SAVE.mailOld||[];SAVE.mailOld.unshift(Object.assign({},m,{readDay:G.day}));if(SAVE.mailOld.length>40)SAVE.mailOld.length=40;}persist();return m;}
 function mailboxDlg(){const M0=SAVE.mail,old=(SAVE.mailOld||[]).length,U=SAVE.unpaid.length;const opts=[];
  if(M0.length)opts.push([`Read new mail (${M0.length})`,()=>setTimeout(mailRead,60)]);if(U)opts.push([`The pile (${U} unpaid)`,()=>setTimeout(unpaidDlg,60)]);
@@ -4735,7 +4794,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){{const gq=NPCS.find(n=>n.id==='gus');if(SAVE.met.gus&&gq&&qWants(gq)){giverTalk(gq);return true;}}showDlg('Gus · Burger Barn',(SAVE.met.gus?'':(SAVE.met.gus=1,scriptTx(CHAT.gus.first)+'\n\n'))+gusIntro(),[['Clock in',startShift],[DELIV.on?'(You’re already on a delivery)':'Do a delivery run ($12 + tips)',()=>{if(!DELIV.on)deliveryStart();}],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
  if(Math.hypot(g.x-GYM.x,g.z-GYM.z)<2.2&&!GYM.on){gymStart();return true;}
  if(Math.hypot(g.x-SPA.x,g.z-SPA.z)<2.6){spaDlg();return true;}
- if(Math.hypot(g.x-120,g.z-(-55))<5){cityHallTalk();return true;}
+ if(Math.hypot(g.x-120,g.z-(-62.2))<5){cityHallTalk();return true;}
  return false;}
 function lifePeck(){if(sbPeck())return true;if(BENCH){tossCrumb();return true;}if(SHIFT.on&&shiftServe())return true;if(knockMug())return true;if(tryPickpocket())return true;return false;}
 function lifeSit(){if(BENCH){BENCH=null;goose.sit=false;goose.pos.y=.5;return true;}const b=benchNear();if(b&&!goose.air){sitBench(b);return true;}return false;}
@@ -4805,7 +4864,7 @@ function robHeat(id,masked){const big=id==='bank';chaos(masked?35:50,`Robbed ${R
  if(!masked){toast('<em>On camera.</em>Security footage got a clear look at you.','bad');post('Westhaven PD',`${ROBNAME[id]} was robbed. Security footage clearly shows the suspect. It is the goose. Anyone with information should contact Westhaven PD.`);}
  else post('Westhaven PD',`${ROBNAME[id]} was robbed by a masked suspect. Witnesses describe the suspect as approximately two feet tall.`);}
 /* ---------- the bank ---------- */
-{const bg=new THREE.Group();scene.add(bg);bldg(bg,72,86,-89,-77,7,0xd8d2c6,{map:TX.concrete,sign:'WESTHAVEN SAVINGS & LOAN',signBg:'#1d2b44',label:'BANK'});for(let i=0;i<4;i++)cyl(.35,.4,6.4,M(0xf4f1ea),73.5+i*3.4,3.2,-76.6,bg,10);mergeStatic(bg);
+{const bg=new THREE.Group();scene.add(bg);bldg(bg,72,86,-89,-77,7,0xd8d2c6,{map:TX.concrete,label:'BANK'});BIG.push({x:79,z:-83,name:'BANK'});{const cw=M(0xf4f1ea);for(let i=0;i<4;i++)cyl(.35,.4,3.55,cw,73.5+i*3.9,1.78,-76.6,bg,10);/* spaced so the door (x83.2) sits between two columns */box(14.6,.9,1.0,cw,79,4.0,-76.6,bg);box(15,.22,1.25,cw,79,4.55,-76.6,bg);const t=signTex('WESTHAVEN SAVINGS & LOAN','#1d2b44','#f6efe0',1024,100,'900 70px Impact, Arial');mesh(new THREE.PlaneGeometry(10.2,1),new THREE.MeshStandardMaterial({map:t,roughness:.6}),79,5.4,-76.93,bg,false);}/* the name on the wall above the portico */mergeStatic(bg);
  try{const g=base.getContext('2d');g.fillStyle='#b9b2a4';g.fillRect((72+MAPO)*MAPK,(-89+MAPO)*MAPK,14*MAPK,12*MAPK);g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';g.fillText('BANK',(79+MAPO)*MAPK,(-83+MAPO)*MAPK+7);}catch(e){}}
 const ATM={x:76,z:-76.4};box(.7,1.5,.5,M(0x3a4048,{metalness:.5}),ATM.x,.75,ATM.z+.1);box(.5,.3,.02,new THREE.MeshStandardMaterial({color:col(0x2ec4ff),emissive:col(0x2ec4ff),emissiveIntensity:.6}),ATM.x,1.15,ATM.z-.16,scene,false);addCol(ATM.x-.35,ATM.x+.35,ATM.z-.15,ATM.z+.35,1.5);
 const BANK=interior('bank',{name:'Westhaven Savings & Loan',kind:'shop',door:{x:83.2,z:-76.4},out:{x:83.2,z:-74.8,h:0}});
@@ -4863,8 +4922,15 @@ const PGAR={x0:122,x1:146,z0:103,z1:116,slots:[]};
  {const g=new THREE.Group();scene.add(g);const P=PGAR,cx=(P.x0+P.x1)/2,cz=(P.z0+P.z1)/2,w=P.x1-P.x0,d=P.z1-P.z0,cm=M(0xb8b4aa,{roughness:.9});
   box(w,.05,d,M(0x6a6a66,{roughness:.95}),cx,.03,cz,g);for(const y of [3.2,6.4]){box(w,.3,d,cm,cx,y,cz,g);PLAT.push({x0:P.x0,x1:P.x1,z0:P.z0,z1:P.z1,y:y+.15});for(const zz of [P.z0+.15,P.z1-.15])box(w,1,.2,cm,cx,y+.65,zz,g);}
   for(let x=P.x0+.4;x<P.x1;x+=5.8)for(const z of [P.z0+.4,P.z1-.4]){box(.5,6.6,.5,cm,x,3.3,z,g);addCol(x-.25,x+.25,z-.25,z+.25,6.6);}
-  for(let i=0;i<10;i++){const y=.3+i*.32;box(1.4,.18,.6,cm,P.x1+.9,y,P.z0+1+i*.62,g);PLAT.push({x0:P.x1+.2,x1:P.x1+1.6,z0:P.z0+.7+i*.62,z1:P.z0+1.3+i*.62,y:y+.09});}
-  const t=signTex('PARKING · RESIDENTS & GEESE','#2c5fa8','#ffffff',1024,140,'900 60px Arial');mesh(new THREE.PlaneGeometry(6,.82),new THREE.MeshStandardMaterial({map:t}),cx,2.5,P.z0-.02,g,false).rotation.y=Math.PI;
+  /* the stairs climb along the back (south) face, so the east and north sides stay open for cars */
+  for(let i=0;i<10;i++){const y=.3+i*.32,x=P.x1-.6-i*.62;box(.6,.18,1.4,cm,x,y,P.z0-.9,g);PLAT.push({x0:x-.3,x1:x+.3,z0:P.z0-1.6,z1:P.z0-.2,y:y+.09});}
+  const t=signTex('PARKING · RESIDENTS & GEESE','#2c5fa8','#ffffff',1024,140,'900 60px Arial'),sm=new THREE.MeshStandardMaterial({map:t});
+  mesh(new THREE.PlaneGeometry(6,.82),sm,P.x1+.03,2.6,cz,g,false).rotation.y=Math.PI/2;mesh(new THREE.PlaneGeometry(6,.82),sm,cx,2.6,P.z1+.03,g,false);
+  /* ENTER: a sign over each car opening and arrows painted on the way in */
+  {const et=signTex('CAR ENTRANCE','#f2c230','#1d1f22',512,120,'900 58px Arial'),em=new THREE.MeshStandardMaterial({map:et});const aw=M(0xf4f4f4,{roughness:.8});
+   /* an arrow on the ground pointing along local −z (into the garage) */const arrow=(x,z,ry)=>{const a=new THREE.Group();a.position.set(x,.06,z);a.rotation.y=ry;g.add(a);box(.35,.01,1.4,aw,0,0,.5,a);const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute([-.6,0,-.2,.6,0,-.2,0,0,-1],3));hg.computeVertexNormals();mesh(hg,aw,0,.006,0,a,false);};
+   mesh(new THREE.PlaneGeometry(1.8,.42),em,P.x1+.04,2.0,cz+3.6,g,false).rotation.y=Math.PI/2;arrow(P.x1+2.2,cz-1,Math.PI/2);arrow(P.x1+2.2,cz+3,Math.PI/2);
+   mesh(new THREE.PlaneGeometry(1.8,.42),em,cx-6,2.0,P.z1+.04,g,false);arrow(cx-6,P.z1+2.2,0);arrow(cx+6,P.z1+2.2,0);}
   for(let i=0;i<4;i++){const sx=P.x0+3+i*5.6;P.slots.push({x:sx,z:cz+1.5,hd:0});box(.1,.01,4.6,M(0xf4f4f4),sx+2.8,.06,cz+1.5,g);}
   BLDR.push([P.x0,P.x1,P.z0,P.z1,0x8a8478]);}
  occupy(94,148,78,118);}
@@ -5067,11 +5133,12 @@ function mgPrompt(){if(MG.on)return MG.on==='golf'?(GOLF.st==='swing'?'<span cla
 // --- chop shop ---
 const CHOP={x0:130,x1:140,z0:39.5,z1:48.5,cx:135,cz:44,day:-1,n:0,cool:0};
 {const g=new THREE.Group();scene.add(g);const wm=M(0x6a6e72,{metalness:.4,roughness:.6});
- box(10.4,.2,9.4,M(0x4a4a46,{roughness:.9}),CHOP.cx,.05,CHOP.cz,g);for(const z of [CHOP.z0-.2,CHOP.z1+.2]){box(10.4,3.6,.2,wm,CHOP.cx,1.8,z,g);addCol(CHOP.x0,CHOP.x1+.4,z<CHOP.cz?z-.8:z-.12,z<CHOP.cz?z+.12:z+.8,3.6);}box(.2,3.6,9.4,wm,CHOP.x1+.3,1.8,CHOP.cz,g);addCol(CHOP.x1+.2,CHOP.x1+1.4,CHOP.z0-.3,CHOP.z1+.3,3.6);
- box(10.8,.2,9.8,M(0x5a4a44),CHOP.cx,3.7,CHOP.cz,g);const t=signTex("DMITRI'S AUTO SALVAGE · NO QUESTIONS",'#2b2b2b','#f2c230',1024,140,'900 52px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(8,1.08),new THREE.MeshStandardMaterial({map:t}),CHOP.x0-.05,3.1,CHOP.cz,g,false);sm.rotation.y=-Math.PI/2;
- for(let i=0;i<3;i++){const tire=mesh(new THREE.TorusGeometry(.32,.12,6,12),M(0x1a1a1a),CHOP.x1-.4,.15+i*.24,CHOP.z0+.6,g);tire.rotation.x=Math.PI/2;}box(1.2,.9,.6,M(0xc0392b,{metalness:.4}),CHOP.x1-.6,.45,CHOP.z1-.5,g);
+ box(10.4,.2,9.4,M(0x4a4a46,{roughness:.9}),CHOP.cx,.05,CHOP.cz,g);for(const z of [CHOP.z0-.2,CHOP.z1+.2]){box(10.4,3.6,.2,wm,CHOP.cx,1.8,z,g);addCol(CHOP.x0-.4,CHOP.x1,z<CHOP.cz?z-.8:z-.12,z<CHOP.cz?z+.12:z+.8,3.6);}box(.2,3.6,9.4,wm,CHOP.x0-.3,1.8,CHOP.cz,g);addCol(CHOP.x0-1.4,CHOP.x0-.2,CHOP.z0-.3,CHOP.z1+.3,3.6);/* back wall on the west: the bay opens east, onto the x150 road */
+ box(6.4,.04,8,M(0x55575a,{roughness:.95}),CHOP.x1+3.2,.02,CHOP.cz,g,false);
+ box(10.8,.2,9.8,M(0x5a4a44),CHOP.cx,3.7,CHOP.cz,g);const t=signTex("DMITRI'S AUTO SALVAGE · NO QUESTIONS",'#2b2b2b','#f2c230',1024,140,'900 52px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(8,1.08),new THREE.MeshStandardMaterial({map:t}),CHOP.x1+.05,3.1,CHOP.cz,g,false);sm.rotation.y=Math.PI/2;
+ for(let i=0;i<3;i++){const tire=mesh(new THREE.TorusGeometry(.32,.12,6,12),M(0x1a1a1a),CHOP.x0+.4,.15+i*.24,CHOP.z0+.6,g);tire.rotation.x=Math.PI/2;}box(1.2,.9,.6,M(0xc0392b,{metalness:.4}),CHOP.x0+.6,.45,CHOP.z1-.5,g);
  const d=g;CHOP.g=d;}
-const DMITRI={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b3138,jacket:0x4a5236,hair:0x1a1410,hairStyle:'bald',beard:true,shoes:0x111111}),pos:V(CHOP.x1-1,0,CHOP.z1-1.6),rot:-Math.PI/2,name:'Dmitri',h2:1.9,sayCD:0,bubbleT:0};DMITRI.h.g.position.copy(DMITRI.pos);DMITRI.h.g.rotation.y=DMITRI.rot;
+const DMITRI={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b3138,jacket:0x4a5236,hair:0x1a1410,hairStyle:'bald',beard:true,shoes:0x111111}),pos:V(CHOP.x0+1,0,CHOP.z1-1.6),rot:Math.PI/2,name:'Dmitri',h2:1.9,sayCD:0,bubbleT:0};DMITRI.h.g.position.copy(DMITRI.pos);DMITRI.h.g.rotation.y=DMITRI.rot;
 const CHOPV={sedan:180,suv:260,pickup:220,van:160,bus:150,moto:140,moped:60,bike:15};
 function chopValue(c){let v=c.lr?(c.resp&&c.resp.kind==='fed'?650:450):c.isTruck?240:(CHOPV[c.type]||150);if(c.lux)v=c.lux;if(c.burnt)return 30;const P=c.parts||[];const off=P.length?P.filter(p=>p.off).length/P.length:0;v*=1-off*.6-(Math.min(c.dmg||0,150)/150)*.25;return Math.max(20,Math.round(v/5)*5);}
 function chopUpdate(dt){animHuman(DMITRI.h,dt,'idle',0,G.t);const c=DRV.car;CHOP.cool-=dt;if(!c||CHOP.cool>0||G.dlg)return;const inBay=c.pos.x>CHOP.x0&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0&&c.pos.z<CHOP.z1;if(!inBay||Math.abs(c.sp||0)>1.2)return;CHOP.cool=6;
@@ -5082,7 +5149,7 @@ function chopUpdate(dt){animHuman(DMITRI.h,dt,'idle',0,G.t);const c=DRV.car;CHOP
  showDlg('Dmitri · Auto Salvage',`“${carLabel(c).replace(/^./,m=>m.toUpperCase())}. ${c.burnt?'It’s a cinder. I give you scrap price.':c.lr?'A police car? Ha! The parts are gold.':'I can move the parts.'} ${'$'+v}, cash. No questions. You get out, I make it disappear.”`,[[`Sell it for $${v}`,()=>{exitCar();c.g.visible=false;c.chopped=true;c.parked=true;c.v=0;c.sp=0;if(c.col)c.col.h=-1;c.pos.set(c.pos.x,-50,c.pos.z);CHOP.n++;addCash(v,'Dmitri: '+carLabel(c));skXP('stealth',3);
    setTimeout(()=>post('Westhaven PD','Another car reported stolen this week. Investigators believe it was taken apart “very quickly, by professionals, or a goose.”'),4000);}],['Keep it',()=>{}]]);}
 function chopTalk(){if(modTalk())return true;if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3){sayText(DMITRI,'Bring me a car.',true);showDlg('Dmitri · Auto Salvage','“You want to sell me a car? Bring one. Drive it into the bay here and stop. I look, I make an offer, cash. I don’t buy cars with papers, and I don’t buy armored trucks. Three a day.”',[]);return true;}const c=DRV.car;if(c&&c.pos.x>CHOP.x0-1&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0&&c.pos.z<CHOP.z1){CHOP.cool=0;c.sp=0;if(c.vel)c.vel.set(0,0,0);chopUpdate(0);return true;}return false;}
-function chopPrompt(){if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Dmitri';const c=DRV.car;if(!c)return null;const inBay=c.pos.x>CHOP.x0-4&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0-3&&c.pos.z<CHOP.z1+3;return inBay?'Pull into the bay and stop (or press <span class="kbd">T</span>). Dmitri buys stolen cars.':null;}
+function chopPrompt(){if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Dmitri';const c=DRV.car;if(!c)return null;const inBay=c.pos.x>CHOP.x0&&c.pos.x<CHOP.x1+4&&c.pos.z>CHOP.z0-3&&c.pos.z<CHOP.z1+3;return inBay?'Pull into the bay and stop (or press <span class="kbd">T</span>). Dmitri buys stolen cars.':null;}
 // --- Burger Barn delivery runs ---
 const DELIV={on:false,x:0,z:0,t:0,total:0,addr:'',n:0};
 function deliveryStart(){if(DELIV.on)return;const H2=HOUSES.filter(h=>{const d=Math.hypot(h.x-WINDOW.x,h.z-WINDOW.z);return d>50&&d<190;});const h=pick(H2);const fz=h.face||1;DELIV.x=h.x+fz*1;DELIV.z=h.z+fz*5.4;
@@ -7994,15 +8061,15 @@ function makeMower(){const g=new THREE.Group(),r=M(0xc0392b,{roughness:.4});box(
 function makeTractor(){const g=new THREE.Group(),gn=M(0x2f7d32,{roughness:.5}),yl=M(0xf2c230);box(.9,.8,1.7,gn,0,1,.55,g);box(1.2,.25,1.1,gn,0,.85,-.6,g);box(.5,.12,.5,M(0x222222),0,1.25,-.55,g);box(.5,.5,.08,M(0x222222),0,1.5,-.8,g);cyl(.06,.06,.7,M(0x333333),.25,1.75,1,g,6);
  const c=vehOpen(g,3.2,1.9,1.3,'tractor',{vmax0:8,acc0:3,label:'a tractor',name:'Tractor'});for(const [x,z,rr,w] of [[-.55,1.05,.38,.25],[.55,1.05,.38,.25],[-.85,-.6,.75,.4],[.85,-.6,.75,.4]]){const wh=vehWheel(g,rr,w,x,rr,z);c.wheels.push(wh);cyl(rr*.45,rr*.45,w+.02,yl,0,0,0,wh.m,10);}return c;}
 function makeShopCart(){const g=new THREE.Group(),ch=M(0xc8ccd0,{metalness:.7,roughness:.35}),red=M(0xc0392b);
- for(const x of [-.32,.32])box(.03,.5,1,ch,x,.8,0,g);box(.67,.03,1,ch,0,.55,0,g);box(.67,.5,.03,ch,0,.8,.5,g);box(.55,.4,.03,ch,0,.78,-.5,g);for(let i=-3;i<=3;i++)box(.012,.48,.98,ch,i*.09,.8,0,g);box(.7,.05,.05,red,0,1.15,-.62,g);for(const x of [-.3,.3])box(.03,.4,.03,ch,x,.95,-.58,g);
+ /* a wire basket: rails round the top and bottom, thin wires on the walls and floor, nothing across the inside */const bk=new THREE.Group();g.add(bk);for(const y of [.56,1.04])for(const x of [-.32,.32])box(.025,.025,1,ch,x,y,0,bk);for(const y of [.56,1.04])for(const z of [-.5,.5])box(.665,.025,.025,ch,0,y,z,bk);for(let z=-.5;z<=.501;z+=.1)for(const x of [-.32,.32])box(.012,.48,.012,ch,x,.8,z,bk);for(let x=-.3;x<=.301;x+=.1)for(const z of [-.5,.5])box(.012,.48,.012,ch,x,.8,z,bk);for(let x=-.3;x<=.301;x+=.1)box(.012,.012,1,ch,x,.56,0,bk);for(let z=-.4;z<=.401;z+=.2)box(.64,.012,.012,ch,0,.56,z,bk);for(const x of [-.32,.32])box(.012,.012,1,ch,x,.8,0,bk);mergeDeep(bk);box(.7,.05,.05,red,0,1.15,-.62,g);for(const x of [-.3,.3])box(.03,.4,.03,ch,x,.95,-.58,g);
  for(const x of [-.28,.28])for(const z of [-.4,.4])cyl(.02,.02,.4,ch,x,.33,z,g,4);
  const c=vehOpen(g,1.1,.7,.6,'cart',{vmax0:6.5,acc0:3,coast:.5,nofuel:true,label:'a shopping cart',name:'Shopping cart'});for(const [x,z] of [[-.28,-.4],[.28,-.4],[-.28,.4],[.28,.4]])c.wheels.push(vehWheel(g,.07,.04,x,.07,z,M(0x333333)));return c;}
 function makeRowboat(){const g=new THREE.Group(),wd=M(0x8a5a32,{roughness:.8});const h=sph(1,wd,0,.05,0,g,16,8);h.scale.set(.65,.35,1.4);const inn=sph(.95,M(0x6b4424),0,.12,0,g,16,8);inn.scale.set(.58,.28,1.3);box(1.1,.06,.25,wd,0,.25,-.1,g);
  for(const s of [-1,1]){const o=box(.05,.05,1.6,M(0xbfa07a),s*.75,.3,0,g);o.rotation.y=s*.3;}
  return vehOpen(g,2.6,1.3,.08,'rowboat',{vmax0:5,acc0:2.5,coast:.9,boat:true,nofuel:true,label:'a rowboat',name:'Rowboat'});}
-function makeSpeedboat(){const g=new THREE.Group(),w=M(0xf4f4ee,{roughness:.3}),bl=M(0x1f4f8a,{roughness:.3});const h=sph(1,w,0,.1,0,g,18,8);h.scale.set(.95,.4,2.3);const s=sph(1,bl,0,.0,0,g,18,8);s.scale.set(.97,.2,2.32);
- box(1.4,.1,1.6,M(0xd8cdb4),0,.35,-.5,g);box(1.2,.35,.08,new THREE.MeshStandardMaterial({color:col(0x9fd3ff),transparent:true,opacity:.5,roughness:.1}),0,.6,.45,g);box(.5,.4,.5,M(0x222222),0,.45,-2.1,g);
- return vehOpen(g,4.4,1.9,.3,'speedboat',{vmax0:20,acc0:7,coast:1.2,boat:true,label:'a speedboat',name:'Speedboat'});}
+function makeSpeedboat(){const g=new THREE.Group(),w=M(0xf4f4ee,{roughness:.3}),bl=M(0x1f4f8a,{roughness:.3});/* rides high: the blue boot stripe sits above the waterline */const h=sph(1,w,0,.32,0,g,18,8);h.scale.set(.95,.42,2.3);const s=sph(1,bl,0,.2,0,g,18,8);s.scale.set(.97,.16,2.32);
+ box(1.4,.1,1.6,M(0xd8cdb4),0,.62,-.5,g);box(1.2,.35,.08,new THREE.MeshStandardMaterial({color:col(0x9fd3ff),transparent:true,opacity:.5,roughness:.1}),0,.87,.45,g);box(.5,.4,.5,M(0x222222),0,.72,-2.1,g);
+ return vehOpen(g,4.4,1.9,.6,'speedboat',{vmax0:20,acc0:7,coast:1.2,boat:true,label:'a speedboat',name:'Speedboat'});}
 /* place a vehicle at the nearest free spot to (x,z) */
 function vehFree(x,z,r,water){for(let d=0;d<14;d+=.5)for(let a=0;a<6.28;a+=.4){const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(water?!inPond(px,pz,.6):inPond(px,pz,1.3))continue;let ok=true;for(const c of CL){if(c.h<=0)continue;if(px>c.x0-r&&px<c.x1+r&&pz>c.z0-r&&pz<c.z1+r){ok=false;break;}}if(ok)return [px,pz];}return [x,z];}
 function vehPark(c,x,z,hd,water){const [px,pz]=vehFree(x,z,Math.max(c.L,c.W)/2+.2,water);c.g.position.set(px,water?wY(px,pz)-.09:0,pz);c.g.rotation.y=hd;scene.add(c.g);PARKED.push(Object.assign(c,{pos:V(px,0,pz),parked:true,v:0,sp:0,hd,h:1.2,sayCD:0,bubbleT:0,lines:{},dir:{x:Math.sin(hd),z:Math.cos(hd)},home:{x:px,z:pz,hd}}));parkCar(c);return c;}
@@ -9026,7 +9093,9 @@ function rumLine(n){const m=memOf(n);if(!m.heard||G.day-m.heardD>4)return null;r
 function rvSide(x,z){return z<rivZ(x)?-1:1;}
 function rvBank(x,z){const s=rvSide(x,z);return rivZ(x)+s*17;}
 {let n=0;const b=new THREE.Box3(),v=new THREE.Vector3();
- const look=(o,par)=>{if(o.userData.rv||o.isInstancedMesh||o.isCamera)return;
+ /* actors are not scenery: traffic cars, people and loose items start at the origin (mid-river) before their first update */
+ const actor=new Set([...ALLCARS(),...PARKED,...cars].map(c=>c&&c.g).concat(NPCS.map(p=>p.h&&p.h.g),OBJS.map(o=>o.g||o.mesh||o.m)).filter(Boolean));
+ const look=(o,par)=>{if(o.userData.rv||o.isInstancedMesh||o.isCamera||actor.has(o))return;
   if(o.isLight){if(!o.isPointLight&&!o.isSpotLight)return;o.getWorldPosition(v);if(Math.abs(v.x)<420&&rvWet(v.x,v.z)){par.remove(o);n++;}return;}
   b.setFromObject(o);if(b.isEmpty()){for(const c of [...o.children])look(c,o);return;}
   const w=b.max.x-b.min.x,d=b.max.z-b.min.z,cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2;if(Math.abs(cx)>420||Math.abs(cz)>420)return;
@@ -9066,6 +9135,9 @@ for(const c of CAMS){if(c.id!==6&&c.id!==7)continue;const back=-.22;const px=c.x
 const RIVERWALK={kiosks:[],benches:[],lamps:[],walkers:[]};
 {const C=RWK.c,D=RWK.D,HW=RWK.HW,X=i=>RWK.X0+i,Z=(x,s,d)=>rivZ(x)+s*d;
  /* 1. anything built after the layout that sits on the path breaks it there; specks under 3 m are dropped */
+ /* 0. short gaps (up to 4 m) between path runs that nothing stands in any more get paved through, so the walk doesn't stop dead in the grass */
+ for(const s of [-1,1]){const a=C[s];for(let i=1;i<RWK.N;){if(a[i]!==0||a[i-1]!==1){i++;continue;}let j=i;while(j<RWK.N&&a[j]===0)j++;
+  if(j<RWK.N&&a[j]===1&&j-i<=4){let ok=true;for(let k=i;k<j&&ok;k++){const x=X(k)+.5,zc=Z(x,s,D);if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=false;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-HW,zc+HW)){ok=false;break;}}if(ok)for(let k=i;k<j;k++)a[k]=1;}i=j;}}
  for(const s of [-1,1]){const a=C[s];for(let i=0;i<RWK.N;i++){if(a[i]!==1)continue;const x=X(i)+.5,zc=Z(x,s,D);for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-HW,zc+HW)){a[i]=0;break;}}
   for(let i=0;i<RWK.N;){if(a[i]!==1){i++;continue;}let j=i;while(j<RWK.N&&a[j]===1)j++;if(j-i<3)for(let k=i;k<j;k++)a[k]=0;i=j;}}
  /* trees standing on the path go (their instances were already cleared; a few are whole groups) */
@@ -9118,7 +9190,7 @@ const RIVERWALK={kiosks:[],benches:[],lamps:[],walkers:[]};
  const nearK=(x,s)=>RIVERWALK.kiosks.some(k=>k.s===s&&Math.abs(k.x-x)<6);
  const freeAt=(x0,x1,z0,z1)=>{for(const [px,pz] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]])if(onRoad(px,pz)||onWalk(px,pz)||inBridge(px,pz))return false;for(const c of CL)if(c.h>.15&&!c.drowned&&c.x0<x1&&c.x1>x0&&c.z0<z1&&c.z1>z0)return false;return true;};
  for(const s of [-1,1]){const a=C[s];let lastB=-1e9,lastL=-1e9;for(let i=2;i<RWK.N-2;i++){if(a[i]!==1||a[i-2]!==1||a[i+2]!==1)continue;const x=X(i)+.5;
-   if(x-lastB>=24&&!nearK(x,s)){const zb=Z(x,s,D+HW+.75);if(freeAt(x-1.1,x+1.1,zb-.45,zb+.45)){const r=s<0?0:Math.PI;bench(x,zb,r);BENCHSPOTS.push({x,z:zb,r});RIVERWALK.benches.push({x,z:zb});lastB=x;}}
+   if(x-lastB>=24&&!nearK(x,s)){const zb=Z(x,s,D+HW+.75);if(freeAt(x-1.1,x+1.1,zb-.45,zb+.45)&&!BENCHSPOTS.some(q=>Math.hypot(q.x-x,q.z-zb)<6)){/* not right beside a bench that's already there (Ed's) */const r=s<0?0:Math.PI;bench(x,zb,r);BENCHSPOTS.push({x,z:zb,r});RIVERWALK.benches.push({x,z:zb});lastB=x;}}
    if(x-lastL>=19&&Math.abs(x-lastB)>4&&!nearK(x,s)){const zl=Z(x,s,D-HW-.35);if(freeAt(x-.2,x+.2,zl-.2,zl+.2)){
      const post=cyl(.06,.08,3.1,M(0x23332b,{metalness:.5,roughness:.5}),x,1.55,zl,scene,8);post.userData.rw=1;cyl(.16,.12,.12,M(0x23332b,{metalness:.5}),x,3.14,zl,scene,8);
      const bulb=sph(.17,bulbM.clone(),x,3.33,zl,scene,10,8);cone(.24,.2,M(0x23332b,{metalness:.5}),x,3.58,zl,scene,8);
@@ -9155,7 +9227,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=rwOpen();for(const k of
 /* ---------- the east annex (ANX, past the old east wall): Holloway Dairy and its herd, Pike's Landing (boat launch, dock,
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
-const ANXL=[[152,250,59,65],[152,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
+const ANXL=[[153.6,250,59,65],[153.6,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
 const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
@@ -9195,8 +9267,12 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
  strip(196,228,20,36,.016,gravel,5);
  {const n=24,g=new THREE.PlaneGeometry(6,1,1,n);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=14+p.getZ(i)*16;p.setZ(i,z);p.setX(i,p.getX(i)+213);p.setY(i,Math.max(rvH(213,z),-2.7)+.05);}
   g.computeVertexNormals();scaleUV(g,1.5,4);const m=mesh(g,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc4c0b6)}),0,0,0,scene,false);m.receiveShadow=true;}
- {const dx=219,z0=3,z1=21.5,y=.38;box(1.8,.12,z1-z0,M(0x9a7a52,{roughness:.9}),dx,y,(z0+z1)/2,bg);for(let z=z0+.5;z<=z1;z+=3)for(const s of [-1,1]){const yb=Math.max(rvH(dx,z),-2.8);cyl(.1,.1,y-yb+.3,wood,dx+s*.85,(y+yb)/2+.1,z,bg,8);}
-  PLAT.push({x0:dx-.9,x1:dx+.9,z0,z1,y:y+.06});for(const z of [z0+.4,z0+6.4])cyl(.13,.13,.5,M(0x3a3a3a),dx+.7,y+.25,z,bg,8);}
+ /* the dock floats a hand above the water on piles you can see, and a gangway runs up the bank */
+ {const nk=bg.children.length;const dx=219,z0=3,z1=11,y=WL(dx)+.45,dk=M(0x9a7a52,{roughness:.9});box(1.8,.12,z1-z0,dk,dx,y,(z0+z1)/2,bg);for(let i=0;i<Math.round((z1-z0)/.5);i++)box(1.82,.01,.03,M(0x6e5538,{roughness:.9}),dx,y+.065,z0+.5*i+.25,bg);
+  for(let z=z0+.3;z<=z1;z+=2.4)for(const s of [-1,1]){const yb=WL(dx)-2.2;cyl(.11,.11,y+.55-yb,wood,dx+s*.97,(y+.55+yb)/2,z,bg,8);}
+  {const g0=new THREE.Group();g0.position.set(dx,(y+.06)/2,z1+.9);g0.rotation.x=-Math.atan2(.06-y,1.9);bg.add(g0);box(1.2,.08,Math.hypot(1.9,.06-y),dk,0,0,0,g0);for(const s of [-1,1])box(.05,.05,Math.hypot(1.9,.06-y),M(0x6e5538),s*.58,.2,0,g0);}
+  PLAT.push({x0:dx-.9,x1:dx+.9,z0,z1,y:y+.06});for(const z of [z0+.4,z0+5.4])cyl(.1,.1,.25,M(0x3a3a3a),dx+.7,y+.18,z,bg,8);
+  for(let i=nk;i<bg.children.length;i++)bg.children[i].traverse(o=>rvKeep(o));/* it stands in the river on purpose */}
  bldg(bg,200,205,23.5,28.5,3,0x5f8496,{map:TX.siding,shop:false,front:'e'});gable(bg,200,205,23.5,28.5,3.5,1.4,0x3a3f45);
  sign(208,37,0,'PIKE’S LANDING · BOAT LAUNCH','#24445a','#f2ead8',4.6);sign(209.5,21.4,Math.PI,'NO WAKE · NO GEESE (UNENFORCED)','#f4f1ea','#24445a',3.6);
  lamp(198,35);lamp(226,21);
@@ -9289,7 +9365,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=anxOpen();for(const k o
  R(186,226,70,140,'#4a6a3a');R(230,262,68,144,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
  R(190,254,-50,-24,'#345a2c');g.fillStyle='#8a8a86';for(let x=193;x<252;x+=3.3)for(let z=-46;z<-27;z+=4.4)if(Math.abs(x-222)>3.5)g.fillRect(X(x),X(z),.8*k,.6*k);
  for(const [x0,x1,z0,z1] of [[236,246,128,138],[244,258,104,120],[232,242,96,102],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
- for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,21.5,'#9a7a52');}
+ for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,12.8,'#9a7a52');}
 /* ---------- open world, part 1: every resident's house can be broken into, and residents have cars ----------
    Break-ins: one shared interior (RH) anchors itself to whichever resident's house the goose is standing at
    (RHOMES; not the three story houses or the homes for sale, which have their own). Peck the front window three
@@ -9574,6 +9650,15 @@ function devShot(){if(DEV.open)return;inkRender(scene,camera);let img;try{img=ca
    for(const [name,b] of files){if(dl){await dl.save({filename:name,data:b});}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}}
    DEV.n++;close();toast('<em>Dev</em>Report downloaded. Send Claude the files.');}catch(e){st.textContent='Saving failed: '+(e&&e.message||e);btn.disabled=false;}}
  o.querySelector('[data-x]').onclick=close;o.querySelector('[data-s]').onclick=save;}
+/* ---------- sidewalks along the outer streets (SIDEW and onSide in 01) ----------
+   Built late, once everything else stands, so a cell under a porch, wall or other big thing is left out instead of running under it. ---------- */
+function swBlocked(x,z,h){const hx=h?.5:1,hz=h?1:.5;for(const c of CL)if(c.h>.3&&!c.drowned&&!c.noStand&&Math.max(c.x1-c.x0,c.z1-c.z0)>1.2&&c.x0<x+hx&&c.x1>x-hx&&c.z0<z+hz&&c.z1>z-hz)return true;return false;}
+ /* sidewalks (SIDEW, 01): walked in 1 m cells, cut at crossings, bridges, water and the ring; runs merged into one mesh */
+{const g=new THREE.Group();scene.add(g);const swm=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
+  for(const r of SIDEW){const L=r.h?r.x1-r.x0:r.z1-r.z0,n=Math.round(L);let st=-1;const at=i=>r.h?[r.x0+i+.5,(r.z0+r.z1)/2]:[(r.x0+r.x1)/2,r.z0+i+.5];
+   const flush=(i0,i1)=>{if(i1<=i0)return;let geo;if(r.h){geo=new THREE.BoxGeometry(i1-i0,.1,r.z1-r.z0);scaleUV(geo,(i1-i0)/2,1);mesh(geo,swm,r.x0+(i0+i1)/2,.05,(r.z0+r.z1)/2,g,false);}else{geo=new THREE.BoxGeometry(r.x1-r.x0,.1,i1-i0);scaleUV(geo,1,(i1-i0)/2);mesh(geo,swm,(r.x0+r.x1)/2,.05,r.z0+(i0+i1)/2,g,false);}};
+   for(let i=0;i<=n;i++){const ok=i<n&&sideCellOk(...at(i))&&!swBlocked(...at(i),r.h);if(ok&&st<0)st=i;else if(!ok&&st>=0){flush(st,i);st=-1;}}}
+  for(const m of g.children)m.receiveShadow=true;mergeDeep(g);}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

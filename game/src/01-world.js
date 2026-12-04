@@ -20,7 +20,7 @@ const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge si
 const ANX={x0:EDGE_X,x1:264,z0:-110,z1:EDGE_Z};
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
 function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0);return Math.min(t,a);}
-const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX]];
+const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX],['v',0,75,OZ]];/* v0: the cut-through north from the z75 road (walkthrough request) */
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 /* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
    below it the river is lower. The channel is cut into the flat town; roads cross on bridges (BRIDGES), paved ground keeps its level.
@@ -57,7 +57,7 @@ const RESV=[[-174,-155,-44,-26],[-174,-155,20,33],[154,172,28,46],[154,176,48,78
 /* districts are merged into one mesh each (mergeStatic): drop the pieces standing in the riverbed first */
 {const _ms=mergeStatic;mergeStatic=function(grp){grp.updateMatrixWorld(true);const b=new THREE.Box3(),kill=[];grp.traverse(o=>{if(!o.isMesh||o.userData.rv)return;b.setFromObject(o);if(b.max.x-b.min.x>50||b.max.z-b.min.z>50)return;if(rvWet((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2))kill.push(o);});for(const o of kill)o.parent.remove(o);return _ms.apply(this,arguments);};}
 /* instanced scenery (trees, bushes, flowers, rocks) in the riverbed or on a cleared lot is hidden when the batches are built */
-{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&rvClear(x,z))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
+{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&(rvClear(x,z)||(VEGK.test(k)&&(onSide(x,z,.3)||onPaved(x,z,.3)))))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
 /* rvMove(dx,dz,fn): run a block of town-building code, then shift everything it made (scene meshes, colliders, ledges,
    instanced bits, reserved ground) by dx,dz. Used for the buildings that moved out of the riverbed. */
 function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.length,o0=OCC.length,oi=inst;
@@ -70,7 +70,7 @@ function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.le
    (rwLay), so trees and tufts that stand on it are cleared with the rest. RWK.c[side][i]: 1 path, 2 already paved (road, bridge), 0 blocked */
 const RWK={c:null,X0:-176,N:352,D:17.6,HW:1.3};
 function rwBlock(c,x0,x1,z0,z1){return c.h>.3&&!c.rv&&!c.drowned&&Math.max(c.x1-c.x0,c.z1-c.z0)>1.2&&c.x0<x1&&c.x1>x0&&c.z0<z1&&c.z1>z0;}
-function rwLay(){const out={};for(const s of [-1,1]){const a=new Uint8Array(RWK.N);for(let i=0;i<RWK.N;i++){const x=RWK.X0+i+.5,zc=rivZ(x)+s*RWK.D;if(onRoad(x,zc)||inBridge(x,zc)||onWalk(x,zc)){a[i]=2;continue;}let ok=1;if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=0;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-RWK.HW,zc+RWK.HW)){ok=0;break;}a[i]=ok;}out[s]=a;}RWK.c=out;}
+function rwLay(){const out={};for(const s of [-1,1]){const a=new Uint8Array(RWK.N);for(let i=0;i<RWK.N;i++){const x=RWK.X0+i+.5,zc=rivZ(x)+s*RWK.D;if(onRoad(x,zc)||inBridge(x,zc)||onWalk(x,zc)){a[i]=2;continue;}/* the ribbon must not lap onto a road it runs beside: stop it short */{const e=RWK.HW+.2;if(onRoad(x,zc-e)||onRoad(x,zc+e)||onSide(x,zc-e)||onSide(x,zc+e)||onSide(x-.5,zc-e)||onSide(x+.5,zc+e)||onSide(x-.5,zc+e)||onSide(x+.5,zc-e)){a[i]=2;continue;}}/* the street's own sidewalk takes over here */let ok=1;if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=0;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-RWK.HW,zc+RWK.HW)){ok=0;break;}a[i]=ok;}out[s]=a;}RWK.c=out;}
 function rwOn(x,z,m=0){if(!RWK.c)return false;const i=Math.floor(x-RWK.X0);if(i<0||i>=RWK.N)return false;const dz=z-rivZ(x),s=dz<0?-1:1;return RWK.c[s][i]===1&&Math.abs(Math.abs(dz)-RWK.D)<RWK.HW+m;}
 function rvClear(x,z){if(rvWet(x,z))return true;if(rwOn(x,z,.6))return true;for(const r of RESV)if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false;}
 function onNewRoad(x,z,m=0){for(const r of RRECT)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
@@ -80,6 +80,11 @@ function occupied(x,z,m=0){for(const r of OCC)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z
 occupy(-62,64,-48,54);for(const r of RESV)occupy(...r);
 
 function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
+/* sidewalks along the outer streets (RSEG): 2 m wide, right at the curb, both sides, where people walk (29l puts them 4.6 m off the
+   centre line). SIDEW is the cell list (built in 02); onSide is a cheap rect test used to clear grass and trees off them. */
+const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false});}}}
+function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
+function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
 function groundY(x,z){if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
@@ -115,6 +120,11 @@ function hillH(x,z){const out=anxOut(x,z,14);if(out<=0)return 0;
 // roads
 const asph=new THREE.MeshStandardMaterial({map:TX.asphalt,roughness:.92,color:col(0xffffff)});
 function strip(x0,x1,z0,z1,y,mat,uvs,h){const w=x1-x0,d=z1-z0;let m;if(h){const g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w/uvs,d/uvs);m=mesh(g,mat,(x0+x1)/2,h/2,(z0+z1)/2,scene,false);}else{const g=new THREE.PlaneGeometry(w,d);scaleUV(g,w/uvs,d/uvs);m=mesh(g,mat,(x0+x1)/2,y,(z0+z1)/2,scene,false);m.rotation.x=-Math.PI/2;}return m;}
+/* paved ground (asphalt and concrete strips: lots, lanes, paths, the cul-de-sac) is listed in PAVEX, and grass, flowers, bushes and trees
+   (the VEGK instanced kinds) are cleared off it when the instanced scenery is built */
+const PAVEX=[];const VEGK=/^(tuft|flower|dirt|bush|hb|trunk|btrunk|ptrunk|pine|can|au|bcan)/;
+{const _s=strip;strip=function(x0,x1,z0,z1,y,mat,uvs,h){if(mat&&mat.map&&(mat.map===TX.asphalt||mat.map===TX.concrete))PAVEX.push({x0,x1,z0,z1});return _s.apply(this,arguments);};}
+function onPaved(x,z,m=0){for(const r of PAVEX)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
 {const o=RW/2;strip(-RX-o,RX+o,-RZ-o,-RZ+o,.012,asph,8);strip(-RX-o,RX+o,RZ-o,RZ+o,.012,asph,8);strip(-RX-o,-RX+o,-RZ+o,RZ-o,.012,asph,8);strip(RX-o,RX+o,-RZ+o,RZ-o,.012,asph,8);
  const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
  const A=RX+o,B=RZ+o,a=RX-o,b=RZ-o;
@@ -254,7 +264,7 @@ const leafM=new THREE.MeshStandardMaterial({map:TX.leaves,roughness:.95,color:co
 function hedge(x0,x1,z0,z1){const w=x1-x0,d=z1-z0;const g=new THREE.BoxGeometry(w,1.05,d);scaleUV(g,w/1.5,1);const m=mesh(g,leafM,(x0+x1)/2,.52,(z0+z1)/2);
  for(let i=0;i<Math.max(2,(w*d)/1.2);i++){const r=rand(.35,.55);inst('hb',GEO.ico,leafM,rand(x0+.3,x1-.3),rand(.8,1.05),rand(z0+.2,z1-.2),rand(0,3),rand(0,3),0,r,r,r);}
  HEDGES.push({x0,x1,z0,z1,m});}
-hedge(-23,-19.5,7.5,9.2);hedge(19,25,-14,-12.6);hedge(-35,-27,33.2,34.6);hedge(-14,-12.6,-37,-32.4);hedge(26,29,9,12.5);
+hedge(-23,-19.5,7.5,9.2);/* (the riverbank box hedge at x19–25 is gone: it ran through the round shrubs) */hedge(-35,-27,33.2,34.6);hedge(-14,-12.6,-37,-32.4);hedge(26,29,9,12.5);
 {const cg=new THREE.IcosahedronGeometry(1,2),p=cg.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const n=1+.13*Math.sin(v.x*5.1+v.y*2.3)*Math.cos(v.z*4.7-v.x*1.3)+.07*Math.sin(v.y*9.3+v.z*7.1);p.setXYZ(i,v.x*n,v.y*n*.92,v.z*n);cg.attributes.normal.setXYZ(i,v.x,v.y,v.z);}cg.attributes.normal.needsUpdate=true;GEO.canopy=cg;}
 const trunkM=M(0x5b4636,{roughness:.95});const TREES=[];
 const canopyMs=[0x3f6d2c,0x4c7a33,0x355f26,0x5a8a3c].map(c=>new THREE.MeshStandardMaterial({map:TX.leaves,color:col(c|0x101010),roughness:.95}));
@@ -277,14 +287,15 @@ for(let x=52;x<64;x+=4)tree(x,rand(32,52),rand(.9,1.2));
 // street lamps
 const bulbM=new THREE.MeshStandardMaterial({color:col(0xfff3d0),emissive:col(0xffe2a0),emissiveIntensity:0});
 const lampLights=[];
-[[-20,-30.6],[20,-30.6],[-20,30.6],[3,30.6],[-31,0],[31,0],[40.8,-14],[40.8,14]].forEach((p,i)=>{const pole=mesh(lampPostGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),p[0],0,p[1]);const arm=box(1.2,.08,.08,M(0x2d3136),p[0]+(p[0]>0?-.5:.5)*(Math.abs(p[0])>30?1:0),5.4,p[1]+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));arm.rotation.y=Math.abs(p[0])>30?0:Math.PI/2;const b=sph(.18,bulbM,arm.position.x+(Math.abs(p[0])>30?(p[0]>0?-.5:.5):0),5.25,arm.position.z+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));b.castShadow=false;const hood=mesh(lampHoodGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),b.position.x,5.36,b.position.z);addKnock(addCol(p[0]-.13,p[0]+.13,p[1]-.13,p[1]+.13,5.5),{x:p[0],z:p[1],meshes:[pole,arm,b,hood],what:'a street lamp'});
+/* ring lamps stand at the curb edge of the sidewalk, arms out over the road */
+[[-20,-29.85],[20,-29.85],[-20,29.85],[3,29.85],[-32.15,0],[32.15,0],[39.85,-14],[39.85,14]].forEach((p,i)=>{const ax=Math.abs(p[0])>30?(Math.abs(p[0])<RX?Math.sign(p[0]):-Math.sign(p[0]))*.5:0;const pole=mesh(lampPostGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),p[0],0,p[1]);const arm=box(1.2,.08,.08,M(0x2d3136),p[0]+ax,5.4,p[1]+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));arm.rotation.y=Math.abs(p[0])>30?0:Math.PI/2;const b=sph(.18,bulbM,arm.position.x+ax,5.25,arm.position.z+(Math.abs(p[0])>30?0:(p[1]<0?.5:-.5)));b.castShadow=false;const hood=mesh(lampHoodGeo(),M(0x2d3136,{metalness:.6,roughness:.4}),b.position.x,5.36,b.position.z);addKnock(addCol(p[0]-.13,p[0]+.13,p[1]-.13,p[1]+.13,5.5),{x:p[0],z:p[1],meshes:[pole,arm,b,hood],what:'a street lamp'});
  if(i%2===0){const l=new THREE.PointLight(0xffd9a0,0,22,1.6);l.position.copy(b.position);l.position.y-=.3;scene.add(l);lampLights.push(l);}});
 // bench
 function bench(x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);const wood=M(0x7a5232,{roughness:.8}),iron=M(0x222222,{metalness:.6,roughness:.5});
  // cast-iron ends: front leg, seat rail, a curved back and a scrolled armrest, cut as one profile
  const sh=new THREE.Shape();sh.moveTo(.2,0);sh.lineTo(.26,0);sh.quadraticCurveTo(.2,.2,.22,.42);sh.lineTo(.3,.6);sh.quadraticCurveTo(.34,.68,.27,.68);sh.quadraticCurveTo(.2,.66,.18,.6);sh.lineTo(.12,.46);sh.lineTo(-.2,.46);
  sh.quadraticCurveTo(-.3,.6,-.36,.95);sh.lineTo(-.41,.95);sh.quadraticCurveTo(-.36,.6,-.28,.42);sh.lineTo(-.3,0);sh.lineTo(-.24,0);sh.lineTo(-.22,.38);sh.lineTo(.18,.4);sh.quadraticCurveTo(.16,.2,.2,0);
- const eg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false,curveSegments:5});eg.translate(0,0,-.025);eg.rotateY(Math.PI/2);for(const sx of [-.82,.82])mesh(eg,iron,sx,0,-.05,g);
+ const eg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false,curveSegments:5});eg.translate(0,0,-.025);eg.rotateY(-Math.PI/2);/* -π/2: the curved back post has to land behind the seat, under the back slats */for(const sx of [-.82,.82])mesh(eg,iron,sx,0,-.05,g);
  for(let i=0;i<4;i++)roundedBox(1.9,.045,.1,.015,wood,0,.47,-.22+i*.13,g);
  for(let i=0;i<3;i++){const sl=roundedBox(1.9,.1,.035,.012,wood,0,.6+i*.13,-.27-i*.035,g);sl.rotation.x=-.25;}
  cyl(.015,.015,1.64,iron,0,.3,-.05,g,6).rotation.z=Math.PI/2;
@@ -304,14 +315,14 @@ TX.water.repeat.set(3,3);
  const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4b8)}),dark=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0x9a958a)});
  const iron=M(0x3a3f45,{metalness:.6,roughness:.45}),K=o=>rvKeep(o);
  /* the dam: a concrete wall with a lowered spillway in the middle, a walkway across the top, buttresses on the downstream face */
- const zc=rivZ(DAMX),Z0=zc-17,Z1=zc+17,sp0=zc-6,sp1=zc+6;
- for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){K(box(3,3.9,zb-za,conc,DAMX,-1.45,(za+zb)/2));}
+ const zc=rivZ(DAMX),Z0=zc-16,Z1=zc+16,sp0=zc-6,sp1=zc+6;
+ for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){K(box(3,3.55,zb-za,conc,DAMX,-1.625,(za+zb)/2));}
  K(box(3,3.05,sp1-sp0,dark,DAMX,-1.875,(sp0+sp1)/2));/* the spillway crest sits just under the mill pond, so water pours over */
- K(box(3.4,.16,Z1-Z0,conc,DAMX,.42,(Z0+Z1)/2));/* walkway slab */
- for(let z=Z0+1;z<Z1;z+=1.6){for(const sx of [-1,1])K(box(.07,.9,.07,iron,DAMX+sx*1.6,.95,z));}
- for(const sx of [-1,1]){K(box(.06,.06,Z1-Z0,iron,DAMX+sx*1.6,1.38,(Z0+Z1)/2));K(box(.05,.05,Z1-Z0,iron,DAMX+sx*1.6,.95,(Z0+Z1)/2));
-  const c=addCol(DAMX+sx*1.6-.12,DAMX+sx*1.6+.12,Z0,Z1,1.45);c.rv=1;}
- {const c=addCol(DAMX-1.5,DAMX+1.5,Z0,Z1,.5);c.rv=1;}
+ K(box(3.4,.16,Z1-Z0,conc,DAMX,.07,(Z0+Z1)/2));/* walkway slab, nearly flush with the banks (and short of the road) */
+ for(let z=Z0+1;z<Z1;z+=1.6){for(const sx of [-1,1])K(box(.07,.9,.07,iron,DAMX+sx*1.6,.6,z));}
+ for(const sx of [-1,1]){K(box(.06,.06,Z1-Z0,iron,DAMX+sx*1.6,1.03,(Z0+Z1)/2));K(box(.05,.05,Z1-Z0,iron,DAMX+sx*1.6,.6,(Z0+Z1)/2));
+  const c=addCol(DAMX+sx*1.6-.12,DAMX+sx*1.6+.12,Z0,Z1,1.1);c.rv=1;}
+ {const c=addCol(DAMX-1.5,DAMX+1.5,Z0,Z1,.15);c.rv=1;}
  for(let z=Z0+3;z<Z1-2;z+=5)K(box(1.4,3.1,1,conc,DAMX+2.2,-1.9,z));
  /* the falls: a sheet of water over the spillway, white water below */
  {const sh=new THREE.PlaneGeometry(sp1-sp0,1.35,1,4);const pp=sh.attributes.position;for(let i=0;i<pp.count;i++){const v=(pp.getY(i)+.675)/1.35;pp.setXYZ(i,pp.getX(i),0,0);

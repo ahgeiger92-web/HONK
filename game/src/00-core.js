@@ -73,13 +73,15 @@ const winTex=ctex(64,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.ad
 function plaidTex(a,b,c){return ctex(128,128,(g,w,h)=>{g.fillStyle=a;g.fillRect(0,0,w,h);g.globalAlpha=.55;g.fillStyle=b;for(let i=0;i<w;i+=32){g.fillRect(i,0,12,h);g.fillRect(0,i,w,12);}g.globalAlpha=.8;g.fillStyle=c;for(let i=0;i<w;i+=32){g.fillRect(i+20,0,3,h);g.fillRect(0,i+20,w,3);}g.globalAlpha=1;});}
 function floralTex(){return ctex(128,128,(g,w,h)=>{g.fillStyle='#f3efe6';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=Math.random()*w,y=Math.random()*h;g.fillStyle=pick(['#9b6fd1','#e07aa8','#6aa0d8','#f2b84b']);for(let k=0;k<5;k++){g.beginPath();g.arc(x+Math.cos(k*1.26)*4,y+Math.sin(k*1.26)*4,3,0,7);g.fill();}g.fillStyle='#5f9e5a';g.fillRect(x+4,y+2,5,2);}});}
 function tankTex(){const t=ctex(256,128,(g,w,h)=>{g.fillStyle='#1d1d1f';g.fillRect(0,0,w,h);g.fillStyle='#e8a33a';g.font='900 40px Impact, Arial';g.textAlign='center';g.fillText('T-BONE',w/2,52);g.beginPath();g.moveTo(w/2+6,62);g.lineTo(w/2-14,96);g.lineTo(w/2,96);g.lineTo(w/2-8,122);g.lineTo(w/2+16,84);g.lineTo(w/2+2,84);g.closePath();g.fill();});t.offset.x=.5;return t;}
-function signTex(text,bg,fg,w=1024,h=160,font='bold 96px Inter, Arial'){return ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4);},false);}
+/* a lettered sign shows its paint from behind, not its words backwards */
+const SIGNBK={};function signBack(m){const mat=m.material,bg=mat.map.signBg;mat.side=THREE.FrontSide;const k=bg+'|'+mat.roughness;const bm=SIGNBK[k]||(SIGNBK[k]=new THREE.MeshStandardMaterial({color:new THREE.Color(bg).multiplyScalar(.8),roughness:mat.roughness,side:THREE.BackSide}));const b=new THREE.Mesh(m.geometry,bm);b.receiveShadow=true;m.add(b);return b;}
+function signTex(text,bg,fg,w=1024,h=160,font='bold 96px Inter, Arial'){const t=ctex(w,h,(g)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4);},false);t.signBg=bg;return t;}
 function scaleUV(geo,sx,sy){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*sx,uv.getY(i)*sy);uv.needsUpdate=true;return geo;}
 
 /* ---------- materials & mesh helpers ---------- */
 const MC={};
 function M(hex,o={}){const k=hex+'|'+JSON.stringify(o);if(MC[k])return MC[k];const p=Object.assign({roughness:.8,metalness:0},o);delete p.emi;const m=new THREE.MeshStandardMaterial(p);m.color=col(hex);if(o.emi!==undefined){m.emissive=col(o.emi);m.emissiveIntensity=o.emissiveIntensity||1;}return MC[k]=m;}
-function mesh(geo,mat,x=0,y=0,z=0,parent=scene,cast=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+function mesh(geo,mat,x=0,y=0,z=0,parent=scene,cast=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);if(mat&&mat.side===THREE.DoubleSide&&mat.map&&mat.map.signBg)signBack(m);return m;}
 const box=(w,h,d,mat,x,y,z,p,c)=>mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p,c);
 const cyl=(rt,rb,h,mat,x,y,z,p,seg=14)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat,x,y,z,p);
 const sph=(r,mat,x,y,z,p,ws=16,hs=12)=>mesh(new THREE.SphereGeometry(r,ws,hs),mat,x,y,z,p);

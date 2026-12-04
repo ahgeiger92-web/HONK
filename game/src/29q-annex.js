@@ -1,7 +1,7 @@
 /* ---------- the east annex (ANX, past the old east wall): Holloway Dairy and its herd, Pike's Landing (boat launch, dock,
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
-const ANXL=[[152,250,59,65],[152,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
+const ANXL=[[153.6,250,59,65],[153.6,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
 const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
@@ -41,8 +41,12 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
  strip(196,228,20,36,.016,gravel,5);
  {const n=24,g=new THREE.PlaneGeometry(6,1,1,n);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=14+p.getZ(i)*16;p.setZ(i,z);p.setX(i,p.getX(i)+213);p.setY(i,Math.max(rvH(213,z),-2.7)+.05);}
   g.computeVertexNormals();scaleUV(g,1.5,4);const m=mesh(g,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc4c0b6)}),0,0,0,scene,false);m.receiveShadow=true;}
- {const dx=219,z0=3,z1=21.5,y=.38;box(1.8,.12,z1-z0,M(0x9a7a52,{roughness:.9}),dx,y,(z0+z1)/2,bg);for(let z=z0+.5;z<=z1;z+=3)for(const s of [-1,1]){const yb=Math.max(rvH(dx,z),-2.8);cyl(.1,.1,y-yb+.3,wood,dx+s*.85,(y+yb)/2+.1,z,bg,8);}
-  PLAT.push({x0:dx-.9,x1:dx+.9,z0,z1,y:y+.06});for(const z of [z0+.4,z0+6.4])cyl(.13,.13,.5,M(0x3a3a3a),dx+.7,y+.25,z,bg,8);}
+ /* the dock floats a hand above the water on piles you can see, and a gangway runs up the bank */
+ {const nk=bg.children.length;const dx=219,z0=3,z1=11,y=WL(dx)+.45,dk=M(0x9a7a52,{roughness:.9});box(1.8,.12,z1-z0,dk,dx,y,(z0+z1)/2,bg);for(let i=0;i<Math.round((z1-z0)/.5);i++)box(1.82,.01,.03,M(0x6e5538,{roughness:.9}),dx,y+.065,z0+.5*i+.25,bg);
+  for(let z=z0+.3;z<=z1;z+=2.4)for(const s of [-1,1]){const yb=WL(dx)-2.2;cyl(.11,.11,y+.55-yb,wood,dx+s*.97,(y+.55+yb)/2,z,bg,8);}
+  {const g0=new THREE.Group();g0.position.set(dx,(y+.06)/2,z1+.9);g0.rotation.x=-Math.atan2(.06-y,1.9);bg.add(g0);box(1.2,.08,Math.hypot(1.9,.06-y),dk,0,0,0,g0);for(const s of [-1,1])box(.05,.05,Math.hypot(1.9,.06-y),M(0x6e5538),s*.58,.2,0,g0);}
+  PLAT.push({x0:dx-.9,x1:dx+.9,z0,z1,y:y+.06});for(const z of [z0+.4,z0+5.4])cyl(.1,.1,.25,M(0x3a3a3a),dx+.7,y+.18,z,bg,8);
+  for(let i=nk;i<bg.children.length;i++)bg.children[i].traverse(o=>rvKeep(o));/* it stands in the river on purpose */}
  bldg(bg,200,205,23.5,28.5,3,0x5f8496,{map:TX.siding,shop:false,front:'e'});gable(bg,200,205,23.5,28.5,3.5,1.4,0x3a3f45);
  sign(208,37,0,'PIKE’S LANDING · BOAT LAUNCH','#24445a','#f2ead8',4.6);sign(209.5,21.4,Math.PI,'NO WAKE · NO GEESE (UNENFORCED)','#f4f1ea','#24445a',3.6);
  lamp(198,35);lamp(226,21);
@@ -135,4 +139,4 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=anxOpen();for(const k o
  R(186,226,70,140,'#4a6a3a');R(230,262,68,144,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
  R(190,254,-50,-24,'#345a2c');g.fillStyle='#8a8a86';for(let x=193;x<252;x+=3.3)for(let z=-46;z<-27;z+=4.4)if(Math.abs(x-222)>3.5)g.fillRect(X(x),X(z),.8*k,.6*k);
  for(const [x0,x1,z0,z1] of [[236,246,128,138],[244,258,104,120],[232,242,96,102],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
- for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,21.5,'#9a7a52');}
+ for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,12.8,'#9a7a52');}

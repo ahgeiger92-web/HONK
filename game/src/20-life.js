@@ -163,7 +163,7 @@ function mailText(m){const sbm=sbMail(m)||detMail(m);if(sbm)return sbm;switch(m.
  case 'catalog':return ['NESTIA CATALOG','The new NESTIA catalog has arrived.'];
  case 'paper':return ['THE WESTHAVEN GAZETTE',gazette()];}return ['MAIL',''];}
 /* the mailbox: new mail, the pile, every letter you've already read, and the catalog (you keep it now) */
-const CITYHALL={x:132,z:-55};
+const CITYHALL={x:132,z:-62.2};
 function mailDone(){const m=SAVE.mail.shift();if(m){SAVE.mailOld=SAVE.mailOld||[];SAVE.mailOld.unshift(Object.assign({},m,{readDay:G.day}));if(SAVE.mailOld.length>40)SAVE.mailOld.length=40;}persist();return m;}
 function mailboxDlg(){const M0=SAVE.mail,old=(SAVE.mailOld||[]).length,U=SAVE.unpaid.length;const opts=[];
  if(M0.length)opts.push([`Read new mail (${M0.length})`,()=>setTimeout(mailRead,60)]);if(U)opts.push([`The pile (${U} unpaid)`,()=>setTimeout(unpaidDlg,60)]);
@@ -297,7 +297,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  if(Math.hypot(g.x-WINDOW.x,g.z-WINDOW.z)<3&&!SHIFT.on){{const gq=NPCS.find(n=>n.id==='gus');if(SAVE.met.gus&&gq&&qWants(gq)){giverTalk(gq);return true;}}showDlg('Gus · Burger Barn',(SAVE.met.gus?'':(SAVE.met.gus=1,scriptTx(CHAT.gus.first)+'\n\n'))+gusIntro(),[['Clock in',startShift],[DELIV.on?'(You’re already on a delivery)':'Do a delivery run ($12 + tips)',()=>{if(!DELIV.on)deliveryStart();}],['Rob the drive-thru',()=>robStore('burger',NPCS.find(n=>n.id==='gus')||{name:'Gus',pos:goose.pos})],['No thanks',()=>{}]]);return true;}
  if(Math.hypot(g.x-GYM.x,g.z-GYM.z)<2.2&&!GYM.on){gymStart();return true;}
  if(Math.hypot(g.x-SPA.x,g.z-SPA.z)<2.6){spaDlg();return true;}
- if(Math.hypot(g.x-120,g.z-(-55))<5){cityHallTalk();return true;}
+ if(Math.hypot(g.x-120,g.z-(-62.2))<5){cityHallTalk();return true;}
  return false;}
 function lifePeck(){if(sbPeck())return true;if(BENCH){tossCrumb();return true;}if(SHIFT.on&&shiftServe())return true;if(knockMug())return true;if(tryPickpocket())return true;return false;}
 function lifeSit(){if(BENCH){BENCH=null;goose.sit=false;goose.pos.y=.5;return true;}const b=benchNear();if(b&&!goose.air){sitBench(b);return true;}return false;}

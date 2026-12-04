@@ -17,7 +17,6 @@ const POOLS=[],GARAGES=[];
     const back=cz-fz*d/2;box(w,H,.2,garM,cx,H/2,back,g);addCol(cx-w/2,cx+w/2,Math.min(back,back-fz*.2),Math.max(back,back-fz*.2),H);
     for(const sx of [-1,1]){box(.2,H,d,garM,cx+sx*w/2,H/2,cz,g);addCol(cx+sx*w/2-.1,cx+sx*w/2+.1,cz-d/2,cz+d/2,H);}
     box(w+.3,.18,d+.3,M(0x5a4a44),cx,H+.09,cz,g);box(w-.3,.55,.08,doorM,cx,H-.3,cz+fz*d/2,g);box(w,.05,d,M(0x8a8478),cx,.02,cz,g);
-    const t=signTex('GARAGE','#d8d2c6','#5a5f66',512,96,'800 56px Arial');mesh(new THREE.PlaneGeometry(1.4,.26),new THREE.MeshStandardMaterial({map:t}),cx,H-.75,cz+fz*(d/2+.06),g,false).rotation.y=fz>0?0:Math.PI;
     GARAGES.push({x0:cx-w/2+.2,x1:cx+w/2-.2,z0:cz-d/2+.2,z1:cz+d/2-.2,cx,cz,face:fz});occupy(cx-w/2-1,cx+w/2+1,cz-d/2-1,cz+d/2+4);break;}}});}
 function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return p;return null;}
 function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
@@ -115,7 +114,7 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  // school bikes
  for(let i=0;i<4;i++)addParked(-120+i*1.4,-63.5,0,'bike',[0xc0392b,0x27ae60,0x2c5fa8,0xf1c40f][i],{label:'a bicycle'});
  // trailer park, animal control, warehouse
- addParked(14,100.5,Math.PI/2,'pickup',0x6b4a2b);addParked(40,100.5,Math.PI/2,'moped',0x9b59b6,{label:'a moped'});addParked(60,100.5,-Math.PI/2,'bike',0x16a085,{label:'a bicycle'});
+ {const P=TPARK;addParked(P[0].cx,P[0].cz,P[0].hd,'pickup',0x6b4a2b);addParked(P[3].cx,P[3].cz,P[3].hd,'sedan',0x8a8f7a);addParked(P[6].cx,P[6].cz,P[6].hd,'suv',0x5a2a2a);addParked(P[9].cx,P[9].cz,P[9].hd,'pickup',0xb8b0a0);}addParked(40,100.5,Math.PI/2,'moped',0x9b59b6,{label:'a moped'});addParked(60,100.5,-Math.PI/2,'bike',0x16a085,{label:'a bicycle'});
  for(const x of [-46,-38]){const c=addParked(x,110,0,'pickup',0xf4f4f4,{label:'an Animal Control truck'});const t=signTex('ANIMAL CONTROL','#f4f4f4','#1a1a1a',1024,150,'900 96px Impact, Arial');for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(2.6,.4),new THREE.MeshStandardMaterial({map:t}),s*(c.W/2+.01),.7,-.2,c.g,false);p.rotation.y=s*Math.PI/2;}}
  addParked(96.5,-6,0,'van',0xf2f2f0);addParked(96.5,32,Math.PI,'van',0xd9d9d0);
  addParked(-110,46,Math.PI/2,'pickup',0xa33a2e);

@@ -28,8 +28,15 @@ const PGAR={x0:122,x1:146,z0:103,z1:116,slots:[]};
  {const g=new THREE.Group();scene.add(g);const P=PGAR,cx=(P.x0+P.x1)/2,cz=(P.z0+P.z1)/2,w=P.x1-P.x0,d=P.z1-P.z0,cm=M(0xb8b4aa,{roughness:.9});
   box(w,.05,d,M(0x6a6a66,{roughness:.95}),cx,.03,cz,g);for(const y of [3.2,6.4]){box(w,.3,d,cm,cx,y,cz,g);PLAT.push({x0:P.x0,x1:P.x1,z0:P.z0,z1:P.z1,y:y+.15});for(const zz of [P.z0+.15,P.z1-.15])box(w,1,.2,cm,cx,y+.65,zz,g);}
   for(let x=P.x0+.4;x<P.x1;x+=5.8)for(const z of [P.z0+.4,P.z1-.4]){box(.5,6.6,.5,cm,x,3.3,z,g);addCol(x-.25,x+.25,z-.25,z+.25,6.6);}
-  for(let i=0;i<10;i++){const y=.3+i*.32;box(1.4,.18,.6,cm,P.x1+.9,y,P.z0+1+i*.62,g);PLAT.push({x0:P.x1+.2,x1:P.x1+1.6,z0:P.z0+.7+i*.62,z1:P.z0+1.3+i*.62,y:y+.09});}
-  const t=signTex('PARKING · RESIDENTS & GEESE','#2c5fa8','#ffffff',1024,140,'900 60px Arial');mesh(new THREE.PlaneGeometry(6,.82),new THREE.MeshStandardMaterial({map:t}),cx,2.5,P.z0-.02,g,false).rotation.y=Math.PI;
+  /* the stairs climb along the back (south) face, so the east and north sides stay open for cars */
+  for(let i=0;i<10;i++){const y=.3+i*.32,x=P.x1-.6-i*.62;box(.6,.18,1.4,cm,x,y,P.z0-.9,g);PLAT.push({x0:x-.3,x1:x+.3,z0:P.z0-1.6,z1:P.z0-.2,y:y+.09});}
+  const t=signTex('PARKING · RESIDENTS & GEESE','#2c5fa8','#ffffff',1024,140,'900 60px Arial'),sm=new THREE.MeshStandardMaterial({map:t});
+  mesh(new THREE.PlaneGeometry(6,.82),sm,P.x1+.03,2.6,cz,g,false).rotation.y=Math.PI/2;mesh(new THREE.PlaneGeometry(6,.82),sm,cx,2.6,P.z1+.03,g,false);
+  /* ENTER: a sign over each car opening and arrows painted on the way in */
+  {const et=signTex('CAR ENTRANCE','#f2c230','#1d1f22',512,120,'900 58px Arial'),em=new THREE.MeshStandardMaterial({map:et});const aw=M(0xf4f4f4,{roughness:.8});
+   /* an arrow on the ground pointing along local −z (into the garage) */const arrow=(x,z,ry)=>{const a=new THREE.Group();a.position.set(x,.06,z);a.rotation.y=ry;g.add(a);box(.35,.01,1.4,aw,0,0,.5,a);const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute([-.6,0,-.2,.6,0,-.2,0,0,-1],3));hg.computeVertexNormals();mesh(hg,aw,0,.006,0,a,false);};
+   mesh(new THREE.PlaneGeometry(1.8,.42),em,P.x1+.04,2.0,cz+3.6,g,false).rotation.y=Math.PI/2;arrow(P.x1+2.2,cz-1,Math.PI/2);arrow(P.x1+2.2,cz+3,Math.PI/2);
+   mesh(new THREE.PlaneGeometry(1.8,.42),em,cx-6,2.0,P.z1+.04,g,false);arrow(cx-6,P.z1+2.2,0);arrow(cx+6,P.z1+2.2,0);}
   for(let i=0;i<4;i++){const sx=P.x0+3+i*5.6;P.slots.push({x:sx,z:cz+1.5,hd:0});box(.1,.01,4.6,M(0xf4f4f4),sx+2.8,.06,cz+1.5,g);}
   BLDR.push([P.x0,P.x1,P.z0,P.z1,0x8a8478]);}
  occupy(94,148,78,118);}
@@ -232,11 +239,12 @@ function mgPrompt(){if(MG.on)return MG.on==='golf'?(GOLF.st==='swing'?'<span cla
 // --- chop shop ---
 const CHOP={x0:130,x1:140,z0:39.5,z1:48.5,cx:135,cz:44,day:-1,n:0,cool:0};
 {const g=new THREE.Group();scene.add(g);const wm=M(0x6a6e72,{metalness:.4,roughness:.6});
- box(10.4,.2,9.4,M(0x4a4a46,{roughness:.9}),CHOP.cx,.05,CHOP.cz,g);for(const z of [CHOP.z0-.2,CHOP.z1+.2]){box(10.4,3.6,.2,wm,CHOP.cx,1.8,z,g);addCol(CHOP.x0,CHOP.x1+.4,z<CHOP.cz?z-.8:z-.12,z<CHOP.cz?z+.12:z+.8,3.6);}box(.2,3.6,9.4,wm,CHOP.x1+.3,1.8,CHOP.cz,g);addCol(CHOP.x1+.2,CHOP.x1+1.4,CHOP.z0-.3,CHOP.z1+.3,3.6);
- box(10.8,.2,9.8,M(0x5a4a44),CHOP.cx,3.7,CHOP.cz,g);const t=signTex("DMITRI'S AUTO SALVAGE · NO QUESTIONS",'#2b2b2b','#f2c230',1024,140,'900 52px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(8,1.08),new THREE.MeshStandardMaterial({map:t}),CHOP.x0-.05,3.1,CHOP.cz,g,false);sm.rotation.y=-Math.PI/2;
- for(let i=0;i<3;i++){const tire=mesh(new THREE.TorusGeometry(.32,.12,6,12),M(0x1a1a1a),CHOP.x1-.4,.15+i*.24,CHOP.z0+.6,g);tire.rotation.x=Math.PI/2;}box(1.2,.9,.6,M(0xc0392b,{metalness:.4}),CHOP.x1-.6,.45,CHOP.z1-.5,g);
+ box(10.4,.2,9.4,M(0x4a4a46,{roughness:.9}),CHOP.cx,.05,CHOP.cz,g);for(const z of [CHOP.z0-.2,CHOP.z1+.2]){box(10.4,3.6,.2,wm,CHOP.cx,1.8,z,g);addCol(CHOP.x0-.4,CHOP.x1,z<CHOP.cz?z-.8:z-.12,z<CHOP.cz?z+.12:z+.8,3.6);}box(.2,3.6,9.4,wm,CHOP.x0-.3,1.8,CHOP.cz,g);addCol(CHOP.x0-1.4,CHOP.x0-.2,CHOP.z0-.3,CHOP.z1+.3,3.6);/* back wall on the west: the bay opens east, onto the x150 road */
+ box(6.4,.04,8,M(0x55575a,{roughness:.95}),CHOP.x1+3.2,.02,CHOP.cz,g,false);
+ box(10.8,.2,9.8,M(0x5a4a44),CHOP.cx,3.7,CHOP.cz,g);const t=signTex("DMITRI'S AUTO SALVAGE · NO QUESTIONS",'#2b2b2b','#f2c230',1024,140,'900 52px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(8,1.08),new THREE.MeshStandardMaterial({map:t}),CHOP.x1+.05,3.1,CHOP.cz,g,false);sm.rotation.y=Math.PI/2;
+ for(let i=0;i<3;i++){const tire=mesh(new THREE.TorusGeometry(.32,.12,6,12),M(0x1a1a1a),CHOP.x0+.4,.15+i*.24,CHOP.z0+.6,g);tire.rotation.x=Math.PI/2;}box(1.2,.9,.6,M(0xc0392b,{metalness:.4}),CHOP.x0+.6,.45,CHOP.z1-.5,g);
  const d=g;CHOP.g=d;}
-const DMITRI={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b3138,jacket:0x4a5236,hair:0x1a1410,hairStyle:'bald',beard:true,shoes:0x111111}),pos:V(CHOP.x1-1,0,CHOP.z1-1.6),rot:-Math.PI/2,name:'Dmitri',h2:1.9,sayCD:0,bubbleT:0};DMITRI.h.g.position.copy(DMITRI.pos);DMITRI.h.g.rotation.y=DMITRI.rot;
+const DMITRI={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b3138,jacket:0x4a5236,hair:0x1a1410,hairStyle:'bald',beard:true,shoes:0x111111}),pos:V(CHOP.x0+1,0,CHOP.z1-1.6),rot:Math.PI/2,name:'Dmitri',h2:1.9,sayCD:0,bubbleT:0};DMITRI.h.g.position.copy(DMITRI.pos);DMITRI.h.g.rotation.y=DMITRI.rot;
 const CHOPV={sedan:180,suv:260,pickup:220,van:160,bus:150,moto:140,moped:60,bike:15};
 function chopValue(c){let v=c.lr?(c.resp&&c.resp.kind==='fed'?650:450):c.isTruck?240:(CHOPV[c.type]||150);if(c.lux)v=c.lux;if(c.burnt)return 30;const P=c.parts||[];const off=P.length?P.filter(p=>p.off).length/P.length:0;v*=1-off*.6-(Math.min(c.dmg||0,150)/150)*.25;return Math.max(20,Math.round(v/5)*5);}
 function chopUpdate(dt){animHuman(DMITRI.h,dt,'idle',0,G.t);const c=DRV.car;CHOP.cool-=dt;if(!c||CHOP.cool>0||G.dlg)return;const inBay=c.pos.x>CHOP.x0&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0&&c.pos.z<CHOP.z1;if(!inBay||Math.abs(c.sp||0)>1.2)return;CHOP.cool=6;
@@ -247,7 +255,7 @@ function chopUpdate(dt){animHuman(DMITRI.h,dt,'idle',0,G.t);const c=DRV.car;CHOP
  showDlg('Dmitri · Auto Salvage',`“${carLabel(c).replace(/^./,m=>m.toUpperCase())}. ${c.burnt?'It’s a cinder. I give you scrap price.':c.lr?'A police car? Ha! The parts are gold.':'I can move the parts.'} ${'$'+v}, cash. No questions. You get out, I make it disappear.”`,[[`Sell it for $${v}`,()=>{exitCar();c.g.visible=false;c.chopped=true;c.parked=true;c.v=0;c.sp=0;if(c.col)c.col.h=-1;c.pos.set(c.pos.x,-50,c.pos.z);CHOP.n++;addCash(v,'Dmitri: '+carLabel(c));skXP('stealth',3);
    setTimeout(()=>post('Westhaven PD','Another car reported stolen this week. Investigators believe it was taken apart “very quickly, by professionals, or a goose.”'),4000);}],['Keep it',()=>{}]]);}
 function chopTalk(){if(modTalk())return true;if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3){sayText(DMITRI,'Bring me a car.',true);showDlg('Dmitri · Auto Salvage','“You want to sell me a car? Bring one. Drive it into the bay here and stop. I look, I make an offer, cash. I don’t buy cars with papers, and I don’t buy armored trucks. Three a day.”',[]);return true;}const c=DRV.car;if(c&&c.pos.x>CHOP.x0-1&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0&&c.pos.z<CHOP.z1){CHOP.cool=0;c.sp=0;if(c.vel)c.vel.set(0,0,0);chopUpdate(0);return true;}return false;}
-function chopPrompt(){if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Dmitri';const c=DRV.car;if(!c)return null;const inBay=c.pos.x>CHOP.x0-4&&c.pos.x<CHOP.x1&&c.pos.z>CHOP.z0-3&&c.pos.z<CHOP.z1+3;return inBay?'Pull into the bay and stop (or press <span class="kbd">T</span>). Dmitri buys stolen cars.':null;}
+function chopPrompt(){if(!DRV.car&&dist(DMITRI.pos,goose.pos)<3)return '<span class="kbd">T</span> Talk to Dmitri';const c=DRV.car;if(!c)return null;const inBay=c.pos.x>CHOP.x0&&c.pos.x<CHOP.x1+4&&c.pos.z>CHOP.z0-3&&c.pos.z<CHOP.z1+3;return inBay?'Pull into the bay and stop (or press <span class="kbd">T</span>). Dmitri buys stolen cars.':null;}
 // --- Burger Barn delivery runs ---
 const DELIV={on:false,x:0,z:0,t:0,total:0,addr:'',n:0};
 function deliveryStart(){if(DELIV.on)return;const H2=HOUSES.filter(h=>{const d=Math.hypot(h.x-WINDOW.x,h.z-WINDOW.z);return d>50&&d<190;});const h=pick(H2);const fz=h.face||1;DELIV.x=h.x+fz*1;DELIV.z=h.z+fz*5.4;

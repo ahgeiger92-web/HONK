@@ -4,6 +4,9 @@
 const RIVERWALK={kiosks:[],benches:[],lamps:[],walkers:[]};
 {const C=RWK.c,D=RWK.D,HW=RWK.HW,X=i=>RWK.X0+i,Z=(x,s,d)=>rivZ(x)+s*d;
  /* 1. anything built after the layout that sits on the path breaks it there; specks under 3 m are dropped */
+ /* 0. short gaps (up to 4 m) between path runs that nothing stands in any more get paved through, so the walk doesn't stop dead in the grass */
+ for(const s of [-1,1]){const a=C[s];for(let i=1;i<RWK.N;){if(a[i]!==0||a[i-1]!==1){i++;continue;}let j=i;while(j<RWK.N&&a[j]===0)j++;
+  if(j<RWK.N&&a[j]===1&&j-i<=4){let ok=true;for(let k=i;k<j&&ok;k++){const x=X(k)+.5,zc=Z(x,s,D);if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=false;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-HW,zc+HW)){ok=false;break;}}if(ok)for(let k=i;k<j;k++)a[k]=1;}i=j;}}
  for(const s of [-1,1]){const a=C[s];for(let i=0;i<RWK.N;i++){if(a[i]!==1)continue;const x=X(i)+.5,zc=Z(x,s,D);for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-HW,zc+HW)){a[i]=0;break;}}
   for(let i=0;i<RWK.N;){if(a[i]!==1){i++;continue;}let j=i;while(j<RWK.N&&a[j]===1)j++;if(j-i<3)for(let k=i;k<j;k++)a[k]=0;i=j;}}
  /* trees standing on the path go (their instances were already cleared; a few are whole groups) */
@@ -56,7 +59,7 @@ const RIVERWALK={kiosks:[],benches:[],lamps:[],walkers:[]};
  const nearK=(x,s)=>RIVERWALK.kiosks.some(k=>k.s===s&&Math.abs(k.x-x)<6);
  const freeAt=(x0,x1,z0,z1)=>{for(const [px,pz] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]])if(onRoad(px,pz)||onWalk(px,pz)||inBridge(px,pz))return false;for(const c of CL)if(c.h>.15&&!c.drowned&&c.x0<x1&&c.x1>x0&&c.z0<z1&&c.z1>z0)return false;return true;};
  for(const s of [-1,1]){const a=C[s];let lastB=-1e9,lastL=-1e9;for(let i=2;i<RWK.N-2;i++){if(a[i]!==1||a[i-2]!==1||a[i+2]!==1)continue;const x=X(i)+.5;
-   if(x-lastB>=24&&!nearK(x,s)){const zb=Z(x,s,D+HW+.75);if(freeAt(x-1.1,x+1.1,zb-.45,zb+.45)){const r=s<0?0:Math.PI;bench(x,zb,r);BENCHSPOTS.push({x,z:zb,r});RIVERWALK.benches.push({x,z:zb});lastB=x;}}
+   if(x-lastB>=24&&!nearK(x,s)){const zb=Z(x,s,D+HW+.75);if(freeAt(x-1.1,x+1.1,zb-.45,zb+.45)&&!BENCHSPOTS.some(q=>Math.hypot(q.x-x,q.z-zb)<6)){/* not right beside a bench that's already there (Ed's) */const r=s<0?0:Math.PI;bench(x,zb,r);BENCHSPOTS.push({x,z:zb,r});RIVERWALK.benches.push({x,z:zb});lastB=x;}}
    if(x-lastL>=19&&Math.abs(x-lastB)>4&&!nearK(x,s)){const zl=Z(x,s,D-HW-.35);if(freeAt(x-.2,x+.2,zl-.2,zl+.2)){
      const post=cyl(.06,.08,3.1,M(0x23332b,{metalness:.5,roughness:.5}),x,1.55,zl,scene,8);post.userData.rw=1;cyl(.16,.12,.12,M(0x23332b,{metalness:.5}),x,3.14,zl,scene,8);
      const bulb=sph(.17,bulbM.clone(),x,3.33,zl,scene,10,8);cone(.24,.2,M(0x23332b,{metalness:.5}),x,3.58,zl,scene,8);
