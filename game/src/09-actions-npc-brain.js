@@ -44,7 +44,7 @@ function friendsUpdate(dt){let n=0;for(const f of FRIENDS){f.sayCD-=dt;f.cd-=dt;
    const d=Math.hypot(tx-f.pos.x,tz-f.pos.z);if(d>45){f.pos.set(tx,0,tz);}if(d>4)sp*=1.8;if(d<.6)tx=f.pos.x,tz=f.pos.z;}
   else{f.wt-=dt;if(f.wt<=0||!f.wp){f.wt=rand(3,8);const a=rand(0,6.28),r=rand(0,f.id==='duck'?3:2);f.wp={x:f.home.x+Math.cos(a)*r,z:f.home.z+Math.sin(a)*r};}tx=f.wp.x;tz=f.wp.z;sp*=.45;}
   walk(f,tx,tz,sp,dt);if(f.spd<.05&&f.follow&&!f.carryObj)face(f,goose.pos.x,goose.pos.z,dt);
-  f.swim=inPond(f.pos.x,f.pos.z,.95);f.pos.y=f.swim?(f.id==='duck'?-.1:-.18):groundY(f.pos.x,f.pos.z)>0?.1:0;
+  f.swim=inPond(f.pos.x,f.pos.z,.95);f.pos.y=f.swim?wY(f.pos.x,f.pos.z)+(f.id==='duck'?-.14:-.22):groundY(f.pos.x,f.pos.z)>0?.1:0;
   f.ph+=dt*f.spd*(f.id==='turtle'?5:9);f.m.legs.forEach((l,j)=>l.rotation.x=Math.sin(f.ph+(j%2?Math.PI:0)+(j>1?Math.PI/2:0))*.6*clamp(f.spd,0,1));
   if(f.m.tail)f.m.tail.rotation.z=Math.sin(G.t*3)*.3;if(f.id==='duck'&&f.swim&&f.spd>.2&&Math.random()<dt*2)ripple(f.pos.x,f.pos.z,.5);
   f.m.g.position.copy(f.pos);f.m.g.rotation.y=f.rot;
@@ -158,8 +158,9 @@ function walk(n,tx,tz,spd,dt){const dx=tx-n.pos.x,dz=tz-n.pos.z,d=Math.hypot(dx,
  // blocked: take a short detour sideways instead of running into the wall forever
  let want=Math.atan2(dx,dz);if(n.detT>0){n.detT-=dt;want=n.detA;}n.rot+=clamp(angD(n.rot,want),-8*dt,8*dt);const s=Math.min(spd,d/dt);const nx=n.pos.x+Math.sin(n.rot)*s*dt,nz=n.pos.z+Math.cos(n.rot)*s*dt;
  if(!n.swims&&inPond(nx,nz,1.05)){if(inPond(tx,tz,1.12)){n.spd=0;n.atShore=true;return false;}
-  const rx=(n.pos.x-POND.x)/POND.rx,rz=(n.pos.z-POND.z)/POND.rz;let ux=-rz*POND.rx,uz=rx*POND.rz;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;if(ux*dx+uz*dz<0){ux=-ux;uz=-uz;}
-  const ox=n.pos.x+ux*s*dt,oz=n.pos.z+uz*s*dt;n.rot+=clamp(angD(n.rot,Math.atan2(ux,uz)),-8*dt,8*dt);if(inPond(ox,oz,1.02)){const k=1.06/Math.sqrt(rx*rx+rz*rz);n.pos.x=POND.x+rx*POND.rx*k;n.pos.z=POND.z+rz*POND.rz*k;}else{n.pos.x=ox;n.pos.z=oz;}n.spd=s;n.atShore=false;return false;}
+  /* slide along the shore: keep whichever half of the step stays dry; if neither does, step back from the water */
+  if(!inPond(nx,n.pos.z,1.05))n.pos.x=nx;else if(!inPond(n.pos.x,nz,1.05))n.pos.z=nz;else{const sd=n.pos.z<rivZ(n.pos.x)?-1:1;if(Math.abs(n.pos.z-rivZ(n.pos.x))<17)n.pos.z+=sd*s*dt;else{n.pos.x-=Math.sin(n.rot)*s*dt;n.pos.z-=Math.cos(n.rot)*s*dt;}}
+  n.spd=s;n.atShore=false;return false;}
  n.atShore=false;const px=n.pos.x,pz=n.pos.z;n.pos.x=nx;n.pos.z=nz;collide(n.pos,.28,0);const mv=Math.hypot(n.pos.x-px,n.pos.z-pz);n.spd=Math.min(s,mv/Math.max(dt,1e-4));
  if(s>.6&&mv<s*dt*.35){n.stuckT=(n.stuckT||0)+dt;if(n.stuckT>.3){n.stuckT=0;n.stuckN=(n.stuckN||0)+1;n.detA=n.rot+(n.stuckN%2?1:-1)*rand(1.2,1.9);n.detT=rand(.6,1.1);}}else{n.stuckT=Math.max(0,(n.stuckT||0)-dt);if(n.stuckT===0&&n.detT<=0)n.stuckN=0;}
  return d<.35;}
@@ -293,7 +294,7 @@ function objUpdate(o,dt){if(o.gone){if(o.respawn&&G.t>o.respawn){o.gone=false;o.
   if(o.kind==='frisbee'&&o.pos.y>.08){o.vel.y-=(o.vel.y>0?10:3.2)*dt;o.vel.y=Math.max(o.vel.y,-1.6);o.vel.x*=Math.exp(-.25*dt);o.vel.z*=Math.exp(-.25*dt);const cv=o.curve||0;const vx=o.vel.x,vz=o.vel.z;o.vel.x=vx*Math.cos(cv*dt)-vz*Math.sin(cv*dt);o.vel.z=vx*Math.sin(cv*dt)+vz*Math.cos(cv*dt);o.vel.y+=18*dt;}
   if(sp>2.5){for(const n of NPCS){if(n.active===false||o.hitSet.has(n.id))continue;const h0=n.h2||1.85;if(Math.hypot(n.pos.x-o.pos.x,n.pos.z-o.pos.z)<.55&&o.pos.y>.2&&o.pos.y<h0+.1){o.hitSet.add(n.id);bonk(n,o);if((o.mass||0)>=1.2&&sp>5)blastNPC(n,o.pos.x-o.vel.x*.2,o.pos.z-o.vel.z*.2,sp*.8,`Flattened ${n.name} with ${o.name.replace(/^(.*?)'s /,'')}`);o.vel.multiplyScalar(-.3);o.vel.y=Math.abs(o.vel.y)+1;break;}}
    if(sp>4)for(const c of ALLCARS()){if(o.hitSet.has(c))continue;if(Math.hypot(c.pos.x-o.pos.x,c.pos.z-o.pos.z)<1.3&&o.pos.y<c.roofY+.3){o.hitSet.add(c);if(c.parked)carAlarm(c);else if(c.hornCD<=0){c.hornCD=2;sHorn(c.pos);say(c,'block');}sTone(c.pos,600,300,.08,'square',.2);o.vel.multiplyScalar(-.25);break;}}}}
- o.vel.y-=18*dt;o.pos.addScaledVector(o.vel,dt);const gy=inPond(o.pos.x,o.pos.z,.95)?-.05:surfaceY(o.pos.x,o.pos.z,o.pos.y);
+ o.vel.y-=18*dt;o.pos.addScaledVector(o.vel,dt);const gy=inPond(o.pos.x,o.pos.z,.95)?wY(o.pos.x,o.pos.z)-.09:surfaceY(o.pos.x,o.pos.z,o.pos.y);
  if(o.pos.y<=gy){o.pos.y=gy;if(o.vel.y<-2.5){o.vel.y*=-(o.kind==='ball'?.6:.25);}else o.vel.y=0;const fr=Math.exp(-(o.kind==='ball'?1.2:7)*dt);o.vel.x*=fr;o.vel.z*=fr;o.spin*=fr;
   if(inPond(o.pos.x,o.pos.z,.95)){o.vel.x+=Math.sin(G.t+o.pos.z)*.1*dt;}
   if(o.vel.lengthSq()<.004&&o.vel.y===0){o.rest=true;if(o.thrown){o.thrown=false;dogFetch(o);}}}

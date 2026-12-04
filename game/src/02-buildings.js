@@ -1,10 +1,10 @@
-/* ---------- office ---------- */
-{const W=14,H=14;const om=new THREE.MeshStandardMaterial({map:TX.office,emissiveMap:TX.office,emissive:col(0xffe2a8),emissiveIntensity:0,roughness:.35,metalness:.3,color:col(0xffffff)});windowMats.push(om);
+/* ---------- office (moved east, out of the river: 110 m east, 37 m south) ---------- */
+rvMove(110,37,()=>{const W=14,H=14;const om=new THREE.MeshStandardMaterial({map:TX.office,emissiveMap:TX.office,emissive:col(0xffe2a8),emissiveIntensity:0,roughness:.35,metalness:.3,color:col(0xffffff)});windowMats.push(om);
  const g=new THREE.BoxGeometry(W,H,W);scaleUV(g,2,2);const b=mesh(g,om,53,H/2,0);blockers.push(b);addCol(46,60,-7,7,14.6);
  box(W+.4,.6,W+.4,M(0x3b4148),53,H+.3,0);box(2.5,.2,4,M(0x3b4148),45,3.2,0);
  box(.1,2.6,2.4,M(0x1d2a33,{roughness:.05,metalness:.7}),45.95,1.3,0,scene,false);
  const st=signTex('WESTHAVEN FINANCIAL GROUP','#1f2a33','#e8e4d8',1024,120,'600 64px Inter, Arial');const sg=mesh(new THREE.PlaneGeometry(9,1.05),new THREE.MeshStandardMaterial({map:st,roughness:.5}),45.93,4.3,0,scene,false);sg.rotation.y=-Math.PI/2;
-}
+});
 
 /* ---------- market ---------- */
 const doorPanels=[];let doorCol;
@@ -52,7 +52,8 @@ const STAGE={x:-8,z:35.9};
  const ks=signTex('KARAOKE w/ T-BONE · 10 AM & 6 PM','#111111','#ff8a1f',1024,110,'900 56px Inter, Arial');const ksm=mesh(new THREE.PlaneGeometry(2.6,.28),new THREE.MeshBasicMaterial({map:ks}),-12.4,1.2,37.46,scene,false);ksm.rotation.y=Math.PI;
 }
 const CHURCH={door:[-44.9,0],rope:{x:-44.75,z:1.05}};let BELL;
-{const stone=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xb9b2a4),roughness:.95});const ng=new THREE.BoxGeometry(12,6,9);scaleUV(ng,4,2);const nave=mesh(ng,stone,-54,3,0);blockers.push(nave);addCol(-60,-48,-4.5,4.5,6).top=(x,z)=>6+3.4*Math.max(0,1-Math.abs(z)/5.1);
+/* St. Brendan's moved west, out of the river, to face the west road */
+rvMove(-112,26.5,()=>{const stone=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xb9b2a4),roughness:.95});const ng=new THREE.BoxGeometry(12,6,9);scaleUV(ng,4,2);const nave=mesh(ng,stone,-54,3,0);blockers.push(nave);addCol(-60,-48,-4.5,4.5,6).top=(x,z)=>6+3.4*Math.max(0,1-Math.abs(z)/5.1);
  const sh=new THREE.Shape();sh.moveTo(-5.1,0);sh.lineTo(5.1,0);sh.lineTo(0,3.4);sh.lineTo(-5.1,0);const rg=new THREE.ExtrudeGeometry(sh,{depth:12.6,bevelEnabled:false});const rf=mesh(rg,new THREE.MeshStandardMaterial({map:TX.roof,color:col(0x4a4f56),roughness:.9}),-60.3,6,0);rf.rotation.y=Math.PI/2;blockers.push(rf);
  const tw=mesh(new THREE.BoxGeometry(3,10,3),stone,-46.5,5,0);blockers.push(tw);addCol(-48,-45,-1.5,1.5,10);
  for(const [x,z] of [[-47.8,-1.3],[-45.2,-1.3],[-47.8,1.3],[-45.2,1.3]])box(.3,2.6,.3,stone,x,11.3,z);box(3.2,.3,3.2,stone,-46.5,12.7,0);const sp=cone(2.2,5,new THREE.MeshStandardMaterial({color:col(0x3d434a),roughness:.8}),-46.5,15.3,0,scene,4);sp.rotation.y=Math.PI/4;
@@ -62,21 +63,22 @@ const CHURCH={door:[-44.9,0],rope:{x:-44.75,z:1.05}};let BELL;
  box(.12,2.4,1.4,M(0x5a3420,{roughness:.7}),-44.98,1.2,0);
  const glass=['#c0392b','#2e6fd6','#f2c418','#27ae60','#8e44ad'];for(let i=0;i<4;i++)for(const z of [-4.53,4.53]){const t=ctex(64,128,(g,w,h)=>{for(let k=0;k<24;k++){g.fillStyle=pick(glass);g.fillRect((k%4)*16,Math.floor(k/4)*22,16,22);}g.strokeStyle='#222';g.lineWidth=3;for(let k=0;k<=4;k++){g.beginPath();g.moveTo(k*16,0);g.lineTo(k*16,h);g.stroke();}},false);const wm=mesh(new THREE.PlaneGeometry(1,2.2),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.35,roughness:.2}),-58+i*2.6,3.2,z,scene,false);wm.rotation.y=z>0?0:Math.PI;}
  const cs=signTex("ST. BRENDAN'S",'#e8e2d4','#3a2a1e',1024,140,'700 80px Georgia, serif');const csm=mesh(new THREE.PlaneGeometry(2.6,.36),new THREE.MeshStandardMaterial({map:cs,roughness:.7}),-44.97,3.1,0,scene,false);csm.rotation.y=Math.PI/2;
- strip(-45,-41.5,-1,1,.015,new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8cdb8)}),2);
+ strip(-45,-34.5,-1,1,.015,new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8cdb8)}),2);
  box(.8,.05,.5,M(0xe8e2d4),-43.6,.75,-2.7);for(const s of [-1,1])box(.05,.75,.4,M(0x6b4a2b),-43.6+s*.35,.37,-2.7);addCol(-44.05,-43.15,-2.95,-2.45,.8);
-}
-const CHAIRS=[[-6,-9.8],[-4.8,-9.8],[-3.6,-9.8],[-2.4,-9.8],[-1.2,-9.8]];
+});
+CHURCH.door[0]-=112;CHURCH.door[1]+=26.5;CHURCH.rope.x-=112;CHURCH.rope.z+=26.5;
+const CHAIRS=[[-6,-17.4],[-4.8,-17.4],[-3.6,-17.4],[-2.4,-17.4],[-1.2,-17.4]];
 for(const c of CHAIRS){const g=new THREE.Group();g.position.set(c[0],0,c[1]);g.rotation.y=Math.PI;scene.add(g);const m=M(0x8a9096,{metalness:.5,roughness:.4});box(.42,.04,.4,m,0,.45,0,g);box(.42,.4,.04,m,0,.68,-.2,g);for(const a of [[-.19,-.18],[.19,-.18],[-.19,.18],[.19,.18]])box(.03,.45,.03,m,a[0],.22,a[1],g);}
 const TRAIN={cx:-26.4,cz:-34.4,rx:1.9,rz:1.1,th:0,lap0:0,state:'run',t:0,stallAt:rand(5.2,6.05),cars:[]};
 {const rm=M(0x5a5a5e,{metalness:.6,roughness:.4});for(const [a,b] of [[.955,.985],[1.045,1.075]]){const r=mesh(new THREE.RingGeometry(a,b,72),rm,TRAIN.cx,.025,TRAIN.cz,scene,false);r.rotation.x=-Math.PI/2;r.scale.set(TRAIN.rx,TRAIN.rz,1);}
  const tie=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.02,.2),M(0x5b4636),48);const o=new THREE.Object3D();for(let i=0;i<48;i++){const a=i/48*Math.PI*2;o.position.set(TRAIN.cx+Math.cos(a)*TRAIN.rx,.015,TRAIN.cz+Math.sin(a)*TRAIN.rz);o.rotation.set(0,Math.atan2(-Math.sin(a)*TRAIN.rx,Math.cos(a)*TRAIN.rz)+Math.PI/2,0);o.updateMatrix();tie.setMatrixAt(i,o.matrix);}scene.add(tie);
  const mk=(i)=>{const g=new THREE.Group();scene.add(g);if(i===0){box(.18,.16,.34,M(0x1a1a1a,{metalness:.5,roughness:.4}),0,.12,0,g);box(.18,.12,.12,M(0x8b1a1a),0,.25,-.1,g);cyl(.03,.03,.1,M(0x1a1a1a),0,.25,.12,g,8);box(.19,.03,.35,M(0xd4a62a,{metalness:1}),0,.05,0,g);}else{box(.16,.13,.28,M(i===1?0xc0392b:0x27ae60,{roughness:.5}),0,.1,0,g);box(.17,.02,.29,M(0x222222),0,.04,0,g);}g.traverse(x=>{if(x.isMesh)x.castShadow=true;});return {g,tilt:0,off:0};};
  for(let i=0;i<3;i++)TRAIN.cars.push(mk(i));}
-const CAMDATA=[[1,24.1,2.15,-35.75,0],[2,26.9,2.15,-35.75,-Math.PI/2],[3,28.3,1.5,-31.9,-1.94],[4,16.4,2.2,36.78,Math.PI],[5,45.85,2.3,5,-Math.PI/2],[6,-31,2.1,.3,Math.PI/2],[7,-44.9,2.6,-1.75,Math.PI/2]];
+const CAMDATA=[[1,24.1,2.15,-35.75,0],[2,26.9,2.15,-35.75,-Math.PI/2],[3,28.3,1.5,-31.9,-1.94],[4,16.4,2.2,36.78,Math.PI],[5,-95.3,2.3,16,Math.PI/2],[6,-31,2.1,.3,Math.PI/2],[7,-44.9,2.6,-17.6,0]];
 /* ---------- construction site, hydrants, HOA ---------- */
 const HYD=[];
 box(1,.05,.5,M(0x8b5a2b),-36.4,.78,33.6);for(const s of [-1,1])box(.05,.78,.45,M(0x5a3c24),-36.4+s*.45,.39,33.6);addCol(-36.95,-35.85,33.3,33.9,.8);
-{const dirt=new THREE.MeshStandardMaterial({color:col(0x9a7b55),roughness:1,map:TX.concrete});strip(44,62,12,28,.016,dirt,3);
+{/* Kowalski Hardware and its yard moved to the east edge, out of the river */rvMove(110,68,()=>{const dirt=new THREE.MeshStandardMaterial({color:col(0x9a7b55),roughness:1,map:TX.concrete});strip(44,62,12,28,.016,dirt,3);
  const fm=new THREE.MeshStandardMaterial({color:col(0x9aa0a6),wireframe:true});
  for(const [x0,z0,x1,z1] of [[44,28,62,28],[62,12,62,28]]){const len=Math.hypot(x1-x0,z1-z0);const f=mesh(new THREE.PlaneGeometry(len,1.8,Math.round(len*4),7),fm,(x0+x1)/2,.9,(z0+z1)/2,scene,false);f.rotation.y=-Math.atan2(z1-z0,x1-x0);
   for(let t=0;t<=len;t+=3)cyl(.04,.04,1.9,M(0x8a9096,{metalness:.6}),lerp(x0,x1,t/len),.95,lerp(z0,z1,t/len),scene,6);}
@@ -88,14 +90,14 @@ box(1,.05,.5,M(0x8b5a2b),-36.4,.78,33.6);for(const s of [-1,1])box(.05,.78,.45,M
   box(.08,2.2,1.2,M(0x3a2a1e),55.96,1.1,15);for(const z of [13,17])box(.06,1.2,1.4,sharedWin,55.97,1.8,z);const hs=signTex('KOWALSKI HARDWARE · EST. 1957','#f4efe2','#8b1a1a',1024,120,'900 54px Georgia, serif');const hsm=mesh(new THREE.PlaneGeometry(5.4,.64),new THREE.MeshStandardMaterial({map:hs,roughness:.6}),55.94,2.9,15,scene,false);hsm.rotation.y=-Math.PI/2;}
  {const m=cyl(.55,.75,1.3,M(0xe07a1f,{roughness:.5}),47.5,1.4,24);m.rotation.z=.6;box(1.4,.7,1,M(0x444444),47.5,.35,24);addCol(46.7,48.3,23.4,24.6,1.8);}
  cyl(.18,.16,.4,M(0xe8e8e8),54,.2,22.4);
- const sgn=signTex('KOWALSKI HARDWARE · LUMBER YARD','#f2b705','#1a1a1a',1024,140,'800 52px Inter, Arial');const sg=mesh(new THREE.PlaneGeometry(4.5,.62),new THREE.MeshStandardMaterial({map:sgn,roughness:.6}),53,1.5,27.85,scene,false);sg.rotation.y=Math.PI;
+ const sgn=signTex('KOWALSKI HARDWARE · LUMBER YARD','#f2b705','#1a1a1a',1024,140,'800 52px Inter, Arial');const sg=mesh(new THREE.PlaneGeometry(4.5,.62),new THREE.MeshStandardMaterial({map:sgn,roughness:.6}),53,1.5,27.85,scene,false);sg.rotation.y=Math.PI;});
  // dumpster behind the market
  box(3,1.4,1.6,M(0x2f5d3a,{roughness:.6,metalness:.3}),12,.7,53.2);box(3.1,.08,1.7,M(0x24472c),12,1.44,53.2);addCol(10.5,13.5,52.4,54,1.5);
  // hydrants
  for(const [x,z] of [[-6,-30.9],[5,30.9],[40.9,-20],[-40.9,10]]){const r=M(0xc8231b,{roughness:.45,metalness:.2}),hg=new THREE.Group();hg.position.set(x,0,z);scene.add(hg);lathe('hyd',[[0,0],[.2,0],[.2,.06],[.16,.09],[.15,.12],[.13,.14],[.13,.5],[.16,.52],[.16,.56],[.13,.6],[.12,.66],[.08,.74],[.04,.76],[.04,.8],[.06,.82],[0,.84]],r,0,0,0,hg,14);for(const s of [-1,1]){const n=cyl(.055,.055,.12,r,s*.15,.42,0,hg,10);n.rotation.z=Math.PI/2;const c=cyl(.07,.07,.04,M(0xb5b9bd,{metalness:.7,roughness:.35}),s*.22,.42,0,hg,6);c.rotation.z=Math.PI/2;}const fc=cyl(.08,.08,.1,r,0,.4,.15,hg,10);fc.rotation.x=Math.PI/2;cyl(.095,.095,.04,M(0xb5b9bd,{metalness:.7,roughness:.35}),0,.4,.21,hg,6).rotation.x=Math.PI/2;mergeDeep(hg);addCol(x-.18,x+.18,z-.18,z+.18,.8);HYD.push({x,z,on:0,sndT:0});}
  // HOA table
- const tw=M(0xe9e6df);box(1.8,.05,.8,tw,-4,.76,-12);for(const s of [-1,1])for(const t of [-1,1])box(.04,.76,.04,M(0x333333),-4+s*.8,.38,-12+t*.33);addCol(-4.9,-3.1,-12.4,-11.6,.8);
- const ht=signTex('HOA MEETING · 7 PM','#ffffff','#1b3a5c',1024,150,'800 70px Inter, Arial');const hs=mesh(new THREE.PlaneGeometry(1.6,.24),new THREE.MeshStandardMaterial({map:ht,roughness:.6}),-4,.62,-11.59,scene,false);
+ const tw=M(0xe9e6df);box(1.8,.05,.8,tw,-4,.76,-19.6);for(const s of [-1,1])for(const t of [-1,1])box(.04,.76,.04,M(0x333333),-4+s*.8,.38,-19.6+t*.33);addCol(-4.9,-3.1,-20,-19.2,.8);
+ const ht=signTex('HOA MEETING · 7 PM','#ffffff','#1b3a5c',1024,150,'800 70px Inter, Arial');const hs=mesh(new THREE.PlaneGeometry(1.6,.24),new THREE.MeshStandardMaterial({map:ht,roughness:.6}),-4,.62,-19.19,scene,false);
 }
 /* ---------- greater Westhaven: districts ---------- */
 function mergeStatic(grp){grp.updateMatrixWorld(true);const by=new Map();
@@ -178,7 +180,8 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
 const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0x5a4a3c,0x2d5d3c],[0xd9c9b8,0x463d36,0x6e2f4f],[0xdfe8e1,0x3d4a44,0x8c6b2a],[0xf3d9c4,0x584340,0x234a3c],[0xd0cfc9,0x3b4048,0x7b3d2b]];
 {const bg=dist2('maple');let i=0;
  for(const x of [-62,-79,-96,-113,-130]){house(x,-39.5,1,...HC2[i++%7],bg);house(x,-106.5,-1,...HC2[i++%7],bg);}
- for(const x of [-74,-91,-108,-125,-142]){house(x,-12.5,-1,...HC2[i++%7],bg);house(x,12.5,1,...HC2[i++%7],bg);}
+ /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
+ house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
  bldg(bg,-132,-92,-86,-66,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'s',label:'SCHOOL'});
  strip(-88,-64,-90,-60,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9b08a)}),3);
  // playground
@@ -232,13 +235,15 @@ const ACHQ={x:-32,z:97};
  mergeStatic(bg);}
 // ---- east: burger barn, warehouses, junkyard ----
 {const bg=dist2('east');
- bldg(bg,70,84,-16,-2,4.5,0xe9b44c,{map:TX.siding,front:'e',sign:'BURGER BARN',signBg:'#8a2a22',signFg:'#f9d65c',awning:0x8a2a22,label:'BURGERS'});
- strip(64,87,2,26,.013,asph,8);
+ /* Burger Barn moved to the west edge, out of the river (242 m west, 26 m north) */
+ bldg(bg,-172,-158,-42,-28,4.5,0xe9b44c,{map:TX.siding,front:'e',sign:'BURGER BARN',signBg:'#8a2a22',signFg:'#f9d65c',awning:0x8a2a22,label:'BURGERS'});
+ strip(-176,-152,-62,-44,.013,asph,8);strip(-157.5,-146.5,-38,-32,.013,asph,8);
  // basketball court
  strip(68,84,34,50,.013,new THREE.MeshStandardMaterial({color:col(0x3f6e8a),roughness:.9}),4);for(const z of [34.6,49.4]){box(.15,3,.15,M(0x555555),76,1.5,z,bg);box(1.8,1.1,.08,M(0xf4f4f4),76,3.3,z+(z<40?.3:-.3),bg);}occupy(67,85,33,51);
- bldg(bg,100,140,-18,10,9,0x8a8f94,{map:TX.concrete,rep:6,shop:false,sign:'WESTHAVEN SHIPPING CO.',signBg:'#2b3a4a',front:'w',signY:7,label:'WAREHOUSE'});
- for(let i=0;i<3;i++)box(.12,5,4.4,M(0x6b7178),99.9,2.5,-12+i*8,bg);
- bldg(bg,100,126,20,48,8,0x9c8a72,{map:TX.concrete,rep:6,shop:false,front:'w',sign:'COLD STORAGE',signBg:'#1d3b5a',signY:6.5,label:'COLD STORAGE'});
+ /* the shipping warehouse moved to the east edge, out of the river */
+ bldg(bg,156,174,-72,-32,9,0x8a8f94,{map:TX.concrete,rep:6,shop:false,sign:'WESTHAVEN SHIPPING CO.',signBg:'#2b3a4a',front:'w',signY:7,label:'WAREHOUSE'});
+ for(let i=0;i<3;i++)box(.12,5,4.4,M(0x6b7178),155.9,2.5,-64+i*12,bg);
+ bldg(bg,100,126,22,48,8,0x9c8a72,{map:TX.concrete,rep:6,shop:false,front:'w',sign:'COLD STORAGE',signBg:'#1d3b5a',signY:6.5,label:'COLD STORAGE'});
  // junkyard
  const jm=[0x7a3b2b,0x4a5a6a,0x6a6a3a,0x5a4a5a,0x8a6a3a];for(let i=0;i<14;i++){const x=rand(130,144),z=rand(24,68),n=1+Math.floor(Math.random()*3);if(z>32&&z<56&&x<142)continue;for(let j=0;j<n;j++){const b=box(1.8,.9,4,M(pick(jm),{roughness:.8,metalness:.3}),x+rand(-.3,.3),.45+j*.92,z+rand(-.3,.3),bg);b.rotation.y=rand(-.4,.4);}addCol(x-1.1,x+1.1,z-2.1,z+2.1,n*.92);}
  const jf=M(0x6b5a4a,{roughness:.9});box(.2,2.6,12,jf,128,1.3,28,bg);box(.2,2.6,16,jf,128,1.3,62,bg);for(const z of [34,54])box(.35,3,.35,M(0x3a3a3a),128,1.5,z,bg);addCol(127.9,128.1,22,34,2.6);addCol(127.9,128.1,54,70,2.6);BIG.push({x:137,z:46,name:'JUNKYARD'});occupy(127,147,20,71);
@@ -246,10 +251,10 @@ const ACHQ={x:-32,z:97};
  for(let i=0;i<10;i++){const s=1-i/12;box(.12,3,.12,M(0xc0201e),118+(-1.2*s),1.5+i*3,100+(-1.2*s),bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100-1.2*s,bg);box(.12,3,.12,M(0xc0201e),118-1.2*s,1.5+i*3,100+1.2*s,bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100+1.2*s,bg);}
  addCol(116.6,119.4,98.6,101.4,30).noStand=true;occupy(115,121,97,103);
  mergeStatic(bg);}
-occupy(-64,-42,-24,-10);occupy(-93,-61,-95,-69);// pickleball court and mini golf (built later)
+occupy(-174,-152,35,48);occupy(-93,-61,-95,-69);// pickleball court and mini golf (built later)
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 // ---- scenery: forests, border, invisible edge ----
-occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(64,87,2,26);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
+occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 for(const r of PLX)occupy(...r);
 {let n=0;for(let i=0;i<3200&&n<420;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_N,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3)||inPond(x,z,1.5)||onTrail(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
  for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_N-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_N,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;}tree(x,z,rand(1.3,2.2),false);}

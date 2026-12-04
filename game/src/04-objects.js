@@ -102,11 +102,11 @@ for(let i=0;i<4;i++)addObj('apple','Apple',24+i*.28-.4,.9,34.3+(i%2)*.2,'linda',
 
 addObj('chainsaw','Chainsaw',50,.82,17,'hank',{tool:true,rotY:.3});
 addObj('wrench','Wrench',52.6,.82,17,'hank',{tool:true,rotY:1.2});
-addObj('toolbox','Toolbox',51.4,0,18.4,'hank',{});
-addObj('paintcan','Red paint',55,0,20,'hank',{paint:0xd63a2f});addObj('paintcan','Blue paint',55.6,0,20.5,'hank',{paint:0x2e6fd6});addObj('paintcan','Yellow paint',56.2,0,20,'hank',{paint:0xf2c418});
-addObj('roadsign','Road work sign',44.6,0,11.6,'hank',{});
-addObj('megaphone',"Linda's megaphone",-3.4,.79,-12,'barbara',{tool:true,rotY:.4});
-addObj('hotdog','Hot dog',-4.5,.79,-12.1,'barbara',{food:true});
+addObj('toolbox','Toolbox',161.4,0,86.4,'hank',{});
+addObj('paintcan','Red paint',165,0,88,'hank',{paint:0xd63a2f});addObj('paintcan','Blue paint',165.6,0,88.5,'hank',{paint:0x2e6fd6});addObj('paintcan','Yellow paint',166.2,0,88,'hank',{paint:0xf2c418});
+addObj('roadsign','Road work sign',155.6,0,80.6,'hank',{});
+addObj('megaphone',"Linda's megaphone",-3.4,.79,-19.6,'barbara',{tool:true,rotY:.4});
+addObj('hotdog','Hot dog',-4.5,.79,-19.7,'barbara',{food:true});
 for(let i=0;i<3;i++)addObj('banana','Banana',25+i*.22,.9,34.75,'linda',{food:true,slippery:true});
 addObj('grill',"T-Bone's grill",-38.2,0,33.2,'todd',{});addObj('grill','Park grill',-24,0,-12,'none',{});addObj('grill',"Gary's grill",29.2,0,-34,'gary',{});
 for(const x of [-12.6,-3.4])addObj('torch','Tiki torch',x,0,34.8,'todd',{tool:true});addObj('torch','Tiki torch',-38.6,0,35.6,'todd',{tool:true});

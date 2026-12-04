@@ -119,7 +119,7 @@ DET.tick.push(()=>{HL.shared.emissiveIntensity=isNight()?1.6:.6;const c=DRV.car;
 /* a lifted car rides the forks */
 DET.tick.push(()=>{const c=VEH2.forklift;const o=c&&c.liftCar;if(!o)return;const fx=Math.sin(c.hd),fz=Math.cos(c.hd),L=o.lift;o.hd=c.hd+L.dh;o.pos.set(c.pos.x+fx*L.al+fz*L.lt,0,c.pos.z+fz*L.al-fx*L.lt);o.g.position.set(o.pos.x,c.forkY*1.4,o.pos.z);o.g.rotation.y=o.hd;o.dir={x:Math.sin(o.hd),z:Math.cos(o.hd)};});
 /* lumber yard stock: things a forklift is for */
-for(const [k,n,x,z,ry] of [['pallet','Pallet',56.5,18.6,0],['crate','Crate of nails',56.5,18.6,0],['crate','Crate of “misc.”',57.6,21.4,.3],['pallet','Pallet',55.2,23.6,1.57],['crate','Crate of hinges',59,17.2,-.2]]){const o=addObj(k,n,x,k==='crate'&&n==='Crate of nails'?.15:0,z,'none',{rotY:ry});if(o.kind==='crate'&&o.pos.y>0)o.rest=false;}
+for(const [k,n,x,z,ry] of [['pallet','Pallet',166.5,86.6,0],['crate','Crate of nails',166.5,86.6,0],['crate','Crate of “misc.”',167.6,89.4,.3],['pallet','Pallet',165.2,91.6,1.57],['crate','Crate of hinges',169,85.2,-.2]]){const o=addObj(k,n,x,k==='crate'&&n==='Crate of nails'?.15:0,z,'none',{rotY:ry});if(o.kind==='crate'&&o.pos.y>0)o.rest=false;}
 /* ---- bailing out: a car you leave at speed keeps going until friction or something solid stops it ---- */
 const COAST=[];
 {const _ex=exitCar;exitCar=function(){const c=DRV.car;const sp=c?(c.vel?c.vel.length():Math.abs(c.sp||0)):0;const vel=c&&c.vel?c.vel.clone():c?V(Math.sin(c.hd)*(c.sp||0),0,Math.cos(c.hd)*(c.sp||0)):null;

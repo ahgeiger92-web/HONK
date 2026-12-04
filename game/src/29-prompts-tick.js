@@ -86,7 +86,7 @@ function careerReview(){const s=SHIFT.served,sc=SHIFT.scared;SAVE.shiftsN++;let 
  persist();return msg;}
 
 /* ---------------- businesses ---------------- */
-const BIZ=[{id:'wash',name:'Spotless Car Wash',price:600,inc:[35,60],x:100,z:-106,staff:'Kenny'},{id:'gas',name:'Gas-N-Go',price:1500,inc:[80,140],x:110,z:-92,staff:'Dottie'},{id:'threads',name:'Feathers & Threads',price:2200,inc:[110,180],x:84,z:-30,staff:'Paulette'},{id:'burger',name:'Burger Barn',price:2800,inc:[150,240],x:86,z:-9,staff:'Gus'},{id:'pawn',name:'Pawn & Loan',price:3800,inc:[180,300],x:60,z:-30,staff:'Vic'}];
+const BIZ=[{id:'wash',name:'Spotless Car Wash',price:600,inc:[35,60],x:100,z:-106,staff:'Kenny'},{id:'gas',name:'Gas-N-Go',price:1500,inc:[80,140],x:110,z:-92,staff:'Dottie'},{id:'threads',name:'Feathers & Threads',price:2200,inc:[110,180],x:84,z:-30,staff:'Paulette'},{id:'burger',name:'Burger Barn',price:2800,inc:[150,240],x:-156,z:-35,staff:'Gus'},{id:'pawn',name:'Pawn & Loan',price:3800,inc:[180,300],x:60,z:-30,staff:'Vic'}];
 function realtorDlg(){const opts=BIZ.filter(b=>!SAVE.biz[b.id]).map(b=>[`${b.name} — $${b.price.toLocaleString()} · est. $${b.inc[0]}–${b.inc[1]}/day`,()=>setTimeout(()=>contractDlg(b),60)]);
  showDlg('Sharon Pratt · Pratt Realty',opts.length?'“Commercial listings in Westhaven. Cash offers only. I’ve been told that won’t be a problem.”':'“You own everything I have listed. I’ll call you if anything comes up.”',opts);}
 function buyBiz(b){const close=Math.round(b.price*.03),tot=b.price+close;if(SAVE.cash<tot){toast(`<em>Pratt Realty</em>“It has to be cash. You’re $${(tot-SAVE.cash).toLocaleString()} short.”`,'bad');return false;}SAVE.cash-=tot;SAVE.biz[b.id]={day:G.day,pay:0};persist();sTone(null,523,784,.4,'triangle',.12);
@@ -609,7 +609,7 @@ function fbUpdate(dt){if(!FB.on)return;G.cut=Math.max(G.cut,.05);goose.speed=0;c
    ===================================================================== */
 const D1F={honk:0,h0:null,start:null,shopNote:0};
 const D1=[
- {t:'Take a walk',d:'WASD to walk, Shift to sprint. You live in a nest on the west bank of the pond.',done:()=>D1F.start&&Math.hypot(goose.pos.x-D1F.start.x,goose.pos.z-D1F.start.z)>8},
+ {t:'Take a walk',d:'WASD to walk, Shift to sprint. You live in a nest on the south bank of the river.',done:()=>D1F.start&&Math.hypot(goose.pos.x-D1F.start.x,goose.pos.z-D1F.start.z)>8},
  {t:'Honk at someone',d:'Q to honk. Get close enough that they take it personally.',done:()=>D1F.honk},
  {t:'Eat something',d:'You’re hungry. Pick food up with E, eat it with R. Benches, picnic tables and the market all have food.',on:()=>{LF.hunger=Math.min(LF.hunger,35);D1F.h0=LF.hunger;},done:()=>D1F.h0!==null&&LF.hunger>D1F.h0+8},
  {t:'Collect 10 bread',d:'Animals pay in bread. You get it by causing trouble.',done:()=>SAVE.bread>=10},

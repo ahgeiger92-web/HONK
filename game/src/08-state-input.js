@@ -100,7 +100,7 @@ const WARD=[
  {id:'sweatband',name:'Sweatband',slot:'head',fx:'Throw everything twice as far.'},
  {id:'dogtag',name:'Dog tag',slot:'neck',fx:'Biscuit never chases you, and she fetches anything you throw.'}];
 const SLOTS=[['head','Head'],['eyes','Face'],['neck','Neck'],['back','Back'],['feet','Feet'],['body','Body']];
-const FOUND=[['skates',59,0,26,'At the hardware yard'],['propeller',25,0,48,'On the market roof. You will need to fly.'],['chef',28.4,0,50,'Somewhere inside the market'],['headphones',-58,0,-22,'In the woods west of town'],['monocle',-6,0,2,'Floating in the pond'],['scarf',-30,0,46.2,'In a backyard on the south side'],['vest',57,0,14,'Near the porta-potty'],['hawaiian',34.5,0,36,'On the roof of a parked car']];
+const FOUND=[['skates',169,0,94,'At the hardware yard'],['propeller',25,0,48,'On the market roof. You will need to fly.'],['chef',28.4,0,50,'Somewhere inside the market'],['headphones',-58,0,-22,'In the woods west of town'],['monocle',-6,wY(-6,2)-.15,2,'Floating in the pond'],['scarf',-30,0,46.2,'In a backyard on the south side'],['vest',57,0,22.6,'Washed up on the riverbank'],['hawaiian',34.5,0,36,'On the roof of a parked car']];
 const EQ=id=>!!SAVE.equip[id]&&!(SAVE.dirt&&SAVE.dirt[id]>=100&&id!=='jumpsuit');
 function unlockedW(id){const m=MISSIONS.find(m=>m.reward===id);return (m&&SAVE.done.includes(m.id))||SAVE.found.includes(id);}
 const FEATHER_OPTS=[['white','Embden white',0],['grey','Greylag grey',3],['toulouse','Toulouse slate',6],['black','Dyed black',10],['pink','Flamingo pink',999,'Plume & Ink'],['teal','Mermaid teal',999,'Plume & Ink'],['gold','Gold leaf',999,'Plume & Ink']];

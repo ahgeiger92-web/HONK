@@ -108,9 +108,9 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  addParked(104,-96,0,'sedan',0x6b6f74);addParked(116,-89,Math.PI,'suv',0x23402e);
  addParked(122,-82,Math.PI/2,'sedan',0xd9822b);addParked(122,-90,Math.PI/2,'pickup',0x4a4f56);
  // burger barn lot
- for(let i=0;i<3;i++)addParked(68+i*6,6,0,pick(['sedan','suv']),pick(lotC));for(let i=0;i<3;i++)addParked(80+i*1.6,20,Math.PI,'moped',[0x7fd1c7,0xf2b8c6,0xf2d27a][i],{label:'a moped'});
+ for(let i=0;i<3;i++)addParked(-172+i*6,-53,0,pick(['sedan','suv']),pick(lotC));for(let i=0;i<3;i++)addParked(-158+i*1.6,-46,Math.PI,'moped',[0x7fd1c7,0xf2b8c6,0xf2d27a][i],{label:'a moped'});
  // houses: driveways (x-3.6,z+7 for face 1; x+3.6,z-7 for face -1)
- const hv=[[-62,-39.5,1,'sedan',0x8d99a6],[-96,-39.5,1,'suv',0x7b1e1e],[-79,-106.5,-1,'pickup',0xe3e3df],[-113,-106.5,-1,'bike',0x2c5fa8],[-91,-12.5,-1,'sedan',0x1e2a3a],[-125,12.5,1,'moped',0xc0392b],[-74,12.5,1,'suv',0x2f4a28],[-142,-12.5,-1,'bike',0xe67e22],[-80,39.5,-1,'pickup',0xa3322a]];
+ const hv=[[-62,-39.5,1,'sedan',0x8d99a6],[-96,-39.5,1,'suv',0x7b1e1e],[-79,-106.5,-1,'pickup',0xe3e3df],[-113,-106.5,-1,'bike',0x2c5fa8],[-80,39.5,-1,'pickup',0xa3322a]];
  for(const [x,z,f,t,h] of hv)addParked(x+(f>0?-3.6:3.6),z+(f>0?7:-7),f>0?0:Math.PI,t,h,t==='bike'?{label:'a bicycle'}:t==='moped'?{label:'a moped'}:{});
  // school bikes
  for(let i=0;i<4;i++)addParked(-120+i*1.4,-63.5,0,'bike',[0xc0392b,0x27ae60,0x2c5fa8,0xf1c40f][i],{label:'a bicycle'});

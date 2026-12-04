@@ -81,11 +81,14 @@ const MAPK=4,MAPO=230;const mm=$('minimap'),mg=mm.getContext('2d');const base=do
  g.fillStyle='#53524e';g.fillRect(X(31.5),X(32),18.5*k,20*k);
  g.strokeStyle='#a08a62';g.lineWidth=2*k;g.beginPath();TRAIL.forEach(([x,z],i)=>i?g.lineTo(X(x),X(z)):g.moveTo(X(x),X(z)));g.stroke();
  g.fillStyle='#3e7d8a';for(const P of WATERS){g.beginPath();g.ellipse(X(P.x),X(P.z),P.rx*k,P.rz*k,0,0,7);g.fill();}
+ /* the river, its bridges and the dam */
+ g.fillStyle='#3e7d8a';g.beginPath();for(let x=-EDGE_X-30;x<=EDGE_X+30;x+=4)g.lineTo(X(x),X(rivZ(x)-13.6));for(let x=EDGE_X+30;x>=-EDGE_X-30;x-=4)g.lineTo(X(x),X(rivZ(x)+13.6));g.closePath();g.fill();
+ g.fillStyle='#53524e';for(const b of BRIDGES)g.fillRect(X(b.x0),X(b.z0),(b.x1-b.x0)*k,(b.z1-b.z0)*k);g.fillStyle='#d8d2c6';g.fillRect(X(DAMX-1.5),X(rivZ(DAMX)-15),3*k,30*k);
  g.fillStyle='#53524e';g.fillRect(X(108),X(-153.6),62*k,30*k);g.fillStyle='#b9b2a4';for(const [x0,x1,z0,z1] of [[10,40,-150,-136],[58,92,-152,-132],[108,170,-186,-154]])g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);
  g.fillStyle='#c9c2b2';for(const x of NHX)g.fillRect(X(x-5),X(NHZ-4),10*k,8*k);for(const x of SHX)g.fillRect(X(x-5),X(SHZ-4),10*k,8*k);
- g.fillStyle='#b08560';g.fillRect(X(8),X(37),22*k,14*k);g.fillStyle='#9a6a4a';g.fillRect(X(-13),X(37.5),10*k,8*k);g.fillStyle='#b9b2a4';g.fillRect(X(-60),X(-4.5),12*k,9*k);g.fillRect(X(-48),X(-1.5),3*k,3*k);g.fillStyle='#b33a2e';g.fillRect(X(56),X(12),6*k,6*k);g.fillStyle='#8a96a3';g.fillRect(X(46),X(-7),14*k,14*k);
+ g.fillStyle='#b08560';g.fillRect(X(8),X(37),22*k,14*k);g.fillStyle='#9a6a4a';g.fillRect(X(-13),X(37.5),10*k,8*k);g.fillStyle='#b9b2a4';g.fillRect(X(-172),X(22),12*k,9*k);g.fillRect(X(-160),X(25),3*k,3*k);g.fillStyle='#b33a2e';g.fillRect(X(166),X(80),6*k,6*k);g.fillStyle='#8a96a3';g.fillRect(X(156),X(30),14*k,14*k);g.fillStyle='#b9b2a4';g.fillRect(X(-103.5),X(12.5),8*k,7*k);
  g.fillStyle='#2f4a28';for(const h of HEDGES)g.fillRect(X(h.x0),X(h.z0),(h.x1-h.x0)*k,(h.z1-h.z0)*k);
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';for(const b of BIG)g.fillText(b.name,X(b.x),X(b.z)+7);g.fillText('MARKET',X(19),X(44.5));g.fillText('TAVERN',X(-8),X(42));g.fillText('CHURCH',X(-54),X(1));g.fillText('HARDWARE',X(53),X(21));g.fillText('OFFICE',X(53),X(1));g.fillText('POND',X(POND.x),X(POND.z)+14);g.fillText('LAKE WESTHAVEN',X(LAKE.x),X(LAKE.z)+7);g.fillText('TRAIL',X(-44),X(-133));g.fillText('GARDEN CTR',X(25),X(-142));g.fillText('COMMUNITY CTR',X(75),X(-141));g.fillText('MALL',X(139),X(-169));g.fillText('SCHOOL',X(-112),X(-75));}
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.8)';g.textAlign='center';for(const b of BIG)g.fillText(b.name,X(b.x),X(b.z)+7);g.fillText('MARKET',X(19),X(44.5));g.fillText('TAVERN',X(-8),X(42));g.fillText('CHURCH',X(-164),X(27));g.fillText('HARDWARE',X(53),X(21));g.fillText('OFFICE',X(53),X(1));g.fillText('POND',X(POND.x),X(POND.z)+14);g.fillText('LAKE WESTHAVEN',X(LAKE.x),X(LAKE.z)+7);g.fillText('TRAIL',X(-44),X(-133));g.fillText('GARDEN CTR',X(25),X(-142));g.fillText('COMMUNITY CTR',X(75),X(-141));g.fillText('MALL',X(139),X(-169));g.fillText('SCHOOL',X(-112),X(-75));}
 /* ---------- waypoints and road directions ----------
    Click the big map to set a waypoint (right-click or K clears it), or use "Set waypoint" in the Missions / Side quests
    tabs. The route follows the road graph (NAV) and is drawn on both maps, with distance and the next turn under the minimap. */
@@ -111,7 +114,7 @@ function wpDraw(P2){if(!WP.on)return;const r=WP.route;if(r.length>1){mg.lineJoin
  const [px,py]=P2(WP.x,WP.z);mg.fillStyle='#4fc3ff';mg.strokeStyle='#0a1e32';mg.lineWidth=2.5;mg.beginPath();mg.moveTo(px,py);mg.arc(px,py-13,8,Math.PI*.8,Math.PI*2.2);mg.closePath();mg.fill();mg.stroke();mg.fillStyle='#0a1e32';mg.beginPath();mg.arc(px,py-13,3,0,7);mg.fill();}
 // where each mission happens (for the "Set waypoint" buttons)
 function missionPos(id){const P={sandwich:()=>ED.pos,home:()=>({x:-24,z:-34}),grocery:()=>({x:19,z:36}),traffic:()=>({x:0,z:-RZ}),dog:()=>DOG.pos,hat:()=>GARY.pos,order:()=>({x:-4,z:-11}),duet:()=>STAGE,rails:()=>({x:TRAIN.cx,z:TRAIN.cz}),conductor:()=>({x:TRAIN.cx,z:TRAIN.cz}),
- burrito:()=>({x:26.7,z:-36.9}),bell:()=>({x:-44.5,z:0}),line:()=>({x:-44.5,z:0}),viral:()=>TYLER.pos,timber:()=>({x:51,z:17}),paint:()=>({x:51,z:17}),geyser:()=>({x:51,z:17}),megaphone:()=>({x:-4,z:-12}),slip:()=>({x:25,z:34.6}),mail:()=>ROSA.pos,pressure:()=>({x:40,z:40}),mistaken:()=>DUNCAN.pos};
+ burrito:()=>({x:26.7,z:-36.9}),bell:()=>({x:-156.5,z:26.5}),line:()=>({x:-156.5,z:26.5}),viral:()=>TYLER.pos,timber:()=>({x:161,z:85}),paint:()=>({x:51,z:17}),geyser:()=>({x:51,z:17}),megaphone:()=>({x:-4,z:-12}),slip:()=>({x:25,z:34.6}),mail:()=>ROSA.pos,pressure:()=>({x:40,z:40}),mistaken:()=>DUNCAN.pos};
  const f=P[id];if(!f)return null;const p=f();return p?{x:p.x,z:p.z}:null;}
 function questGiverPos(g){if(g==='gerald')return {x:PAWN.door.x,z:PAWN.door.z};const a=WILDID[g]||FRIENDS.find(f=>f.id===g);if(a&&a.door)return {x:a.door.x,z:a.door.z};return a&&a.pos?{x:a.pos.x,z:a.pos.z}:null;}
 function toggleBigMap(){G.bigMap=!G.bigMap;MAPV.zoom=1;MAPV.cx=null;MAPV.cz=null;MAPV.drag=null;mapZoomUI();$('mapwrap').classList.toggle('big',G.bigMap);updLegend();if(G.bigMap)unlockPointer();else canvas.focus();}
@@ -130,7 +133,7 @@ function mapMarkInteriors(){if(G.mapMarked)return;G.mapMarked=1;const g=base.get
  const paint=(x0,x1,z0,z1,home)=>{g.fillStyle=home?'#e7a64a':'#d98c3a';g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);g.strokeStyle='#fff3d6';g.lineWidth=3;g.strokeRect(X(x0)+1.5,X(z0)+1.5,(x1-x0)*k-3,(z1-z0)*k-3);};
  for(const I of INTL){const d=I.door;if(!d)continue;const b=BLDR.find(b=>d.x>b[0]-2.5&&d.x<b[1]+2.5&&d.z>b[2]-2.5&&d.z<b[3]+2.5);
   if(b)paint(b[0],b[1],b[2],b[3],I.kind==='home');else{const h=HOUSES.find(h=>Math.abs(h.x-d.x)<6&&Math.abs(h.z-d.z)<7);if(h)paint(h.x-5,h.x+5,h.z-4,h.z+4,I.kind==='home');}}
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';for(const L of [LOTS.used,LOTS.new,PGAR]){g.fillStyle=L===PGAR?'#8a8478':'#7a7a76';g.fillRect(X(L.x0),X(L.z0),(L.x1-L.x0)*k,(L.z1-L.z0)*k);}g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('USED CARS',X(107),X(90)+7);g.fillText('PICKLEBALL',X(-53),X(-17)+7);g.fillText('MINI GOLF',X(-77),X(-82)+7);g.fillText('HOOPS',X(76),X(42)+7);g.fillText('MOTORS',X(134),X(88)+7);g.fillText('PARKING',X(134),X(109.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
+ g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';for(const L of [LOTS.used,LOTS.new,PGAR]){g.fillStyle=L===PGAR?'#8a8478':'#7a7a76';g.fillRect(X(L.x0),X(L.z0),(L.x1-L.x0)*k,(L.z1-L.z0)*k);}g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('USED CARS',X(107),X(90)+7);g.fillText('PICKLEBALL',X(-163),X(41)+7);g.fillText('MINI GOLF',X(-77),X(-82)+7);g.fillText('HOOPS',X(76),X(42)+7);g.fillText('MOTORS',X(134),X(88)+7);g.fillText('PARKING',X(134),X(109.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
  for(const p of POOLS){g.fillStyle='#3fb6d8';g.fillRect(X(p.x0),X(p.z0),(p.x1-p.x0)*k,(p.z1-p.z0)*k);}for(const q of GARAGES){g.fillStyle='#8a8478';g.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*k,(q.z1-q.z0)*k);}}
 /* big map zoom & pan: wheel or +/- buttons zoom (towards the cursor), drag to pan, ⌖ recentres on the goose */
 const MAPV={zoom:1,cx:null,cz:null,drag:null};
@@ -149,8 +152,8 @@ function drawMap(){mapResize();if(G.prison){drawPrisonMap();return;}mapMarkInter
  const mark=(x,z,t)=>{const [px,pz]=P2(x,z);mg.fillStyle='#ff8a1f';mg.beginPath();mg.moveTo(px,pz-14);mg.lineTo(px+8,pz-2);mg.lineTo(px-8,pz-2);mg.fill();};
  const todo=MISSIONS.filter(m=>!SAVE.done.includes(m.id)).slice(0,3).map(m=>m.id);
  if(todo.includes('sandwich'))mark(ED.pos.x,ED.pos.z);if(todo.includes('home'))mark(-24,-34);if(todo.includes('grocery'))mark(19,36);if(todo.includes('traffic'))mark(0,-RZ);if(todo.includes('dog'))mark(DOG.pos.x,DOG.pos.z);if(todo.includes('hat'))mark(GARY.pos.x,GARY.pos.z);
- if(todo.includes('order'))mark(-4,-11);if(todo.includes('duet'))mark(STAGE.x,STAGE.z);if(todo.includes('rails')||todo.includes('conductor'))mark(TRAIN.cx,TRAIN.cz);if(todo.includes('burrito'))mark(26.7,-36.9);if(todo.includes('bell')||todo.includes('line'))mark(-44.5,0);if(todo.includes('grid'))for(const cm of CAMS)if(!cm.broken)mark(cm.x,cm.z);if(todo.includes('viral'))mark(TYLER.pos.x,TYLER.pos.z);
- if(todo.includes('timber')||todo.includes('paint')||todo.includes('geyser'))mark(51,17);if(todo.includes('megaphone'))mark(-4,-12);if(todo.includes('slip'))mark(25,34.6);if(todo.includes('mail'))mark(ROSA.pos.x,ROSA.pos.z);if(todo.includes('pressure'))mark(40,40);if(todo.includes('gang'))for(const f of FRIENDS)if(!f.follow)mark(f.pos.x,f.pos.z);if(todo.includes('mistaken'))mark(DUNCAN.pos.x,DUNCAN.pos.z);
+ if(todo.includes('order'))mark(-4,-11);if(todo.includes('duet'))mark(STAGE.x,STAGE.z);if(todo.includes('rails')||todo.includes('conductor'))mark(TRAIN.cx,TRAIN.cz);if(todo.includes('burrito'))mark(26.7,-36.9);if(todo.includes('bell')||todo.includes('line'))mark(-156.5,26.5);if(todo.includes('grid'))for(const cm of CAMS)if(!cm.broken)mark(cm.x,cm.z);if(todo.includes('viral'))mark(TYLER.pos.x,TYLER.pos.z);
+ if(todo.includes('timber')||todo.includes('paint')||todo.includes('geyser'))mark(161,85);if(todo.includes('megaphone'))mark(-4,-19.6);if(todo.includes('slip'))mark(25,34.6);if(todo.includes('mail'))mark(ROSA.pos.x,ROSA.pos.z);if(todo.includes('pressure'))mark(40,40);if(todo.includes('gang'))for(const f of FRIENDS)if(!f.follow)mark(f.pos.x,f.pos.z);if(todo.includes('mistaken'))mark(DUNCAN.pos.x,DUNCAN.pos.z);
  dot(NEST.x,NEST.z,7,'#e9d29a');
  mapQuests(P2);if(FRANK.active!==false){const [fx,fz]=P2(FRANK.pos.x,FRANK.pos.z);mapBadge(fx,fz,'?','#2ec4b6');}for(const f of FRIENDS){const [fx,fz]=P2(f.pos.x,f.pos.z);mapBadge(fx,fz,'♥','#27ae60');}{const [qx,qz]=P2(REOFFICE.door.x,REOFFICE.door.z-5);mapBadge(qx,qz,'⌂','#2f6b49');}if(HOME.own){const d=REI[HOME.own].door,[hx,hz]=P2(d.x,d.z);mapBadge(hx,hz,'★','#e7a64a');}
  for(const n of NPCS){if(n.active===false)continue;dot(n.pos.x,n.pos.z,6,n.role==='animal'?'#ff4b3e':n.state==='chase'||n.state==='escort'?'#ff6a4d':n.annoy>2?'#ffb357':'#ffffff');}
@@ -167,7 +170,7 @@ function progressText(id){switch(id){
  case 'traffic':return `${P.traffic}/4 cars stopped`;
  case 'dog':return P.dogOn?`Biscuit is chasing you: ${Math.min(10,P.dogT).toFixed(1)}s / 10s`:'Biscuit walks the park loop with Priya';
  case 'hat':return NAMES.hat.heldBy===goose?'Got it. Get to your nest!':'Gary patrols the north sidewalk with binoculars';
- case 'sandwich':return OBJS[0].heldBy===goose?'Got it. Get to your nest!':'Ed is on the bench east of the pond';
+ case 'sandwich':return OBJS[0].heldBy===goose?'Got it. Get to your nest!':'Ed is on his bench by the river';
  case 'pressure':return `${Math.min(4,P.tires)}/4 tires popped`;
  case 'timber':return `${Math.min(3,P.trees)}/3 trees`+(goose.holding&&goose.holding.kind==='chainsaw'?' · click near a tree':' · chainsaw is at the construction site');
  case 'alarm':return 'Fell a tree onto a car, or land on a parked one';
@@ -282,6 +285,6 @@ $('bRestart').onclick=()=>{location.hash='';location.reload();};
 $('bKeys').onclick=keysOpen;$('bKeysBack').onclick=()=>{KEYREB.on=null;$('keysp').classList.add('hidden');};$('bKeysReset').onclick=()=>{KEYB=Object.assign({},KEYDEF);keyRev();try{localStorage.removeItem('honk-keys');}catch(e){}$('keysmsg').textContent='Back to the defaults.';keysUI();relabelStatic();};relabelStatic();
 $('bSet1').onclick=()=>{$('pause').classList.remove('hidden');$('bResume').textContent='Back';G.paused=true;};
 $('bNew').onclick=()=>{initAudio();$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('bResume').textContent='Resume';$('pause').classList.add('hidden');G.paused=false;G.started=true;G.t=0;cam.pos.set(goose.pos.x-8,4,goose.pos.z);canvas.focus();
- setTimeout(()=>toast('<em>Westhaven</em>Your nest is on the west bank of the pond.'),600);setTimeout(()=>d1Start(),2600);};
+ setTimeout(()=>toast('<em>Westhaven</em>Your nest is on the south bank of the river.'),600);setTimeout(()=>d1Start(),2600);};
 $('bResume').addEventListener('click',()=>{if(!G.started){$('pause').classList.add('hidden');G.paused=false;}});
 
