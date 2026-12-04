@@ -65,8 +65,8 @@ function garbUpdateArm(c,dt){const T=c.armT+=dt;let th=c.armTh,ex=c.armExt,gr=c.
 // tip into the hopper. Bins get emptied (and kept in the claw to go back down); anything else stays in the truck
 function garbDump(c){const tg=c.armTg;sNoise(c.pos,{len:.7,type:'lowpass',f:260,vol:.45});if(!tg)return;
  if(tg.npc){const n=tg.thing;n.garbHeld=null;const h=c.hd??Math.atan2(c.dir.x,c.dir.z),r=garbRight(c);
-  // there's no room in the hopper for a person, so the arm throws them clean over the truck
-  n.pos.y=0;if(!ragdollNPC(n,-r.x*5,4.5,-r.z*5)){knockNPC(n,-r.x,-r.z,6);}sayText(n,pick(['AAAAAAA','I WAS STANDING THERE.','This is going in a letter.']),true);c.armTg=null;return;}
+  // in they go. They ride in the hopper, yelling, until you tip it or they climb out
+  garbRide(c,n);c.armTg=null;return;}
  const o=tg.thing;if(o.heldBy!==c){c.armTg=null;return;}
  if(garbIsBin(o)){c.bags++;sTone(c.pos,90,60,.4,'square',.05);const sv=GARB.serviced.get(o)||-1e9;if(c===DRV.car&&G.t-sv>240){GARB.serviced.set(o,G.t);addCash(2,'Emptied a bin');if(!SAVE.det.garbJob){SAVE.det.garbJob=1;persist();toast('<em>Sanitation.</em>The city pays $2 a bin. Direct deposit. Nobody asked for a name.');}}else GARB.serviced.set(o,G.t);return;}
  // anything else goes in the hopper and rides along, out of sight
@@ -76,16 +76,19 @@ function garbLetGo(c){const tg=c.armTg;if(!tg||tg.npc)return;const o=tg.thing;if
  if(c.armBack&&Math.hypot(c.armBack.x-o.pos.x,c.armBack.z-o.pos.z)<3){o.pos.x=c.armBack.x;o.pos.z=c.armBack.z;}o.pos.y=0;if(o.vel)o.vel.set(0,0,0);o.rest=true;if(o.mesh){o.mesh.position.copy(o.pos);o.mesh.rotation.set(0,o.mesh.rotation.y,0);}sNoise(o.pos,{len:.12,type:'lowpass',f:400,vol:.2});c.armTg=null;}
 // R: tip the hopper out the back. The junkyard pays for it; anywhere else is illegal dumping
 const garbAtDump=p=>p.x>128&&p.x<152&&p.z>20&&p.z<66;
-function garbEmpty(c){const n=c.hopper.length+c.bags;if(!n){toast('<em>Hopper’s empty.</em>Go find some garbage. There’s always garbage.');return;}const h=c.hd,bx=c.pos.x-Math.sin(h)*(c.L/2+.9),bz=c.pos.z-Math.cos(h)*(c.L/2+.9);
+function garbEmpty(c){const n=c.hopper.length+c.bags+(c.riders||[]).length;if(!n){toast('<em>Hopper’s empty.</em>Go find some garbage. There’s always garbage.');return;}const h=c.hd,bx=c.pos.x-Math.sin(h)*(c.L/2+.9),bz=c.pos.z-Math.cos(h)*(c.L/2+.9);
  for(const o of c.hopper){o.heldBy=null;o.inHopper=false;o.inClaw=false;o.fkx=o.fky=o.fkz=0;o.pos.set(bx+rand(-.8,.8),1.2,bz+rand(-.8,.8));if(o.mesh){o.mesh.visible=true;o.mesh.position.copy(o.pos);}o.rest=false;if(o.vel)o.vel.set(-Math.sin(h)*rand(1,2.5),rand(.5,1.5),-Math.cos(h)*rand(1,2.5));}
- const bags=c.bags;for(let i=0;i<Math.min(bags*2,14);i++){try{const t=addObj('trash','Garbage',bx+rand(-1.2,1.2),0,bz+rand(-1.2,1.2),'none',{});t.rest=true;}catch(e){}}
+ const bags=c.bags;for(const r of (c.riders||[]).slice())garbUnride(c,r,bx,bz,h);
+ // a hopper is never just what you put in it: everything spills out in a long fan behind the truck
+ const spill=Math.min(6+bags*5+c.hopper.length*2,40);for(let i=0;i<spill;i++){const k=Math.random(),d=rand(.6,3.6+k*2.5),a=h+Math.PI+rand(-.9,.9);try{const t=addObj('trash','Garbage',bx+Math.sin(a)*d*.6+rand(-.4,.4),0,bz+Math.cos(a)*d*.6+rand(-.4,.4),'none',{});t.rest=true;}catch(e){}}
+ for(let i=0;i<3;i++)setTimeout(()=>puff(V(bx+rand(-1,1),.5,bz+rand(-1,1)),5,0x5a5a48),i*180);
  sNoise(V(bx,1,bz),{len:1.2,type:'lowpass',f:220,vol:.55});puff(V(bx,.6,bz),6,0x6b6b5a);
  if(garbAtDump(c.pos)){const pay=c.hopper.length+bags*3;if(pay)addCash(pay,'Junkyard paid for the load');toast(`<em>Dumped at the junkyard.</em>Vic weighs it by looking at it. $${pay}.`);}
  else{chaos(8+n*2,'Illegal dumping',c.pos);toast('<em>Illegal dumping.</em>In the street. In broad daylight. From a city truck.','bad');}
  c.hopper=[];c.bags=0;}
 /* keys and hints while you're driving it */
 {const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.garb){if(code==='KeyE'){if(c.armPh!=='stow'&&c.armPh!=='home')return true;const tg=garbTarget(c);garbStart(c,tg);if(!tg)toast('<em>Nothing in reach.</em>The arm grabs a fistful of air on the right side. Pull up closer.');return true;}if(code==='KeyR'){garbEmpty(c);return true;}}return _k.apply(this,arguments);};}
-{const _h=spHint2;spHint2=function(c){if(c&&c.garb){const tg=c.armPh==='stow'?garbTarget(c):null;const what=tg?(tg.npc?esc(tg.thing.name)+' (a person)':esc(tg.thing.name||tg.thing.kind)):'';const load=c.hopper.length+c.bags;
+{const _h=spHint2;spHint2=function(c){if(c&&c.garb){const tg=c.armPh==='stow'?garbTarget(c):null;const what=tg?(tg.npc?esc(tg.thing.name)+' (a person)':esc(tg.thing.name||tg.thing.kind)):'';const load=c.hopper.length+c.bags+(c.riders||[]).length;
  return ` &nbsp; <span class="kbd">E</span> ${c.armPh!=='stow'?'Arm busy…':tg?'Grab: '+what:'Arm (nothing on the right)'} &nbsp; <span class="kbd">R</span> Tip the hopper${load?` (${load})`:''}`;}return _h.apply(this,arguments);};}
 // the exit/bail wrappers shouldn't let go of a bin mid-air or spill the hopper: put back anything in the claw
 {const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.garb&&c.armTg){if(c.armTg.npc){c.armTg.thing.garbHeld=null;}else garbLetGo(c);c.armPh='home';}return _ex.apply(this,arguments);};}
@@ -118,3 +121,17 @@ DET.tick.push(dt=>{const c=GARB.truck;if(!c||G.prison||INSIDE)return;const mine=
  if(mine&&c.armPh==='stow'){const tg=garbTarget(c);if(tg){GARB.ring.visible=true;GARB.ring.position.set(tg.thing.pos.x,.07,tg.thing.pos.z);GARB.ring.material.color.setHex(tg.npc?0xf06a5a:0x6fd06f);}else GARB.ring.visible=false;}else GARB.ring.visible=false;});
 // a stolen truck still has the beeping
 DET.slow.push(()=>{const c=GARB.truck;if(c&&c===DRV.car&&(c.sp||0)<-.5)sTone(c.pos,1200,1200,.25,'square',.04);});
+
+/* people in the hopper */
+function garbRide(c,n){c.riders=c.riders||[];n.garbHeld=c;n.inTruck=c;n.truckT=0;n.state='hurt';n.stateT=60;if(n.h&&n.h.g)n.h.g.visible=false;c.riders.push(n);
+ sNoise(c.pos,{len:.4,type:'lowpass',f:300,vol:.5});sayText(n,pick(['NOT IN THE TRUCK. NOT IN THE TRUCK.','It is DARK in here.','There is a mattress in here. Why is there a mattress.','I can smell Tuesday.']),true);}
+function garbUnride(c,n,x,z,h,self){c.riders=(c.riders||[]).filter(r=>r!==n);n.garbHeld=null;n.inTruck=null;if(n.h&&n.h.g)n.h.g.visible=true;n.pos.set(x,0,z);if(n.h&&n.h.g)n.h.g.position.copy(n.pos);
+ if(self){n.state='hurt';n.stateT=4;sayText(n,pick(['I climbed out. Nobody help me.','I have a banana peel in my collar.','I’m calling the city. I AM the city. I work for the city.']),true);relAdd(n,-10);return;}
+ const fx=-Math.sin(h),fz=-Math.cos(h);if(!ragdollNPC(n,fx*4+rand(-1,1),3,fz*4+rand(-1,1)))knockNPC(n,fx,fz,5);
+ sayText(n,pick(['AAAAAAA','I WAS IN THERE FOR TWENTY MINUTES.','This is going in a letter.','You dumped me. Like garbage. Which, in fairness.']),true);
+ if(n.pos)chaos(10,`Dumped ${n.name} with the garbage`,n.pos);}
+DET.tick.push(dt=>{for(const c of ALLCARS()){if(!c.riders||!c.riders.length)continue;const h=c.hd??Math.atan2(c.dir.x,c.dir.z);
+ for(const n of c.riders.slice()){n.truckT+=dt;n.state='hurt';n.stateT=Math.max(n.stateT||0,5);n.pos.set(c.pos.x-Math.sin(h)*1.4,0,c.pos.z-Math.cos(h)*1.4);if(n.h&&n.h.g){n.h.g.visible=false;n.h.g.position.copy(n.pos);}
+  if(Math.random()<dt*.12)sayText(n,pick(['HELLO? HELLO?','Let me OUT.','I can hear you breathing. Is that a goose?','Someone’s yogurt is on me.','Stop. Taking. Corners.']));
+  // they get out on their own when the truck stops long enough (or after a while regardless)
+  if((n.truckT>18&&Math.abs(c.v||0)<.3)||n.truckT>60){const r=garbRight(c);garbUnride(c,n,c.pos.x-Math.sin(h)*(c.L/2+.8)+r.x*.6,c.pos.z-Math.cos(h)*(c.L/2+.8)+r.z*.6,h,true);}}}});

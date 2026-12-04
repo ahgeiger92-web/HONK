@@ -4,7 +4,7 @@
 const HP={v:100,lastHit:-99,dead:false,deadT:0,why:''};
 const GOOSEDLINES={car:['Hit by a car. The car is fine.','You lost a game of chicken. To a Buick.','Westhaven traffic: 1. Goose: 0.'],fire:['Well done. Medium-well, actually.','Turns out feathers are flammable.','You smell like a holiday dinner.'],
  boom:['You were the explosion’s closest friend.','You flew. Briefly. Not on purpose.','Somewhere, a car alarm is still going.'],crash:['Seatbelts exist. Thumbs would have helped.','You drove into something harder than you.','The airbag deployed. You do not fit an airbag.'],
- fight:['Tank sends his regards.','You honked at the wrong raccoon.','Prison is hard on a goose.'],other:['Goose down. Literally.','That’ll leave a mark.','Even geese have limits.']};
+ dryer:['Tumble dry, low. You chose high.','Mr. Park is filling out a form.'],bail:['You tucked. You did not roll.','The road won.'],fight:['Tank sends his regards.','You honked at the wrong raccoon.','Prison is hard on a goose.'],other:['Goose down. Literally.','That’ll leave a mark.','Even geese have limits.']};
 function hpEl(){let o=$('goosed');if(o)return o;const st=document.createElement('style');st.textContent=`#goosed{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.05),rgba(0,0,0,.6))}
 #goosed.on{display:flex}#goosed h1{font-family:Anton,Impact,sans-serif;font-size:clamp(64px,13vw,170px);color:#e0262b;letter-spacing:.04em;margin:0;text-shadow:0 4px 0 #2a0505,0 0 40px rgba(0,0,0,.7);transform:scale(1.25);opacity:0;transition:transform 1.2s cubic-bezier(.2,.8,.2,1),opacity .6s}
 #goosed.in h1{transform:scale(1);opacity:1}#goosed p{color:#f3ece0;font:600 clamp(15px,1.8vw,22px) Inter,Arial;margin:6px 0 0;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .8s .9s}#goosed.in p{opacity:1}
@@ -16,7 +16,9 @@ function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt
  HP.v=Math.max(0,HP.v-amt);HP.lastHit=G.t;hpEl();const f=$('hurtfx');f.style.transition='none';f.style.opacity=String(clamp(.25+amt/40,.3,1));void f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity='0';
  if(amt>6)sTone(goose.pos,620,300,.12,'sawtooth',.06);if(HP.v<=0)goosed(why);}
 function healGoose(n){if(HP.dead)return;HP.v=Math.min(100,HP.v+n);}
-function goosed(why){HP.dead=true;HP.deadT=0;HP.why=why;const o=hpEl();$('goosedwhy').textContent=pick(GOOSEDLINES[why]||GOOSEDLINES.other);o.classList.add('on');void o.offsetWidth;o.classList.add('in');$('c').classList.add('goosed');
+const KOTITLE={car:'FLATTENED',fire:'COOKED',boom:'COOKED',crash:'TOTALED',fight:'TENDERIZED',dryer:'TUMBLED',bail:'SKIDDED'};
+function koKind(why){why=String(why||'');return /bail/i.test(why)?'bail':KOTITLE[why]?why:'other';}
+function goosed(why){why=koKind(why);HP.dead=true;HP.deadT=0;HP.why=why;const o=hpEl();o.querySelector('h1').textContent=KOTITLE[why]||'GOOSED';$('goosedwhy').textContent=pick(GOOSEDLINES[why]||GOOSEDLINES.other);o.classList.add('on');void o.offsetWidth;o.classList.add('in');$('c').classList.add('goosed');
  if(DRV.car){const c=DRV.car;exitCar();if(!G.prison)gooseRagdoll(rand(-4,4),5,rand(-4,4));c.stopT=3;}else if(!goose.rag&&!G.prison)gooseRagdoll(rand(-2,2),2.5,rand(-2,2));
  if(goose.holding)dropHeld(true);G.cut=Math.max(G.cut||0,5.2);sTone(null,330,90,1.6,'sawtooth',.12);sTone(null,220,60,1.8,'triangle',.1,.15);SAVE.goosed=(SAVE.goosed||0)+1;}
 function hpRespawn(){const o=$('goosed');o.classList.remove('in','on');$('c').classList.remove('goosed');HP.dead=false;HP.v=100;HP.lastHit=G.t;if(goose.rag)gooseRagEnd(false);

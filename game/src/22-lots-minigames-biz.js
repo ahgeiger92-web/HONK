@@ -165,7 +165,7 @@ function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;PB.box.visible=fals
  else if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0&&PB.serve==='pat')pbPatServe();}
  else if(PB.st==='serveMe'){goose.pos.x=Math.min(goose.pos.x,P.x0-.2);// stay behind the baseline until you serve
   const zs=pbServerZ();if((goose.pos.z-PBCZ)*zs<0)goose.pos.z=PBCZ;}
- else if(PB.st==='fly'){const px=b.x;PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+ else if(PB.st==='fly'){const px=b.x,bdt=dt*.62;PB.vel.y-=9.8*bdt;b.addScaledVector(PB.vel,bdt);// the ball runs at 62% speed so a goose can get to it
   // the net
   if(!PB.netX&&(px-P.net)*(b.x-P.net)<=0&&b.z>P.z0&&b.z<P.z1){PB.netX=true;if(b.y<.92){b.x=px;PB.vel.x*=-.15;PB.vel.z*=.3;pbCall('Into the net');}}
   if(b.y<.07){b.y=.07;PB.vel.y=Math.abs(PB.vel.y)*.6;PB.vel.x*=.8;PB.vel.z*=.8;PB.bounces++;sTone(b,500,420,.03,'square',.05);

@@ -1022,6 +1022,28 @@ carDefs.forEach((d,i)=>{const c=makeCar(d[1],d[2]);c.g.traverse(o=>{if(o.isMesh)
  cars.push(Object.assign(c,{lane,s:idx*lane.L/same.length,v:rand(7,9),vmax:d[1]==='bus'?7.5:rand(8.5,10),hornCD:0,blocked:false,pos:V(),dir:{x:0,z:1},name:d[1]==='bus'?'Bus driver':'Driver',h:1.6,sayCD:0,bubbleT:0,voice:120,lines:{flat:['Are you KIDDING me?','Did a goose just pop my tire?!','That was a brand-new tire!'],block:['Come ON!','Move, goose!','Is that… a goose?',"I'm gonna be late!",'Somebody move the goose!','Unbelievable.']}}));});
 
 const ALLCARS=()=>cars.concat(PARKED,TRUCK.g.visible?[TRUCK]:[],RESP.filter(r=>r.car.g.visible).map(r=>r.car));
+/* garage contents: about a third have the family car nosed in, a third are packed solid with stuff, the rest are a workbench and a little stuff */
+{const jM=[0xb08a5a,0xc8a070,0x9a7a52,0x6a8aa8,0x8a5a4a,0x5a7a5a,0xd8d0c0].map(h=>M(h,{roughness:.9}));
+ GARAGES.forEach((q,i)=>{const fz=q.face,cx=q.cx,cz=q.cz,back=cz-fz*3.1,g=new THREE.Group();scene.add(g);const kind=i%3;
+  const crate=(x,z,y,w,h,d)=>box(w,h,d,pick(jM),x,y+h/2,z,g);
+  // back-wall shelving everywhere
+  for(const yy of [.6,1.3,2.0])box(3.6,.05,.5,M(0x7a6a5a),cx,yy,back+fz*.3,g);for(const sx of [-1.75,1.75])box(.05,2.2,.5,M(0x5a4a3a),cx+sx,1.1,back+fz*.3,g);
+  for(let k=0;k<7;k++)crate(cx+rand(-1.6,1.6),back+fz*.3,[.62,1.32,2.02][k%3],rand(.3,.55),rand(.2,.4),.38);
+  if(kind===0){addParked(cx,cz+fz*.3,fz>0?Math.PI:0,pick(['sedan','suv','sedan','pickup']),pick([0x8d99a6,0x7b1e1e,0x1e2a3a,0xe3e3df,0x23402e,0x4a6b8a,0x5a5a5a]),{label:'a car in a garage'});}
+  else if(kind===1){// floor-to-ceiling: boxes, a mattress, bikes, a mower, a christmas tree. Nobody can get in, which is the point
+   for(let k=0;k<14;k++){const x=cx+rand(-1.5,1.5),z=cz+rand(-2.4,1.6)*fz,w=rand(.5,.9),h=rand(.4,.7),d=rand(.5,.8);let y=0;const st=1+(k%3);for(let s=0;s<st;s++){crate(x+rand(-.05,.05),z,y,w,h,d);y+=h;}}
+   const mat=box(.25,1.8,1.4,M(0xe8e0d0),cx+1.6,.95,cz,g);mat.rotation.z=.12;
+   const mw=box(.55,.3,.75,M(0xc0392b,{roughness:.5}),cx-1.2,.3,cz+fz*1.9,g);cyl(.02,.02,1.1,M(0x333333),cx-1.2,.75,cz+fz*2.35,g,6).rotation.x=fz*.7;
+   cone(.35,1.1,M(0x2e6b3a),cx+1.1,.95,cz+fz*1.6,g,8);sph(.05,M(0xf2c230),cx+1.1,1.55,cz+fz*1.6,g,6,4);
+   for(let k=0;k<2;k++){const w=mesh(new THREE.TorusGeometry(.3,.03,6,16),M(0x222222),cx-1.5,.32,cz+fz*(k*.7-.6),g);w.rotation.y=Math.PI/2;}
+   addCol(cx-1.9,cx+1.9,Math.min(cz-2.6*fz,cz+1.9*fz),Math.max(cz-2.6*fz,cz+1.9*fz),1.6);}
+  else{// a workbench, a pegboard, a few boxes and a lot of empty floor
+   box(2.4,.08,.7,M(0x8a6a4a),cx,.92,back+fz*.9,g);for(const sx of [-1.1,1.1])box(.08,.9,.6,M(0x5a4a3a),cx+sx,.46,back+fz*.9,g);
+   box(2.4,1,.04,M(0xc8b090),cx,1.8,back+fz*.56,g);for(let k=0;k<6;k++)box(.05,.3,.04,M(0x555555,{metalness:.6}),cx-1+k*.4,1.8,back+fz*.6,g);
+   for(let k=0;k<4;k++)crate(cx+rand(-1.6,1.6),cz+fz*rand(-.5,1.5),0,rand(.4,.6),rand(.3,.5),rand(.4,.6));
+   cyl(.15,.15,.3,M(0x2c5fa8),cx-1.5,.15,cz+fz*.5,g,10);cyl(.15,.15,.3,M(0xe8e0d0),cx-1.5,.45,cz+fz*.5,g,10);
+   addCol(cx-1.3,cx+1.3,Math.min(back+fz*.5,back+fz*1.3),Math.max(back+fz*.5,back+fz*1.3),1);}
+  mergeStatic(g);});}
 /* ---------- interactive objects ---------- */
 const OBJS=[];
 function objMesh(kind,f={}){const g=new THREE.Group();let r=.15,h=.2,mass=.5;const sk=M(0xf0c8a0);
@@ -4282,7 +4304,7 @@ if(SAVE.home&&REI[SAVE.home]){HOME.own=SAVE.home;const I=REI[SAVE.home];FO.x=I.f
 const glassBroken=I=>{if(I.glass)return;const t=ctex(128,96,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#cfe6f0';g.lineWidth=3;for(let i=0;i<9;i++){g.beginPath();g.moveTo(w/2,h/2);g.lineTo(Math.random()*w,Math.random()*h);g.stroke();}},false);
  const m=mesh(new THREE.PlaneGeometry(1.5,1.25),new THREE.MeshBasicMaterial({map:t}),I.win.x,1.95,I.win.z+I.face*.06,scene,false);m.rotation.y=I.face>0?0:Math.PI;I.glass=m;};
 for(const I of INTL)if(I.kind==='house'&&I.broken)glassBroken(I);
-function nearDoorOf(){for(const I of INTL){const d=Math.hypot(goose.pos.x-I.door.x,goose.pos.z-I.door.z);if(d<1.5)return [I,'door'];if(I.win&&Math.hypot(goose.pos.x-I.win.x,goose.pos.z-I.win.z)<1.5)return [I,'win'];}return null;}
+function nearDoorOf(){const L=G.doorLeft;if(L&&Math.hypot(goose.pos.x-L.door.x,goose.pos.z-L.door.z)>2.2)G.doorLeft=null;for(const I of INTL){if(I===G.doorLeft)continue;const d=Math.hypot(goose.pos.x-I.door.x,goose.pos.z-I.door.z);if(d<1.5)return [I,'door'];if(I.win&&Math.hypot(goose.pos.x-I.win.x,goose.pos.z-I.win.z)<1.5)return [I,'win'];}return null;}
 function shopOpen(){return G.time>=7&&G.time<21;}
 function enterInterior(I,how){if(INSIDE||G.cut>0)return;G.cut=.7;const f=$('fade');f.style.opacity=1;setTimeout(()=>{enterInteriorNow(I,how);f.style.opacity=0;},300);}
 function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,0,I.spawn.z);goose.h=Math.PI;goose.speed=0;goose.push.set(0,0,0);cam.yaw=0;if(DRV.car)exitCar();
@@ -4290,7 +4312,7 @@ function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,
  const hm=I.home;if(hm){const night=G.time<6.5||G.time>22;const home=night||(Math.random()<.35&&SAVE.tipEmpty!==G.day);hm.state=home?(night?'sleep':'sit'):'away';hm.h.g.visible=home;if(home){if(night){hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.pos.set(I.X(-7),0,I.Z(0));hm.rot=Math.PI/2;}}
   if(how==='win'){chaos(18,`Broke into ${I.name}`,V(I.win.x,0,I.win.z));}if(hm.state==='sit'){hm.state='chase';sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house? Again?']),true);}}
  qev('enter',{id:I.id});if(I.kind==='gala'){galaEnter();return;}if(I.kind==='biz'){toast(`<em>${esc(I.name)}</em>${I.hello}`);if(I.onEnter)I.onEnter();return;}if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CLUB?'Smoke, noise, and a ring. Vinnie the bookie is by the bar (T).':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
-function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
+function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;G.doorLeft=I;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
 // shopkeepers
 const VIC={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b2b2b,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14,glasses:0x111111}),pos:V(PAWN.X(0),0,PAWN.Z(-2.6)),rot:0,name:'Vic',h2:1.9,sayCD:0,bubbleT:0};
 const PAULETTE={h:makeHuman({skin:0xf2d0b5,shirt:0xe84393,pants:0x2b2b2b,hair:0x1a1410,bun:true,glasses:0x9b59b6}),pos:V(THREADS.X(2.5),0,THREADS.Z(3.7)),rot:Math.PI,name:'Paulette',h2:1.9,sayCD:0,bubbleT:0};
@@ -5059,7 +5081,7 @@ function pbUpdate(dt){if(MG.on!=='pb'){PB.ring.visible=false;PB.box.visible=fals
  else if(PB.st==='wait'){PB.wt-=dt;if(PB.wt<=0&&PB.serve==='pat')pbPatServe();}
  else if(PB.st==='serveMe'){goose.pos.x=Math.min(goose.pos.x,P.x0-.2);// stay behind the baseline until you serve
   const zs=pbServerZ();if((goose.pos.z-PBCZ)*zs<0)goose.pos.z=PBCZ;}
- else if(PB.st==='fly'){const px=b.x;PB.vel.y-=9.8*dt;b.addScaledVector(PB.vel,dt);
+ else if(PB.st==='fly'){const px=b.x,bdt=dt*.62;PB.vel.y-=9.8*bdt;b.addScaledVector(PB.vel,bdt);// the ball runs at 62% speed so a goose can get to it
   // the net
   if(!PB.netX&&(px-P.net)*(b.x-P.net)<=0&&b.z>P.z0&&b.z<P.z1){PB.netX=true;if(b.y<.92){b.x=px;PB.vel.x*=-.15;PB.vel.z*=.3;pbCall('Into the net');}}
   if(b.y<.07){b.y=.07;PB.vel.y=Math.abs(PB.vel.y)*.6;PB.vel.x*=.8;PB.vel.z*=.8;PB.bounces++;sTone(b,500,420,.03,'square',.05);
@@ -8281,7 +8303,7 @@ DET.tick.push(dt=>{const s=modv('gsize');if(GZ&&GZ.g&&Math.abs(GZ.g.scale.x-s)>1
  const ck=modv('clock');if(ck&&!G.prison){G.time=[0,9,12.5,19.2,23.8][ck];G.lastTime=G.time;}});
 DET.slow.push(()=>{const h=modv('bigHead');if(h===MODS2.hs)return;MODS2.hs=h;for(const n of NPCS){const hd=n.h&&n.h.head;if(!hd)continue;if(hd.userData.s0===undefined)hd.userData.s0=hd.scale.x;hd.scale.setScalar(hd.userData.s0*h);}});
 /* =====================================================================
-   ICET CREAM TRUCK · Dot drives Westhaven Soft Serve around a traffic
+   ICE CREAM TRUCK · Dot drives Westhaven Soft Serve around a traffic
    lane, playing the song. Every so often she pulls over and serves.
    On foot: T at the window to buy. Steal it: E plays the song, and
    anyone nearby who hears it comes up and pays you. Nobody asks why
@@ -8289,13 +8311,43 @@ DET.slow.push(()=>{const h=modv('bigHead');if(h===MODS2.hs)return;MODS2.hs=h;for
    ===================================================================== */
 const ICET={truck:null,songT:0,note:0,phase:'drive',t:0,sold:new Map()};
 const ICETSONG=[[659,.16],[784,.16],[880,.16],[784,.16],[659,.24],[523,.16],[587,.16],[659,.32],[0,.18],[784,.16],[880,.16],[988,.16],[880,.16],[784,.24],[659,.16],[587,.16],[523,.36]];
-function iceMake(){const c=makeCar('van',0xf7f2e6);const pink=M(0xf39ac0,{roughness:.6}),mint=M(0x9fe0c8,{roughness:.6}),dk=M(0x2b2b2b);
- for(const s of [-1,1]){box(.03,.22,c.L*.92,pink,s*(c.W/2+.012),1.0,0,c.g,false);box(.03,.1,c.L*.92,mint,s*(c.W/2+.013),1.17,0,c.g,false);
-  box(.03,.55,1.1,dk,s*(c.W/2+.01),1.6,-.3,c.g,false);// serving window
-  const aw=box(.5,.04,1.3,pink,s*(c.W/2+.22),1.95,-.3,c.g,false);aw.rotation.z=s*-.35;
-  const t=signTex('WESTHAVEN SOFT SERVE','#f7f2e6','#d2477f',1024,140,'900 74px Arial');const p=mesh(new THREE.PlaneGeometry(2.6,.36),new THREE.MeshStandardMaterial({map:t,roughness:.6}),s*(c.W/2+.02),2.2,.2,c.g,false);p.rotation.y=s*Math.PI/2;}
- // the giant cone on the roof
- const cn=cone(.32,.9,M(0xd8a55a,{roughness:.8}),0,c.roofY+.5,.4,c.g,14);cn.rotation.x=Math.PI;sph(.36,M(0xf7a1c4,{roughness:.55}),0,c.roofY+1.05,.4,c.g,14,10);sph(.12,M(0xc0392b),0,c.roofY+1.42,.4,c.g,10,8);
+function iceMenuTex(){return ctex(256,256,(g,w,h)=>{g.fillStyle='#fffaf0';g.fillRect(0,0,w,h);g.strokeStyle='#d2477f';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);
+ g.fillStyle='#d2477f';g.font='900 30px Arial';g.textAlign='center';g.fillText('TREATS',w/2,40);
+ const cone=(x,y,c)=>{g.fillStyle='#d8a55a';g.beginPath();g.moveTo(x-14,y);g.lineTo(x+14,y);g.lineTo(x,y+38);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y-6,16,0,7);g.fill();};
+ const pop=(x,y,c)=>{g.fillStyle='#c8a070';g.fillRect(x-3,y+22,6,18);g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(x-12,y-18,24,42,10):g.rect(x-12,y-18,24,42);g.fill();};
+ cone(52,86,'#f7a1c4');cone(128,86,'#fff4dc');pop(204,84,'#e84a3a');pop(52,180,'#5ab0e8');cone(128,176,'#7a4a2a');pop(204,180,'#f2c230');
+ g.fillStyle='#2b2b2b';g.font='700 18px Arial';for(const [x,y,t] of [[52,140,'$2'],[128,140,'$2'],[204,140,'$1'],[52,236,'$1'],[128,236,'$2'],[204,236,'$1']])g.fillText(t,x,y);});}
+function iceMake(){const c=makeCar('van',0xf7f2e6);const L=c.L,W=c.W,g=c.g;
+ const cream=M(0xf7f2e6,{roughness:.4,metalness:.15}),pink=M(0xf39ac0,{roughness:.5}),mint=M(0x9fe0c8,{roughness:.5}),dk=M(0x2b2b2b),chrome=M(0xd8d8d8,{metalness:.9,roughness:.25}),gl=M(0x16222b,{roughness:.05,metalness:.7}),lit=M(0xfff4d6,{emi:0xffe9b0,emissiveIntensity:.35,roughness:.6});
+ // a step van, not a bus: hide the van's long body and window strip, then build a short cab, a tall box and a hood
+ c.body.visible=false;const gp=c.parts.find(p=>p.n==='glass');if(gp)for(const m of gp.ms)m.visible=false;
+ g.children.forEach(o=>{if(o.isMesh&&Math.abs(o.position.y-1.1)<.01&&Math.abs(o.position.z+.6)<.01)o.visible=false;});// the van's orange stripe
+ const zc=.95;// where the cab meets the box
+ const skirt=mesh(roundBox(W-.02,.72,L,.1,[4,2,12]),cream,0,.72,0,g);
+ const box_=mesh(roundBox(W+.04,1.75,L/2+zc,.14,[6,6,10]),cream,0,1.95,(-L/2+zc)/2,g);c.body2=box_;
+ mesh(roundBox(W,.5,.75,.12,[4,3,4]),cream,0,2.55,zc+.3,g);// the bulge over the cab
+ const cabL=1.25,cz=zc+cabL/2;mesh(roundBox(W-.02,1.15,cabL,.12,[4,4,4]),cream,0,1.62,cz,g);
+ mesh(roundBox(W-.1,.48,L/2-zc-cabL+.1,.12,[4,3,3]),cream,0,1.3,(zc+cabL+L/2)/2,g);// short hood
+ const ws=box(W*.84,.72,.05,gl,0,1.8,zc+cabL+.005,g);ws.rotation.x=-.14;const sw=[];for(const s of [-1,1])sw.push(box(.04,.55,.8,gl,s*(W/2-.0),1.86,cz+.05,g));
+ if(gp){gp.ms=[ws,...sw];}
+ // trim: pink and mint bands, chrome rub rail
+ for(const s of [-1,1]){box(.03,.22,L/2+zc-.2,pink,s*(W/2+.03),1.3,(-L/2+zc)/2,g,false);box(.03,.08,L/2+zc-.2,mint,s*(W/2+.032),1.47,(-L/2+zc)/2,g,false);box(.03,.05,L-.3,chrome,s*(W/2+.0),.95,0,g,false);
+  // the serving window: frame, dark opening, a slid-back pane, a counter and the awning
+  const wz=-.75;box(.04,.95,1.75,M(0xd2477f),s*(W/2+.03),2.0,wz,g,false);box(.05,.82,1.6,dk,s*(W/2+.035),2.0,wz,g,false);box(.06,.8,.75,lit,s*(W/2+.04),2.0,wz-.38,g,false);
+  box(.32,.05,1.7,chrome,s*(W/2+.17),1.56,wz,g,false);
+  const aw=box(.7,.04,2.0,pink,s*(W/2+.33),2.62,wz,g,false);aw.rotation.z=s*-.28;for(let k=0;k<5;k++){const sc=box(.03,.12,.38,k%2?pink:M(0xffffff),s*(W/2+.66),2.46,wz-.8+k*.4,g,false);}
+  // menus with pictures either side of the window
+  for(const mz of [-2.15,.55]){const mt=new THREE.MeshStandardMaterial({map:iceMenuTex(),roughness:.7});const mp=mesh(new THREE.PlaneGeometry(.78,.78),mt,s*(W/2+.045),1.95,mz,g,false);mp.rotation.y=s*Math.PI/2;}
+  const t=signTex('WESTHAVEN SOFT SERVE','#f7f2e6','#d2477f',1024,140,'900 74px Arial');const p=mesh(new THREE.PlaneGeometry(3.4,.4),new THREE.MeshStandardMaterial({map:t,roughness:.6}),s*(W/2+.045),2.66,(-L/2+zc)/2+.1,g,false);p.rotation.y=s*Math.PI/2;
+  // round headlights and a mirror on a stalk
+  const hl=cyl(.13,.13,.05,M(0xffffff,{emi:0xfff6d8,emissiveIntensity:.6}),s*(W/2-.32),1.2,L/2-.02,g,12);hl.rotation.x=Math.PI/2;}
+ // back: the sign every ice cream truck has
+ {const t=signTex('STOP · CHILDREN','#c0392b','#ffffff',512,128,'900 64px Arial');const p=mesh(new THREE.PlaneGeometry(1.4,.35),new THREE.MeshStandardMaterial({map:t,roughness:.6}),0,2.4,-L/2-.03,g,false);p.rotation.y=Math.PI;
+  const r=mesh(new THREE.PlaneGeometry(1.2,.9),new THREE.MeshStandardMaterial({map:iceMenuTex(),roughness:.7}),0,1.7,-L/2-.03,g,false);r.rotation.y=Math.PI;}
+ box(W*.55,.28,.05,chrome,0,1.15,L/2+.0,g,false);// grille
+ // the speaker and the giant cone on the roof
+ c.roofY=2.85;const spk=cone(.12,.3,chrome,0,c.roofY+.08,zc+.5,g,10);spk.rotation.x=-Math.PI/2;
+ const cn=cone(.34,1.0,M(0xd8a55a,{roughness:.8}),0,c.roofY+.55,-.9,g,14);cn.rotation.x=Math.PI;sph(.4,M(0xf7a1c4,{roughness:.55}),0,c.roofY+1.12,-.9,g,14,10);sph(.26,M(0xf7a1c4,{roughness:.55}),0,c.roofY+1.45,-.9,g,12,8);sph(.12,M(0xc0392b),0,c.roofY+1.72,-.9,g,10,8);
  c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(c.g);
  const lane=LANES[2]||LANES[0];Object.assign(c,{lane,s:lane.L*.3,v:5,vmax:6.5,hornCD:0,blocked:false,pos:V(),dir:{x:0,z:1},name:'Dot',h:1.6,sayCD:0,bubbleT:0,voice:170,ice:true,stock:24,jingle:false,label:'the ice cream truck',
   lines:{flat:['My TIRE. I have a schedule.','That tire was holding a lot of ice cream.'],block:['Ice cream coming through!','Sweetie, move.','The song means MOVE, goose.']}});
@@ -8315,13 +8367,13 @@ DET.prompt.push(()=>iceNear()?'<span class="kbd">T</span> Buy ice cream from Dot
 /* the truck's day: drive and play, pull over and serve, repeat. At night it drives home quietly. */
 DET.tick.push(dt=>{const c=ICET.truck;if(!c||G.prison||INSIDE)return;const mine=c===DRV.car;const night=isNight();if(ICET.phase!=='serve')ICET.called=false;
  if(c.stolen||mine)c.hold=false;if(!c.stolen&&!mine){ICET.t+=dt;if(ICET.phase==='drive'&&ICET.t>45&&!night){ICET.phase='serve';ICET.t=0;}else if(ICET.phase==='serve'){c.hold=true;if(ICET.t>20){ICET.phase='drive';ICET.t=0;c.hold=false;}
-   if(!ICET.called){ICET.called=true;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit||n.state!=='route')continue;if(dist(n.pos,c.pos)<16&&Math.random()<.5){sayText(n,pick(n.role==='kid'?['ICET CREAM!!','MOM. MOM. ICET CREAM.','I want the blue one!']:['Oh, the ice cream truck.','I shouldn’t. (I will.)','Is that song getting longer?']),true);}}}}}
+   if(!ICET.called){ICET.called=true;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit||n.state!=='route')continue;if(dist(n.pos,c.pos)<16&&Math.random()<.5){sayText(n,pick(n.role==='kid'?['ICE CREAM!!','MOM. MOM. ICE CREAM.','I want the blue one!']:['Oh, the ice cream truck.','I shouldn’t. (I will.)','Is that song getting longer?']),true);}}}}}
  // the song: louder up close, only while driving (AI) or when you switch it on
  const play=night?false:mine?c.jingle:(c.stolen?false:ICET.phase==='drive'||ICET.t<3);const d=dist(c.pos,goose.pos);
  if(play&&d<60){ICET.songT-=dt;if(ICET.songT<=0)ICET.songT=icePlay(c.pos,.05*clamp(1-d/60,.15,1)*(mine?1.6:1));}
  // running it yourself: E plays the song; anyone who hears it while you're stopped comes up and pays
  if(mine&&c.jingle&&Math.abs(c.sp||0)<1&&c.stock>0&&G.t>(ICET.saleT||0)){ICET.saleT=G.t+2.4;let b=null,bd=16;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit||n.state==='hurt'||n.state==='flee'||n.rag)continue;const dd=dist(n.pos,c.pos);if(dd<bd&&(ICET.sold.get(n)||-1e9)<G.t-90){bd=dd;b=n;}}
-  if(b){ICET.sold.set(b,G.t);c.stock--;const pay=b.role==='kid'?4:3;addCash(pay,'Sold ice cream');relAdd(b,2,true);sayText(b,pick(b.role==='kid'?['A GOOSE IS SELLING ICET CREAM!','Can I have two? I have four dollars.','Best day ever.']:['I’m not going to ask.','One cone, please. Don’t look at me like that.','Is this… licensed?','Keep the change. Please leave.']),true);sNoise(c.pos,{len:.1,type:'highpass',f:3500,vol:.12});
+  if(b){ICET.sold.set(b,G.t);c.stock--;const pay=b.role==='kid'?4:3;addCash(pay,'Sold ice cream');relAdd(b,2,true);sayText(b,pick(b.role==='kid'?['A GOOSE IS SELLING ICE CREAM!','Can I have two? I have four dollars.','Best day ever.']:['I’m not going to ask.','One cone, please. Don’t look at me like that.','Is this… licensed?','Keep the change. Please leave.']),true);sNoise(c.pos,{len:.1,type:'highpass',f:3500,vol:.12});
    if(!SAVE.det.iceBiz){SAVE.det.iceBiz=1;persist();toast('<em>Small business owner.</em>You are now selling ice cream. Nobody has asked to see a permit. Nobody wants to be the one.');}
    if(c.stock<=0)toast('<em>Sold out.</em>Twenty-four cones. A goose sold every one.');}}});
 {const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.ice&&code==='KeyE'){c.jingle=!c.jingle;ICET.note=0;ICET.songT=0;toast(c.jingle?'<em>The song.</em>Stop somewhere. People will come. They always come.':'<em>Song off.</em>The silence is somehow worse.');return true;}return _k.apply(this,arguments);};}
@@ -8393,8 +8445,8 @@ function garbUpdateArm(c,dt){const T=c.armT+=dt;let th=c.armTh,ex=c.armExt,gr=c.
 // tip into the hopper. Bins get emptied (and kept in the claw to go back down); anything else stays in the truck
 function garbDump(c){const tg=c.armTg;sNoise(c.pos,{len:.7,type:'lowpass',f:260,vol:.45});if(!tg)return;
  if(tg.npc){const n=tg.thing;n.garbHeld=null;const h=c.hd??Math.atan2(c.dir.x,c.dir.z),r=garbRight(c);
-  // there's no room in the hopper for a person, so the arm throws them clean over the truck
-  n.pos.y=0;if(!ragdollNPC(n,-r.x*5,4.5,-r.z*5)){knockNPC(n,-r.x,-r.z,6);}sayText(n,pick(['AAAAAAA','I WAS STANDING THERE.','This is going in a letter.']),true);c.armTg=null;return;}
+  // in they go. They ride in the hopper, yelling, until you tip it or they climb out
+  garbRide(c,n);c.armTg=null;return;}
  const o=tg.thing;if(o.heldBy!==c){c.armTg=null;return;}
  if(garbIsBin(o)){c.bags++;sTone(c.pos,90,60,.4,'square',.05);const sv=GARB.serviced.get(o)||-1e9;if(c===DRV.car&&G.t-sv>240){GARB.serviced.set(o,G.t);addCash(2,'Emptied a bin');if(!SAVE.det.garbJob){SAVE.det.garbJob=1;persist();toast('<em>Sanitation.</em>The city pays $2 a bin. Direct deposit. Nobody asked for a name.');}}else GARB.serviced.set(o,G.t);return;}
  // anything else goes in the hopper and rides along, out of sight
@@ -8404,16 +8456,19 @@ function garbLetGo(c){const tg=c.armTg;if(!tg||tg.npc)return;const o=tg.thing;if
  if(c.armBack&&Math.hypot(c.armBack.x-o.pos.x,c.armBack.z-o.pos.z)<3){o.pos.x=c.armBack.x;o.pos.z=c.armBack.z;}o.pos.y=0;if(o.vel)o.vel.set(0,0,0);o.rest=true;if(o.mesh){o.mesh.position.copy(o.pos);o.mesh.rotation.set(0,o.mesh.rotation.y,0);}sNoise(o.pos,{len:.12,type:'lowpass',f:400,vol:.2});c.armTg=null;}
 // R: tip the hopper out the back. The junkyard pays for it; anywhere else is illegal dumping
 const garbAtDump=p=>p.x>128&&p.x<152&&p.z>20&&p.z<66;
-function garbEmpty(c){const n=c.hopper.length+c.bags;if(!n){toast('<em>Hopper’s empty.</em>Go find some garbage. There’s always garbage.');return;}const h=c.hd,bx=c.pos.x-Math.sin(h)*(c.L/2+.9),bz=c.pos.z-Math.cos(h)*(c.L/2+.9);
+function garbEmpty(c){const n=c.hopper.length+c.bags+(c.riders||[]).length;if(!n){toast('<em>Hopper’s empty.</em>Go find some garbage. There’s always garbage.');return;}const h=c.hd,bx=c.pos.x-Math.sin(h)*(c.L/2+.9),bz=c.pos.z-Math.cos(h)*(c.L/2+.9);
  for(const o of c.hopper){o.heldBy=null;o.inHopper=false;o.inClaw=false;o.fkx=o.fky=o.fkz=0;o.pos.set(bx+rand(-.8,.8),1.2,bz+rand(-.8,.8));if(o.mesh){o.mesh.visible=true;o.mesh.position.copy(o.pos);}o.rest=false;if(o.vel)o.vel.set(-Math.sin(h)*rand(1,2.5),rand(.5,1.5),-Math.cos(h)*rand(1,2.5));}
- const bags=c.bags;for(let i=0;i<Math.min(bags*2,14);i++){try{const t=addObj('trash','Garbage',bx+rand(-1.2,1.2),0,bz+rand(-1.2,1.2),'none',{});t.rest=true;}catch(e){}}
+ const bags=c.bags;for(const r of (c.riders||[]).slice())garbUnride(c,r,bx,bz,h);
+ // a hopper is never just what you put in it: everything spills out in a long fan behind the truck
+ const spill=Math.min(6+bags*5+c.hopper.length*2,40);for(let i=0;i<spill;i++){const k=Math.random(),d=rand(.6,3.6+k*2.5),a=h+Math.PI+rand(-.9,.9);try{const t=addObj('trash','Garbage',bx+Math.sin(a)*d*.6+rand(-.4,.4),0,bz+Math.cos(a)*d*.6+rand(-.4,.4),'none',{});t.rest=true;}catch(e){}}
+ for(let i=0;i<3;i++)setTimeout(()=>puff(V(bx+rand(-1,1),.5,bz+rand(-1,1)),5,0x5a5a48),i*180);
  sNoise(V(bx,1,bz),{len:1.2,type:'lowpass',f:220,vol:.55});puff(V(bx,.6,bz),6,0x6b6b5a);
  if(garbAtDump(c.pos)){const pay=c.hopper.length+bags*3;if(pay)addCash(pay,'Junkyard paid for the load');toast(`<em>Dumped at the junkyard.</em>Vic weighs it by looking at it. $${pay}.`);}
  else{chaos(8+n*2,'Illegal dumping',c.pos);toast('<em>Illegal dumping.</em>In the street. In broad daylight. From a city truck.','bad');}
  c.hopper=[];c.bags=0;}
 /* keys and hints while you're driving it */
 {const _k=spKey;spKey=function(code){const c=DRV.car;if(c&&c.garb){if(code==='KeyE'){if(c.armPh!=='stow'&&c.armPh!=='home')return true;const tg=garbTarget(c);garbStart(c,tg);if(!tg)toast('<em>Nothing in reach.</em>The arm grabs a fistful of air on the right side. Pull up closer.');return true;}if(code==='KeyR'){garbEmpty(c);return true;}}return _k.apply(this,arguments);};}
-{const _h=spHint2;spHint2=function(c){if(c&&c.garb){const tg=c.armPh==='stow'?garbTarget(c):null;const what=tg?(tg.npc?esc(tg.thing.name)+' (a person)':esc(tg.thing.name||tg.thing.kind)):'';const load=c.hopper.length+c.bags;
+{const _h=spHint2;spHint2=function(c){if(c&&c.garb){const tg=c.armPh==='stow'?garbTarget(c):null;const what=tg?(tg.npc?esc(tg.thing.name)+' (a person)':esc(tg.thing.name||tg.thing.kind)):'';const load=c.hopper.length+c.bags+(c.riders||[]).length;
  return ` &nbsp; <span class="kbd">E</span> ${c.armPh!=='stow'?'Arm busy…':tg?'Grab: '+what:'Arm (nothing on the right)'} &nbsp; <span class="kbd">R</span> Tip the hopper${load?` (${load})`:''}`;}return _h.apply(this,arguments);};}
 // the exit/bail wrappers shouldn't let go of a bin mid-air or spill the hopper: put back anything in the claw
 {const _ex=exitCar;exitCar=function(){const c=DRV.car;if(c&&c.garb&&c.armTg){if(c.armTg.npc){c.armTg.thing.garbHeld=null;}else garbLetGo(c);c.armPh='home';}return _ex.apply(this,arguments);};}
@@ -8446,6 +8501,20 @@ DET.tick.push(dt=>{const c=GARB.truck;if(!c||G.prison||INSIDE)return;const mine=
  if(mine&&c.armPh==='stow'){const tg=garbTarget(c);if(tg){GARB.ring.visible=true;GARB.ring.position.set(tg.thing.pos.x,.07,tg.thing.pos.z);GARB.ring.material.color.setHex(tg.npc?0xf06a5a:0x6fd06f);}else GARB.ring.visible=false;}else GARB.ring.visible=false;});
 // a stolen truck still has the beeping
 DET.slow.push(()=>{const c=GARB.truck;if(c&&c===DRV.car&&(c.sp||0)<-.5)sTone(c.pos,1200,1200,.25,'square',.04);});
+
+/* people in the hopper */
+function garbRide(c,n){c.riders=c.riders||[];n.garbHeld=c;n.inTruck=c;n.truckT=0;n.state='hurt';n.stateT=60;if(n.h&&n.h.g)n.h.g.visible=false;c.riders.push(n);
+ sNoise(c.pos,{len:.4,type:'lowpass',f:300,vol:.5});sayText(n,pick(['NOT IN THE TRUCK. NOT IN THE TRUCK.','It is DARK in here.','There is a mattress in here. Why is there a mattress.','I can smell Tuesday.']),true);}
+function garbUnride(c,n,x,z,h,self){c.riders=(c.riders||[]).filter(r=>r!==n);n.garbHeld=null;n.inTruck=null;if(n.h&&n.h.g)n.h.g.visible=true;n.pos.set(x,0,z);if(n.h&&n.h.g)n.h.g.position.copy(n.pos);
+ if(self){n.state='hurt';n.stateT=4;sayText(n,pick(['I climbed out. Nobody help me.','I have a banana peel in my collar.','I’m calling the city. I AM the city. I work for the city.']),true);relAdd(n,-10);return;}
+ const fx=-Math.sin(h),fz=-Math.cos(h);if(!ragdollNPC(n,fx*4+rand(-1,1),3,fz*4+rand(-1,1)))knockNPC(n,fx,fz,5);
+ sayText(n,pick(['AAAAAAA','I WAS IN THERE FOR TWENTY MINUTES.','This is going in a letter.','You dumped me. Like garbage. Which, in fairness.']),true);
+ if(n.pos)chaos(10,`Dumped ${n.name} with the garbage`,n.pos);}
+DET.tick.push(dt=>{for(const c of ALLCARS()){if(!c.riders||!c.riders.length)continue;const h=c.hd??Math.atan2(c.dir.x,c.dir.z);
+ for(const n of c.riders.slice()){n.truckT+=dt;n.state='hurt';n.stateT=Math.max(n.stateT||0,5);n.pos.set(c.pos.x-Math.sin(h)*1.4,0,c.pos.z-Math.cos(h)*1.4);if(n.h&&n.h.g){n.h.g.visible=false;n.h.g.position.copy(n.pos);}
+  if(Math.random()<dt*.12)sayText(n,pick(['HELLO? HELLO?','Let me OUT.','I can hear you breathing. Is that a goose?','Someone’s yogurt is on me.','Stop. Taking. Corners.']));
+  // they get out on their own when the truck stops long enough (or after a while regardless)
+  if((n.truckT>18&&Math.abs(c.v||0)<.3)||n.truckT>60){const r=garbRight(c);garbUnride(c,n,c.pos.x-Math.sin(h)*(c.L/2+.8)+r.x*.6,c.pos.z-Math.cos(h)*(c.L/2+.8)+r.z*.6,h,true);}}}});
 /* =====================================================================
    FIGURINE LIFE · the sidewalk crowd, faces that react, the cel toggle
    ===================================================================== */
@@ -9665,7 +9734,7 @@ function swBlocked(x,z,h){const hx=h?.5:1,hz=h?1:.5;for(const c of CL)if(c.h>.3&
 const HP={v:100,lastHit:-99,dead:false,deadT:0,why:''};
 const GOOSEDLINES={car:['Hit by a car. The car is fine.','You lost a game of chicken. To a Buick.','Westhaven traffic: 1. Goose: 0.'],fire:['Well done. Medium-well, actually.','Turns out feathers are flammable.','You smell like a holiday dinner.'],
  boom:['You were the explosion’s closest friend.','You flew. Briefly. Not on purpose.','Somewhere, a car alarm is still going.'],crash:['Seatbelts exist. Thumbs would have helped.','You drove into something harder than you.','The airbag deployed. You do not fit an airbag.'],
- fight:['Tank sends his regards.','You honked at the wrong raccoon.','Prison is hard on a goose.'],other:['Goose down. Literally.','That’ll leave a mark.','Even geese have limits.']};
+ dryer:['Tumble dry, low. You chose high.','Mr. Park is filling out a form.'],bail:['You tucked. You did not roll.','The road won.'],fight:['Tank sends his regards.','You honked at the wrong raccoon.','Prison is hard on a goose.'],other:['Goose down. Literally.','That’ll leave a mark.','Even geese have limits.']};
 function hpEl(){let o=$('goosed');if(o)return o;const st=document.createElement('style');st.textContent=`#goosed{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.05),rgba(0,0,0,.6))}
 #goosed.on{display:flex}#goosed h1{font-family:Anton,Impact,sans-serif;font-size:clamp(64px,13vw,170px);color:#e0262b;letter-spacing:.04em;margin:0;text-shadow:0 4px 0 #2a0505,0 0 40px rgba(0,0,0,.7);transform:scale(1.25);opacity:0;transition:transform 1.2s cubic-bezier(.2,.8,.2,1),opacity .6s}
 #goosed.in h1{transform:scale(1);opacity:1}#goosed p{color:#f3ece0;font:600 clamp(15px,1.8vw,22px) Inter,Arial;margin:6px 0 0;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .8s .9s}#goosed.in p{opacity:1}
@@ -9677,7 +9746,9 @@ function hurtGoose(amt,why){if(HP.dead||!G.started||G.loading||amt<=0)return;amt
  HP.v=Math.max(0,HP.v-amt);HP.lastHit=G.t;hpEl();const f=$('hurtfx');f.style.transition='none';f.style.opacity=String(clamp(.25+amt/40,.3,1));void f.offsetWidth;f.style.transition='opacity .9s';f.style.opacity='0';
  if(amt>6)sTone(goose.pos,620,300,.12,'sawtooth',.06);if(HP.v<=0)goosed(why);}
 function healGoose(n){if(HP.dead)return;HP.v=Math.min(100,HP.v+n);}
-function goosed(why){HP.dead=true;HP.deadT=0;HP.why=why;const o=hpEl();$('goosedwhy').textContent=pick(GOOSEDLINES[why]||GOOSEDLINES.other);o.classList.add('on');void o.offsetWidth;o.classList.add('in');$('c').classList.add('goosed');
+const KOTITLE={car:'FLATTENED',fire:'COOKED',boom:'COOKED',crash:'TOTALED',fight:'TENDERIZED',dryer:'TUMBLED',bail:'SKIDDED'};
+function koKind(why){why=String(why||'');return /bail/i.test(why)?'bail':KOTITLE[why]?why:'other';}
+function goosed(why){why=koKind(why);HP.dead=true;HP.deadT=0;HP.why=why;const o=hpEl();o.querySelector('h1').textContent=KOTITLE[why]||'GOOSED';$('goosedwhy').textContent=pick(GOOSEDLINES[why]||GOOSEDLINES.other);o.classList.add('on');void o.offsetWidth;o.classList.add('in');$('c').classList.add('goosed');
  if(DRV.car){const c=DRV.car;exitCar();if(!G.prison)gooseRagdoll(rand(-4,4),5,rand(-4,4));c.stopT=3;}else if(!goose.rag&&!G.prison)gooseRagdoll(rand(-2,2),2.5,rand(-2,2));
  if(goose.holding)dropHeld(true);G.cut=Math.max(G.cut||0,5.2);sTone(null,330,90,1.6,'sawtooth',.12);sTone(null,220,60,1.8,'triangle',.1,.15);SAVE.goosed=(SAVE.goosed||0)+1;}
 function hpRespawn(){const o=$('goosed');o.classList.remove('in','on');$('c').classList.remove('goosed');HP.dead=false;HP.v=100;HP.lastHit=G.t;if(goose.rag)gooseRagEnd(false);

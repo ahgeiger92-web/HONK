@@ -138,3 +138,25 @@ carDefs.forEach((d,i)=>{const c=makeCar(d[1],d[2]);c.g.traverse(o=>{if(o.isMesh)
  cars.push(Object.assign(c,{lane,s:idx*lane.L/same.length,v:rand(7,9),vmax:d[1]==='bus'?7.5:rand(8.5,10),hornCD:0,blocked:false,pos:V(),dir:{x:0,z:1},name:d[1]==='bus'?'Bus driver':'Driver',h:1.6,sayCD:0,bubbleT:0,voice:120,lines:{flat:['Are you KIDDING me?','Did a goose just pop my tire?!','That was a brand-new tire!'],block:['Come ON!','Move, goose!','Is that… a goose?',"I'm gonna be late!",'Somebody move the goose!','Unbelievable.']}}));});
 
 const ALLCARS=()=>cars.concat(PARKED,TRUCK.g.visible?[TRUCK]:[],RESP.filter(r=>r.car.g.visible).map(r=>r.car));
+/* garage contents: about a third have the family car nosed in, a third are packed solid with stuff, the rest are a workbench and a little stuff */
+{const jM=[0xb08a5a,0xc8a070,0x9a7a52,0x6a8aa8,0x8a5a4a,0x5a7a5a,0xd8d0c0].map(h=>M(h,{roughness:.9}));
+ GARAGES.forEach((q,i)=>{const fz=q.face,cx=q.cx,cz=q.cz,back=cz-fz*3.1,g=new THREE.Group();scene.add(g);const kind=i%3;
+  const crate=(x,z,y,w,h,d)=>box(w,h,d,pick(jM),x,y+h/2,z,g);
+  // back-wall shelving everywhere
+  for(const yy of [.6,1.3,2.0])box(3.6,.05,.5,M(0x7a6a5a),cx,yy,back+fz*.3,g);for(const sx of [-1.75,1.75])box(.05,2.2,.5,M(0x5a4a3a),cx+sx,1.1,back+fz*.3,g);
+  for(let k=0;k<7;k++)crate(cx+rand(-1.6,1.6),back+fz*.3,[.62,1.32,2.02][k%3],rand(.3,.55),rand(.2,.4),.38);
+  if(kind===0){addParked(cx,cz+fz*.3,fz>0?Math.PI:0,pick(['sedan','suv','sedan','pickup']),pick([0x8d99a6,0x7b1e1e,0x1e2a3a,0xe3e3df,0x23402e,0x4a6b8a,0x5a5a5a]),{label:'a car in a garage'});}
+  else if(kind===1){// floor-to-ceiling: boxes, a mattress, bikes, a mower, a christmas tree. Nobody can get in, which is the point
+   for(let k=0;k<14;k++){const x=cx+rand(-1.5,1.5),z=cz+rand(-2.4,1.6)*fz,w=rand(.5,.9),h=rand(.4,.7),d=rand(.5,.8);let y=0;const st=1+(k%3);for(let s=0;s<st;s++){crate(x+rand(-.05,.05),z,y,w,h,d);y+=h;}}
+   const mat=box(.25,1.8,1.4,M(0xe8e0d0),cx+1.6,.95,cz,g);mat.rotation.z=.12;
+   const mw=box(.55,.3,.75,M(0xc0392b,{roughness:.5}),cx-1.2,.3,cz+fz*1.9,g);cyl(.02,.02,1.1,M(0x333333),cx-1.2,.75,cz+fz*2.35,g,6).rotation.x=fz*.7;
+   cone(.35,1.1,M(0x2e6b3a),cx+1.1,.95,cz+fz*1.6,g,8);sph(.05,M(0xf2c230),cx+1.1,1.55,cz+fz*1.6,g,6,4);
+   for(let k=0;k<2;k++){const w=mesh(new THREE.TorusGeometry(.3,.03,6,16),M(0x222222),cx-1.5,.32,cz+fz*(k*.7-.6),g);w.rotation.y=Math.PI/2;}
+   addCol(cx-1.9,cx+1.9,Math.min(cz-2.6*fz,cz+1.9*fz),Math.max(cz-2.6*fz,cz+1.9*fz),1.6);}
+  else{// a workbench, a pegboard, a few boxes and a lot of empty floor
+   box(2.4,.08,.7,M(0x8a6a4a),cx,.92,back+fz*.9,g);for(const sx of [-1.1,1.1])box(.08,.9,.6,M(0x5a4a3a),cx+sx,.46,back+fz*.9,g);
+   box(2.4,1,.04,M(0xc8b090),cx,1.8,back+fz*.56,g);for(let k=0;k<6;k++)box(.05,.3,.04,M(0x555555,{metalness:.6}),cx-1+k*.4,1.8,back+fz*.6,g);
+   for(let k=0;k<4;k++)crate(cx+rand(-1.6,1.6),cz+fz*rand(-.5,1.5),0,rand(.4,.6),rand(.3,.5),rand(.4,.6));
+   cyl(.15,.15,.3,M(0x2c5fa8),cx-1.5,.15,cz+fz*.5,g,10);cyl(.15,.15,.3,M(0xe8e0d0),cx-1.5,.45,cz+fz*.5,g,10);
+   addCol(cx-1.3,cx+1.3,Math.min(back+fz*.5,back+fz*1.3),Math.max(back+fz*.5,back+fz*1.3),1);}
+  mergeStatic(g);});}
