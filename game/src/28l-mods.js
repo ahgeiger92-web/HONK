@@ -25,6 +25,7 @@ const MODUI=[
  ['bigHead','Head size (everyone else)',1,3,.25,v=>v===1?'Normal':MUL(v)],
  ['ragdoll','Floppy townsfolk',0,1,1,ONOFF],
  ['#','Cars'],
+ ['unlocked','Unlocked parked cars',0,1,.05,v=>v===1?'All of them':v===0?'None':PCT(v)],
  ['carSpeed','Your top speed',.5,2.5,.25,MUL],
  ['carFrag','Car fragility',.25,4,.25,v=>v>=3?'Made of foil':MUL(v)],
  ['fuel','Unlimited fuel',0,1,1,ONOFF],

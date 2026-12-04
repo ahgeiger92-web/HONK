@@ -36,7 +36,7 @@ const r=await p.evaluate(()=>{const H=window.__honk,g=H.goose,K=H.keys,out=[];co
  // city hall taxes
  S.duty=[{k:'tax'}];H.cityHallTalk();log('tax: '+dlg());H.closeDlg();
  // fuel
- const car=H.PARKED.find(c=>c.type==='sedan');g.pos.set(car.pos.x+1.5,0,car.pos.z);st(1);H.stealPress();const c=H.DRV.car;c.fuel=3;c.pos.set(-60,0,30);c.hd=0;c.vel=null;K.KeyW=true;st(150);K.KeyW=false;log('fuel '+c.fuel.toFixed(1)+' sp '+c.sp.toFixed(1));
+ const car=H.PARKED.find(c=>c.type==='sedan');g.pos.set(car.pos.x+1.5,0,car.pos.z);st(1);(H.PARKED.forEach(c=>c.lockState='open'),H.stealPress());const c=H.DRV.car;c.fuel=3;c.pos.set(-60,0,30);c.hd=0;c.vel=null;K.KeyW=true;st(150);K.KeyW=false;log('fuel '+c.fuel.toFixed(1)+' sp '+c.sp.toFixed(1));
  c.pos.set(104,0,-95);c.vel.set(0,0,0);c.sp=0;st(60);log('refuel '+c.fuel.toFixed(0)+' bread '+S.bread);
  log('lifep ok '+(()=>{H.renderLifeTab&&0;return 1;})());
  }catch(e){log('ERR '+e.message+e.stack);}return out.join('\n');});
