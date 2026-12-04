@@ -36,7 +36,7 @@ function detLamps(night){for(const L of LAMPS.b){const want=night>L.th;if(want&&
  lampLights.forEach((l,i)=>{const L=LAMPS.b[i*2];l.intensity=(L?L.m.material.emissiveIntensity/3:night)*1.6;});}
 
 // --- Sunday morning: the bells, and the town sleeps in
-DET.slow.push(()=>{if(dow()!==0||G.prison)return;const h=Math.floor(G.time);if(G.time>=7.95&&G.time<11.2&&G.time-h<.06&&DET.sunBell!==G.day*100+h){DET.sunBell=G.day*100+h;G.bellSwing=.35;const p=V(-46.5,0,0);
+DET.slow.push(()=>{if(dow()!==0||G.prison)return;const h=Math.floor(G.time);if(G.time>=7.95&&G.time<11.2&&G.time-h<.06&&DET.sunBell!==G.day*100+h){DET.sunBell=G.day*100+h;G.bellSwing=.35;const p=V(-158.5,0,26.5);
   if(!playFile('bell',p,.7)){for(const [f,v] of [[196,.3],[392,.18],[587,.1]])sTone(null,f,f*.995,3,'sine',v*(INSIDE?.4:1));}
   if(h===8&&!INSIDE)toast('<em>Sunday.</em>The streets are empty. Everyone is at church, or pretending to be.');}});
 const sundayQuiet=n=>dow()===0&&G.time>=7.5&&G.time<11&&!n.sched&&n.role!=='police'&&n.role!=='animal'&&!n.isFriend&&n.state==='route'&&!G.prison;

@@ -17,9 +17,9 @@ const TWN_STROLL={pond:[[-30.5,-20.5,6],[0,-20.5,10],[30.5,-20.5,4],[30.5,20.5,6
 /* places: every enterable business, plus three doors that just swallow people (the office, the market, the hardware store) */
 {for(const I of INTL){if(!I.door||!/biz|shop|club/.test(I.kind)||I.id==='gala')continue;const dx=I.out.x-I.door.x,dz=I.out.z-I.door.z,l=Math.hypot(dx,dz)||1;
   TWNP[I.id]={id:I.id,name:I.name,I,door:{x:I.door.x,z:I.door.z},out:{x:I.out.x,z:I.out.z},front:{x:I.out.x+dx/l*1.6,z:I.out.z+dz/l*1.6},hours:I.hours};}
- TWNP.office={id:'office',name:'the office building',door:{x:45.6,z:0},out:{x:43.2,z:0},front:{x:41,z:0}};
+ TWNP.office={id:'office',name:'the office building',door:{x:155.6,z:37},out:{x:154.4,z:37},front:{x:154.4,z:39}};
  TWNP.market={id:'market',name:'Westhaven Market',door:{x:19,z:44},out:{x:19,z:42},front:{x:19,z:40.6}};
- TWNP.hardware={id:'hardware',name:'Kowalski Hardware',door:{x:55.5,z:15},out:{x:52,z:15},front:{x:50,z:15}};}
+ TWNP.hardware={id:'hardware',name:'Kowalski Hardware',door:{x:165.5,z:83},out:{x:162,z:83},front:{x:160,z:83}};}
 function twnOpenAt(id,h){const P=TWNP[id];if(!P||!P.hours)return !!P;const [a,b]=P.hours;h=((h%24)+24)%24;return a<b?h>=a&&h<b-.25:h>=a||h<b-.25;}
 /* sidewalk routes: the road graph, corners only, pushed 4.6 m off the centre line onto the sidewalk */
 const TWND=new Map();

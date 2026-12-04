@@ -1,33 +1,78 @@
 /* ---------- world layout ---------- */
 const RX=36,RZ=26,RW=7;
-const POND={x:-6,z:2,rx:10,rz:6.5};
+const POND={x:-6,z:-.6,rx:10,rz:6.5};/* the old town pond is gone: POND now names a calm stretch of the river (ducks, the rowboat, Lord Ribbington) */
 // north Westhaven (pass 4): Lake Westhaven, the old garden center's pond, the nature trail, building plots
-const LAKE={x:-100,z:-166,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[POND,LAKE,GPOND];
+const LAKE={x:-100,z:-166,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
 const TRAIL=[[-38,-124.5],[-42,-131],[-50,-137],[-62,-142],[-79.5,-147]];{const a0=Math.atan2((-147+166)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-166+Math.sin(a)*22]);}}
 function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
 const PLX=[[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
-const NEST={x:POND.x-POND.rx-2.3,z:POND.z};
+const NEST={x:-25,z:16.5};/* on the south bank inside the ring, clear of the river */
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];
 function addCol(x0,x1,z0,z1,h=10){const c={x0,x1,z0,z1,h};CL.push(c);return c;}
 function addKnock(c,info){c.knock=info;c.h0=c.h;c.noStand=true;return c;}
 const inRect=(x,z,hx,hz)=>Math.abs(x)<hx&&Math.abs(z)<hz;
-function inPond(x,z,m=1){for(const P of WATERS){const a=(x-P.x)/P.rx,b=(z-P.z)/P.rz;if(a*a+b*b<m)return true;}return false;}
+function inPond(x,z,m=1){for(const P of WATERS){const a=(x-P.x)/P.rx,b=(z-P.z)/P.rz;if(a*a+b*b<m)return true;}return rvIn(x,z,m);}
 function onRing(x,z){return inRect(x,z,RX+RW/2,RZ+RW/2)&&!inRect(x,z,RX-RW/2,RZ-RW/2);}
 /* ---------- greater Westhaven road network ---------- */
 const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge sits further out (lake, trail, mall)
 const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX]];
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
+/* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
+   below it the river is lower. The channel is cut into the flat town; roads cross on bridges (BRIDGES), paved ground keeps its level.
+   rvH(x,z): ground height from the channel (0 on dry land, negative in the riverbed), read from a precomputed grid.
+   rvIn: deep enough to swim. WL(x): water surface height. wY(x,z): water surface wherever you are (river, lake, garden pond). ---------- */
+const DAMX=-105,RV_UP=-.25,RV_DN=-1;
+function rivZ(x){return 6*Math.sin(x*.017);}
+function WL(x){return x<DAMX?RV_UP:RV_DN;}
+const ss_=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
+function rvChan(x,z){const w=WL(x),dr=Math.abs(z-rivZ(x));if(dr>=15.5)return 0;return Math.min(0,w-2+(2-w)*ss_(11,15.5,dr));}
+const BRIDGES=[];const PAVEC=[];
+{const vr=[];for(const s of RSEG)if(s[0]==='v')vr.push({c:s[1],z0:s[2]-RW/2,z1:s[3]+RW/2,w:RW/2+.9,ring:false});
+ for(const c of [-RX,RX])vr.push({c,z0:-RZ+RW/2,z1:RZ-RW/2,w:RW/2+2.4,ring:true});
+ for(const r of vr){const zc=rivZ(r.c),b0=Math.max(r.z0,zc-16.5),b1=Math.min(r.z1,zc+16.5);if(b1>b0+1)BRIDGES.push({x0:r.c-r.w,x1:r.c+r.w,z0:b0,z1:b1,c:r.c,ring:r.ring});}
+ const cut=(x0,x1,z0,z1)=>{for(const b of BRIDGES){if(x1<=b.x0||x0>=b.x1||z1<=b.z0||z0>=b.z1)continue;if(z0<b.z0)cut(x0,x1,z0,b.z0);if(z1>b.z1)cut(x0,x1,b.z1,z1);return;}PAVEC.push({x0,x1,z0,z1});};
+ const o=RW/2,A=RX+o,B=RZ+o,a=RX-o,b=RZ-o;
+ for(const r of RRECT)cut(r.x0,r.x1,r.z0,r.z1);
+ for(const r of [[-A,-a,-b,b],[a,A,-b,b],[-A,A,-B,-b],[-A,A,b,B]])cut(...r);
+ for(const r of [[-A-2,A+2,-B-2,-b+2],[-A-2,A+2,b-2,B+2],[-A-2,-a+2,-b+2,b-2],[a-2,A+2,-b+2,b-2]])cut(...r);}
+/* the channel, sampled once on a half-metre grid over the band the river can reach */
+const RVG={x0:-400,z0:-26,dx:.5,nx:1601,nz:105,h:null};
+{const h=new Float32Array(RVG.nx*RVG.nz);for(let j=0;j<RVG.nz;j++)for(let i=0;i<RVG.nx;i++){const x=RVG.x0+i*RVG.dx,z=RVG.z0+j*RVG.dx;let v=rvChan(x,z);
+  if(v<0&&Math.abs(x)<EDGE_X+12){let pd=9;for(const r of PAVEC){const ex=Math.max(r.x0-x,0,x-r.x1),ez=Math.max(r.z0-z,0,z-r.z1);if(ex<pd&&ez<pd){const d=Math.hypot(ex,ez);if(d<pd)pd=d;}}v*=ss_(0,3,pd);}
+  h[j*RVG.nx+i]=v;}RVG.h=h;}
+function rvH(x,z){const fx=(x-RVG.x0)/RVG.dx,fz=(z-RVG.z0)/RVG.dx;if(fz<0||fz>=RVG.nz-1||fx<0||fx>=RVG.nx-1)return 0;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,H=RVG.h,k=j*RVG.nx+i;
+ return (H[k]*(1-u)+H[k+1]*u)*(1-v)+(H[k+RVG.nx]*(1-u)+H[k+RVG.nx+1]*u)*v;}
+function inBridge(x,z){for(const b of BRIDGES)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return b;return null;}
+function rvIn(x,z,m=1){if(Math.abs(z-rivZ(x))>16||inBridge(x,z))return false;return rvH(x,z)<WL(x)-.25+(m-1)*2.5;}
+/* wet ground: the riverbed and its banks (things built there are cleared away) */
+function rvWet(x,z){return Math.abs(z-rivZ(x))<16.2&&!inBridge(x,z)&&rvH(x,z)<-.06;}
+function wY(x,z){if(Math.abs(z-rivZ(x))<17&&!inBridge(x,z)&&rvH(x,z)<WL(x)+.05)return WL(x);return .04;}
+/* lots cleared for the buildings that moved out of the riverbed */
+const RESV=[[-174,-155,-44,-26],[-174,-155,20,33],[154,172,28,46],[154,176,48,78],[154,176,-74,-30],[45,55,-22,-12],[-106,-94,10,21],[-149,-135,124,138],[-115,-101,124,138],[-174,-152,35,48],[153,173,79,97],[-178,-150,-64,-44]];
+/* districts are merged into one mesh each (mergeStatic): drop the pieces standing in the riverbed first */
+{const _ms=mergeStatic;mergeStatic=function(grp){grp.updateMatrixWorld(true);const b=new THREE.Box3(),kill=[];grp.traverse(o=>{if(!o.isMesh||o.userData.rv)return;b.setFromObject(o);if(b.max.x-b.min.x>50||b.max.z-b.min.z>50)return;if(rvWet((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2))kill.push(o);});for(const o of kill)o.parent.remove(o);return _ms.apply(this,arguments);};}
+/* instanced scenery (trees, bushes, flowers, rocks) in the riverbed or on a cleared lot is hidden when the batches are built */
+{const _bi=buildInst;buildInst=function(){for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&rvClear(x,z))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
+/* rvMove(dx,dz,fn): run a block of town-building code, then shift everything it made (scene meshes, colliders, ledges,
+   instanced bits, reserved ground) by dx,dz. Used for the buildings that moved out of the riverbed. */
+function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.length,o0=OCC.length,oi=inst;
+ inst=function(k,g,m,x,y,z,...r){return oi(k,g,m,x+dx,y,z+dz,...r);};try{fn();}finally{inst=oi;}
+ for(let i=s0;i<scene.children.length;i++){const o=scene.children[i];o.position.x+=dx;o.position.z+=dz;}
+ for(let i=c0;i<CL.length;i++){const c=CL[i];c.x0+=dx;c.x1+=dx;c.z0+=dz;c.z1+=dz;if(c.top){const t=c.top;c.top=(x,z)=>t(x-dx,z-dz);}if(c.knock){c.knock.x+=dx;c.knock.z+=dz;}}
+ for(let i=p0;i<PLAT.length;i++){const p=PLAT[i];p.x0+=dx;p.x1+=dx;p.z0+=dz;p.z1+=dz;}
+ for(let i=o0;i<OCC.length;i++){const r=OCC[i];r.x0+=dx;r.x1+=dx;r.z0+=dz;r.z1+=dz;}}
+function rvClear(x,z){if(rvWet(x,z))return true;for(const r of RESV)if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false;}
 function onNewRoad(x,z,m=0){for(const r of RRECT)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
 const OCC=[];function occupy(x0,x1,z0,z1){OCC.push({x0,x1,z0,z1});}
 function occupied(x,z,m=0){for(const r of OCC)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
 // the original town block counts as occupied for scenery
-occupy(-62,64,-48,54);
+occupy(-62,64,-48,54);for(const r of RESV)occupy(...r);
 
 function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
-function groundY(x,z){if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
+function groundY(x,z){if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
 const HEDGES=[];const PLAT=[];
 function colTop(c,x,z){return c.top?c.top(x,z):c.h;}
 function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noStand)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1){const t=colTop(c,x,z);if(y>=t-.4&&t>g)g=t;}}for(const p of PLAT){if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1&&y>=p.y-.4&&p.y>g)g=p.y;}return g;}
@@ -36,17 +81,20 @@ function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noSt
 // ground: flat where people play, rolling hills past the edge of town; lawn colour varies in soft patches
 function hillH(x,z){const out=Math.max(Math.abs(x)-(EDGE_X+14),z<0?-z-(EDGE_N+14):z-(EDGE_Z+14),0);if(out<=0)return 0;
  const n=.5+.5*Math.sin(x*.021+Math.cos(z*.017)*1.7)*Math.cos(z*.024-x*.008),m=.5+.5*Math.sin(x*.055+z*.031)*Math.sin(z*.06-x*.02);
- return (1-Math.exp(-out/38))*(9+26*n)+m*Math.min(out,40)*.08;}
-{const N=220,g=new THREE.PlaneGeometry(800,800,N,N);g.rotateX(-Math.PI/2);scaleUV(g,160,160);const p=g.attributes.position,c=new Float32Array(p.count*3);
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hillH(x,z);p.setY(i,h);
+ return ((1-Math.exp(-out/38))*(9+26*n)+m*Math.min(out,40)*.08)*(.06+.94*ss_(18,75,Math.abs(z-rivZ(x))));}/* the river leaves town through a gap in the hills */
+{const N=260,g=new THREE.PlaneGeometry(800,800,N,N);g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv,c=new Float32Array(p.count*3);
+ /* rows are packed tight across the river so the banks are smooth: 90 of the 260 rows cover z -26..28 */
+ const wz=z=>{const t=(z+400)/800*N;return t<85?-400+t/85*374:t<175?-26+(t-85)/90*54:28+(t-175)/85*372;};
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=wz(p.getZ(i));p.setZ(i,z);uv.setXY(i,x/5,-z/5);const rv=rvH(x,z),h=hillH(x,z)+rv;p.setY(i,h);
   const t=.5+.5*Math.sin(x*.045+Math.sin(z*.038)*2.2)*Math.sin(z*.051-x*.019),u=.5+.5*Math.sin(x*.13+z*.11);
-  const k=.86+t*.2+u*.05,y=h>0?Math.min(1,h/25):0;c[i*3]=k*(1.02-t*.08)*(1-y*.12);c[i*3+1]=k*(1-y*.04);c[i*3+2]=k*(.9+t*.06)*(1-y*.1);}
+  const k=.86+t*.2+u*.05,y=h>0?Math.min(1,h/25):0;c[i*3]=k*(1.02-t*.08)*(1-y*.12);c[i*3+1]=k*(1-y*.04);c[i*3+2]=k*(.9+t*.06)*(1-y*.1);
+  if(rv<-.02){const m2=ss_(-.02,-.7,rv),wet=rv<WL(x)?1:0;c[i*3]=lerp(c[i*3],wet?.42:.78,m2);c[i*3+1]=lerp(c[i*3+1],wet?.38:.66,m2);c[i*3+2]=lerp(c[i*3+2],wet?.3:.48,m2);}}/* muddy banks, a dark bed */
  g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();
  const m=new THREE.MeshStandardMaterial({map:TX.grass,roughness:1,vertexColors:true});const gr=mesh(g,m,0,0,0,scene,false);gr.receiveShadow=true;
  // far mountains: big flat-shaded cones, mostly swallowed by fog so they read as silhouettes
  // far mountains: noisy, ridged cones with snow on the tall ones; fog turns them into layered silhouettes
  const mtM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),rock=[[.37,.45,.41],[.42,.49,.46],[.47,.52,.5]];
- for(let i=0;i<26;i++){const a=i/26*Math.PI*2+Math.sin(i*7.3)*.1,r=335+Math.sin(i*3.1)*35,ht=38+((i*37)%6)*13;let rad=65+((i*53)%5)*16;
+ for(let i=0;i<26;i++){const a=i/26*Math.PI*2+Math.sin(i*7.3)*.1,r=335+Math.sin(i*3.1)*35,ht=38+((i*37)%6)*13;let rad=65+((i*53)%5)*16;if(Math.abs(Math.sin(a)*r-rivZ(Math.cos(a)*r))<110)continue;
   {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30));rad=Math.min(rad,Math.hypot(dx,dz)/((i%2?1.25:1)*1.42));}// a mountain's foot never reaches the town or the lake
   const cg=new THREE.ConeGeometry(1,1,14,7).toNonIndexed(),q=cg.attributes.position,cc=new Float32Array(q.count*3),base=rock[i%3];
   for(let j=0;j<q.count;j++){const x=q.getX(j),y=q.getY(j)+.5,z=q.getZ(j),an=Math.atan2(z,x);const n=1+.22*Math.sin(an*3+i)+.12*Math.sin(an*7+i*2)+.08*Math.sin(y*9+an*5);
@@ -65,7 +113,7 @@ function strip(x0,x1,z0,z1,y,mat,uvs,h){const w=x1-x0,d=z1-z0;let m;if(h){const 
  // park paths
  const path=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)});
  strip(10,a-2,-3.9,-2.1,.015,path,2);
- strip(-a+2,NEST.x+2,2.1,3.9,.015,path,2);
+ strip(-a+2,NEST.x-1,NEST.z-.9,NEST.z+.9,.015,path,2);
  // lot
  strip(31.5,52,32,52,.012,asph,8);strip(41.5,46,-9,9,.014,conc,2);strip(8,31.5,31.5,37,.014,conc,2);
 }
@@ -231,15 +279,57 @@ function bench(x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotati
  for(let i=0;i<3;i++){const sl=roundedBox(1.9,.1,.035,.012,wood,0,.6+i*.13,-.27-i*.035,g);sl.rotation.x=-.25;}
  cyl(.015,.015,1.64,iron,0,.3,-.05,g,6).rotation.z=Math.PI/2;
  mergeDeep(g);const cw=Math.abs(Math.cos(rot))*.95+Math.abs(Math.sin(rot))*.3,cd=Math.abs(Math.sin(rot))*.95+Math.abs(Math.cos(rot))*.3;addKnock(addCol(x-cw,x+cw,z-cd,z+cd,.5),{x,z,group:g,what:'a bench'});return g;}
-bench(9.4,-3,-Math.PI/2);
-bench(-31,-10,Math.PI/2);bench(0,-21,0);
+bench(9.4,-16.6,0);
+bench(-31,-20.6,0);bench(0,-21,0);
 // pond
 const waterM=new THREE.MeshStandardMaterial({color:col(0x2e5a5c),roughness:.06,metalness:.15,transparent:true,opacity:.9,bumpMap:TX.water,bumpScale:.06,envMapIntensity:1.3});
-{const g=new THREE.CircleGeometry(1,72);const w=mesh(g,waterM,POND.x,.04,POND.z,scene,false);w.rotation.x=-Math.PI/2;w.scale.set(POND.rx,POND.rz,1);TX.water.repeat.set(3,3);
- const bank=new THREE.RingGeometry(.98,1.09,72);const b=mesh(bank,M(0x6d5b43,{roughness:1}),POND.x,.03,POND.z,scene,false);b.rotation.x=-Math.PI/2;b.scale.set(POND.rx,POND.rz,1);
- for(let i=0;i<46;i++){const a=rand(0,Math.PI*2),k=rand(1.0,1.12);if(Math.cos(a)<-.85&&Math.abs(Math.sin(a))<.3)continue;const x=POND.x+Math.cos(a)*POND.rx*k,z=POND.z+Math.sin(a)*POND.rz*k;
-  if(Math.random()<.5){const r=rand(.15,.4);inst('rock',GEO.rock,M(0x8b8a82,{roughness:.9}),x,.05,z,rand(0,3),rand(0,3),0,r,r*.6,r);}else{for(let j=0;j<3;j++){const h=rand(.8,1.5);inst('reed',GEO.reed,M(0x5f7a3a),x+rand(-.2,.2),h/2,z+rand(-.2,.2),rand(-.08,.08),0,rand(-.08,.08),1,h,1);}inst('tail',GEO.tail,M(0x5b3a22),x,1.1,z);}}
- for(let i=0;i<10;i++){const a=rand(0,6.28),k=rand(.3,.85);const lp=mesh(new THREE.CircleGeometry(rand(.25,.4),12,.4,5.5),M(0x4f7d35,{roughness:.7}),POND.x+Math.cos(a)*POND.rx*k,.05,POND.z+Math.sin(a)*POND.rz*k,scene,false);lp.rotation.x=-Math.PI/2;}
+/* ---------- the river: water, the dam and its powerhouse, bridges, reeds. Everything here is tagged rv so the clearing pass
+   (29o-river.js) leaves it alone; the clearing pass removes whatever else was built on what is now the riverbed. ---------- */
+const RVKEEP=new Set();function rvKeep(o){o.userData.rv=1;return o;}
+TX.water.repeat.set(3,3);
+{const rib=(xa,xb,y,hw)=>{const n=Math.ceil((xb-xa)/2),P=[],U=[],I=[];for(let i=0;i<=n;i++){const x=xa+(xb-xa)*i/n,zc=rivZ(x);for(const s of [-1,1]){const z=zc+s*hw;P.push(x,y,z);U.push(x/12,z/12);}}
+  for(let i=0;i<n;i++){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+  const m=rvKeep(mesh(g,waterM,0,0,0,scene,false));m.receiveShadow=true;return m;};
+ rib(-400,DAMX-1.4,RV_UP,15.2);rib(DAMX+1.4,400,RV_DN,15.2);
+ const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4b8)}),dark=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0x9a958a)});
+ const iron=M(0x3a3f45,{metalness:.6,roughness:.45}),K=o=>rvKeep(o);
+ /* the dam: a concrete wall with a lowered spillway in the middle, a walkway across the top, buttresses on the downstream face */
+ const zc=rivZ(DAMX),Z0=zc-17,Z1=zc+17,sp0=zc-6,sp1=zc+6;
+ for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){K(box(3,3.9,zb-za,conc,DAMX,-1.45,(za+zb)/2));}
+ K(box(3,3.05,sp1-sp0,dark,DAMX,-1.875,(sp0+sp1)/2));/* the spillway crest sits just under the mill pond, so water pours over */
+ K(box(3.4,.16,Z1-Z0,conc,DAMX,.42,(Z0+Z1)/2));/* walkway slab */
+ for(let z=Z0+1;z<Z1;z+=1.6){for(const sx of [-1,1])K(box(.07,.9,.07,iron,DAMX+sx*1.6,.95,z));}
+ for(const sx of [-1,1]){K(box(.06,.06,Z1-Z0,iron,DAMX+sx*1.6,1.38,(Z0+Z1)/2));K(box(.05,.05,Z1-Z0,iron,DAMX+sx*1.6,.95,(Z0+Z1)/2));
+  const c=addCol(DAMX+sx*1.6-.12,DAMX+sx*1.6+.12,Z0,Z1,1.45);c.rv=1;}
+ {const c=addCol(DAMX-1.5,DAMX+1.5,Z0,Z1,.5);c.rv=1;}
+ for(let z=Z0+3;z<Z1-2;z+=5)K(box(1.4,3.1,1,conc,DAMX+2.2,-1.9,z));
+ /* the falls: a sheet of water over the spillway, white water below */
+ {const sh=new THREE.PlaneGeometry(sp1-sp0,1.35,1,4);const pp=sh.attributes.position;for(let i=0;i<pp.count;i++){const v=(pp.getY(i)+.675)/1.35;pp.setXYZ(i,pp.getX(i),0,0);
+   pp.setY(i,-1+.75*v);pp.setZ(i,(1-v)*(1-v)*1.1);}sh.computeVertexNormals();
+  const fm=new THREE.MeshStandardMaterial({color:col(0xcfe3e6),roughness:.2,transparent:true,opacity:.78,side:THREE.DoubleSide,bumpMap:TX.water,bumpScale:.05});
+  const f=K(mesh(sh,fm,DAMX+1.5,0,(sp0+sp1)/2,scene,false));f.rotation.y=Math.PI/2;RVKEEP.add(f);
+  const foamM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false});
+  for(let i=0;i<26;i++){const r=rand(.6,1.6),m=K(mesh(new THREE.CircleGeometry(r,10),foamM,DAMX+rand(2.4,8),RV_DN+.03+i*.0008,rand(sp0-1,sp1+1),scene,false));m.rotation.x=-Math.PI/2;m.userData.foam=rand(0,6);RVKEEP.add(m);}}
+ /* the powerhouse, brick, on the south bank below the dam */
+ {const bm=new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xb0705c),roughness:.9});const x0=-103.5,x1=-95.5,z0=12.5,z1=19.5;
+  K(box(x1-x0,5.2,z1-z0,bm,(x0+x1)/2,2.6,(z0+z1)/2));K(box(x1-x0+.5,.3,z1-z0+.5,dark,(x0+x1)/2,5.35,(z0+z1)/2));
+  for(const x of [-101.5,-99.5,-97.5]){K(box(1.1,2.2,.08,sharedWin,x,3.1,z0-.03));K(box(1.3,.18,.12,dark,x,4.3,z0-.05));}
+  K(box(.08,2.4,1.3,M(0x3a4a3a),x1+.03,1.2,16));const c=addCol(x0,x1,z0,z1,5.5);c.rv=1;
+  const st=signTex('WESTHAVEN MILL · POWER 1911','#2f3a33','#e8e0c8',1024,110,'700 54px Georgia, serif');const sg=K(mesh(new THREE.PlaneGeometry(6,.64),new THREE.MeshStandardMaterial({map:st,roughness:.6}),(x0+x1)/2,4.75,z0-.05,scene,false));sg.rotation.y=Math.PI;
+  K(cyl(.5,.6,4,dark,-102.2,7.2,18.2));}
+ /* bridges: a concrete deck where each road crosses, parapets with a steel rail, two piers in the water */
+ for(const B of BRIDGES){const L=B.z1-B.z0,cz=(B.z0+B.z1)/2,cx=(B.x0+B.x1)/2,w=B.x1-B.x0;
+  K(box(w,.7,L,conc,cx,-.36,cz));K(box(w-1,.5,L,dark,cx,-.95,cz));
+  for(const t of [1/3,2/3]){const z=B.z0+L*t,bed=rvH(cx,z);K(box(w-2,Math.max(.4,-.9-bed+.3),1.3,dark,cx,(bed-1.2)/2-.2,z));}
+  for(const sx of [-1,1]){const x=sx<0?B.x0+.17:B.x1-.17;K(box(.34,.9,L,conc,x,.45,cz));K(box(.44,.08,L+.1,conc,x,.94,cz));
+   for(let z=B.z0+.6;z<B.z1;z+=1.7)K(box(.05,.4,.05,iron,x,1.15,z));K(box(.06,.06,L,iron,x,1.36,cz));
+   const c=addCol(x-.2,x+.2,B.z0,B.z1,1.45);c.rv=1;}
+  if(B.ring)for(const sx of [-1,1])for(const t of [.25,.75]){const x=sx<0?B.x0+.6:B.x1-.6;const z=B.z0+L*t;K(cyl(.07,.09,4.2,iron,x,2.1+.9,z,scene,8));const l=K(sph(.22,bulbM,x,5.2,z,scene,10,8));}}
+ /* reeds and stones along both banks, lily pads on the mill pond (instanced under rv_ keys so the clearing pass keeps them) */
+ const rockM=M(0x8b8a82,{roughness:.9}),reedM=M(0x5f7a3a);
+ for(let x=-398;x<398;x+=rand(1.2,3.2)){if(Math.abs(x-DAMX)<5)continue;for(const s of [-1,1]){if(Math.random()<.35)continue;const dr=rand(12.9,14.2),z=rivZ(x)+s*dr;if(inBridge(x,z)||onRoad(x,z))continue;const y=rvH(x,z),w=WL(x);
+  if(Math.random()<.3){const r=rand(.15,.45);inst('rv_rock',GEO.rock,rockM,x,Math.max(y,w-.1),z,rand(0,3),rand(0,3),0,r,r*.6,r);}else for(let j=0;j<3;j++){const h=rand(.8,1.6);inst('rv_reed',GEO.reed,reedM,x+rand(-.3,.3),w+h/2-.25,z+rand(-.3,.3),rand(-.1,.1),0,rand(-.1,.1),1,h,1);}}}
+ for(let i=0;i<60;i++){const x=rand(-170,DAMX-4),z=rivZ(x)+rand(-11,11);if(inBridge(x,z))continue;const lp=K(mesh(new THREE.CircleGeometry(rand(.25,.45),12,.4,5.5),M(0x4f7d35,{roughness:.7}),x,RV_UP+.015,z,scene,false));lp.rotation.x=-Math.PI/2;lp.rotation.z=rand(0,6);}
 }
 // nest
 {const n=mesh(new THREE.TorusGeometry(.5,.2,10,24),M(0x8a6a3e,{roughness:1}),NEST.x,.15,NEST.z);n.rotation.x=-Math.PI/2;n.scale.z=.6;

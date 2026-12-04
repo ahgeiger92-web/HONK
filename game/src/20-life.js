@@ -185,7 +185,7 @@ function cityHallTalk(){const D=SAVE.duty||[];const jury=D.find(d=>d.k==='jury'&
  if(tax){return showDlg('Lionel Pemberton, Esq. · tax preparer',`I’ve completed your return. You owe $${Math.ceil(SAVE.cash*.3)}. I also amended last year’s return. You didn’t file last year. That has been corrected, and penalized.`,[[`Pay $${Math.ceil(SAVE.cash*.3)}`,()=>{SAVE.cash-=Math.ceil(SAVE.cash*.3);D.splice(D.indexOf(tax),1);persist();toast('<em>Taxes filed.</em>Lionel also billed you for the filing.');SAVE.mail.push({k:'lionel',amt:10});}],['Commit tax evasion',()=>{D.splice(D.indexOf(tax),1);persist();chaos(25,'Tax evasion',goose.pos);post('Internal Revenue Service','The taxpayer at 1 Pond Rd, Westhaven has been selected for audit.');}]]);}
  showDlg('City Hall','The clerk looks up. “Can I help you?”',[]);}
 /* ---------- the pigeon bench ---------- */
-const BENCHSPOTS=[{x:-31,z:-10,r:Math.PI/2},{x:0,z:-21,r:0},{x:60,z:-80,r:0},{x:68,z:-80,r:0},{x:-82,z:-62,r:0}];
+const BENCHSPOTS=[{x:-31,z:-20.6,r:0},{x:0,z:-21,r:0},{x:60,z:-80,r:0},{x:68,z:-80,r:0},{x:-82,z:-62,r:0}];
 for(const b of BENCHSPOTS.slice(2))bench(b.x,b.z,b.r);
 for(const b of BENCHSPOTS){if(Math.abs(b.r)>.1)addCol(b.x-.28,b.x+.28,b.z-.95,b.z+.95,.5);else addCol(b.x-.95,b.x+.95,b.z-.28,b.z+.28,.5);}
 const PIG=[];for(let i=0;i<9;i++){const m=critter(SPEC.pigeon);m.g.visible=false;scene.add(m.g);PIG.push({m,pos:V(),rot:0,t:0,tx:0,tz:0,on:false,peck:0,name:'Pigeon',h2:.5,sayCD:0,bubbleT:0});}
@@ -242,13 +242,13 @@ function partyUpdate(dt){if(PARTY.t<=0)return;PARTY.t-=dt;if(Math.random()<dt*.5
 /* ---------- Burger Barn shift ---------- */
 const SHIFT={on:false,t:0,served:0,scared:0,cust:null,pool:[]};
 for(let i=0;i<3;i++){const h=makeHuman({skin:pick([0xf2d0b5,0xc68b59,0x8a5a3c,0xe0b18f]),shirt:pick([0x2e86c1,0xc0392b,0x27ae60,0x8e44ad,0xf1c40f]),pants:pick([0x2b2b2b,0x3e5f9a,0x5a4a3a]),hair:pick([0x1a1410,0x6b4a2f,0xb5651d,0xd8d8d8])});h.g.visible=false;SHIFT.pool.push({h,pos:V(),rot:0,spd:0,name:'Customer',h2:1.9,sayCD:0,bubbleT:0,state:'in'});}
-const WINDOW={x:86.2,z:-9};
-function startShift(){SHIFT.on=true;SHIFT.t=50;SHIFT.served=0;SHIFT.scared=0;goose.pos.set(84.8,0,-9);goose.h=Math.PI/2;toast('<em>Shift started.</em>Click to serve customers at the window. 50 seconds.');}
+const WINDOW={x:-155.8,z:-35};
+function startShift(){SHIFT.on=true;SHIFT.t=50;SHIFT.served=0;SHIFT.scared=0;goose.pos.set(-157.2,0,-35);goose.h=Math.PI/2;toast('<em>Shift started.</em>Click to serve customers at the window. 50 seconds.');}
 function shiftUpdate(dt){if(!SHIFT.on)return;SHIFT.t-=dt;
- for(const c of SHIFT.pool){if(!c.h.g.visible)continue;let tx,tz;if(c.state==='in'){tx=WINDOW.x+.6;tz=WINDOW.z;}else{tx=89;tz=-34;}walk(c,tx,tz,c.state==='flee'?4.5:2.3,dt);c.h.g.position.copy(c.pos);c.h.g.rotation.y=c.rot;animHuman(c.h,dt,c.spd>.2?'walk':'idle',c.spd,G.t);
+ for(const c of SHIFT.pool){if(!c.h.g.visible)continue;let tx,tz;if(c.state==='in'){tx=WINDOW.x+.6;tz=WINDOW.z;}else{tx=-153;tz=-60;}walk(c,tx,tz,c.state==='flee'?4.5:2.3,dt);c.h.g.position.copy(c.pos);c.h.g.rotation.y=c.rot;animHuman(c.h,dt,c.spd>.2?'walk':'idle',c.spd,G.t);
   if(c.state==='in'&&Math.hypot(c.pos.x-tx,c.pos.z-tz)<.5){c.rot=-Math.PI/2;if(c.sayCD<=0){sayText(c,pick(['Can I get a number 4, no pickles?','Just a coffee, thanks.','Two cheeseburgers and a large fry.','Is the ice cream machine working?']));c.sayCD=99;}}
-  if(c.state!=='in'&&Math.hypot(c.pos.x-89,c.pos.z+34)<1.5){c.h.g.visible=false;}}
- if(!SHIFT.pool.some(c=>c.h.g.visible&&c.state==='in')&&SHIFT.t>4&&G.t>(SHIFT.next||0)){const c=SHIFT.pool.find(c=>!c.h.g.visible);if(c){c.h.g.visible=true;c.state='in';c.pos.set(88.6,0,-19);c.sayCD=0;SHIFT.next=G.t+1.5;}}
+  if(c.state!=='in'&&Math.hypot(c.pos.x+153,c.pos.z+60)<1.5){c.h.g.visible=false;}}
+ if(!SHIFT.pool.some(c=>c.h.g.visible&&c.state==='in')&&SHIFT.t>4&&G.t>(SHIFT.next||0)){const c=SHIFT.pool.find(c=>!c.h.g.visible);if(c){c.h.g.visible=true;c.state='in';c.pos.set(-153.4,0,-45);c.sayCD=0;SHIFT.next=G.t+1.5;}}
  if(SHIFT.t<=0){SHIFT.on=false;for(const c of SHIFT.pool)c.h.g.visible=false;const pay=Math.max(0,SHIFT.served*careerRate()-2);SAVE.shifts+=SHIFT.served;addCash(pay,'Paycheck');for(const q of qActive('shift'))if(SHIFT.served>=3)qProgress(q,1);
   showDlg('Gus · Burger Barn',`${SHIFT.served} served${SHIFT.scared?`, ${SHIFT.scared} walked off`:''}. ${SHIFT.scared?'We’ve had complaints about the honking.':'Good shift.'} Here’s your pay: $${pay}. That’s after the $2 uniform deduction.`+careerReview(),[]);
   if(SAVE.shifts>=10&&!SAVE.eotm){SAVE.eotm=1;post('Burger Barn','Our Employee of the Month is a goose. We were not consulted. We are proud anyway.');}}}
@@ -264,7 +264,7 @@ const SPA={x:124.5,z:-86};
 function spaDlg(){showDlg('The Westhaven Inn · Day Spa','Full treatment: mud bath, massage, cucumber eye mask. $30.',[[`Treat yourself ($${priceOf(30)})`,()=>{if(!spendCash(30,'The spa'))return;const f=$('fade');f.style.opacity=1;setTimeout(()=>{f.style.opacity=0;LF.hyg=100;LF.energy=Math.min(100,LF.energy+30);LF.hunger=Math.min(100,LF.hunger+12);buff('relaxed',600,true);showDlg('Day Spa','They placed cucumber slices over your eyes. You ate them. They placed two more. You ate those too. Treatment complete.',[]);},900);}]]);}
 const THERAPY=['“I want revenge on a swan.” The owl writes something down. You lean over to see. It says “honk.”','“My lawyer keeps making my sentences longer.” “And how does that make you feel?” You honk. The owl writes “honk.”','“I think my friends are hiding something.” The owl pauses. Writes “honk.” Underlines it twice.','“I can’t do laundry.” “Nobody can, really.” He writes “honk.”','You lie on the couch and say nothing for 45 minutes. The owl says this is a breakthrough. He wrote “honk.”'];
 function therapyDlg(a){showDlg('Dr. Featherstone · Licensed Therapist','Please. Lie down. Tell me what’s been on your mind. Sessions are 20 bread. I take cash, bread, and shiny objects.',[[`Have a session (${priceOf(20)} bread)`,()=>{if(!spend(20))return;setTimeout(()=>{showDlg('Therapy',pick(THERAPY)+' “We’re out of time.”',[]);buff('therapy',900,true);},60);}]]);}
-wildActor({id:'featherstone',name:'Dr. Featherstone',sp:'owl',at:[43.5,9.5],giver:true,therapist:true,r:.4,h2:1.1,bio:'Therapist. Owl. Has a fainting couch.'});WILDID.featherstone=WILD[WILD.length-1];
+wildActor({id:'featherstone',name:'Dr. Featherstone',sp:'owl',at:[43.5,22.4],giver:true,therapist:true,r:.4,h2:1.1,bio:'Therapist. Owl. Has a fainting couch.'});WILDID.featherstone=WILD[WILD.length-1];
 /* ---------- gas & the car wash ---------- */
 const PUMPS=[[104,-92],[110,-92],[116,-92]];const WASHBAY={x0:97,x1:103,z0:-110,z1:-102};
 {const g=new THREE.Group();scene.add(g);for(const x of [WASHBAY.x0,WASHBAY.x1])for(const z of [WASHBAY.z0,WASHBAY.z1])box(.3,4,.3,M(0x2c5fa8),x,2,z,g);box(6.3,.4,8.3,M(0x2c5fa8),100,4.1,-106,g);

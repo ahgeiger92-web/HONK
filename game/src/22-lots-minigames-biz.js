@@ -94,7 +94,7 @@ function bbFinish(){const s=MG.score;mgEnd();qev('bb',{s});BB.ball.position.y=-5
    kitchen. Only the server scores; lose the rally on serve and it's a side out. Right court on an even score,
    left on odd. The return of serve must bounce, and so must the third shot (two-bounce rule). No volleys from
    the kitchen. Out, short or into the net is a fault on whoever hit it. Games to 11, win by 2. */
-const PB={x0:-62,x1:-44,z0:-21.5,z1:-12.5,net:-53,K:2.1,ball:null,vel:V(),st:'idle',me:0,them:0,bounces:0,ring:null,serve:'pat',hitter:null,shots:0,call:'',callT:0,netX:false};
+const PB={x0:-172,x1:-154,z0:37,z1:46,net:-163,K:2.1,ball:null,vel:V(),st:'idle',me:0,them:0,bounces:0,ring:null,serve:'pat',hitter:null,shots:0,call:'',callT:0,netX:false};
 const PBCZ=(PB.z0+PB.z1)/2;
 function pbPaddle(col,p){const g=new THREE.Group();const f=box(.2,.25,.014,M(col,{roughness:.45}),0,.2,0,g);box(.21,.012,.018,M(0x222222),0,.33,0,g);cyl(.016,.018,.13,M(0x1c1c1c),0,.02,0,g,8);if(p)p.add(g);return g;}
 {const g=new THREE.Group();scene.add(g);const P=PB,cx=(P.x0+P.x1)/2,cz=PBCZ;box(P.x1-P.x0,.04,P.z1-P.z0,M(0x3f8a6a,{roughness:.9}),cx,.02,cz,g);
@@ -109,7 +109,7 @@ function pbPaddle(col,p){const g=new THREE.Group();const f=box(.2,.25,.014,M(col
  PB.ball=sph(.07,PBM,cx,-5,cz,scene,10,8);PB.ring=mesh(new THREE.RingGeometry(.35,.5,20),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.75,side:THREE.DoubleSide}),0,.06,0,scene,false);PB.ring.rotation.x=-Math.PI/2;PB.ring.visible=false;
  PB.box=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}),0,.06,0,scene,false);PB.box.rotation.x=-Math.PI/2;PB.box.visible=false;
  PB.gPad=pbPaddle(0xf2c230);PB.gPad.visible=false;scene.add(PB.gPad);}
-const PAT={h:makeHuman({skin:0xf2d0b5,shirt:0xf4f4f4,pants:0xf4f4f4,shorts:true,short:true,hair:0xd8d8d8,hairStyle:'bob',cap:0xf4f4f4,shoes:0xf4f4f4}),pos:V(-48,0,-17),rot:-Math.PI/2,name:'Pat',h2:1.9,sayCD:0,bubbleT:0,spd:0};PAT.h.g.position.copy(PAT.pos);
+const PAT={h:makeHuman({skin:0xf2d0b5,shirt:0xf4f4f4,pants:0xf4f4f4,shorts:true,short:true,hair:0xd8d8d8,hairStyle:'bob',cap:0xf4f4f4,shoes:0xf4f4f4}),pos:V(-158,0,41.5),rot:-Math.PI/2,name:'Pat',h2:1.9,sayCD:0,bubbleT:0,spd:0};PAT.h.g.position.copy(PAT.pos);
 {const pd=pbPaddle(0x2f6f9a,PAT.h.arms[0].hand);pd.rotation.x=-Math.PI/2;pd.position.set(0,-.05,.04);}
 // loose paddles in the rack (carry one around; bring it to a match if you like)
 setTimeout(()=>{try{for(let i=0;i<3;i++){const o=addObj('paddle','Pickleball paddle',PB.x0-1.9+i*.3,.8,PB.z0-.8,'none');o.rest=true;}}catch(e){}},0);

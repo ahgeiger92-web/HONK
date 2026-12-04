@@ -35,9 +35,9 @@ function makeSpeedboat(){const g=new THREE.Group(),w=M(0xf4f4ee,{roughness:.3}),
  return vehOpen(g,4.4,1.9,.3,'speedboat',{vmax0:20,acc0:7,coast:1.2,boat:true,label:'a speedboat',name:'Speedboat'});}
 /* place a vehicle at the nearest free spot to (x,z) */
 function vehFree(x,z,r,water){for(let d=0;d<14;d+=.5)for(let a=0;a<6.28;a+=.4){const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(water?!inPond(px,pz,.6):inPond(px,pz,1.3))continue;let ok=true;for(const c of CL){if(c.h<=0)continue;if(px>c.x0-r&&px<c.x1+r&&pz>c.z0-r&&pz<c.z1+r){ok=false;break;}}if(ok)return [px,pz];}return [x,z];}
-function vehPark(c,x,z,hd,water){const [px,pz]=vehFree(x,z,Math.max(c.L,c.W)/2+.2,water);c.g.position.set(px,0,pz);c.g.rotation.y=hd;scene.add(c.g);PARKED.push(Object.assign(c,{pos:V(px,0,pz),parked:true,v:0,sp:0,hd,h:1.2,sayCD:0,bubbleT:0,lines:{},dir:{x:Math.sin(hd),z:Math.cos(hd)},home:{x:px,z:pz,hd}}));parkCar(c);return c;}
+function vehPark(c,x,z,hd,water){const [px,pz]=vehFree(x,z,Math.max(c.L,c.W)/2+.2,water);c.g.position.set(px,water?wY(px,pz)-.09:0,pz);c.g.rotation.y=hd;scene.add(c.g);PARKED.push(Object.assign(c,{pos:V(px,0,pz),parked:true,v:0,sp:0,hd,h:1.2,sayCD:0,bubbleT:0,lines:{},dir:{x:Math.sin(hd),z:Math.cos(hd)},home:{x:px,z:pz,hd}}));parkCar(c);return c;}
 const VEH2={};
-VEH2.forklift=vehPark(makeForklift(),51,19,Math.PI/2);
+VEH2.forklift=vehPark(makeForklift(),161,87,Math.PI/2);
 VEH2.golf=vehPark(makeGolfCart(),-62,-80,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
 VEH2.tractor=vehPark(makeTractor(),-70,96,-Math.PI/2);
@@ -61,7 +61,7 @@ DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.open){V2.lastX=null;return;}
    else if(!day){chaos(2,'Mowed a lawn at night',c.pos);toast('<em>Mowing at night.</em>The neighbourhood has opinions. All of them are at their windows.');}else toast('<em>Mowed.</em>Nobody saw. The stripes are perfect. It’s for you.');}}
  if(c.type==='tractor'&&Math.abs(c.sp)>1&&AC&&Math.random()<dt*4)sNoise(c.pos,{len:.2,type:'lowpass',f:120,vol:.12});
  if(c.boat&&Math.abs(c.sp)>1.5&&Math.random()<dt*(c.type==='speedboat'?10:3)){ripple(c.pos.x-fx*c.L*.5,c.pos.z-fz*c.L*.5,c.type==='speedboat'?2.2:1.1);if(c.type==='speedboat')puff(V(c.pos.x-fx*c.L*.55+rand(-.4,.4),.1,c.pos.z-fz*c.L*.55),1,0xeaf6ff);}
- if(c.boat){c.g.position.y=Math.sin(G.t*2)*.03-.05;c.g.rotation.x=-clamp(c.sp/40,-.08,.12);}
+ if(c.boat){c.g.position.y=wY(c.pos.x,c.pos.z)+Math.sin(G.t*2)*.03-.09;c.g.rotation.x=-clamp(c.sp/40,-.08,.12);}
  if(c.type==='golfcart'&&c.sp<-.4&&AC&&G.t>(V2.beepT||0)){V2.beepT=G.t+.6;sTone(c.pos,1250,1250,.25,'square',.05);}
  if(c.type==='cart'){c.yawV=(c.yawV||0)+Math.sin(G.t*13)*.25*dt*Math.min(1,Math.abs(c.sp)/3);if(Math.abs(c.sp)>1&&AC&&Math.random()<dt*10)sNoise(c.pos,{len:.05,type:'highpass',f:3000,vol:.05});
   if(!SAVE.det.cart&&Math.abs(c.sp)>3){SAVE.det.cart=1;toast('<em>Shopping cart</em>You can’t push it. No thumbs. So you ride in it, paddling with one foot. It does not stop well.');}}
@@ -70,4 +70,4 @@ DET.tick.push(dt=>{const c=DRV.car;if(!c||!c.open){V2.lastX=null;return;}
  // first ride lines
  const k='veh_'+c.type;if(!SAVE.det[k]){SAVE.det[k]=1;persist();const L={forklift:'Forklift. Hold R and F to raise and lower the forks; E does it all the way. Slide under something and lift. OSHA has been notified.',golfcart:'Golf cart. Top speed: leisurely. It beeps in reverse. It is so proud of that.',mower:'Riding mower. Mow a lawn by day and someone might pay you. By night, everyone will hate you.',tractor:'Tractor. Slow. Unstoppable. It leaves furrows in anything green.',rowboat:'Rowboat. You don’t row. You paddle with your feet over the side. It works.',speedboat:'Speedboat. Lake Westhaven, 20 knots. You found the keys under the seat cushion. Everyone does that.'};if(L[c.type])toast(`<em>${esc(c.name)}</em>${L[c.type]}`);}});
 /* getting out of a forklift drops what's on the forks; boats leave you swimming */
-{const _ex=exitCar;exitCar=function(){const c=DRV.car;const r=_ex.apply(this,arguments);if(c&&c.boat){c.g.position.y=-.05;}return r;};}
+{const _ex=exitCar;exitCar=function(){const c=DRV.car;const r=_ex.apply(this,arguments);if(c&&c.boat){c.g.position.y=wY(c.pos.x,c.pos.z)-.09;}return r;};}

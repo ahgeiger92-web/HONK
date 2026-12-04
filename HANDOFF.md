@@ -360,3 +360,12 @@ Roughly in order. Each line names the source file and the test that covers it.
 - People: `makeHuman` builds one skinned figurine mesh (`figAttach`) from the old limb groups, with knees and elbows. It has a painted atlas (faces, fabric) and an inverted-hull outline. `?oldpeople` turns it off. Faces swap to alarm when people flee, get hurt or chase.
 - The sidewalk crowd: 20 random pedestrians (`px0..px19`, `n.extra=true`) on sidewalk routes.
 - The goose's body (06b-goose-figure.js): the figurine-demo goose (wedge head, salmon bill, blue eye in an orange ring, S-neck, webbed feet with toes) is built in demo units, scaled by .78, and each part is moved so its joint lands on the Blender goose's matching bone. It is skinned to that skeleton, so the GLB clips, hats and garments still work; the Blender body meshes are removed. `?oldgoose` brings the old body back.
+
+## River, dam and bridges (01-world.js river core, 29o-river.js)
+- A river runs east–west through town along `rivZ(x)=6*sin(.017x)`, about 31 m wide. The dam is at `DAMX=-105`: water sits at `RV_UP=-.25` upstream (west) and `RV_DN=-1` downstream. `WL(x)` gives the level; `wY(x,z)` gives the water surface anywhere (use it for anything that floats: ducks, boats, thrown items, swimmers).
+- `rvChan` carves the channel into a 0.5 m grid (`RVG`), read with `rvH(x,z)`. `groundY` and the ground mesh both use it. `inPond(x,z,m)` falls through to `rvIn`, so all old pond logic (swimming, NPC shore stops, boats) works on the river. `POND` is now just the calm "mill pond" stretch near the nest; ducks and quests still use it.
+- `BRIDGES` (one per north–south road, ring roads wider) are dry: `inBridge` wins over water. `PAVEC` is the paving list with bridge spans cut out.
+- Anything built before 05-people that lands in the water is cleared by 29o: meshes and point lights removed, colliders zeroed (`drowned=1`), PLAT/HEDGES/TREES spliced, OBJS and NPC route points moved to the nearest bank (`rvBank`). `RVKEEP.stats` counts it. Never remove non-point lights there (that once blacked out the whole scene).
+- `RESV` lists lots reserved for buildings that moved out of the river; `rvClear` also zero-scales instanced props in those lots. `rvMove(dx,dz,fn)` shifts everything `fn` builds (meshes, CL, PLAT, OCC, inst) — used to move the office, church and hardware yard.
+- NPCs cross only on bridges: the `walk` wrapper in 29o sends someone on the wrong side to the nearest bridge first.
+- Things added after 05 (late set-dressing) are not auto-cleared; check new props with `rvWet(x,z)`.
