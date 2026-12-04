@@ -390,3 +390,19 @@ Roughly in order. Each line names the source file and the test that covers it.
 - `RHOMES`: every residents' house (one per `TWN` household) except the story houses and the homes for sale, with its front-window spot and family. `RH` is one shared house interior, taken out of `INTL` so the door/window/plywood systems don't see it; `rhEnter(H)` points it at a house (name, exit, owner) and re-rolls the loot (`RHLOOT`, by house and week; thin for 3 days after you take something).
 - Wrappers on `peckWindow` (3 pecks breaks glass or plywood) and `townPrompt`. Walking into a broken window enters. Whoever in the household is home (`r.at==='home'`) is there, asleep at night; the adults `remember` it (so it becomes a rumor) and the Gazette runs it. The next morning it's boarded. State: `SAVE.rh`.
 - `RCARS`: up to 18 households get a car in the driveway (`c.rcar`). Driving off with one sets `SAVE.rc[house]` and the family remembers; parking it back in the driveway clears it with a thank-you; otherwise it's towed home (or replaced, if chopped or burnt) once the goose is 40 m away the next day, with a Gazette line.
+
+## Open world, part 2: relationships and life events (29s-relationships.js)
+- `SAVE.lv.c` holds couples between residents, keyed `'a-b'` by resident index: married (seeded from households with two adults), dating, engaged. `lvCouple(r)` finds someone's partner; `twnWhat` shows it on the prompt line.
+- `lvDay()` (DET.slow, once a day, seeded by day) moves the town on. People start dating, go on dates (both to the same bar or club at 7 PM the next day), get engaged, and marry two days later at 3 PM on the lawn by Pike's Landing (`LVWED`). Couples also break up, and the one who moves in with the other is saved in `SAVE.lv.mv`. Off-screen relatives die, and the funeral is the next morning at 10 at Eastlawn: a new headstone in `ANXPLOTS` (reserved in 29q, readable like the old ones, stored in `SAVE.lv.st`). Promotions and babies also happen. Everything is posted to the Gazette or the neighbours' group.
+- Events rewrite the attendees' `twnPlan` for the day (a wrapper), so the people really go: couple plus friends to weddings, family plus friends to funerals.
+- Goose: 45 s nearby without trouble means `remember(+6,'came to our wedding')`. Chaos within 18 m (10 m for a date) means they remember it badly, and two ruined dates end the couple.
+
+## Open world, part 3: random events (29t-random-events.js)
+- `REV={cur,next}`: at most one event at a time. A `DET.tick` scheduler rolls every 1.5–3 game hours (65% chance), picking from the `REVKINDS` allowed at that hour. Each kind has `h` (hours), `go()` (set up, return null to skip) and `end()`. `revStart(k)`/`revEnd()` force one (test hook `REV_`).
+- Props are pooled groups in `revG` (stand, gey, truck, bal), shown and hidden, never rebuilt.
+- cow: one of Holloway's cows gets out into town. Honk to herd it home; Dolores pays $10.
+- lemonade: a kid's stand in front of a resident's house. T buys one. Chaos within 5 m ruins it, and the family remembers.
+- geyser: a water main breaks on a NAV node. Standing in it cleans the goose.
+- tacos: a van at one of three fixed curbs (`go()` list), 11 AM–7 PM. T buys for $5 (+25 food).
+- balloon: drifts across town. Decorative.
+- The map shows the current event as an orange `!` (mapQuests wrapper). Lifetalk/lifePrompt wrappers add the T prompts.
