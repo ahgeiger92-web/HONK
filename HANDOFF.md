@@ -385,3 +385,8 @@ Roughly in order. Each line names the source file and the test that covers it.
 - Counter people in `ANXT` (Dolores, Ned, Darlene, Mort) open 7–20 through `lifeTalk`/`lifePrompt` wrappers. Background walkers ax1–ax4 (two skaters, two residents).
 - Trees added after the first `buildInst` must be `ctree()` (groups); `tree()` writes into instanced batches that are already built.
 - Miller's Meadow (02, farm block): the old pasture at x−134..−62, z79..115 is a cul-de-sac now: an asphalt strip and a turnaround (not `RSEG`), 10 houses built with `house()` before the town's systems run, so they get residents, mail and yards like any other.
+
+## Open world, part 1: break-ins and residents' cars (29r-living.js)
+- `RHOMES`: every residents' house (one per `TWN` household) except the story houses and the homes for sale, with its front-window spot and family. `RH` is one shared house interior, taken out of `INTL` so the door/window/plywood systems don't see it; `rhEnter(H)` points it at a house (name, exit, owner) and re-rolls the loot (`RHLOOT`, by house and week; thin for 3 days after you take something).
+- Wrappers on `peckWindow` (3 pecks breaks glass or plywood) and `townPrompt`. Walking into a broken window enters. Whoever in the household is home (`r.at==='home'`) is there, asleep at night; the adults `remember` it (so it becomes a rumor) and the Gazette runs it. The next morning it's boarded. State: `SAVE.rh`.
+- `RCARS`: up to 18 households get a car in the driveway (`c.rcar`). Driving off with one sets `SAVE.rc[house]` and the family remembers; parking it back in the driveway clears it with a thank-you; otherwise it's towed home (or replaced, if chopped or burnt) once the goose is 40 m away the next day, with a Gazette line.
