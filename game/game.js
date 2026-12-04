@@ -9534,7 +9534,7 @@ function revShop(){const e=REV.cur;if(!e||INSIDE||DRV.car||G.prison)return null;
    "devreports" for the rest) so Claude can read them back. Anywhere else they download as files. ---------- */
 const DEV={turbo:false,el:null,api:null,n:0,open:false};
 (async()=>{try{if(window.claude&&claude.use){const [a,d,dl]=await Promise.all([claude.use('assets'),claude.use('db'),claude.use('downloads')]);DEV.api={a,d,dl};}}catch(e){}})();
-{const box=$('settings');const f=document.createElement('label');f.className='chk';f.innerHTML='Dev Mode (F2 turbo · F4 +1 hour · F8 bug report · F9 refill · map click teleports)<input type="checkbox" id="sDev">';box.appendChild(f);
+{const box=$('settings');const f=document.createElement('label');f.className='chk';f.innerHTML='Dev Mode (F2 turbo · F4 +1 hour · F8 or mouse forward: bug report · F9 refill · map click teleports)<input type="checkbox" id="sDev">';box.appendChild(f);
  $('sDev').checked=!!S.dev;$('sDev').onchange=e=>{S.dev=e.target.checked;if(!S.dev)DEV.turbo=false;persist();devBadge();};}
 function devBadge(){if(!DEV.el){DEV.el=document.createElement('div');DEV.el.style.cssText='position:fixed;left:8px;bottom:58px;font:700 11px Inter,Arial;color:#ffd84d;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';DEV.el.title='Click to file a bug report (F8)';DEV.el.onclick=()=>devShot();document.body.appendChild(DEV.el);}
  DEV.el.style.display=S.dev&&G.started?'block':'none';DEV.el.textContent='DEV'+(DEV.turbo?' · TURBO':'')+' · F8 report'+(DEV.n?' · '+DEV.n+' filed':'');}
@@ -9548,6 +9548,8 @@ addEventListener('keydown',e=>{if(!S.dev||!G.started||DEV.open)return;const t=e.
  else if(e.code==='F9'){LF.hunger=100;LF.energy=100;LF.hyg=100;goose.stam=100;goose.tired=false;G.menace=0;toast('<em>Dev</em>Needs full, menace cleared.');}
  else return;e.preventDefault();e.stopImmediatePropagation();devBadge();},true);
 DET.slow.push(()=>devBadge());
+/* the mouse's forward button files a report too (08's mTrans already stops it from navigating the page) */
+addEventListener('mousedown',e=>{if(e.button!==4||!S.dev||!G.started||DEV.open)return;e.preventDefault();devShot();},true);
 function devCtx(){const tx=id=>{const el=$(id);return el&&!el.classList.contains('hidden')?(el.innerText||'').trim().slice(0,600):'';};
  const h=Math.floor(G.time),m=Math.floor((G.time-h)*60);
  return {pos:[+goose.pos.x.toFixed(1),+goose.pos.y.toFixed(1),+goose.pos.z.toFixed(1)],heading:+goose.h.toFixed(2),cam:[+camera.position.x.toFixed(1),+camera.position.y.toFixed(1),+camera.position.z.toFixed(1)],

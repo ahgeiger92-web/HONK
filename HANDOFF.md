@@ -408,6 +408,6 @@ Roughly in order. Each line names the source file and the test that covers it.
 - The map shows the current event as an orange `!` (mapQuests wrapper). Lifetalk/lifePrompt wrappers add the T prompts.
 
 ## Dev Mode (29u-devmode.js)
-- Settings checkbox (`S.dev`). F2 turbo (wraps `lifeSpeedMul`, x4), F4 +1 hour, F9 refills needs and clears menace, clicking the big map teleports (wraps `wpSet`). A yellow DEV badge sits bottom-left.
+- Settings checkbox (`S.dev`). F2 turbo (wraps `lifeSpeedMul`, x4), mouse forward button = F8, F4 +1 hour, F9 refills needs and clears menace, clicking the big map teleports (wraps `wpSet`). A yellow DEV badge sits bottom-left.
 - F8 (or click the badge) renders a frame, grabs the WebGL canvas as JPEG (the HTML HUD isn't in the picture; the prompt and feed text go in the report instead), pauses, and asks for a note. Save sends the picture to the artifact's `assets` and a row to db collection `devreports` (note, pos, cam, day/time, interior, car, event, gfx). Off the hosted page it downloads a .jpg and .json instead.
 - The hosted page must be published with `capabilities: {assets:{}, db:{}, downloads:true}`. To read reports: ArtifactData list `devreports`, then Artifact read with `path` = the row's `image` id.
