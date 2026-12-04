@@ -8642,7 +8642,7 @@ function patTick(I,dt){const door={x:I.X(0),z:I.Z(I.d/2-.3)};
   const sw=Math.sin(G.t*Math.max(.1,s.spd)*3.2)*.45*Math.min(1,s.spd);s.c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
  else{PTRN.strayT-=dt;if(PTRN.strayT<=0&&patStrays().length&&I.crowd.length&&!G.dlg){patStray(I);}}
  for(const p of I.crowd.slice()){p.sayCD-=dt;
-  if(p.st==='leave'){const at=walk(p,door.x,door.z,1.4,dt);patPlace(p,dt,'walk',p.spd);if(at||Math.hypot(p.pos.x-door.x,p.pos.z-door.z)<.6){p.h.g.visible=false;if(p.bub)p.bubbleT=0;I.crowd.splice(I.crowd.indexOf(p),1);twnGo(p.res,twnBlock(p.res),true);}continue;}
+  if(p.st==='leave'){const at=walk(p,door.x,door.z,1.4,dt);patPlace(p,dt,'walk',p.spd);p.t-=dt;if(at||p.t<0||Math.hypot(p.pos.x-door.x,p.pos.z-door.z)<.6){p.h.g.visible=false;if(p.bub)p.bubbleT=0;I.crowd.splice(I.crowd.indexOf(p),1);twnGo(p.res,twnBlock(p.res),true);}continue;}
   if(p.st==='sit'){patPlace(p,dt,'sit');if(p.sayCD<=0&&Math.random()<.004)sayText(p,pick(PATLINE[p.th]||PATLINE.office));continue;}
   if(p.st==='chase'){const t=p.tgt;if(!t||t.st==='gone'){p.st='return';continue;}const d=Math.hypot(t.pos.x-p.pos.x,t.pos.z-p.pos.z);
    if(d>1.6){walk(p,t.pos.x,t.pos.z,3.2,dt);patPlace(p,dt,'walk',p.spd);}else{face(p,t.pos.x,t.pos.z,dt);patPlace(p,dt,'shoo',0);if(t.st==='in'){t.st='flee';}if(p.sayCD<=0)sayText(p,pick(PATSHOO));}continue;}
@@ -8664,7 +8664,7 @@ function patArrange(I,th){const res=TWN.filter(r=>r.at===I.id);const want=Math.r
  for(const r of res)patResAdd(I,r,false);}
 function patTaken(I,s){return I.crowd.some(q=>q.seat===s||q.home===s||q.go===s);}
 function patResAdd(I,r,arriving){const n=r.n,kid=r.kid,th=SDMAP[I.id];
- const p={h:n.h,res:r,pos:V(),rot:0,spd:0,name:n.name,h2:n.h2||1.85,sayCD:rand(4,14),bubbleT:0,sc:kid?.62:1,detT:0,stuckT:0,voice:n.voice,st:'stand',t:rand(8,20),th,lines:{}};
+ const p={h:n.h,res:r,pos:n.pos,rot:0,spd:0,name:n.name,h2:n.h2||1.85,sayCD:rand(4,14),bubbleT:0,sc:kid?.62:1,detT:0,stuckT:0,voice:n.voice,st:'stand',t:rand(8,20),th,lines:{}};
  const seats=(I.patSeats||[]).filter(s=>!patTaken(I,s)),spots=(I.patSpots||[]).filter(s=>!patTaken(I,s));
  let seat=null,spot=null;if(seats.length&&(kid||Math.random()<(I.seatShare||.3)))seat=pick(seats);else if(spots.length)spot=pick(spots);else if(seats.length)seat=pick(seats);
  if(!seat&&!spot)spot={x:I.X(rand(-1.5,1.5)),z:I.Z(rand(-I.d/4,I.d/6)),rot:Math.random()*6.28};
@@ -8672,7 +8672,7 @@ function patResAdd(I,r,arriving){const n=r.n,kid=r.kid,th=SDMAP[I.id];
  if(arriving){p.pos.set(I.X(rand(-.4,.4)),0,I.Z(I.d/2-.6));p.rot=Math.PI;p.st='return';p.t=0;}else{p.pos.set((seat||spot).x,0,(seat||spot).z);patBack(p);if(!seat)p.rot=spot.rot;}
  n.h.g.visible=true;I.crowd.push(p);return p;}
 function patResArrive(I,r){if(PTRN.cur===I&&I.crowd)patResAdd(I,r,true);}
-function patResLeave(I,r){const p=(I.crowd||[]).find(q=>q.res===r);if(!p){twnGo(r,twnBlock(r),true);return;}if(p.st==='chase'&&p.tgt)p.tgt.chaser=null;p.st='leave';p.seat=null;p.tgt=null;}
+function patResLeave(I,r){const p=(I.crowd||[]).find(q=>q.res===r);if(!p){twnGo(r,twnBlock(r),true);return;}if(p.st==='chase'&&p.tgt)p.tgt.chaser=null;p.st='leave';p.t=9;p.seat=null;p.tgt=null;}
 function patEnter(I){PTRN.goT=0;PTRN.strayT=rand(10,22);PTRN.seeT=1.2;}
 DET.tick.push(dt=>{const I=INSIDE&&INSIDE.w&&!G.prison?INSIDE:null;
  if(PTRN.cur!==I){if(PTRN.cur)patShow(PTRN.cur,false);if(I){const th=SDMAP[I.id];if(!I.pat)I.pat=patBuild(I,th);patArrange(I,th);patShow(I,true);patEnter(I);}PTRN.cur=I;}
