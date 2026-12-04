@@ -15,7 +15,7 @@ html=re.sub(r'<script src="https://[^"]*/three.min.js"></script>','<script src="
 html=re.sub(r'<script src="https://[^"]*/GLTFLoader.js"></script>','<script src="vendor/GLTFLoader.js"></script>',html)
 html=html.replace('<script src="goose-model.js"></script>','<script src="../game/goose-model.js"></script>').replace('<script src="humans-model.js"></script>','<script src="../game/humans-model.js"></script>').replace('<script src="script-lines.js"></script>','<script src="../game/script-lines.js"></script>').replace('<script src="game.js"></script>','<script>window.RAPIER_URL=new URL("vendor/rapier.mjs",location.href).href;</script><script src="game.dev.js"></script>')
 open(os.path.join(R,'index.html'),'w').write(html)
-for d in ['sounds']:
+for d in ['sounds','music']:
     dst=os.path.join(R,d)
     if not os.path.exists(dst):shutil.copytree(os.path.join(ROOT,'game',d),dst)
 print('dev build ok')
