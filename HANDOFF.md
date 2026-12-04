@@ -376,3 +376,11 @@ Roughly in order. Each line names the source file and the test that covers it.
 - Kiosks (`RIVERWALK.kiosks`): Marjorie's duck feed (+3 bread), Theo's Dam Good Coffee (+energy), Bev's Riverside Creamery (+food, relaxed), Walt's Bait & Tackle (worms, +food). Open 8–19, wired through wrappers on `lifeTalk`/`lifePrompt`.
 - Three walkers (Brenda, Raymond, Priti; `n.walker`) loop the walk all day, crossing on the bridges.
 - The minimap gets the walk and kiosk dots painted onto its base canvas from 29p.
+
+## East annex (01 `ANX`, 29q-annex.js)
+- `ANX={x0:176,x1:264,z0:-110,z1:146}` opens the old east wall. `inAnx()` tests it; `anxOut(x,z,m)` is the distance outside town-or-annex and drives `hillH` (flat out here) and the mountain foot cap. The walls in 02 are split around it, the outskirts tree band wraps it, the goose clamp in 13 lets you in, and the minimap's `MAPO` is 300 so it fits.
+- Two gravel lanes come in from the east road (`ANXL`): z≈62 (south of the river) and z≈−77 (north). They're strips, not `RSEG` roads, so no traffic or NAV out here.
+- South bank: Holloway Dairy (pasture x186–226 z70–140 with 9 cows cloned from the town herd; each cow has its own `pen` now, used by `cowsUpdate`), Pike's Landing (gravel lot, ramp, dock as a `PLAT`, the green rowboat `VEH2.row2` and the dentist's red speedboat `VEH2.speed2`; bridges keep boats between x≈156 and the east wall), a tot lot, and the Eastlawn skate park (quarter pipes are `CL`s with a `top()` curve, so you can run up them).
+- North bank: Shady Acres (12 trailers, an office) and Eastlawn Cemetery (instanced stones `anxStone*`, a Finch mausoleum, iron fence with a gate onto the lane). The first-row stones in `ANXSTONES` have epitaphs: T to read; the goose's grave gives zen.
+- Counter people in `ANXT` (Dolores, Ned, Darlene, Mort) open 7–20 through `lifeTalk`/`lifePrompt` wrappers. Background walkers ax1–ax4 (two skaters, two residents).
+- Trees added after the first `buildInst` must be `ctree()` (groups); `tree()` writes into instanced batches that are already built.
