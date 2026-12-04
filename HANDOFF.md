@@ -420,3 +420,21 @@ Roughly in order. Each line names the source file and the test that covers it.
 - **Moved/rebuilt:** City Hall faces the z−70 road with a portico beam carrying its name; the bank's name sits above a low portico; the chop shop is mirrored to face the road; new road `['v',0,75,OZ]`; the parking garage stairs are on the south face, cars enter from the east or north (ENTER signs, arrows).
 - **Willow Bend trailer park** (02, `TPARK` carports): single-wides with skirting, hitch, porch, carport, propane, dish, clothesline, lot numbers, along a gravel lane.
 - Stop signs: the octagon geometry starts at π/8 so STOP reads level; faces sit in front of the pole. Speedboat hull rides higher; shopping carts are wire baskets; house garages lost their GARAGE labels.
+
+## The goose rig and animation (06b-goose-figure.js, 29w-goose-anim.js)
+- `gooseFigGeo(J)` builds the goose mesh from the GLB's bind joints (body ellipsoids, a Catmull-Rom neck tube weighted Body→Neck→NeckUpper→Head, head, bill, legs, webbed feet). `GFIG.neck` holds the neck curve; neckwear sits on an anchor on the Neck bone (`GLB.neckA`).
+- Wings are separate feather planes on pivots (`gooseWings`), posed by `gooseWingPose(W,k,raise,fan,bend,sweep,twist)` from folded to open. Garments tint the wing feathers (`GARMWING`).
+- 29w drives the procedural layer over the GLB clips: wing states (flap, glide, show on G, hiss, stretch, shake, honk, run, swim), waddle, neck bob, proud strut after big chaos, hiss puff, idle fidgets. `ganBegin/ganTouch/ganEnd` restore bones no clip animates so offsets don't accumulate.
+
+## Locked cars and theft reactions (29x-theft-locks.js)
+- Parked sedans, SUVs etc. are locked unless a roll against the `unlocked` mod (default 10%) says otherwise (`carLocked`, cached on `c.lockState`). Pressing V on a locked car: pick the lock (a lock-pick minigame), smash the window (glass part off, alarm, chaos, a witness line) or leave.
+- `theftStyle(n)` decides how an owner takes a theft: chase, fight, police, cry, or come back for it later. Bystanders shout and some join the chase. The sims set `lockState='open'` on parked cars before stealing.
+
+## Full-screen map (29y-bigmap.js)
+- M opens a full-screen overlay (`#fmap`, blurred game behind). The minimap canvas is moved into the overlay while it's open so all the `mg` helpers (badges, quests, route, crime marks) still draw; `mapK`, `mapCenter`, `drawMap` and `mapBadge` are wrapped while `FM.on`. Legend rows toggle layers (`FM.off`, kept in localStorage `honk.mapf`). The prison keeps the old round map.
+
+## The script: dialogue editing, ambient lines, relationship web (29z-script.js, 29z2-script-ui.js)
+- `tools/extract-script.py` (run by dev/build-dev.py) scans game/src for string literals passed to sayText/showDlg/toast/post (and pick([...]) pools inside them) and writes `game/script-lines.js` (`window.HONK_LINES`), grouped into scenes by enclosing function, ids hashed from file/function/text. Template holes become {1},{2}. Templates that are mostly holes are left out so they can't match everything. Rerun after changing dialogue (the build does it).
+- 29z wraps sayText/showDlg/toast/post: text is looked up (exact, then template regex) and, if its scene has edits, reworded, cut, recast, followed by added lines, or swapped for an added pool alternative. Ambient exchanges (`SCR.amb`) and relationship edges (`SCR.web`, `RELKIND`) play when the two characters are close, calm, and on screen near the player (`scrSeen`), holding them in place facing each other (`scrHold`).
+- Storage: on the hosted page the artifact db (collections `script`, `ambient`, doc `relweb/web`; owner writes, everyone reads); elsewhere localStorage `honk.script`.
+- 29z2 is the editor (Dev Mode, F7 or the SCRIPT tag): screenplay view of scenes, ambient exchange cards, and a drag-and-click relationship graph. This replaced the earlier standalone editor (devtools.js/script.js/script-base.js and the HSX hooks), which are no longer shipped.
