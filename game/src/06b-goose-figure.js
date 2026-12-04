@@ -1,10 +1,13 @@
 /* =====================================================================
-   THE GOOSE'S BODY · a real goose, not a duck. Long S-neck, flat wedge
-   head running straight into a deep salmon bill, pale blue eye in an
-   orange ring, webbed feet with three knuckled toes, claws and a hind
-   toe. Built in the figurine demo's units, then fitted onto the Blender
-   goose's skeleton so every clip (walk, run, flap, honk, peck), every hat
-   and every garment keeps working. The Blender body is retired.
+   THE GOOSE'S BODY, take three · modelled on a white Embden goose.
+   A deep, heavy breast carried high, a paunch that hangs between the
+   legs, a thick neck that grows out of the chest in one smooth S, a
+   small rounded head and a deep orange wedge of a bill with a pale nail.
+   Built directly around the Blender skeleton's joints (bind pose, goose
+   space) and skinned by position, so nothing is offset from its bone
+   and the neck can't kink off the body. The wings are separate: a real
+   rig of shoulder, arm and hand with every flight feather its own
+   piece, so they can fold flat along the back or flare out wide.
    ===================================================================== */
 const GFIG={on:!/[?&]oldgoose/.test(location.search)};
 GFIG.atlas=(()=>{const C=128,cv=document.createElement('canvas');cv.width=cv.height=C*2;const g=cv.getContext('2d');let sd=7;const rn=()=>(sd=sd*16807%2147483647)/2147483647,rr=(a,b)=>a+rn()*(b-a);
@@ -18,89 +21,141 @@ GFIG.atlas=(()=>{const C=128,cv=document.createElement('canvas');cv.width=cv.hei
   for(let x=4;x<C;x+=8){c.strokeStyle=`rgba(140,130,120,${rr(.16,.3)})`;c.beginPath();c.moveTo(x,0);for(let y=0;y<=C;y+=10)c.lineTo(x+Math.sin(y*.14+x)*1.6,y);c.stroke();}});
  cell(3,c=>{c.fillStyle='#fff';c.fillRect(0,0,C,C);});
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;})();
-/* demo bones: 0 root, 1 body, 2 lower neck, 3 upper neck, 4 head, 5/6 wing L/R, 7/8 leg L/R, 9 lower bill, 10/11 foot L/R, 12 tail, 13/14 wing tip L/R */
-function gooseFigGeo(){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let base=0,fine=false;
+
+/* skinned body: everything but the wings. Positions are in goose space at bind pose; weights come from where each vertex is */
+function gooseFigGeo(J){const P=[],N=[],U=[],Cc=[],B=[],IF=[],IP=[],IO=[];let base=0,fine=false;
  const REG=i=>({x:(i%2)*.5+.01,y:Math.floor(i/2)*.5+.01,w:.48});const CELL={8:0,9:1,10:2,11:3};
- const FEATH=new Set([0xf8f5ef,0xe4e0d8,0xc9c5bd]);
- function add(geo,mat,bone,hex,reg){if(mat)geo.applyMatrix4(mat);const pa=geo.attributes.position,na=geo.attributes.normal,ua=geo.attributes.uv,r=REG(CELL[reg]||0),c=col(hex),tint=FEATH.has(hex);
+ const FEATH=new Set([0xf8f5ef,0xeeebe5]);const ss=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
+ const v3=(x,y,z)=>new THREE.Vector3(x,y,z),up=v3(0,1,0);
+ const nk=J('Neck'),nu=J('NeckUpper'),hd=J('Head'),tl=J('Tail'),bd=J('Body');
+ // body weights: Body, with the rump and tail blending into Tail
+ const wBody=(x,y,z)=>{const t=ss((tl.z+.13-z)/.16);return t>0?['Body','Tail',t]:['Body','Body',0];};
+ function add(geo,mat,wfn,hex,reg){if(mat)geo.applyMatrix4(mat);const pa=geo.attributes.position,na=geo.attributes.normal,ua=geo.attributes.uv,r=REG(CELL[reg]||0),c=col(hex),tint=FEATH.has(hex);
   for(let k=0;k<pa.count;k++){const x=pa.getX(k),y=pa.getY(k),z=pa.getZ(k);P.push(x,y,z);N.push(na.getX(k),na.getY(k),na.getZ(k));U.push(r.x+(ua?ua.getX(k):.5)*r.w,1-(r.y+r.w)+(ua?ua.getY(k):.5)*r.w);Cc.push(c.r,c.g,c.b);
-   B.push(typeof bone==='function'?bone(x,y,z):[bone,bone,0]);}
+   B.push(typeof wfn==='function'?wfn(x,y,z):[wfn,wfn,0]);}
   const L=tint?IF:IP,n0=L.length;if(geo.index)for(let k=0;k<geo.index.count;k++)L.push(base+geo.index.getX(k));else for(let k=0;k<pa.count;k++)L.push(base+k);if(!fine)for(let k=n0;k<L.length;k++)IO.push(L[k]);base+=pa.count;geo.dispose();}
- const M4=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
- const BILL=0xec6e3c,LOWB=0xd25d36,W=0xf8f5ef,WG=0xe4e0d8,PRI=0xc9c5bd,OR=0xf08a2a,WEB=0xe2762a,CLAW=0x3b2e28,ss=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
- const up=new THREE.Vector3(0,1,0);
- const between=(a,b,r1,r2,seg=8,hs=1)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg,hs);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),new THREE.Vector3(1,1,1)));return g;};
- const wedge=(len,w0,h0,w1,h1,droop,dy=0)=>{const g=new THREE.BoxGeometry(1,1,1,2,2,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getZ(i)+.5,w=w0+(w1-w0)*t,h=h0+(h1-h0)*t;p.setXYZ(i,p.getX(i)*w,p.getY(i)*h-droop*t*t-dy*t,t*len);}g.computeVertexNormals();return g;};
- // body: deep breast carried high, a slight paunch, a short up-tilted tail
- add(new THREE.SphereGeometry(.3,28,18),M4(0,.52,0,.82,.78,1.5,-.14),1,W,9);
- add(new THREE.SphereGeometry(.25,22,14),M4(0,.5,.2,.86,.98,1.05),1,W,9);
- add(new THREE.SphereGeometry(.22,20,12),M4(0,.38,-.04,.84,.72,1.3),1,W,9);
- add(new THREE.ConeGeometry(.13,.26,12),M4(0,.6,-.47,1,1,.55,-Math.PI/2+.62),12,W,9);
- // folded wings; the long grey primaries cross over the tail
- for(const [s,b,bt] of [[-1,5,13],[1,6,14]]){add(new THREE.SphereGeometry(.25,20,12),M4(.2*s,.6,-.06,.3,.56,1.5,.08),b,WG,9);
-  add(new THREE.ConeGeometry(.065,.36,8),M4(.12*s,.64,-.5,.5,1,1,-Math.PI/2+.22,0,-s*.2),bt,PRI,9);}
- // the neck: one tube over three bones, thick where it meets the breast
- const prof=[new THREE.Vector2(0,-.02)];for(let i=0;i<=22;i++){const t=i/22;prof.push(new THREE.Vector2(.112-.05*Math.pow(t,.7),t*.64));}prof.push(new THREE.Vector2(0,.65));
- add(new THREE.LatheGeometry(prof,16),M4(0,.6,.3),(x,y)=>y<.91?[2,3,ss((y-.8)/.2)]:[3,4,ss((y-1.15)/.12)],W,10);
- // head: long and flat-topped; the forehead runs straight into the bill (a duck has a domed head and a step down to a flat bill)
- const hy=1.24,hz=.3;
- add(new THREE.SphereGeometry(.08,22,14),M4(0,hy+.022,hz,.82,.78,1.45),4,W,9);
- add(new THREE.SphereGeometry(.062,16,10),M4(0,hy+.006,hz+.07,.86,.82,1.15),4,W,9);
- add(wedge(.17,.058,.076,.03,.028,.004,.05),M4(0,hy+.002,hz+.1),4,BILL,8);
- fine=true;add(new THREE.SphereGeometry(.017,10,8),M4(0,hy-.044,hz+.268,1,.75,1.1),4,0xf3d6cb,8);
- for(const s of [-1,1]){add(new THREE.SphereGeometry(.007,8,6),M4(.017*s,hy+.014,hz+.175,.6,.8,1.6),4,0x5a2a22,8);
-  add(wedge(.16,.03,.006,.016,.004,0,.035),M4(.016*s,hy-.03,hz+.1),4,0x5a3a33,8);}
- fine=false;add(wedge(.155,.05,.026,.024,.014,0,.02),M4(0,hy-.045,hz+.105),9,LOWB,8);fine=true;
- // pale blue eye in an orange ring
- for(const s of [-1,1]){const ex=.057*s,ey=hy+.032,ez=hz+.03;add(new THREE.SphereGeometry(.016,12,10),M4(ex,ey,ez,.55,1,1),4,0x9cc0e6,11);
-  const ring=new THREE.TorusGeometry(.0165,.0042,6,16);ring.applyMatrix4(M4(ex+.002*s,ey,ez,1,1,1,0,Math.PI/2));add(ring,null,4,0xe9843a,11);
-  add(new THREE.SphereGeometry(.0075,8,6),M4(ex+.006*s,ey,ez+.002),4,0x111316,11);add(new THREE.SphereGeometry(.003,6,4),M4(ex+.009*s,ey+.006,ez+.006),4,0xffffff,11);}
+ const M4=(x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(v3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),v3(sx,sy,sz));
+ const BILL=0xf2762a,LOWB=0xe0652a,NAIL=0xf6c9a8,W=0xf8f5ef,W2=0xeeebe5,OR=0xf27a2e,WEB=0xe86a26,CLAW=0x5a3a2a;
+ const between=(a,b,r1,r2,seg=10,hs=1)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length(),g=new THREE.CylinderGeometry(r2,r1,L,seg,hs);g.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d,.5),new THREE.Quaternion().setFromUnitVectors(up,d.normalize()),v3(1,1,1)));return g;};
+ const wedge=(len,w0,h0,w1,h1,droop,dy=0)=>{const g=new THREE.BoxGeometry(1,1,1,3,3,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getZ(i)+.5,w=w0+(w1-w0)*t,h=h0+(h1-h0)*t;const x=p.getX(i),y=p.getY(i);
+   // round the section so it reads as a bill, not a box
+   const rx=x*w*(1-.25*Math.abs(y*2)),ry=y*h*(1-.15*Math.abs(x*2));p.setXYZ(i,rx,ry-droop*t*t-dy*t,t*len);}g.computeVertexNormals();return g;};
+ // --- body. Centre a little behind the Body joint; the whole thing pitched nose-up like a goose standing tall
+ const by=bd.y+.03,bz=bd.z-.06;
+ add(new THREE.SphereGeometry(1,30,20),M4(0,by,bz,.175,.165,.33,-.2),wBody,W,9);
+ // the breast: deep and forward, the widest part of the bird
+ add(new THREE.SphereGeometry(1,26,18),M4(0,by+.015,bz+.17,.165,.175,.17,-.15),wBody,W,9);
+ // the paunch that hangs low between the legs
+ add(new THREE.SphereGeometry(1,22,14),M4(0,by-.1,bz+.03,.148,.1,.22,-.05),wBody,W,9);
+ // the rump and the short upturned tail
+ add(new THREE.SphereGeometry(1,20,14),M4(0,by+.045,bz-.22,.13,.11,.15,-.35),wBody,W,9);
+ add(new THREE.SphereGeometry(1,16,10),M4(0,by+.1,bz-.36,.095,.04,.11,-.55),wBody,W2,9);
+ add(new THREE.SphereGeometry(1,14,8),M4(0,by+.11,bz-.43,.075,.028,.12,-.45),wBody,W2,9);
+ // --- the neck: one tube along a smooth S through the neck joints, thick where it leaves the chest
+ const pts=[v3(0,by+.02,bz+.2),v3(0,(by+nk.y)/2+.04,nk.z+.0),v3(0,nk.y+.08,nk.z+.02),v3(0,(nk.y+nu.y)/2+.04,(nk.z+nu.z)/2-.025),v3(0,nu.y+.01,nu.z-.01),v3(0,(nu.y+hd.y)/2,(nu.z+hd.z)/2+.005),v3(0,hd.y-.01,hd.z+.0)];
+ const rad=[.125,.1,.083,.068,.06,.056,.055];const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');
+ GFIG.neck={curve,rad};const anchorsU=[[0,'Body'],[.3,'Neck'],[.66,'NeckUpper'],[1,'Head']];
+ const wNeck=u=>{for(let k=0;k<anchorsU.length-1;k++){const [a,na]=anchorsU[k],[b,nb]=anchorsU[k+1];if(u<=b)return [na,nb,ss((u-a)/(b-a))];}return ['Head','Head',0];};
+ {const RS=44,SD=18,pos=[],uv=[],idx=[],wts=[];const fr=curve.computeFrenetFrames(RS,false);
+  for(let i=0;i<=RS;i++){const u=i/RS,c=curve.getPointAt(u),f=u*(rad.length-1),k=Math.min(rad.length-2,Math.floor(f)),r=rad[k]+(rad[k+1]-rad[k])*ss(f-k);
+   // keep the tube's sides facing left and right so the seam sits at the back of the neck
+   const T=curve.getTangentAt(u),Sd=v3(1,0,0),Nn=new THREE.Vector3().crossVectors(T,Sd).normalize();
+   for(let j=0;j<=SD;j++){const a=j/SD*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);const sx=r*.88,sy=r*1.06;pos.push(c.x+Sd.x*ca*sx+Nn.x*sa*sy,c.y+Sd.y*ca*sx+Nn.y*sa*sy,c.z+Sd.z*ca*sx+Nn.z*sa*sy);uv.push(j/SD,u);wts.push(wNeck(u));}}
+  for(let i=0;i<RS;i++)for(let j=0;j<SD;j++){const a=i*(SD+1)+j,b=a+SD+1;idx.push(a,a+1,b,b,a+1,b+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  let wi=0;add(g,null,()=>wts[wi++],W,10);}
+ // --- head: small and round, forehead sloping into the bill
+ const hc=v3(0,hd.y+.02,hd.z+.03);
+ add(new THREE.SphereGeometry(1,24,16),M4(hc.x,hc.y,hc.z,.058,.064,.082),'Head',W,9);
+ add(new THREE.SphereGeometry(1,18,12),M4(0,hc.y-.012,hc.z+.045,.05,.05,.06),'Head',W,9);
+ // the bill: deep at the base, a gentle droop, a pale nail at the tip
+ const bz0=hc.z+.075,byy=hc.y-.012;
+ add(wedge(.115,.058,.052,.03,.022,.006,.018),M4(0,byy+.004,bz0),'Head',BILL,8);
+ fine=true;add(new THREE.SphereGeometry(1,10,8),M4(0,byy-.014,bz0+.112,.017,.011,.016),'Head',NAIL,8);
+ for(const s of [-1,1])add(new THREE.SphereGeometry(1,8,6),M4(.013*s,byy+.012,bz0+.045,.004,.006,.011),'Head',0x6a2a1e,8);
+ fine=false;add(wedge(.1,.048,.02,.026,.012,0,.012),M4(0,byy-.022,bz0+.004),'Jaw',LOWB,8);
+ fine=true;add(new THREE.BoxGeometry(.05,.004,.1),M4(0,byy-.011,bz0+.05),'Head',0x8a3a22,8);// the dark line where the halves meet
+ // eyes: blue, ringed orange, set high and forward
+ for(const s of [-1,1]){const ex=.047*s,ey=hc.y+.016,ez=hc.z+.028;add(new THREE.SphereGeometry(.0145,12,10),M4(ex,ey,ez,.6,1,1),'Head',0x8db4e0,11);
+  const ring=new THREE.TorusGeometry(.0152,.004,6,16);ring.applyMatrix4(M4(ex+.002*s,ey,ez,1,1,1,0,Math.PI/2));add(ring,null,'Head',0xf08a3a,11);
+  add(new THREE.SphereGeometry(.0068,8,6),M4(ex+.0055*s,ey,ez+.002),'Head',0x111316,11);add(new THREE.SphereGeometry(.0026,6,4),M4(ex+.0085*s,ey+.005,ez+.006),'Head',0xffffff,11);}
  fine=false;
- // legs: long, under the middle of the body; webbed feet built toe by toe
- for(const [s,lb,fb] of [[-1,7,10],[1,8,11]]){const fx=.105*s,fz=.06;
-  add(between(new THREE.Vector3(fx,.4,.04),new THREE.Vector3(fx,.07,fz),.032,.026,10,10),null,lb,OR,8);
-  add(new THREE.SphereGeometry(.032,10,8),M4(fx,.065,fz),fb,OR,8);
-  const A=new THREE.Vector3(fx,.032,fz);
-  const toes=[-.6,0,.6].map(a=>{const L=a?.19:.21,an=a+s*.05;return [Math.sin(an)*L,Math.cos(an)*L];});
-  const sh=new THREE.Shape();sh.moveTo(Math.sin(-.75)*.035,Math.cos(-.75)*.035-.012);
-  toes.forEach((t,i)=>{sh.lineTo(t[0]*.96,t[1]*.96);if(i<2){const n=toes[i+1],mx=(t[0]+n[0])/2*.74,mz=(t[1]+n[1])/2*.74;sh.quadraticCurveTo(mx,mz,n[0]*.96,n[1]*.96);}});
-  sh.lineTo(Math.sin(.75)*.035,Math.cos(.75)*.035-.012);sh.lineTo(Math.sin(-.75)*.035,Math.cos(-.75)*.035-.012);
-  const wg=new THREE.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:false,curveSegments:6});wg.applyMatrix4(M4(fx,.02,fz,1,1,1,Math.PI/2));add(wg,null,fb,WEB,8);
-  for(const [tx,tz] of toes){const tip=new THREE.Vector3(fx+tx,.022,fz+tz),mid=A.clone().lerp(tip,.52);mid.y+=.006;
-   add(between(A,mid,.022,.017),null,fb,OR,8);add(between(mid,tip,.017,.012),null,fb,OR,8);add(new THREE.SphereGeometry(.019,8,6),M4(mid.x,mid.y,mid.z),fb,OR,8);
-   fine=true;const cd=tip.clone().sub(mid).normalize(),cl=new THREE.ConeGeometry(.011,.034,6);cl.applyMatrix4(new THREE.Matrix4().compose(tip.clone().addScaledVector(cd,.014),new THREE.Quaternion().setFromUnitVectors(up,cd.clone().setY(cd.y-.45).normalize()),new THREE.Vector3(1,1,1)));add(cl,null,fb,CLAW,8);fine=false;}
-  const ht=new THREE.ConeGeometry(.013,.06,6);ht.applyMatrix4(M4(fx,.035,fz-.04,1,1,1,-Math.PI/2-.4));add(ht,null,fb,OR,8);}
+ // --- legs: sturdy orange shanks out of the belly feathers; big webbed feet
+ for(const s of [-1,1]){const L=s<0?'L':'R',lg=J('Leg'+L),sh=J('Shin'+L),ft=J('Foot'+L);const fx=lg.x,fz=ft.z;
+  const knee=(lg.y+sh.y)/2,kS=(lg.y-sh.y)*.7;const wLeg=(x,y)=>{const t=ss((knee+kS/2-y)/kS);return ['Leg'+L,'Shin'+L,t];};
+  add(between(v3(fx,lg.y+.02,lg.z),v3(fx,ft.y+.03,fz),.034,.027,10,10),null,wLeg,OR,8);
+  add(new THREE.SphereGeometry(.033,10,8),M4(fx,ft.y+.025,fz),'Foot'+L,OR,8);
+  const A=v3(fx,.03,fz);const toes=[-.62,0,.62].map(a=>{const Ln=a?.2:.22,an=a+s*.06;return [Math.sin(an)*Ln,Math.cos(an)*Ln];});
+  const shp=new THREE.Shape();shp.moveTo(Math.sin(-.75)*.04,Math.cos(-.75)*.04-.014);
+  toes.forEach((t,i)=>{shp.lineTo(t[0]*.96,t[1]*.96);if(i<2){const n=toes[i+1],mx=(t[0]+n[0])/2*.72,mz=(t[1]+n[1])/2*.72;shp.quadraticCurveTo(mx,mz,n[0]*.96,n[1]*.96);}});
+  shp.lineTo(Math.sin(.75)*.04,Math.cos(.75)*.04-.014);shp.lineTo(Math.sin(-.75)*.04,Math.cos(-.75)*.04-.014);
+  const wg=new THREE.ExtrudeGeometry(shp,{depth:.013,bevelEnabled:false,curveSegments:6});wg.applyMatrix4(M4(fx,.017,fz,1,1,1,Math.PI/2));add(wg,null,'Foot'+L,WEB,8);
+  for(const [tx,tz] of toes){const tip=v3(fx+tx,.02,fz+tz),mid=A.clone().lerp(tip,.5);mid.y+=.007;
+   add(between(A,mid,.024,.018),null,'Foot'+L,OR,8);add(between(mid,tip,.018,.013),null,'Foot'+L,OR,8);add(new THREE.SphereGeometry(.02,8,6),M4(mid.x,mid.y,mid.z),'Foot'+L,OR,8);
+   fine=true;const cd=tip.clone().sub(mid).normalize(),cl=new THREE.ConeGeometry(.012,.036,6);cl.applyMatrix4(new THREE.Matrix4().compose(tip.clone().addScaledVector(cd,.015),new THREE.Quaternion().setFromUnitVectors(up,cd.clone().setY(cd.y-.45).normalize()),v3(1,1,1)));add(cl,null,'Foot'+L,CLAW,8);fine=false;}
+  const ht=new THREE.ConeGeometry(.014,.06,6);ht.applyMatrix4(M4(fx,.034,fz-.045,1,1,1,-Math.PI/2-.4));add(ht,null,'Foot'+L,OR,8);}
  return {P,N,U,Cc,B,IF,IP,IO};}
-/* fit it onto the Blender skeleton: scale down, then move each part so its joint lands on the matching bone */
+/* a flight feather: white vane, a pale rachis, soft grey edge, a few barb lines */
+GFIG.featherTex=(kind)=>ctex(256,64,(g,w,h)=>{g.clearRect(0,0,w,h);const pr=kind==='p';g.beginPath();g.moveTo(2,h/2);
+ if(pr){g.quadraticCurveTo(w*.3,4,w*.7,8);g.quadraticCurveTo(w*.97,12,w-2,h/2-2);g.quadraticCurveTo(w*.9,h-16,w*.6,h-14);g.quadraticCurveTo(w*.3,h-6,2,h/2);}
+ else{g.quadraticCurveTo(w*.15,3,w*.6,3);g.quadraticCurveTo(w-2,4,w-2,h/2);g.quadraticCurveTo(w-2,h-4,w*.6,h-3);g.quadraticCurveTo(w*.15,h-3,2,h/2);}
+ g.closePath();const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,'#f6f4ef');gr.addColorStop(1,'#e6e2da');g.fillStyle=gr;g.fill();
+ g.save();g.clip();g.strokeStyle='rgba(150,140,128,.22)';g.lineWidth=1;for(let x=10;x<w;x+=9){g.beginPath();g.moveTo(x,h/2);g.lineTo(x+14,3);g.moveTo(x,h/2);g.lineTo(x+14,h-3);g.stroke();}g.restore();
+ g.strokeStyle='rgba(150,142,132,.55)';g.lineWidth=1.5;g.stroke();g.strokeStyle='rgba(225,220,210,1)';g.lineWidth=2.5;g.beginPath();g.moveTo(0,h/2);g.lineTo(w*.92,h/2-1);g.stroke();},false);
+/* the wings: shoulder → arm → hand, built in "spread" layout (span along +x, leading edge +z, top +y). Folding and flaring is done by gooseWingPose. */
+function gooseWings(anchor,J){const W={sides:[]};const fT=GFIG.featherTex('p'),sT=GFIG.featherTex('s');
+ const mk=(t)=>new THREE.MeshStandardMaterial({map:t,color:0xffffff,roughness:.9,side:THREE.DoubleSide,alphaTest:.45,transparent:false,emissive:0x3a3a3a,emissiveMap:t});
+ const pM=mk(fT),sM=mk(sT),cM=new THREE.MeshStandardMaterial({map:GFIG.atlas,color:0xffffff,roughness:.85});W.mats=[pM,sM,cM];
+ const plane=new THREE.PlaneGeometry(1,1);plane.translate(.5,0,0);plane.rotateX(-Math.PI/2);// base at the origin, pointing +x, lying flat
+ const body=J('Body'),nk=J('Neck');
+ for(const s of [-1,1]){const S={s,feathers:[]};const mir=new THREE.Group();mir.scale.x=s;anchor.add(mir);const sh=new THREE.Group();sh.position.set(.15,body.y+.16,nk.z-.09);S.sh0=sh.position.clone();mir.add(sh);S.sh=sh;
+  const arm=new THREE.Group();sh.add(arm);S.arm=arm;const hand=new THREE.Group();hand.position.x=.2;arm.add(hand);S.hand=hand;
+  // the fleshy leading edge and the covert blanket over arm and hand
+  const ce=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),cM);ce.position.set(.1,.0,.005);ce.scale.set(.12,.024,.06);arm.add(ce);
+  const ch=new THREE.Mesh(new THREE.SphereGeometry(1,14,8),cM);ch.position.set(.06,0,-.0);ch.scale.set(.085,.018,.04);hand.add(ch);
+  const feather=(par,x,z,len,wid,ang,mat,y,group)=>{const piv=new THREE.Group();piv.position.set(x,y,z);par.add(piv);const m=new THREE.Mesh(plane,mat);m.scale.set(len,1,wid);m.castShadow=true;piv.add(m);const f={piv,ang,group,i:S.feathers.length,y};S.feathers.push(f);return f;};
+  // primaries: ten, fanned from the hand like fingers; the longest are the middle ones
+  for(let i=0;i<10;i++){const t=i/9;const len=.27+.07*Math.sin(t*Math.PI*.9)-.02*t;feather(hand,.015+t*.12,-.012+t*.004,len,.05-.01*t,{fold:-.02-.012*(9-i),open:-1.05+1.15*t},pM,.004+.0016*i,'p');}
+  // secondaries along the arm's trailing edge, pointing back
+  for(let i=0;i<11;i++){const t=i/10;feather(arm,.012+t*.19,-.025,.2-.03*t,.058,{fold:-.32-.05*t,open:-1.62+.12*t},sM,.002+.0012*i,'s');}
+  // three tertials by the body, and two rows of coverts over the bases
+  for(let i=0;i<3;i++)feather(arm,-.01+i*.012,-.02,.19-.02*i,.06,{fold:-.22-.05*i,open:-2.05+.12*i},sM,.0015*i,'t');
+  for(let r=0;r<2;r++)for(let i=0;i<9;i++){const t=i/8;feather(r?hand:arm,r?.01+t*.12:.02+t*.18,r?-.03:-.035,r?.11:.1-.01*r,.05,{fold:-.4,open:-1.5+(r?.5*t:.15*t)},sM,.03+.002*i+.006*r,'c');}
+  W.sides.push(S);}
+ return W;}
+/* folded ↔ open. k: 0 folded, 1 open. raise: wing angle above level (radians). fan: feather splay 0..1. bend: hand bend at the wrist */
+function gooseWingPose(W,k,raise,fan,bend,sweep,twist){if(!W)return;const qF=GFIG.qFold||(GFIG.qFold=(()=>{const X=new THREE.Vector3(0,-.18,-1).normalize(),Y=new THREE.Vector3(1,.55,0).normalize(),Z=new THREE.Vector3().crossVectors(X,Y).normalize();Y.crossVectors(Z,X).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));})());
+ const qO=new THREE.Quaternion().setFromEuler(new THREE.Euler(twist||0,sweep||0,raise,'YZX'));
+ for(const S of W.sides){S.sh.quaternion.copy(qF).slerp(qO,k);S.sh.position.copy(S.sh0);S.sh.position.x+=.012*(1-k);S.sh.position.y+=.012*(1-k);S.hand.rotation.set(0,(1-k)*.15,bend*k);
+  for(const f of S.feathers){const a=f.ang.fold+(f.ang.open-f.ang.fold)*Math.min(1,k*fan);f.piv.rotation.y=-a;f.piv.position.y=f.y*(1-k*.6)+(1-k)*.006*(f.group==='p'?2:1);}}}
+/* fit it onto the Blender skeleton: build in goose space from the bind-pose joints, then bind */
 function gooseFigure(orig){if(!GFIG.on||!orig.length)return;const sm=orig[0],sk=sm.skeleton,bi=n=>sk.bones.findIndex(b=>b.name===n);
- if(['Body','Neck','NeckUpper','Head','Jaw','WingL','WingR','WingTipL','WingTipR','Tail','LegL','LegR','ShinL','ShinR','FootL','FootR'].some(n=>bi(n)<0))return;
- // the bones' rest positions, in the goose group's space
+ if(['Body','Neck','NeckUpper','Head','Jaw','Tail','LegL','LegR','ShinL','ShinR','FootL','FootR'].some(n=>bi(n)<0))return;
  GZ.g.updateMatrixWorld(true);
- // bind space → sm local is bindMatrix⁻¹; sm local → world is matrixWorld; then world → goose group
  const bindToG=new THREE.Matrix4().copy(GZ.g.matrixWorld).invert().multiply(sm.matrixWorld).multiply(new THREE.Matrix4().copy(sm.bindMatrix).invert());
- const J=n=>{const m=new THREE.Matrix4().copy(sk.boneInverses[bi(n)]).invert();return new THREE.Vector3().setFromMatrixPosition(m).applyMatrix4(bindToG);};
- const SC=.78,V3=(x,y,z)=>new THREE.Vector3(x,y,z),off=(glb,demo)=>J(glb).sub(demo.clone().multiplyScalar(SC));
- const oBody=off('Body',V3(0,.5,0)),oN1=off('Neck',V3(0,.6,.3)),oN2=off('NeckUpper',V3(0,.91,.3)),oHead=off('Head',V3(0,1.24,.3)),oFL=off('FootL',V3(-.105,.065,.06)),oFR=off('FootR',V3(.105,.065,.06));
- const MAP={0:['Root',new THREE.Vector3()],1:['Body',oBody],2:['Neck',oN1],3:['NeckUpper',oN2],4:['Head',oHead],5:['WingL',oBody],6:['WingR',oBody],7:['LegL',oFL],8:['LegR',oFR],9:['Jaw',oHead],10:['FootL',oFL],11:['FootR',oFR],12:['Tail',oBody],13:['WingTipL',oBody],14:['WingTipR',oBody]};
- if(bi('Root')<0)MAP[0][0]='Body';
- const knee=(J('ShinL').y+J('LegL').y)/2,kneeS=(J('LegL').y-J('ShinL').y)*.6;
- const d=gooseFigGeo(),n=d.B.length,pos=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4),o=new THREE.Vector3();
- for(let i=0;i<n;i++){const [b0,b1,w]=d.B[i];o.copy(MAP[b0][1]).multiplyScalar(1-w).addScaledVector(MAP[b1][1],w);
-  const x=d.P[i*3]*SC+o.x,y=d.P[i*3+1]*SC+o.y,z=d.P[i*3+2]*SC+o.z;pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;
-  if(b0===7||b0===8){const L=b0===7?'L':'R',t=Math.min(1,Math.max(0,(knee+kneeS/2-y)/kneeS)),ww=t*t*(3-2*t);si[i*4]=bi('Leg'+L);si[i*4+1]=bi('Shin'+L);sw[i*4]=1-ww;sw[i*4+1]=ww;}
-  else{si[i*4]=bi(MAP[b0][0]);si[i*4+1]=bi(MAP[b1][0]);sw[i*4]=1-w;sw[i*4+1]=w;}}
+ const JM=n=>new THREE.Matrix4().multiplyMatrices(bindToG,new THREE.Matrix4().copy(sk.boneInverses[bi(n)]).invert());
+ const J=n=>new THREE.Vector3().setFromMatrixPosition(JM(n));
+ const d=gooseFigGeo(J),n=d.B.length,pos=new Float32Array(d.P),si=new Uint16Array(n*4),sw=new Float32Array(n*4);
+ for(let i=0;i<n;i++){const [b0,b1,w]=d.B[i];si[i*4]=bi(b0);si[i*4+1]=bi(b1);sw[i*4]=1-w;sw[i*4+1]=w;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(d.N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(d.U,2));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(d.Cc,3));geo.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));
- // into the skinned mesh's own space, so it binds exactly like the Blender body did
  const gToLocal=new THREE.Matrix4().copy(sm.matrixWorld).invert().multiply(GZ.g.matrixWorld);geo.applyMatrix4(gToLocal);
  const part=idx=>{const g=new THREE.BufferGeometry();for(const k of ['position','normal','uv','color','skinIndex','skinWeight'])g.setAttribute(k,geo.attributes[k]);g.setIndex(idx);g.computeBoundingSphere();return g;};
  const fM=new THREE.MeshStandardMaterial({map:GFIG.atlas,vertexColors:true,roughness:.85,skinning:true}),pM=new THREE.MeshStandardMaterial({map:GFIG.atlas,vertexColors:true,roughness:.5,skinning:true});
  const mk=(g,mat)=>{const m=new THREE.SkinnedMesh(g,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;sm.parent.add(m);m.position.copy(sm.position);m.quaternion.copy(sm.quaternion);m.scale.copy(sm.scale);m.bind(sk,sm.bindMatrix);return m;};
  const mf=mk(part(d.IF),fM),mp=mk(part(d.IP),pM);
- // the ink: an inside-out copy pushed out along the normals (object space here is scaled, so the push is divided back out)
  const ws=new THREE.Vector3().setFromMatrixScale(sm.matrixWorld).x||1;
  const oM=new THREE.MeshBasicMaterial({color:0x1d1916,side:THREE.BackSide,skinning:true,fog:true});oM.visible=!!S.cel;
  oM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nfloat oDist=-(modelViewMatrix*vec4(transformed,1.)).z;transformed+=normal*clamp(oDist*.0018,.006,.04)/${ws.toFixed(4)};`);};
  const ol=new THREE.SkinnedMesh(part(d.IO),oM);ol.castShadow=ol.receiveShadow=false;ol.frustumCulled=false;ol.userData.noRefl=true;mf.add(ol);ol.bind(sk,mf.bindMatrix);GFIG.outM=oM;
  for(const m of orig)if(m.parent)m.parent.remove(m);
- GFIG.mf=mf;GFIG.mp=mp;GLB.feather=[fM];GLB.base=[new THREE.Color(1,1,1)];}
+ // wings ride on the Body bone; an anchor undoes the bone's bind transform so they can be placed in goose space
+ const bodyB=sk.bones[bi('Body')],anc=new THREE.Object3D();anc.matrixAutoUpdate=false;anc.matrix.copy(JM('Body')).invert();bodyB.add(anc);
+ GFIG.wings=gooseWings(anc,J);gooseWingPose(GFIG.wings,0,0,0,0,0);GFIG.J=J;GFIG.JM=JM;
+ GFIG.mf=mf;GFIG.mp=mp;GLB.feather=[fM,...GFIG.wings.mats];GLB.base=GLB.feather.map(()=>new THREE.Color(1,1,1));}
+
+/* neckwear rides the new neck: an anchor at the base of the neck, its y along the neck, sized to it */
+{const _w=glbWear;glbWear=function(bones){_w.apply(this,arguments);try{if(!GFIG.neck||!GFIG.JM||!bones.Neck)return;const {curve,rad}=GFIG.neck,u=.3,p=curve.getPointAt(u),t=curve.getTangentAt(u),r=rad[1]+(rad[2]-rad[1])*.2;
+ const a=new THREE.Object3D();a.matrixAutoUpdate=false;a.matrix.copy(GFIG.JM('Neck')).invert().multiply(new THREE.Matrix4().compose(p,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),t),new THREE.Vector3(1,1,1)));bones.Neck.add(a);
+ const old=GLB.neckA;GLB.neckA=a;const Z={bowtie:r+.008,bandana:r*.55};
+ if(old)for(const c of [...old.children]){a.add(c);c.position.set(0,0,Z[Object.keys(GZ.acc).find(k=>GZ.acc[k]===c)]||0);c.scale.setScalar(r/.09);}}catch(e){console.error('neckwear',e);}};}
