@@ -369,3 +369,10 @@ Roughly in order. Each line names the source file and the test that covers it.
 - `RESV` lists lots reserved for buildings that moved out of the river; `rvClear` also zero-scales instanced props in those lots. `rvMove(dx,dz,fn)` shifts everything `fn` builds (meshes, CL, PLAT, OCC, inst) — used to move the office, church and hardware yard.
 - NPCs cross only on bridges: the `walk` wrapper in 29o sends someone on the wrong side to the nearest bridge first.
 - Things added after 05 (late set-dressing) are not auto-cleared; check new props with `rvWet(x,z)`.
+
+## River walk and riverfront kiosks (01 RWK layout, 29p-riverwalk.js)
+- The path runs along both banks at `RWK.D=17.6` m from `rivZ`, 2.6 m wide, in 1 m cells. `rwLay()` lays it out the first time `buildInst` runs (03), so instanced trees and tufts on it are cleared by `rvClear`; `RWK.c[side][i]` is 1 for path, 2 where a road or bridge already paves it, 0 where something big is in the way. It stays 5.5 m clear of the nest.
+- 29p re-checks the cells against everything built later, hides small static scenery on the path (not cars, items or the HOA chairs), builds the paver ribbons, then furnishes it: benches (added to `BENCHSPOTS`, so the goose can sit and feed pigeons), lanterns (pushed into `LAMPS.b`, since 28d collects bulbs before 29p runs) and up to four kiosks on free lots on the landward side.
+- Kiosks (`RIVERWALK.kiosks`): Marjorie's duck feed (+3 bread), Theo's Dam Good Coffee (+energy), Bev's Riverside Creamery (+food, relaxed), Walt's Bait & Tackle (worms, +food). Open 8–19, wired through wrappers on `lifeTalk`/`lifePrompt`.
+- Three walkers (Brenda, Raymond, Priti; `n.walker`) loop the walk all day, crossing on the bridges.
+- The minimap gets the walk and kiosk dots painted onto its base canvas from 29p.

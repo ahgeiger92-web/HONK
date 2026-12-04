@@ -53,7 +53,7 @@ const RESV=[[-174,-155,-44,-26],[-174,-155,20,33],[154,172,28,46],[154,176,48,78
 /* districts are merged into one mesh each (mergeStatic): drop the pieces standing in the riverbed first */
 {const _ms=mergeStatic;mergeStatic=function(grp){grp.updateMatrixWorld(true);const b=new THREE.Box3(),kill=[];grp.traverse(o=>{if(!o.isMesh||o.userData.rv)return;b.setFromObject(o);if(b.max.x-b.min.x>50||b.max.z-b.min.z>50)return;if(rvWet((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2))kill.push(o);});for(const o of kill)o.parent.remove(o);return _ms.apply(this,arguments);};}
 /* instanced scenery (trees, bushes, flowers, rocks) in the riverbed or on a cleared lot is hidden when the batches are built */
-{const _bi=buildInst;buildInst=function(){for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&rvClear(x,z))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
+{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&rvClear(x,z))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
 /* rvMove(dx,dz,fn): run a block of town-building code, then shift everything it made (scene meshes, colliders, ledges,
    instanced bits, reserved ground) by dx,dz. Used for the buildings that moved out of the riverbed. */
 function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.length,o0=OCC.length,oi=inst;
@@ -62,7 +62,13 @@ function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.le
  for(let i=c0;i<CL.length;i++){const c=CL[i];c.x0+=dx;c.x1+=dx;c.z0+=dz;c.z1+=dz;if(c.top){const t=c.top;c.top=(x,z)=>t(x-dx,z-dz);}if(c.knock){c.knock.x+=dx;c.knock.z+=dz;}}
  for(let i=p0;i<PLAT.length;i++){const p=PLAT[i];p.x0+=dx;p.x1+=dx;p.z0+=dz;p.z1+=dz;}
  for(let i=o0;i<OCC.length;i++){const r=OCC[i];r.x0+=dx;r.x1+=dx;r.z0+=dz;r.z1+=dz;}}
-function rvClear(x,z){if(rvWet(x,z))return true;for(const r of RESV)if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false;}
+/* the river walk: a paved path along both banks, 1 m cells, built in 29p. It is laid out the first time the instanced scenery is built
+   (rwLay), so trees and tufts that stand on it are cleared with the rest. RWK.c[side][i]: 1 path, 2 already paved (road, bridge), 0 blocked */
+const RWK={c:null,X0:-176,N:352,D:17.6,HW:1.3};
+function rwBlock(c,x0,x1,z0,z1){return c.h>.3&&!c.rv&&!c.drowned&&Math.max(c.x1-c.x0,c.z1-c.z0)>1.2&&c.x0<x1&&c.x1>x0&&c.z0<z1&&c.z1>z0;}
+function rwLay(){const out={};for(const s of [-1,1]){const a=new Uint8Array(RWK.N);for(let i=0;i<RWK.N;i++){const x=RWK.X0+i+.5,zc=rivZ(x)+s*RWK.D;if(onRoad(x,zc)||inBridge(x,zc)||onWalk(x,zc)){a[i]=2;continue;}let ok=1;if(Math.hypot(x-NEST.x,zc-NEST.z)<5.5)ok=0;else for(const c of CL)if(rwBlock(c,x-.5,x+.5,zc-RWK.HW,zc+RWK.HW)){ok=0;break;}a[i]=ok;}out[s]=a;}RWK.c=out;}
+function rwOn(x,z,m=0){if(!RWK.c)return false;const i=Math.floor(x-RWK.X0);if(i<0||i>=RWK.N)return false;const dz=z-rivZ(x),s=dz<0?-1:1;return RWK.c[s][i]===1&&Math.abs(Math.abs(dz)-RWK.D)<RWK.HW+m;}
+function rvClear(x,z){if(rvWet(x,z))return true;if(rwOn(x,z,.6))return true;for(const r of RESV)if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false;}
 function onNewRoad(x,z,m=0){for(const r of RRECT)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
 const OCC=[];function occupy(x0,x1,z0,z1){OCC.push({x0,x1,z0,z1});}
 function occupied(x,z,m=0){for(const r of OCC)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false;}
@@ -243,7 +249,7 @@ for(const x of [-32,-16])fenceLine(x,46.9,x,38);
 const leafM=new THREE.MeshStandardMaterial({map:TX.leaves,roughness:.95,color:col(0xffffff)});
 function hedge(x0,x1,z0,z1){const w=x1-x0,d=z1-z0;const g=new THREE.BoxGeometry(w,1.05,d);scaleUV(g,w/1.5,1);const m=mesh(g,leafM,(x0+x1)/2,.52,(z0+z1)/2);
  for(let i=0;i<Math.max(2,(w*d)/1.2);i++){const r=rand(.35,.55);inst('hb',GEO.ico,leafM,rand(x0+.3,x1-.3),rand(.8,1.05),rand(z0+.2,z1-.2),rand(0,3),rand(0,3),0,r,r,r);}
- HEDGES.push({x0,x1,z0,z1});}
+ HEDGES.push({x0,x1,z0,z1,m});}
 hedge(-23,-19.5,7.5,9.2);hedge(19,25,-14,-12.6);hedge(-35,-27,33.2,34.6);hedge(-14,-12.6,-37,-32.4);hedge(26,29,9,12.5);
 {const cg=new THREE.IcosahedronGeometry(1,2),p=cg.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();const n=1+.13*Math.sin(v.x*5.1+v.y*2.3)*Math.cos(v.z*4.7-v.x*1.3)+.07*Math.sin(v.y*9.3+v.z*7.1);p.setXYZ(i,v.x*n,v.y*n*.92,v.z*n);cg.attributes.normal.setXYZ(i,v.x,v.y,v.z);}cg.attributes.normal.needsUpdate=true;GEO.canopy=cg;}
 const trunkM=M(0x5b4636,{roughness:.95});const TREES=[];
@@ -279,8 +285,8 @@ function bench(x,z,rot){const g=new THREE.Group();g.position.set(x,0,z);g.rotati
  for(let i=0;i<3;i++){const sl=roundedBox(1.9,.1,.035,.012,wood,0,.6+i*.13,-.27-i*.035,g);sl.rotation.x=-.25;}
  cyl(.015,.015,1.64,iron,0,.3,-.05,g,6).rotation.z=Math.PI/2;
  mergeDeep(g);const cw=Math.abs(Math.cos(rot))*.95+Math.abs(Math.sin(rot))*.3,cd=Math.abs(Math.sin(rot))*.95+Math.abs(Math.cos(rot))*.3;addKnock(addCol(x-cw,x+cw,z-cd,z+cd,.5),{x,z,group:g,what:'a bench'});return g;}
-bench(9.4,-16.6,0);
-bench(-31,-20.6,0);bench(0,-21,0);
+bench(9.4,-18.7,0);
+bench(0,-21,0);
 // pond
 const waterM=new THREE.MeshStandardMaterial({color:col(0x2e5a5c),roughness:.06,metalness:.15,transparent:true,opacity:.9,bumpMap:TX.water,bumpScale:.06,envMapIntensity:1.3});
 /* ---------- the river: water, the dam and its powerhouse, bridges, reeds. Everything here is tagged rv so the clearing pass

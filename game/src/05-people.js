@@ -187,7 +187,7 @@ const PATRICK=addCast('patrick','Father Patrick','priest',{ht:1.01,bT:.98,belly:
 const DALE=addNPC('dale','Chad','animal',{ht:1.05,bT:1.16,sh:1.1,belly:.2,bA:1.18,bL:1.08,shoeType:'boot',belt:0x9a9a9a,skin:0xe2b08a,shirt:0xc8b48a,short:true,pants:0x4b5236,cap:0xa08a5c,badge:true},[[70,-28,0]],{speed:1.5,run:4.5,active:false,tol:99});
 DALE.h.g.visible=false;
 // --- everyone else in town ---
-const ED=addCast('ed','Ed','bench',{skin:0xe0b18f,shirt:0xa63a2e,sleeve:0xa63a2e,pants:0x34506e,hair:0x6b4a2f,beard:true},[[7,'bench'],[19,'home']],{bench:[[9.4,-16.6,1e9,0,'sit',0]],home:goOff(62,-40,[[30.5,-3,0]])},{tol:4});
+const ED=addCast('ed','Ed','bench',{skin:0xe0b18f,shirt:0xa63a2e,sleeve:0xa63a2e,pants:0x34506e,hair:0x6b4a2f,beard:true},[[7,'bench'],[19,'home']],{bench:[[9.4,-18.7,1e9,0,'sit',0]],home:goOff(62,-40,[[30.5,-3,0]])},{tol:4});
 const PRIYA=addCast('priya','Priya','dogwalker',{skin:0xb57d55,shirt:0x1f7a7a,pants:0x1e1e22,hair:0x1a1410,pony:true},[[7,'walk'],[20,'home']],{walk:[[-30.5,-20.5,0],[0,-20.5,4],[30.5,-20.5,0],[30.5,20.5,0],[0,20.5,3],[-30.5,20.5,0]],home:goOff(-62,30,[[-30.5,20.5,0]])},{speed:1.3,run:4.2,tol:5});
 const MARCUS=addCast('marcus','Marcus','guard',{skin:0x7a4e33,shirt:0x1c2530,pants:0x1c2530,cap:0x1c2530,vest:0xd4e021},[[7,'work'],[21,'home']],{work:[[15,34.6,5],[19,35.6,0],[19,39.5,6],[19,35.6,0],[23,34.6,5]],home:[[19,36,0],[19,44,0,0,'in']]},{speed:1.3,run:3.4,tol:4});
 const LINDA=addCast('linda','Deb','grocer',{skin:0xe8b996,shirt:0xf2f2f2,pants:0x2b2b2b,hair:0x5a3418,bun:true,apron:0x2f6b49},[[7,'work'],[21,'home']],{work:[[12.5,40.6,4],[19,40.6,0],[19,44.6,0],[25,44.6,5],[19,44.6,0],[13,44.6,5],[19,44.6,0],[19,40.6,0]],home:[[19,44.6,0],[28.5,49.5,0,0,'in']]},{speed:1.2,run:3.6,tol:5});
