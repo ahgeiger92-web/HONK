@@ -31,11 +31,11 @@ const MEMSAY={
  'Close friend':[()=>'GOOSE!',g=>`You ${g}. Nobody does that anymore.`,()=>'My favorite goose. Don’t tell the ducks.']};
 const MEMGIFT=['Saw this and thought of you.','Here. I had extra.','For you. Don’t make it weird.','It’s just bread. It’s not a big deal. It’s a big deal.'];
 const MEMOUT=['Not you. OUT.','We are NOT doing this again. Out.','You’re not welcome here. Out!','Oh no. No no no. Out.'];
-function memLine(n,tier){const m=memOf(n),L=MEMSAY[tier];if(!L)return null;const f=pick(L);const b=m.bad||'did the thing',g=m.good||'said hi once';return f(tier==='Enemy'||tier==='Wary'?b:g);}
+function memLine(n,tier){const m=memOf(n),L=MEMSAY[tier];if(!L)return null;const f=pick(L);const b=m.bad||(m.heardS<0&&m.heard)||'did the thing',g=m.good||(m.heardS>0&&m.heard)||'said hi once';return f(tier==='Enemy'||tier==='Wary'?b:g);}
 /* on the street */
 {let mt=0;DET.tick.push(dt=>{mt-=dt;if(mt>0||G.prison||INSIDE||!G.started||G.dlg)return;mt=.3;
  for(const r of TWN){const n=r.n;if(n.active===false||n.state!=='route'||n.sit||goose.hidden)continue;const d=Math.hypot(n.pos.x-goose.pos.x,n.pos.z-goose.pos.z);if(d>7||G.t<(n.memT||0))continue;
-  const v=relOf(n),tier=tierOf(v);if(tier==='Stranger'){n.memT=G.t+20;continue;}n.memT=G.t+rand(22,40);const line=memLine(n,tier);
+  const v=relOf(n),tier=tierOf(v);if(tier==='Stranger'){if(!memOf(n).heard)n.memT=G.t+20;continue;}/* strangers who've heard something: 29n */n.memT=G.t+rand(22,40);const line=memLine(n,tier);
   if(tier==='Enemy'){sayText(n,line,true);if(d<5&&Math.random()<.4)startChase(n,'shoo');else{n.state='react';n.stateT=2.2;}}
   else if(tier==='Wary'){sayText(n,line,true);n.state='flee';n.stateT=1.2;}
   else if(tier==='Acquaintance'){if(Math.random()<.5)sayText(n,line);}
