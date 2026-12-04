@@ -185,8 +185,8 @@ function cityHallTalk(){const D=SAVE.duty||[];const jury=D.find(d=>d.k==='jury'&
  if(tax){return showDlg('Lionel Pemberton, Esq. · tax preparer',`I’ve completed your return. You owe $${Math.ceil(SAVE.cash*.3)}. I also amended last year’s return. You didn’t file last year. That has been corrected, and penalized.`,[[`Pay $${Math.ceil(SAVE.cash*.3)}`,()=>{SAVE.cash-=Math.ceil(SAVE.cash*.3);D.splice(D.indexOf(tax),1);persist();toast('<em>Taxes filed.</em>Lionel also billed you for the filing.');SAVE.mail.push({k:'lionel',amt:10});}],['Commit tax evasion',()=>{D.splice(D.indexOf(tax),1);persist();chaos(25,'Tax evasion',goose.pos);post('Internal Revenue Service','The taxpayer at 1 Pond Rd, Westhaven has been selected for audit.');}]]);}
  showDlg('City Hall','The clerk looks up. “Can I help you?”',[]);}
 /* ---------- the pigeon bench ---------- */
-const BENCHSPOTS=[{x:-31,z:-20.6,r:0},{x:0,z:-21,r:0},{x:60,z:-80,r:0},{x:68,z:-80,r:0},{x:-82,z:-62,r:0}];
-for(const b of BENCHSPOTS.slice(2))bench(b.x,b.z,b.r);
+const BENCHSPOTS=[{x:0,z:-21,r:0},{x:60,z:-80,r:0},{x:68,z:-80,r:0},{x:-82,z:-62,r:0}];
+for(const b of BENCHSPOTS.slice(1))bench(b.x,b.z,b.r);
 for(const b of BENCHSPOTS){if(Math.abs(b.r)>.1)addCol(b.x-.28,b.x+.28,b.z-.95,b.z+.95,.5);else addCol(b.x-.95,b.x+.95,b.z-.28,b.z+.28,.5);}
 const PIG=[];for(let i=0;i<9;i++){const m=critter(SPEC.pigeon);m.g.visible=false;scene.add(m.g);PIG.push({m,pos:V(),rot:0,t:0,tx:0,tz:0,on:false,peck:0,name:'Pigeon',h2:.5,sayCD:0,bubbleT:0});}
 let BENCH=null;
