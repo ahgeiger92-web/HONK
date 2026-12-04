@@ -221,7 +221,7 @@ if(fr)pr=`<span class="kbd">T</span> ${fr.follow?'Tell '+esc(fr.name)+' to stay'
  else{const o=grabTarget();if(o)pr=o.mass>2?(o.kind==='trashcan'?'Sprint into it or <span class="kbd">Click</span> peck to knock it over':`${esc(o.name)}: too heavy for a goose`):`<span class="kbd">E</span> Grab ${esc(o.name)}`;
   else if(NAMES.hat.heldBy===GARY&&dist(GARY.pos,goose.pos)<1.8)pr='<span class="kbd">Space</span> jump, then <span class="kbd">E</span> to snatch the hat';
   else if(Math.hypot(goose.pos.x-NEST.x,goose.pos.z-NEST.z)<1.6&&!goose.sit)pr='Your nest. <span class="kbd">Z</span> sit down and sleep';}
- if(G.prison)pr=prisonPrompt();else{const tp=detPrompt()||sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow();if(tp)pr=tp;}
+ if(G.prison)pr=prisonPrompt();else{const tp=detPrompt()||sbPrompt()||moneyPrompt()||lifePrompt()||townPrompt()||sbPromptLow()||twnPrompt();if(tp)pr=tp;}
  const pe=$('prompt');if(pr){pr=relabel(pr);if(pe._pr!==pr){pe._pr=pr;pe.innerHTML=pr;}pe.classList.remove('hidden');}else pe.classList.add('hidden');
  if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('show');}
  drawMap();}
