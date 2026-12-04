@@ -205,7 +205,7 @@ const COWS=[];
  for(let i=0;i<7;i++){const g=new THREE.Group();const w=M(0xf6f4ee,{roughness:.9}),bk=M(0x1c1c1c,{roughness:.9}),pk=M(0xe8a0a0,{roughness:.8});const body=box(.9,.8,1.7,w,0,1.05,0,g);box(.92,.5,.6,bk,0,1.15,.2,g);box(.6,.5,.5,bk,0,1.35,-.4,g);
   const hd=new THREE.Group();hd.position.set(0,1.35,.95);g.add(hd);box(.45,.45,.6,w,0,0,.05,hd);box(.38,.25,.2,pk,0,-.12,.38,hd);for(const s of [-1,1]){box(.18,.06,.06,w,s*.3,.15,0,hd);cone(.03,.15,M(0xe9e3d6),s*.14,.32,-.05,hd,6);}
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
-  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(-136,-74),0,rand(84,110)),rot:rand(0,6),tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
+  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(-136,-74),0,rand(84,110)),rot:rand(0,6),pen:[-140.5,-69.5,81.5,112.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-32,z:97};
 {const bg=dist2('south');
@@ -257,6 +257,8 @@ occupy(93,149,77,119);// reserved for the car lots and the parking garage (built
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 for(const r of PLX)occupy(...r);
 {let n=0;for(let i=0;i<3200&&n<420;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_N,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3)||inPond(x,z,1.5)||onTrail(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
- for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_N-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_N,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;}tree(x,z,rand(1.3,2.2),false);}
- for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_N-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_N-6,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
+ for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_N-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_N,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;if(z>ANX.z0-4)continue;}tree(x,z,rand(1.3,2.2),false);}
+ /* the annex's own tree band: east of it and along its north side; the south band carries on from town */
+ for(let i=0;i<200;i++){const side=i%3,d=rand(2,26);let x,z;if(side===0){z=rand(ANX.z0-26,ANX.z1+26);x=ANX.x1+d;}else if(side===1){x=rand(ANX.x0,ANX.x1);z=ANX.z0-d;}else{x=rand(EDGE_X+26,ANX.x1+26);z=ANX.z1+d;}tree(x,z,rand(1.3,2.2),false);}
+ for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_N-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_N-6,ANX.z0],[ANX.x0,ANX.x1+6,ANX.z0-6,ANX.z0],[ANX.x1,ANX.x1+6,ANX.z0-6,ANX.z1+6],[EDGE_X,ANX.x1+6,EDGE_Z,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
 

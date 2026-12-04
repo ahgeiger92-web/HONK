@@ -69,8 +69,8 @@ function cowsUpdate(dt){for(const c of COWS){if(dist(c.pos,camera.position)>140&
  if(gd<4.5&&!DRV.car){c.flee=2.5;if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;sTone(c.pos,140,95,.9,'sawtooth',.12);c.sayCD=0;sayText(c,pick(['MOOO.','Moo?!','*disapproving moo*']),true);chaos(2,'Spooked a cow',c.pos);}}
  if(DRV.car&&dist(c.pos,DRV.car.pos)<7)c.flee=2;
  if(c.flee>0){c.flee-=dt;const a=Math.atan2(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);c.rot+=clamp(angD(c.rot,a),-4*dt,4*dt);sp=3.2;}
- else{if(!c.tgt||c.t<=0){c.tgt={x:rand(-138,-72),z:rand(84,110)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}
- c.pos.x+=Math.sin(c.rot)*sp*dt;c.pos.z+=Math.cos(c.rot)*sp*dt;c.pos.x=clamp(c.pos.x,-140.5,-69.5);c.pos.z=clamp(c.pos.z,81.5,112.5);collide(c.pos,.6,0);
+ else{if(!c.tgt||c.t<=0){c.tgt={x:rand(c.pen[0]+2.5,c.pen[1]-2.5),z:rand(c.pen[2]+2.5,c.pen[3]-2.5)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}
+ c.pos.x+=Math.sin(c.rot)*sp*dt;c.pos.z+=Math.cos(c.rot)*sp*dt;c.pos.x=clamp(c.pos.x,c.pen[0],c.pen[1]);c.pos.z=clamp(c.pos.z,c.pen[2],c.pen[3]);collide(c.pos,.6,0);
  c.g.position.set(c.pos.x,0,c.pos.z);c.g.rotation.y=c.rot;c.hd.rotation.x=sp<.1?.5+Math.sin(G.t*2+c.t)*.1:0;const sw=Math.sin(G.t*sp*3.2)*.45*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}}
 /* ---------- distance culling (keeps far props out of the draw list) ---------- */
 let cullT=0;function farCull(dt){cullT-=dt;if(cullT>0)return;cullT=.4;const cp=camera.position;const set=(g,far)=>{if(g._far===far)return;g._far=far;g.traverse(o=>o.layers.set(far?1:0));};
