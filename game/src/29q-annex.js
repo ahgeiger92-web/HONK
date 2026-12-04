@@ -35,7 +35,7 @@ const ANXT=[];const ANXSTONES=[];
  person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99,-Math.PI/2,229.4,99,'dairy');
  /* ---- the herd: clones of the town's cows, with their own pen ---- */
  if(COWS.length){const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));
-  for(let i=0;i<9;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
+  for(let i=0;i<5;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
    COWS.push({g,hd:g.children[hi],legs:li.map(k=>g.children[k]),pos,rot:rand(0,6),tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0,pen:[P[0]+.5,P[1]-.5,P[2]+.5,P[3]-.5]});}}
  /* ---- Pike's Landing: gravel lot, a ramp down the bank, a dock, a shack ---- */
  strip(196,228,20,36,.016,gravel,5);
@@ -111,7 +111,7 @@ const ANXHELLO={dairy:['That’s Bessie. That’s Bessie. That one’s also Bess
  office:['Lot rent’s due on the first. You don’t have a lot. Rent’s still due on the first.','It says Shady Acres. There’s one tree. It’s on Lot 9. Lot 9 charges admission.'],
  cemetery:['Keep off the grass. Most of them won’t mind. Some of them will.','Forty years I’ve mowed this place. Nobody’s complained. Nobody here complains.']};
 const ANXSHOP={dairy:k=>[[`A glass of milk (${priceOf(2)} cash)`,()=>{if(!spendCash(2,'Milk'))return;LF.hunger=Math.min(100,LF.hunger+20);showDlg(k.name,'Dolores pours it into a pie tin so you can reach. It is the best milk you have ever had. It is the only milk you have ever had. +20 food.',[]);}],
-  ['Ask about the herd',()=>showDlg(k.name,'Nine head. Holsteins. They give milk, they give manure, and they give the goose a wide berth, if they’ve got any sense. They don’t.',[])]],
+  ['Ask about the herd',()=>showDlg(k.name,'Twelve head. Holsteins. They give milk, they give manure, and they give the goose a wide berth, if they’ve got any sense. They don’t.',[])]],
  landing:k=>[[`Pay Ned (${priceOf(5)} cash)`,()=>{if(!spendCash(5,'Ned'))return;buff('relaxed',180,true);showDlg(k.name,'Ned pockets it. “Pleasure doing business.” Nothing else happens. Ned looks happier. Somehow, so do you.',[]);}],
   ['Ask about the boats',()=>showDlg(k.name,'The green one’s the club rowboat. The red one belongs to a dentist. The dentist is in Cabo. Keys are in it. I didn’t say that. Bridges are too low to get under, so you’re stuck between them. Like the rest of us.',[])]],
  office:k=>[['Ask about vacancies',()=>showDlg(k.name,'We had one. Then the Pruitts’ nephew came back. We always have one, and then the Pruitts’ nephew comes back.',[])],

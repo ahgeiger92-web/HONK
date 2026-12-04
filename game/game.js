@@ -752,18 +752,20 @@ const COWS=[];
  bldg(bg,-122,-100,50,66,7,0xa3322a,{map:TX.siding,shop:false,sign:'MILLER FARM',signBg:'#f4f1ea',signFg:'#a3322a',front:'e',signY:5.5,label:'FARM'});gable(bg,-122,-100,50,66,7.5,4.5,0x5a4038);
  box(.2,5,7,M(0xf4f1ea),-99.9,2.5,58,bg);
  const sil=cyl(3,3,15,M(0xb8bcc0,{metalness:.5,roughness:.4}),-94,7.5,54,bg,18);const dome=mesh(new THREE.SphereGeometry(3,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),-94,15,54,bg);addCol(-97,-91,51,57,15.6).noStand=false;occupy(-98,-90,50,58);
- // pasture fence
- const fm=M(0xe9e3d6,{roughness:.8});const F=[-142,-68,80,114];
- for(let x=F[0];x<=F[1];x+=3){for(const z of [F[2],F[3]]){box(.14,1.2,.14,fm,x,.6,z,bg);}}for(let z=F[2];z<=F[3];z+=3){for(const x of [F[0],F[1]])box(.14,1.2,.14,fm,x,.6,z,bg);}
- for(const z of [F[2],F[3]])for(const y of [.5,1]){box(F[1]-F[0],.1,.06,fm,(F[0]+F[1])/2,y,z,bg);}for(const x of [F[0],F[1]])for(const y of [.5,1]){box(.06,.1,F[3]-F[2],fm,x,y,(F[2]+F[3])/2,bg);}
- addCol(F[0],F[1],F[2]-.1,F[2]+.1,1.2);addCol(F[0],F[1],F[3]-.1,F[3]+.1,1.2);addCol(F[0]-.1,F[0]+.1,F[2],F[3],1.2);addCol(F[1]-.1,F[1]+.1,F[2],F[3],1.2);occupy(F[0]-1,F[1]+1,F[2]-1,F[3]+1);
- strip(F[0],F[1],F[2],F[3],.006,new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),4);
- for(let i=0;i<5;i++)for(let j=0;j<3;j++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),-134+i*6,.5,104+j*3,bg);
+ /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
+ {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;
+  const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
+  occupy(X0-9,X1,Z-hw-.5,Z+hw+.5);occupy(X0-9,X0+9,Z-9,Z+9);
+  const hc=[[0xf3efe4,0x5a3a2a,0x2f4a6a],[0xe9dcc6,0x4a4f56,0x8a2a22],[0xdfe6e8,0x3a3f45,0x3d5a3a]];let k=0;
+  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-14,1,a[0],a[1],a[2],bg);house(x,Z+14,-1,b[0],b[1],b[2],bg);}
+  const sg=new THREE.Group();sg.position.set(-64.5,0,Z-5);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);const t=signTex('MILLER’S MEADOW','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
+  for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=Math.PI/2+r;m.position.x=r?-.03:.03;}
+  const t2=signTex('NO OUTLET','#f2c230','#1d1f22',1024,170,'900 110px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.3,.22),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;}
  mergeStatic(bg);
  for(let i=0;i<7;i++){const g=new THREE.Group();const w=M(0xf6f4ee,{roughness:.9}),bk=M(0x1c1c1c,{roughness:.9}),pk=M(0xe8a0a0,{roughness:.8});const body=box(.9,.8,1.7,w,0,1.05,0,g);box(.92,.5,.6,bk,0,1.15,.2,g);box(.6,.5,.5,bk,0,1.35,-.4,g);
   const hd=new THREE.Group();hd.position.set(0,1.35,.95);g.add(hd);box(.45,.45,.6,w,0,0,.05,hd);box(.38,.25,.2,pk,0,-.12,.38,hd);for(const s of [-1,1]){box(.18,.06,.06,w,s*.3,.15,0,hd);cone(.03,.15,M(0xe9e3d6),s*.14,.32,-.05,hd,6);}
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
-  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(-136,-74),0,rand(84,110)),rot:rand(0,6),pen:[-140.5,-69.5,81.5,112.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
+  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-32,z:97};
 {const bg=dist2('south');
@@ -3184,7 +3186,7 @@ function timeUpdate(dt){if(!G._tsui&&$('clock')){G._tsui=1;tspeedUI();}if(!TSPEE
 
 /* ---------- HUD ---------- */
 const MAPK=4,MAPO=300;const mm=$('minimap'),mg=mm.getContext('2d');const base=document.createElement('canvas');base.width=base.height=MAPO*2*MAPK;
-{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK;const X=x=>o+x*k;g.fillStyle='#3d5a32';g.fillRect(0,0,base.width,base.height);g.fillStyle='#2c4426';g.fillRect(X(-EDGE_X-30),X(-EDGE_N-30),(EDGE_X+30)*2*k,(EDGE_N+EDGE_Z+60)*k);g.fillStyle='#2c4426';g.fillRect(X(ANX.x0),X(ANX.z0-30),(ANX.x1+30-ANX.x0)*k,(ANX.z1+60-ANX.z0)*k);g.fillStyle='#3d5a32';g.fillRect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.fillRect(X(ANX.x0-1),X(ANX.z0),(ANX.x1-ANX.x0+1)*k,(ANX.z1-ANX.z0)*k);g.fillStyle='#53524e';for(const r of RRECT)g.fillRect(X(r.x0),X(r.z0),(r.x1-r.x0)*k,(r.z1-r.z0)*k);g.fillStyle='#4a6a3a';g.fillRect(X(-142),X(80),74*k,34*k);g.fillStyle='#b9b2a4';for(const b of BLDR)g.fillRect(X(b[0]),X(b[2]),(b[1]-b[0])*k,(b[3]-b[2])*k);g.fillStyle='#c9c2b2';for(const h of HOUSES)if(h.merged)g.fillRect(X(h.x-5),X(h.z-4),10*k,8*k);
+{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK;const X=x=>o+x*k;g.fillStyle='#3d5a32';g.fillRect(0,0,base.width,base.height);g.fillStyle='#2c4426';g.fillRect(X(-EDGE_X-30),X(-EDGE_N-30),(EDGE_X+30)*2*k,(EDGE_N+EDGE_Z+60)*k);g.fillStyle='#2c4426';g.fillRect(X(ANX.x0),X(ANX.z0-30),(ANX.x1+30-ANX.x0)*k,(ANX.z1+60-ANX.z0)*k);g.fillStyle='#3d5a32';g.fillRect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.fillRect(X(ANX.x0-1),X(ANX.z0),(ANX.x1-ANX.x0+1)*k,(ANX.z1-ANX.z0)*k);g.fillStyle='#53524e';for(const r of RRECT)g.fillRect(X(r.x0),X(r.z0),(r.x1-r.x0)*k,(r.z1-r.z0)*k);g.fillStyle='#53524e';g.fillRect(X(-126),X(93.5),64*k,7*k);g.beginPath();g.arc(X(-126),X(97),8.5*k,0,7);g.fill();g.fillStyle='#b9b2a4';for(const b of BLDR)g.fillRect(X(b[0]),X(b[2]),(b[1]-b[0])*k,(b[3]-b[2])*k);g.fillStyle='#c9c2b2';for(const h of HOUSES)if(h.merged)g.fillRect(X(h.x-5),X(h.z-4),10*k,8*k);
  g.fillStyle='#53524e';g.fillRect(X(-RX-RW/2),X(-RZ-RW/2),(2*RX+RW)*k,(2*RZ+RW)*k);g.fillStyle='#3d5a32';g.fillRect(X(-RX+RW/2),X(-RZ+RW/2),(2*RX-RW)*k,(2*RZ-RW)*k);
  g.fillStyle='#53524e';g.fillRect(X(31.5),X(32),18.5*k,20*k);
  g.strokeStyle='#a08a62';g.lineWidth=2*k;g.beginPath();TRAIL.forEach(([x,z],i)=>i?g.lineTo(X(x),X(z)):g.moveTo(X(x),X(z)));g.stroke();
@@ -7974,7 +7976,7 @@ DET.tick.push(dt=>{if(!G.started)return;for(const d of SAVE.decor)if(d.k==='plan
    - Forklift (lumber yard): forks on R/F/E (29e-special-vehicles).
    - Golf cart (mini golf). Beeps in reverse.
    - Riding mower (a front lawn): mows stripes into the grass. Tips by day.
-   - Tractor (the cow pasture): slow, heavy, leaves furrows.
+   - Tractor (Holloway Dairy, east annex): slow, heavy, leaves furrows.
    - Shopping carts (the market): you ride in it. It does not stop well.
    - Rowboat (the pond), speedboat (Lake Westhaven).
    ===================================================================== */
@@ -8008,7 +8010,7 @@ const VEH2={};
 VEH2.forklift=vehPark(makeForklift(),161,87,Math.PI/2);
 VEH2.golf=vehPark(makeGolfCart(),-62,-80,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
-VEH2.tractor=vehPark(makeTractor(),-70,96,-Math.PI/2);
+VEH2.tractor=vehPark(makeTractor(),254,142,-Math.PI/2);
 VEH2.cart1=vehPark(makeShopCart(),23,34,Math.PI);VEH2.cart2=vehPark(makeShopCart(),24.2,34,Math.PI);
 VEH2.row=vehPark(makeRowboat(),POND.x+POND.rx*.72,POND.z,-Math.PI/2,true);
 VEH2.speed=vehPark(makeSpeedboat(),LAKE.x,LAKE.z+LAKE.rz*.6,Math.PI,true);
@@ -9187,7 +9189,7 @@ const ANXT=[];const ANXSTONES=[];
  person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99,-Math.PI/2,229.4,99,'dairy');
  /* ---- the herd: clones of the town's cows, with their own pen ---- */
  if(COWS.length){const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));
-  for(let i=0;i<9;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
+  for(let i=0;i<5;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
    COWS.push({g,hd:g.children[hi],legs:li.map(k=>g.children[k]),pos,rot:rand(0,6),tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0,pen:[P[0]+.5,P[1]-.5,P[2]+.5,P[3]-.5]});}}
  /* ---- Pike's Landing: gravel lot, a ramp down the bank, a dock, a shack ---- */
  strip(196,228,20,36,.016,gravel,5);
@@ -9263,7 +9265,7 @@ const ANXHELLO={dairy:['That’s Bessie. That’s Bessie. That one’s also Bess
  office:['Lot rent’s due on the first. You don’t have a lot. Rent’s still due on the first.','It says Shady Acres. There’s one tree. It’s on Lot 9. Lot 9 charges admission.'],
  cemetery:['Keep off the grass. Most of them won’t mind. Some of them will.','Forty years I’ve mowed this place. Nobody’s complained. Nobody here complains.']};
 const ANXSHOP={dairy:k=>[[`A glass of milk (${priceOf(2)} cash)`,()=>{if(!spendCash(2,'Milk'))return;LF.hunger=Math.min(100,LF.hunger+20);showDlg(k.name,'Dolores pours it into a pie tin so you can reach. It is the best milk you have ever had. It is the only milk you have ever had. +20 food.',[]);}],
-  ['Ask about the herd',()=>showDlg(k.name,'Nine head. Holsteins. They give milk, they give manure, and they give the goose a wide berth, if they’ve got any sense. They don’t.',[])]],
+  ['Ask about the herd',()=>showDlg(k.name,'Twelve head. Holsteins. They give milk, they give manure, and they give the goose a wide berth, if they’ve got any sense. They don’t.',[])]],
  landing:k=>[[`Pay Ned (${priceOf(5)} cash)`,()=>{if(!spendCash(5,'Ned'))return;buff('relaxed',180,true);showDlg(k.name,'Ned pockets it. “Pleasure doing business.” Nothing else happens. Ned looks happier. Somehow, so do you.',[]);}],
   ['Ask about the boats',()=>showDlg(k.name,'The green one’s the club rowboat. The red one belongs to a dentist. The dentist is in Cabo. Keys are in it. I didn’t say that. Bridges are too low to get under, so you’re stuck between them. Like the rest of us.',[])]],
  office:k=>[['Ask about vacancies',()=>showDlg(k.name,'We had one. Then the Pruitts’ nephew came back. We always have one, and then the Pruitts’ nephew comes back.',[])],

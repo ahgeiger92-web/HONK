@@ -194,18 +194,20 @@ const COWS=[];
  bldg(bg,-122,-100,50,66,7,0xa3322a,{map:TX.siding,shop:false,sign:'MILLER FARM',signBg:'#f4f1ea',signFg:'#a3322a',front:'e',signY:5.5,label:'FARM'});gable(bg,-122,-100,50,66,7.5,4.5,0x5a4038);
  box(.2,5,7,M(0xf4f1ea),-99.9,2.5,58,bg);
  const sil=cyl(3,3,15,M(0xb8bcc0,{metalness:.5,roughness:.4}),-94,7.5,54,bg,18);const dome=mesh(new THREE.SphereGeometry(3,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),-94,15,54,bg);addCol(-97,-91,51,57,15.6).noStand=false;occupy(-98,-90,50,58);
- // pasture fence
- const fm=M(0xe9e3d6,{roughness:.8});const F=[-142,-68,80,114];
- for(let x=F[0];x<=F[1];x+=3){for(const z of [F[2],F[3]]){box(.14,1.2,.14,fm,x,.6,z,bg);}}for(let z=F[2];z<=F[3];z+=3){for(const x of [F[0],F[1]])box(.14,1.2,.14,fm,x,.6,z,bg);}
- for(const z of [F[2],F[3]])for(const y of [.5,1]){box(F[1]-F[0],.1,.06,fm,(F[0]+F[1])/2,y,z,bg);}for(const x of [F[0],F[1]])for(const y of [.5,1]){box(.06,.1,F[3]-F[2],fm,x,y,(F[2]+F[3])/2,bg);}
- addCol(F[0],F[1],F[2]-.1,F[2]+.1,1.2);addCol(F[0],F[1],F[3]-.1,F[3]+.1,1.2);addCol(F[0]-.1,F[0]+.1,F[2],F[3],1.2);addCol(F[1]-.1,F[1]+.1,F[2],F[3],1.2);occupy(F[0]-1,F[1]+1,F[2]-1,F[3]+1);
- strip(F[0],F[1],F[2],F[3],.006,new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),4);
- for(let i=0;i<5;i++)for(let j=0;j<3;j++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),-134+i*6,.5,104+j*3,bg);
+ /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
+ {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;
+  const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
+  occupy(X0-9,X1,Z-hw-.5,Z+hw+.5);occupy(X0-9,X0+9,Z-9,Z+9);
+  const hc=[[0xf3efe4,0x5a3a2a,0x2f4a6a],[0xe9dcc6,0x4a4f56,0x8a2a22],[0xdfe6e8,0x3a3f45,0x3d5a3a]];let k=0;
+  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-14,1,a[0],a[1],a[2],bg);house(x,Z+14,-1,b[0],b[1],b[2],bg);}
+  const sg=new THREE.Group();sg.position.set(-64.5,0,Z-5);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);const t=signTex('MILLER’S MEADOW','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
+  for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=Math.PI/2+r;m.position.x=r?-.03:.03;}
+  const t2=signTex('NO OUTLET','#f2c230','#1d1f22',1024,170,'900 110px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.3,.22),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;}
  mergeStatic(bg);
  for(let i=0;i<7;i++){const g=new THREE.Group();const w=M(0xf6f4ee,{roughness:.9}),bk=M(0x1c1c1c,{roughness:.9}),pk=M(0xe8a0a0,{roughness:.8});const body=box(.9,.8,1.7,w,0,1.05,0,g);box(.92,.5,.6,bk,0,1.15,.2,g);box(.6,.5,.5,bk,0,1.35,-.4,g);
   const hd=new THREE.Group();hd.position.set(0,1.35,.95);g.add(hd);box(.45,.45,.6,w,0,0,.05,hd);box(.38,.25,.2,pk,0,-.12,.38,hd);for(const s of [-1,1]){box(.18,.06,.06,w,s*.3,.15,0,hd);cone(.03,.15,M(0xe9e3d6),s*.14,.32,-.05,hd,6);}
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
-  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(-136,-74),0,rand(84,110)),rot:rand(0,6),pen:[-140.5,-69.5,81.5,112.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
+  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-32,z:97};
 {const bg=dist2('south');
