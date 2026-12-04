@@ -15,7 +15,7 @@ const FMLAY=[
  ['cars','Traffic','#e8e4d8','▬'],
  ['crime','Your recent crimes','#ff3b30','✕']];
 try{Object.assign(FM.off,JSON.parse(localStorage.getItem('honk.mapf')||'{}'));}catch(e){}
-const FMB={x0:-EDGE_X-14,x1:ANX.x1+14,z0:-EDGE_N-14,z1:EDGE_Z+14};
+const FMB={x0:-EDGE_X-14,x1:ANX.x1+14,z0:Math.min(-EDGE_N-14,TERR.back-6),z1:EDGE_Z+14};
 const FMEL=(()=>{const d=document.createElement('div');d.id='fmap';d.innerHTML=
  '<div id="fmleg"><div class="fmt">WESTHAVEN</div><div id="fmsub"></div><div id="fmrows"></div><div class="fmall"><button data-a="1">Show all</button><button data-a="0">Hide all</button></div></div>'+
  '<div id="fmzoom"><button data-z="in" title="Zoom in">+</button><button data-z="out" title="Zoom out">−</button><button data-z="c" title="Back to the goose">⌖</button><button data-z="all" title="Whole town">▢</button><span></span></div>'+

@@ -87,14 +87,22 @@ function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRe
 function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
-function groundY(x,z){if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
+/* knolls: gentle grassy mounds on open ground inside town (sites picked where nothing is built). They are part of the
+   ground mesh and of groundY; 29z4 lifts ground clutter onto them and fences NPCs and cars off them with sloped colliders. */
+const KNOLLS=[[-48,-157,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1],[178,-94,9,1.5]];
+/* Terrace Row (29z4) is cut into the hills past the north edge: rows [front z, level] climb north from the town edge to `back` */
+const TERR={x0:72,x1:98,rows:[[-197,1],[-210,2],[-223,3]],back:-236,stairX:94.5,hx:81};
+const terrOut=(x,z)=>Math.hypot(Math.max(TERR.x0-x,x-TERR.x1,0),Math.max(TERR.back-z,0));
+function knollH(x,z){let h=0;for(const k of KNOLLS){const dx=x-k[0],dz=z-k[1];if(dx>k[2]||dx<-k[2]||dz>k[2]||dz<-k[2])continue;const d=Math.sqrt(dx*dx+dz*dz)/k[2];if(d<1){const c=Math.cos(d*Math.PI/2);h+=k[3]*c*c;}}return h;}
+function groundY(x,z){const kh=knollH(x,z);if(kh>0)return kh+(onWalk(x,z)?.1:0);if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
 const HEDGES=[];const PLAT=[];
 function colTop(c,x,z){return c.top?c.top(x,z):c.h;}
 function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noStand)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1){const t=colTop(c,x,z);if(y>=t-.4&&t>g)g=t;}}for(const p of PLAT){if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1&&y>=p.y-.4&&p.y>g)g=p.y;}return g;}
 
 // ground
 // ground: flat where people play, rolling hills past the edge of town; lawn colour varies in soft patches
-function hillH(x,z){const out=anxOut(x,z,14);if(out<=0)return 0;
+function hillH(x,z){const out=anxOut(x,z,14);if(out<=0)return knollH(x,z);if(z<-EDGE_N+4){const t=terrOut(x,z);if(t<12)return _hillH(x,z,out)*ss_(2,12,t);}return _hillH(x,z,out);}
+function _hillH(x,z,out){
  const n=.5+.5*Math.sin(x*.021+Math.cos(z*.017)*1.7)*Math.cos(z*.024-x*.008),m=.5+.5*Math.sin(x*.055+z*.031)*Math.sin(z*.06-x*.02);
  return ((1-Math.exp(-out/38))*(9+26*n)+m*Math.min(out,40)*.08)*(.06+.94*ss_(18,75,Math.abs(z-rivZ(x))));}/* the river leaves town through a gap in the hills */
 {const N=260,g=new THREE.PlaneGeometry(800,800,N,N);g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv,c=new Float32Array(p.count*3);
