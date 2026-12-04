@@ -438,3 +438,7 @@ Roughly in order. Each line names the source file and the test that covers it.
 - 29z wraps sayText/showDlg/toast/post: text is looked up (exact, then template regex) and, if its scene has edits, reworded, cut, recast, followed by added lines, or swapped for an added pool alternative. Ambient exchanges (`SCR.amb`) and relationship edges (`SCR.web`, `RELKIND`) play when the two characters are close, calm, and on screen near the player (`scrSeen`), holding them in place facing each other (`scrHold`).
 - Storage: on the hosted page the artifact db (collections `script`, `ambient`, doc `relweb/web`; owner writes, everyone reads); elsewhere localStorage `honk.script`.
 - 29z2 is the editor (Dev Mode, F7 or the SCRIPT tag): screenplay view of scenes, ambient exchange cards, and a drag-and-click relationship graph. This replaced the earlier standalone editor (devtools.js/script.js/script-base.js and the HSX hooks), which are no longer shipped.
+
+## Curbs and house styling (29v-sidewalks.js, 29z3-home-style.js)
+- Every sidewalk run gets a raised concrete curb on its road side and a dark gutter line (`SIDEW` entries carry `e`, the road-edge coordinate, and `sd`, the side).
+- In a home you own, build mode (B) shows a walls/floor panel: 12 paint colours × 4 wallpaper patterns, and 6 floors. Paid once per build session, undone by Esc, kept per house in `SAVE.hstyle`. buildRoom keeps `I.wallMat`, `I.floorMesh`, `I.roomW/D`. Build mode inside a house used to be blocked by `onFoot()` (which rejects interiors); 29b's fbCan no longer uses it.

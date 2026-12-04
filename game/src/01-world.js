@@ -82,7 +82,7 @@ occupy(-62,64,-48,54);for(const r of RESV)occupy(...r);
 function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
 /* sidewalks along the outer streets (RSEG): 2 m wide, right at the curb, both sides, where people walk (29l puts them 4.6 m off the
    centre line). SIDEW is the cell list (built in 02); onSide is a cheap rect test used to clear grass and trees off them. */
-const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false});}}}
+const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true,e:s[1]+sd*o,sd});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false,e:s[1]+sd*o,sd});}}}
 function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
 function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}

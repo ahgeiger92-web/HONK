@@ -70,7 +70,7 @@ for(const rec of SAVE.decor)decorBuild(rec);
 /* build mode: decor joins the movable list; C opens the shop; X sells decor */
 {const _fv=fbValid;fbValid=function(id){const L=furnLay(id);if(L&&!HOME.own&&inPond(L.x,L.z,1.2))return false;return _fv(id);};}
 {const _fi=fbItems;fbItems=function(){return _fi().concat(SAVE.decor.map(d=>d.id).filter(id=>FURN[id]));};}
-{fbCan=function(){return onFoot()&&!G.prison&&(HOME.own?!!reHomeInside():dist(goose.pos,NEST)<12&&!INSIDE);};}
+{fbCan=function(){return !DRV.car&&!G.prison&&(HOME.own?!!reHomeInside():dist(goose.pos,NEST)<12&&!INSIDE);};}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe();if(r&&!FB.sel)decorShop(true);return r;};}
 {const _fk=fbKey;fbKey=function(code){if(FB.on){if(code==='KeyC'){decorShop();return true;}if(code==='KeyX'&&FB.sel&&String(FB.sel)[0]==='d'&&DECOR[(SAVE.decor.find(d=>d.id===FB.sel)||{}).k]){decorSell(FB.sel);return true;}if(code==='Enter'||code==='KeyB'||code==='Escape'){const s=$('decshop');if(s)s.style.display='none';}}return _fk(code);};}
 {const _fu=fbUI;fbUI=function(){_fu();const e=$('fbui');if(!e||!FB.on)return;const d=FB.sel&&String(FB.sel)[0]==='d';e.querySelector('div:last-child').innerHTML+=` · <b>C</b> shop for decor${d?' · <b>X</b> sell this back (half price)':''}`;if(!FB.sel)e.children[1].textContent='Nothing to move yet. Press C to shop.';};}

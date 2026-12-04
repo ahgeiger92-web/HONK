@@ -286,7 +286,7 @@ occupy(-62,64,-48,54);for(const r of RESV)occupy(...r);
 function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
 /* sidewalks along the outer streets (RSEG): 2 m wide, right at the curb, both sides, where people walk (29l puts them 4.6 m off the
    centre line). SIDEW is the cell list (built in 02); onSide is a cheap rect test used to clear grass and trees off them. */
-const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false});}}}
+const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true,e:s[1]+sd*o,sd});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false,e:s[1]+sd*o,sd});}}}
 function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
 function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
@@ -4154,8 +4154,8 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
 function buildRoom(I,w,d,wallHex,floorHex,parts){const bg=new THREE.Group();scene.add(bg);const X=x=>I.ox+x,Z=z=>I.oz+z;const t=.3,h=3.2;
  const fl=new THREE.PlaneGeometry(w+6,d+6);const f=mesh(fl,new THREE.MeshStandardMaterial({color:col(0x3a4a2a),roughness:1}),X(0),-.01,Z(0),scene,false);f.rotation.x=-Math.PI/2;
  const home=I.kind==='home'||I.kind==='house',R0=hrand(I.ox,I.oz,5),tile=!home&&R0<.4;
- const floor=new THREE.BoxGeometry(w,.1,d);scaleUV(floor,tile?w/2:w/2,tile?d/2:d/2);mesh(floor,new THREE.MeshStandardMaterial({map:tile?TX.tile:plankTex(),color:col(tile?0xffffff:floorHex).lerp(col(0xffffff),tile?0:.35),roughness:.6}),X(0),.0,Z(0),bg);
- const wm=new THREE.MeshStandardMaterial({color:col(wallHex),map:wallpaperTex(home?['stripe','damask','floral','plain'][Math.floor(R0*4)]:'plain'),roughness:.9});const wall=(x0,x1,z0,z1,hh=h)=>{const g=new THREE.BoxGeometry(x1-x0,hh,z1-z0);scaleUV(g,Math.max(x1-x0,z1-z0)/1.4,hh/1.4);mesh(g,wm,X((x0+x1)/2),hh/2,Z((z0+z1)/2),bg);addCol(X(x0),X(x1),Z(z0),Z(z1),hh+.2);};
+ const floor=new THREE.BoxGeometry(w,.1,d);scaleUV(floor,tile?w/2:w/2,tile?d/2:d/2);I.floorMesh=mesh(floor,new THREE.MeshStandardMaterial({map:tile?TX.tile:plankTex(),color:col(tile?0xffffff:floorHex).lerp(col(0xffffff),tile?0:.35),roughness:.6}),X(0),.0,Z(0),bg);
+ const wm=new THREE.MeshStandardMaterial({color:col(wallHex),map:wallpaperTex(home?['stripe','damask','floral','plain'][Math.floor(R0*4)]:'plain'),roughness:.9});I.wallMat=wm;I.roomW=w;I.roomD=d;const wall=(x0,x1,z0,z1,hh=h)=>{const g=new THREE.BoxGeometry(x1-x0,hh,z1-z0);scaleUV(g,Math.max(x1-x0,z1-z0)/1.4,hh/1.4);mesh(g,wm,X((x0+x1)/2),hh/2,Z((z0+z1)/2),bg);addCol(X(x0),X(x1),Z(z0),Z(z1),hh+.2);};
  wall(-w/2,w/2,-d/2-t,-d/2);wall(-w/2-t,-w/2,-d/2,d/2);wall(w/2,w/2+t,-d/2,d/2);wall(-w/2,-1.2,d/2,d/2+t);wall(1.2,w/2,d/2,d/2+t);box(2.4,.8,t,wm,X(0),h-.4,Z(d/2+t/2),bg);
  for(const p of parts||[])wall(...p);
  {const cg=new THREE.PlaneGeometry(w+.6,d+.6);const cm=mesh(cg,new THREE.MeshStandardMaterial({color:col(wallHex).lerp(col(0xffffff),.35),emissive:col(wallHex).lerp(col(0xffffff),.35),emissiveIntensity:.35,roughness:.95}),X(0),h,Z(0),bg,false);cm.rotation.x=Math.PI/2;cm.receiveShadow=false;
@@ -8020,7 +8020,7 @@ for(const rec of SAVE.decor)decorBuild(rec);
 /* build mode: decor joins the movable list; C opens the shop; X sells decor */
 {const _fv=fbValid;fbValid=function(id){const L=furnLay(id);if(L&&!HOME.own&&inPond(L.x,L.z,1.2))return false;return _fv(id);};}
 {const _fi=fbItems;fbItems=function(){return _fi().concat(SAVE.decor.map(d=>d.id).filter(id=>FURN[id]));};}
-{fbCan=function(){return onFoot()&&!G.prison&&(HOME.own?!!reHomeInside():dist(goose.pos,NEST)<12&&!INSIDE);};}
+{fbCan=function(){return !DRV.car&&!G.prison&&(HOME.own?!!reHomeInside():dist(goose.pos,NEST)<12&&!INSIDE);};}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe();if(r&&!FB.sel)decorShop(true);return r;};}
 {const _fk=fbKey;fbKey=function(code){if(FB.on){if(code==='KeyC'){decorShop();return true;}if(code==='KeyX'&&FB.sel&&String(FB.sel)[0]==='d'&&DECOR[(SAVE.decor.find(d=>d.id===FB.sel)||{}).k]){decorSell(FB.sel);return true;}if(code==='Enter'||code==='KeyB'||code==='Escape'){const s=$('decshop');if(s)s.style.display='none';}}return _fk(code);};}
 {const _fu=fbUI;fbUI=function(){_fu();const e=$('fbui');if(!e||!FB.on)return;const d=FB.sel&&String(FB.sel)[0]==='d';e.querySelector('div:last-child').innerHTML+=` · <b>C</b> shop for decor${d?' · <b>X</b> sell this back (half price)':''}`;if(!FB.sel)e.children[1].textContent='Nothing to move yet. Press C to shop.';};}
@@ -9779,9 +9779,11 @@ function devShot(){if(DEV.open)return;inkRender(scene,camera);let img;try{img=ca
    Built late, once everything else stands, so a cell under a porch, wall or other big thing is left out instead of running under it. ---------- */
 function swBlocked(x,z,h){const hx=h?.5:1,hz=h?1:.5;for(const c of CL)if(c.h>.3&&!c.drowned&&!c.noStand&&Math.max(c.x1-c.x0,c.z1-c.z0)>1.2&&c.x0<x+hx&&c.x1>x-hx&&c.z0<z+hz&&c.z1>z-hz)return true;return false;}
  /* sidewalks (SIDEW, 01): walked in 1 m cells, cut at crossings, bridges, water and the ring; runs merged into one mesh */
-{const g=new THREE.Group();scene.add(g);const swm=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
+{const g=new THREE.Group();scene.add(g);const swm=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});const curbM=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.9,color:col(0xe4e0d6)}),gutM=new THREE.MeshStandardMaterial({color:col(0x3a3936),roughness:1});
   for(const r of SIDEW){const L=r.h?r.x1-r.x0:r.z1-r.z0,n=Math.round(L);let st=-1;const at=i=>r.h?[r.x0+i+.5,(r.z0+r.z1)/2]:[(r.x0+r.x1)/2,r.z0+i+.5];
-   const flush=(i0,i1)=>{if(i1<=i0)return;let geo;if(r.h){geo=new THREE.BoxGeometry(i1-i0,.1,r.z1-r.z0);scaleUV(geo,(i1-i0)/2,1);mesh(geo,swm,r.x0+(i0+i1)/2,.05,(r.z0+r.z1)/2,g,false);}else{geo=new THREE.BoxGeometry(r.x1-r.x0,.1,i1-i0);scaleUV(geo,1,(i1-i0)/2);mesh(geo,swm,(r.x0+r.x1)/2,.05,r.z0+(i0+i1)/2,g,false);}};
+   const flush=(i0,i1)=>{if(i1<=i0)return;let geo;if(r.h){geo=new THREE.BoxGeometry(i1-i0,.1,r.z1-r.z0);scaleUV(geo,(i1-i0)/2,1);mesh(geo,swm,r.x0+(i0+i1)/2,.05,(r.z0+r.z1)/2,g,false);}else{geo=new THREE.BoxGeometry(r.x1-r.x0,.1,i1-i0);scaleUV(geo,1,(i1-i0)/2);mesh(geo,swm,(r.x0+r.x1)/2,.05,r.z0+(i0+i1)/2,g,false);}
+    /* the curb: a raised lip on the road side, with a dark gutter line at its foot */
+    const cl=i1-i0,cz=r.e+r.sd*.09,gz=r.e-r.sd*.05;if(r.h){mesh(new THREE.BoxGeometry(cl,.2,.18),curbM,r.x0+(i0+i1)/2,.1,cz,g,false);mesh(new THREE.BoxGeometry(cl,.012,.1),gutM,r.x0+(i0+i1)/2,.006,gz,g,false);}else{mesh(new THREE.BoxGeometry(.18,.2,cl),curbM,cz,.1,r.z0+(i0+i1)/2,g,false);mesh(new THREE.BoxGeometry(.1,.012,cl),gutM,gz,.006,r.z0+(i0+i1)/2,g,false);}};
    for(let i=0;i<=n;i++){const ok=i<n&&sideCellOk(...at(i))&&!swBlocked(...at(i),r.h);if(ok&&st<0)st=i;else if(!ok&&st>=0){flush(st,i);st=-1;}}}
   for(const m of g.children)m.receiveShadow=true;mergeDeep(g);}
 /* =====================================================================
@@ -10252,6 +10254,49 @@ function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:rela
 /* open it */
 addEventListener('keydown',e=>{if(e.code!=='F7'||!S.dev||!G.started)return;e.preventDefault();e.stopImmediatePropagation();if(SCR.ui&&SCR.ui.style.display==='flex')scrClose();else if(!DEV.open)scrOpen();},true);
 {const _b=devBadge;devBadge=function(){_b();if(!DEV.el)return;let t=DEV.scr;if(!t){t=DEV.scr=document.createElement('div');t.textContent='SCRIPT (F7)';t.title='Open the script editor';t.style.cssText='position:fixed;left:8px;bottom:84px;font:700 11px Inter,Arial;color:#9fe0ff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';t.onclick=()=>{if(!DEV.open)scrOpen();};document.body.appendChild(t);}t.style.display=DEV.el.style.display;};}
+/* ---------- house build mode: paint the walls, change the floor ----------
+   Inside a home you own, build mode (B) gets a second panel: wallpaper pattern and colour, and a floor (planks in
+   three stains, tile, carpet, checkerboard). Each change costs a little cash, is undone by Esc with the rest of
+   build mode, and is kept per house in SAVE.hstyle. buildRoom (18) keeps I.wallMat and I.floorMesh for this. */
+if(!SAVE.hstyle)SAVE.hstyle={};
+const HSWALL=[['Eggshell',0xf1ead8],['Sage',0xb9c9a8],['Duck-egg',0xb8d8d6],['Butter',0xf2dc8c],['Blush',0xf0c4c0],['Lavender',0xc9bfe0],['Slate',0x7d8a96],['Brick red',0xa8584a],['Forest',0x4f6b4a],['Navy',0x3a4a6a],['Charcoal',0x4a4a4c],['Goose white',0xffffff]];
+const HSPAT=[['plain','Paint'],['stripe','Stripes'],['damask','Damask'],['floral','Floral']];
+const HSFLOOR=[['oak','Oak planks'],['walnut','Walnut planks'],['pale','Pale planks'],['tile','Tile'],['carpet','Carpet'],['checker','Checkerboard']];
+const HSPRICE={wall:25,floor:40};
+const HSTX={};
+function hsFloorMat(m,kind,w,d){const T={oak:[plankTex(),0xc89a6a],walnut:[plankTex(),0x7a5236],pale:[plankTex(),0xe8d8bc],tile:[TX.tile,0xffffff],
+  carpet:[HSTX.carpet||(HSTX.carpet=ctex(128,128,(g,W,H)=>{g.fillStyle='#ffffff';g.fillRect(0,0,W,H);for(let i=0;i<2600;i++){const v=225+Math.random()*30|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.random()*W,Math.random()*H,1.5,1.5);}})),0x8a6a7a],
+  checker:[HSTX.check||(HSTX.check=ctex(64,64,(g,W,H)=>{for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=(x+y)%2?'#2a2a2c':'#f1ede4';g.fillRect(x*32,y*32,32,32);}})),0xffffff]}[kind]||[plankTex(),0xc89a6a];
+ m.map=T[0];m.color.copy(col(T[1]));m.roughness=kind==='tile'||kind==='checker'?.35:kind==='carpet'?1:.6;m.needsUpdate=true;}
+function hsApply(id){const I=REI[id],st=SAVE.hstyle[id];if(!I||!st)return;
+ if(st.wall&&I.wallMat){I.wallMat.map=wallpaperTex(st.wall.pat||'plain');I.wallMat.color.copy(col(st.wall.hex));I.wallMat.needsUpdate=true;}
+ if(st.floor&&I.floorMesh)hsFloorMat(I.floorMesh.material,st.floor,I.roomW,I.roomD);}
+/* remember the originals so a fresh game (or Esc) can put them back */
+const HS0={};for(const id in REI){const I=REI[id];HS0[id]={wm:I.wallMat&&{map:I.wallMat.map,c:I.wallMat.color.clone()},fm:I.floorMesh&&{map:I.floorMesh.material.map,c:I.floorMesh.material.color.clone(),r:I.floorMesh.material.roughness}};}
+for(const id in SAVE.hstyle)hsApply(id);
+function hsReset(id){const I=REI[id],o=HS0[id];if(!I||!o)return;if(o.wm){I.wallMat.map=o.wm.map;I.wallMat.color.copy(o.wm.c);I.wallMat.needsUpdate=true;}if(o.fm){const m=I.floorMesh.material;m.map=o.fm.map;m.color.copy(o.fm.c);m.roughness=o.fm.r;m.needsUpdate=true;}}
+function hsHere(){return FB.on&&HOME.own&&reHomeInside()?HOME.own:null;}
+function hsUI(){const id=hsHere();let e=$('hsui');
+ if(!id){if(e)e.style.display='none';return;}
+ if(!e){e=document.createElement('div');e.id='hsui';e.style.cssText='position:fixed;left:18px;top:282px;width:262px;max-height:calc(100vh - 400px);overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(18,20,26,.92);color:#eee;font:600 12px Inter,Arial;z-index:61;pointer-events:auto';document.body.appendChild(e);
+  e.addEventListener('mousedown',ev=>ev.stopPropagation());
+  e.addEventListener('click',ev=>{const b=ev.target.closest('[data-w],[data-p],[data-f]');if(!b)return;const id=hsHere();if(!id)return;const st=SAVE.hstyle[id]||(SAVE.hstyle[id]={});
+   if(b.dataset.w||b.dataset.p){const nw={pat:b.dataset.p||(st.wall&&st.wall.pat)||'plain',hex:b.dataset.w?+b.dataset.w:(st.wall?st.wall.hex:0xf1ead8)};if(st.wall&&st.wall.pat===nw.pat&&st.wall.hex===nw.hex)return;
+    if(!HSB.paid.wall&&!spendCash(HSPRICE.wall,'Paint')){toast(`<em>Paint costs ${money(priceOf(HSPRICE.wall))}.</em>You have ${money(SAVE.cash)}. The walls stay as they are.`);return;}HSB.paid.wall=true;st.wall=nw;}
+   else{if(st.floor===b.dataset.f)return;if(!HSB.paid.floor&&!spendCash(HSPRICE.floor,'Flooring')){toast(`<em>A new floor costs ${money(priceOf(HSPRICE.floor))}.</em>You have ${money(SAVE.cash)}.`);return;}HSB.paid.floor=true;st.floor=b.dataset.f;}
+   hsApply(id);sNoise(goose.pos,{len:.18,type:'bandpass',f:900,vol:.18});hsUI();});}
+ const st=SAVE.hstyle[id]||{},wh=st.wall?st.wall.hex:null,wp=st.wall?st.wall.pat:null;
+ const k=JSON.stringify([id,st,HSB.paid]);if(e._k===k&&e.style.display==='block')return;e._k=k;e.style.display='block';
+ const sw=(h,n)=>`<button data-w="${h}" title="${n}" style="width:30px;height:30px;border-radius:50%;cursor:pointer;background:#${h.toString(16).padStart(6,'0')};border:${wh===h?'3px solid #f2c230':'2px solid #222'}"></button>`;
+ const chip=(a,v,t,on)=>`<button ${a}="${v}" style="padding:5px 9px;border-radius:14px;cursor:pointer;font:700 11px Inter,Arial;border:1px solid ${on?'#f2c230':'#444'};background:${on?'#f2c230':'#262a30'};color:${on?'#111':'#ddd'}">${t}</button>`;
+ e.innerHTML=`<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:6px">WALLS · ${HSB.paid.wall?'paid for this visit':money(priceOf(HSPRICE.wall))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${HSWALL.map(([n,h])=>sw(h,n)).join('')}</div>
+ <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px">${HSPAT.map(([p,t])=>chip('data-p',p,t,wp===p)).join('')}</div>
+ <div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:6px">FLOOR · ${HSB.paid.floor?'paid for this visit':money(priceOf(HSPRICE.floor))}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${HSFLOOR.map(([f,t])=>chip('data-f',f,t,st.floor===f)).join('')}</div>
+ <div style="font-weight:400;color:#999;margin-top:10px;line-height:1.5">Pay once per build session, then try as many as you like. You hold the brush in your beak. It shows.</div>`;}
+const HSB={paid:{},backup:null};
+{const _e=fbEnter;fbEnter=function(){const r=_e.apply(this,arguments);if(FB.on){HSB.paid={};HSB.backup=JSON.stringify(SAVE.hstyle);}hsUI();return r;};}
+{const _x=fbExit;fbExit=function(save){const id=HOME.own;if(!save&&HSB.backup!==null){const before=JSON.parse(HSB.backup);SAVE.hstyle=before;if(id){hsReset(id);hsApply(id);}}HSB.backup=null;const r=_x.apply(this,arguments);hsUI();return r;};}
+{const _u=fbUI;fbUI=function(){_u.apply(this,arguments);hsUI();};}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
