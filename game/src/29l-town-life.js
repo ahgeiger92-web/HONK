@@ -96,4 +96,4 @@ function twnWhat(r){const H=r.home,addr=`lives at ${H.no} ${H.street}`;if(r.kid)
 function twnPrompt(){if(G.prison)return null;let best=null,bd=2.4;
  if(INSIDE){for(const p of (PTRN.cur&&PTRN.cur.crowd)||[]){if(!p.res)continue;const d=Math.hypot(p.pos.x-goose.pos.x,p.pos.z-goose.pos.z);if(d<bd){bd=d;best=p.res;}}}
  else for(const r of TWN){const n=r.n;if(n.active===false)continue;const d=Math.hypot(n.pos.x-goose.pos.x,n.pos.z-goose.pos.z);if(d<bd){bd=d;best=r;}}
- return best?`<b>${esc(best.full)}</b> · ${esc(twnWhat(best))}`:null;}
+ return best?`<b>${esc(best.full)}</b> · ${esc(twnWhat(best)+twnOpinion(best))}`:null;}
