@@ -94,7 +94,7 @@ function patResAdd(I,r,arriving){const n=r.n,kid=r.kid,th=SDMAP[I.id];
  n.h.g.visible=true;I.crowd.push(p);return p;}
 function patResArrive(I,r){if(PTRN.cur===I&&I.crowd)patResAdd(I,r,true);}
 function patResLeave(I,r){const p=(I.crowd||[]).find(q=>q.res===r);if(!p){twnGo(r,twnBlock(r),true);return;}if(p.st==='chase'&&p.tgt)p.tgt.chaser=null;p.st='leave';p.t=9;p.seat=null;p.tgt=null;}
-function patEnter(I){PTRN.goT=0;PTRN.strayT=rand(10,22);PTRN.seeT=1.2;}
+function patEnter(I){PTRN.goT=0;PTRN.strayT=rand(10,22);PTRN.seeT=1.2;twnRoomEnter(I);}
 DET.tick.push(dt=>{const I=INSIDE&&INSIDE.w&&!G.prison?INSIDE:null;
  if(PTRN.cur!==I){if(PTRN.cur)patShow(PTRN.cur,false);if(I){const th=SDMAP[I.id];if(!I.pat)I.pat=patBuild(I,th);patArrange(I,th);patShow(I,true);patEnter(I);}PTRN.cur=I;}
  if(!I||!I.crowd||!I.crowd.length)return;
