@@ -9555,6 +9555,8 @@ function devCtx(){const tx=id=>{const el=$(id);return el&&!el.classList.contains
  return {pos:[+goose.pos.x.toFixed(1),+goose.pos.y.toFixed(1),+goose.pos.z.toFixed(1)],heading:+goose.h.toFixed(2),cam:[+camera.position.x.toFixed(1),+camera.position.y.toFixed(1),+camera.position.z.toFixed(1)],
   day:G.day||1,time:`${h}:${String(m).padStart(2,'0')}`,inside:INSIDE?(INSIDE.name||INSIDE.id||'interior'):null,car:DRV.car?(DRV.car.name||DRV.car.kind||'car'):null,prison:!!G.prison,menace:G.level,
   gfx:S.gfx,cel:!!S.cel,event:typeof REV!=='undefined'&&REV.cur?REV.cur:null,prompt:tx('prompt'),feed:tx('feed'),screen:innerWidth+'x'+innerHeight};}
+/* data: URL to Blob without fetch() (the hosted page's CSP blocks fetching data: URLs) */
+function devBlob(u){const i=u.indexOf(',');const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:u.slice(5,u.indexOf(';'))});}
 function devShot(){if(DEV.open)return;inkRender(scene,camera);let img;try{img=canvas.toDataURL('image/jpeg',.88);}catch(e){img=null;}
  const ctx=devCtx();DEV.open=true;DEV.wasPaused=G.paused;G.paused=true;unlockPointer();for(const k in keys)keys[k]=false;
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:14px Inter,Arial;color:#eee';
@@ -9566,9 +9568,9 @@ function devShot(){if(DEV.open)return;inkRender(scene,camera);let img;try{img=ca
  function close(){o.remove();DEV.open=false;G.paused=DEV.wasPaused;devBadge();}
  async function save(){const btn=o.querySelector('[data-s]');if(btn.disabled)return;btn.disabled=true;st.textContent='Saving…';
   const rep=Object.assign({note:ta.value.trim().slice(0,4000),at:new Date().toISOString(),build:document.title},ctx);
-  try{const A=DEV.api;if(A&&A.d){if(img&&A.a){const blob=await (await fetch(img)).blob();const up=await A.a.upload(blob);rep.image=up.id;}await A.d.collection('devreports').add(rep);DEV.n++;close();toast('<em>Dev</em>Report saved. Tell Claude to check the dev reports.');return;}}catch(e){st.textContent='Could not save to the page ('+(e&&e.code||e&&e.message||'error')+'). Downloading instead…';}
+  try{const A=DEV.api;if(A&&A.d){if(img&&A.a){try{const up=await A.a.upload(devBlob(img));rep.image=up.id;}catch(e){rep.imageError=String(e&&(e.code||e.message)||e);}}await A.d.collection('devreports').add(rep);DEV.n++;close();toast('<em>Dev</em>Report saved. Tell Claude to check the dev reports.');return;}}catch(e){st.textContent='Could not save to the page ('+(e&&e.code||e&&e.message||'error')+'). Downloading instead…';}
   try{const stamp=rep.at.replace(/[:.]/g,'-');const dl=DEV.api&&DEV.api.dl;
-   const files=[[`honk-bug-${stamp}.json`,new Blob([JSON.stringify(rep,null,1)],{type:'application/json'})]];if(img)files.unshift([`honk-bug-${stamp}.jpg`,await (await fetch(img)).blob()]);
+   const files=[[`honk-bug-${stamp}.json`,new Blob([JSON.stringify(rep,null,1)],{type:'application/json'})]];if(img)files.unshift([`honk-bug-${stamp}.jpg`,devBlob(img)]);
    for(const [name,b] of files){if(dl){await dl.save({filename:name,data:b});}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}}
    DEV.n++;close();toast('<em>Dev</em>Report downloaded. Send Claude the files.');}catch(e){st.textContent='Saving failed: '+(e&&e.message||e);btn.disabled=false;}}
  o.querySelector('[data-x]').onclick=close;o.querySelector('[data-s]').onclick=save;}
