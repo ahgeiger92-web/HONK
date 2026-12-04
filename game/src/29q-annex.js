@@ -2,7 +2,7 @@
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
 const ANXL=[[152,250,59,65],[152,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
-const ANXT=[];const ANXSTONES=[];
+const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
  const gravel=gmat(0xb3a58a),conc=gmat(0xd9d6cf),win=M(0x6f8fa8,{roughness:.2,metalness:.3}),wood=M(0x8a6a48,{roughness:.9}),iron=M(0x22262a,{metalness:.5,roughness:.5});
@@ -90,7 +90,7 @@ const ANXT=[];const ANXSTONES=[];
  {const og=new THREE.BoxGeometry(.4,1.8,.4),otg=new THREE.ConeGeometry(.3,.4,4),mg=new THREE.BoxGeometry(.9,.05,1.8),mm=flat(0x4f6e38),sg=new THREE.BoxGeometry(.7,.8,.16),tg=new THREE.CylinderGeometry(.35,.35,.16,14,1,false,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2),sm=new THREE.MeshStandardMaterial({roughness:.95}),gc=[0xd2d0ca,0xc4c6c4,0xdcd6cc,0xb4b6b8,0xd0cabe];
   const EP=[['HAROLD PENNYWHISTLE','1931 – 2004','HE TOLD YOU SO.'],['EDNA RUTH MILLER','1922 – 1999','BELOVED. MOSTLY.'],['GERALD OKAFOR','1940 – 2011','HE FED THE DUCKS. NEVER THE GEESE. A WISE MAN.'],['DONALD “DON” FISH','1938 – 2016','HE RETURNED HIS SHOPPING CART. WE WILL NOT SEE HIS LIKE AGAIN.'],
    ['WALTER P. HOGAN SR.','1919 – 1990','CAUGHT A PIKE OFF THE DAM IN ’61. ASK ANYBODY.'],['BEVERLY & RON TATE','1944 – 2018 · 1941 – 2003','TOGETHER AGAIN. RON HAS QUESTIONS.'],['MAYOR ALBERT FINCH','1902 – 1977','HE PROMISED A SECOND BRIDGE.'],['A GOOSE','? – 1987','HONK.']];
-  let e=0;for(let r=0;r<5;r++){const z=C[2]+4+r*4.4;for(let x=C[0]+3;x<=C[1]-3;x+=3.3){if(Math.abs(x-222)<3.5)continue;if(x>237&&z>C[3]-10)continue;const k=Math.floor(hrand(x,z,1)*gc.length),sx=.85+hrand(x,z,2)*.4,sy=.8+hrand(x,z,3)*.5,ry=(hrand(x,z,4)-.5)*.08;
+  let e=0;for(let r=0;r<5;r++){const z=C[2]+4+r*4.4;for(let x=C[0]+3;x<=C[1]-3;x+=3.3){if(Math.abs(x-222)<3.5)continue;if(x>237&&z>C[3]-10)continue;if(r===4&&x<218){ANXPLOTS.push({x,z});continue;}const k=Math.floor(hrand(x,z,1)*gc.length),sx=.85+hrand(x,z,2)*.4,sy=.8+hrand(x,z,3)*.5,ry=(hrand(x,z,4)-.5)*.08;
     if(hrand(x,z,5)<.18){inst('anxObel',og,sm,x,.9,z,0,ry,0,1,1,1,gc[k]);inst('anxObelT',otg,sm,x,1.99,z,0,Math.PI/4,0,1,1,1,gc[k]);addCol(x-.25,x+.25,z-.25,z+.25,1.8).noStand=true;}
     else{inst('anxStone',sg,sm,x,.4*sy,z,.03,ry,0,sx,sy,1,gc[k]);inst('anxStoneT',tg,sm,x,.8*sy,z,.03,ry,0,sx,sy*.7,1,gc[k]);addCol(x-.36*sx,x+.36*sx,z-.1,z+.1,.95*sy).noStand=true;
      inst('anxMound',mg,mm,x,.03,z+1.1,0,ry,0,1,1,1);if(r===0&&e<EP.length&&x>195)ANXSTONES.push({x,z,ep:EP[e++]});}}}

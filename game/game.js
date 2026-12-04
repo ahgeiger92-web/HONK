@@ -9156,7 +9156,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=rwOpen();for(const k of
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
 const ANXL=[[152,250,59,65],[152,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
-const ANXT=[];const ANXSTONES=[];
+const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
  const gravel=gmat(0xb3a58a),conc=gmat(0xd9d6cf),win=M(0x6f8fa8,{roughness:.2,metalness:.3}),wood=M(0x8a6a48,{roughness:.9}),iron=M(0x22262a,{metalness:.5,roughness:.5});
@@ -9244,7 +9244,7 @@ const ANXT=[];const ANXSTONES=[];
  {const og=new THREE.BoxGeometry(.4,1.8,.4),otg=new THREE.ConeGeometry(.3,.4,4),mg=new THREE.BoxGeometry(.9,.05,1.8),mm=flat(0x4f6e38),sg=new THREE.BoxGeometry(.7,.8,.16),tg=new THREE.CylinderGeometry(.35,.35,.16,14,1,false,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2),sm=new THREE.MeshStandardMaterial({roughness:.95}),gc=[0xd2d0ca,0xc4c6c4,0xdcd6cc,0xb4b6b8,0xd0cabe];
   const EP=[['HAROLD PENNYWHISTLE','1931 – 2004','HE TOLD YOU SO.'],['EDNA RUTH MILLER','1922 – 1999','BELOVED. MOSTLY.'],['GERALD OKAFOR','1940 – 2011','HE FED THE DUCKS. NEVER THE GEESE. A WISE MAN.'],['DONALD “DON” FISH','1938 – 2016','HE RETURNED HIS SHOPPING CART. WE WILL NOT SEE HIS LIKE AGAIN.'],
    ['WALTER P. HOGAN SR.','1919 – 1990','CAUGHT A PIKE OFF THE DAM IN ’61. ASK ANYBODY.'],['BEVERLY & RON TATE','1944 – 2018 · 1941 – 2003','TOGETHER AGAIN. RON HAS QUESTIONS.'],['MAYOR ALBERT FINCH','1902 – 1977','HE PROMISED A SECOND BRIDGE.'],['A GOOSE','? – 1987','HONK.']];
-  let e=0;for(let r=0;r<5;r++){const z=C[2]+4+r*4.4;for(let x=C[0]+3;x<=C[1]-3;x+=3.3){if(Math.abs(x-222)<3.5)continue;if(x>237&&z>C[3]-10)continue;const k=Math.floor(hrand(x,z,1)*gc.length),sx=.85+hrand(x,z,2)*.4,sy=.8+hrand(x,z,3)*.5,ry=(hrand(x,z,4)-.5)*.08;
+  let e=0;for(let r=0;r<5;r++){const z=C[2]+4+r*4.4;for(let x=C[0]+3;x<=C[1]-3;x+=3.3){if(Math.abs(x-222)<3.5)continue;if(x>237&&z>C[3]-10)continue;if(r===4&&x<218){ANXPLOTS.push({x,z});continue;}const k=Math.floor(hrand(x,z,1)*gc.length),sx=.85+hrand(x,z,2)*.4,sy=.8+hrand(x,z,3)*.5,ry=(hrand(x,z,4)-.5)*.08;
     if(hrand(x,z,5)<.18){inst('anxObel',og,sm,x,.9,z,0,ry,0,1,1,1,gc[k]);inst('anxObelT',otg,sm,x,1.99,z,0,Math.PI/4,0,1,1,1,gc[k]);addCol(x-.25,x+.25,z-.25,z+.25,1.8).noStand=true;}
     else{inst('anxStone',sg,sm,x,.4*sy,z,.03,ry,0,sx,sy,1,gc[k]);inst('anxStoneT',tg,sm,x,.8*sy,z,.03,ry,0,sx,sy*.7,1,gc[k]);addCol(x-.36*sx,x+.36*sx,z-.1,z+.1,.95*sy).noStand=true;
      inst('anxMound',mg,mm,x,.03,z+1.1,0,ry,0,1,1,1);if(r===0&&e<EP.length&&x>195)ANXSTONES.push({x,z,ep:EP[e++]});}}}
@@ -9299,6 +9299,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=anxOpen();for(const k o
    Cars: households get a car in the driveway (RCARS). Take one and the owners remember; bring it back to the
    driveway and they're grudgingly grateful; leave it somewhere and it's towed home overnight (or replaced, if
    Dmitri made it disappear). State: SAVE.rh {b:broken day, bd:boarded, l:looted day}, SAVE.rc {stolen day}. */
+const plural_=l=>/(s|sh|ch|x|z)$/.test(l)?l+'es':l+'s',cap_=t=>t.charAt(0).toUpperCase()+t.slice(1);
 if(!SAVE.rh)SAVE.rh={b:{},bd:{},l:{}};if(!SAVE.rc)SAVE.rc={};
 const RHOMES=[];
 {const seen=new Set();for(const r of TWN){const h=r.home;if(seen.has(h))continue;seen.add(h);const H=HOUSES[h.i];if(!H)continue;const f=H.face||h.face||1;
@@ -9317,7 +9318,7 @@ function rhLoot(H){const I=RH,key=H.i+':'+Math.floor((G.day||1)/7);if(RH.loaded=
  for(const o of I.objs)if(!o.heldBy&&o!==goose.holding){o.gone=true;o.mesh.visible=false;o.pos.y=-50;}I.objs=I.objs.filter(o=>!o.gone);
  const thin=SAVE.rh.l[H.i]!==undefined&&(G.day||1)-SAVE.rh.l[H.i]<3;
  withSeed('rh'+key,()=>{const used=new Set();const n=thin?1:4+Math.floor(Math.random()*3);for(let k=0;k<30&&used.size<n;k++){const e=RHLOOT[Math.floor(Math.random()*RHLOOT.length)];const spot=e[2]+','+e[4];if(used.has(spot))continue;used.add(spot);
-  loot(I,e[0],e[1].replace('{L}',`The ${H.last}s’`),e[2],e[3],e[4]);}});}
+  loot(I,e[0],e[1].replace('{L}',`The ${plural_(H.last)}’`),e[2],e[3],e[4]);}});}
 /* the glass and the plywood, per house */
 const RHM={};
 function rhGlass(H,on){const k=H.i;let m=RHM[k];if(!m){const t=ctex(128,96,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#cfe6f0';g.lineWidth=3;for(let i=0;i<9;i++){g.beginPath();g.moveTo(w/2,h/2);g.lineTo(Math.random()*w,Math.random()*h);g.stroke();}},false);
@@ -9330,18 +9331,18 @@ function rhState(H){return SAVE.rh.b[H.i]!==undefined?'broken':SAVE.rh.bd[H.i]?'
 {const _pw=peckWindow;peckWindow=function(){const H=rhNear();if(!H||rhState(H)==='broken')return _pw.apply(this,arguments);
   RH.hk=RH.hk===H.i?RH.hk:H.i;if(RH.hkI!==H.i){RH.hkI=H.i;RH.hits=0;}RH.hits++;goose.peckT=.3;const wp=V(H.win.x,1.9,H.win.z);sNoise(wp,{len:.12,type:'highpass',f:3200,vol:.3});
   if(RH.hits>=3){RH.hits=0;const was=rhState(H);delete SAVE.rh.bd[H.i];SAVE.rh.b[H.i]=G.day||1;persist();rhGlass(H,'broken');sNoise(wp,{len:.6,type:'highpass',f:2600,vol:.7});puff(wp,8,0xcfe6f0);
-   chaos(15,`Smashed a window at the ${H.last}s’`,V(H.win.x,0,H.win.z));toast(was==='boarded'?'<em>Plywood</em>It gives. It was nailed up by someone who has never nailed.':'<em>Crash.</em>Walk through the window to get in.');}
+   chaos(15,`Smashed a window at the ${plural_(H.last)}’`,V(H.win.x,0,H.win.z));toast(was==='boarded'?'<em>Plywood</em>It gives. It was nailed up by someone who has never nailed.':'<em>Crash.</em>Walk through the window to get in.');}
   else toast(`<em>Tap.</em>The ${rhState(H)==='boarded'?'plywood creaks':'glass cracks'} (${RH.hits}/3).`);return true;};}
 {const _tp=townPrompt;townPrompt=function(){const r=_tp.apply(this,arguments);if(r)return r;const H=rhNear();if(!H)return null;const s=rhState(H);
   return s==='broken'?`The ${esc(H.last)}s’ · Walk through the broken window`:`The ${esc(H.last)}s’ · ${H.addr} · <span class="kbd">Click</span> Peck the ${s==='boarded'?'plywood':'window'} (3 times)`;};}
 /* walking in, and who's home */
-function rhEnter(H){const I=RH;I.cur=H;I.name=`The ${H.last}s’ house`;I.win={x:H.win.x,z:H.win.z};I.out=Object.assign({},H.out);I.face=H.f;I.cx=H.x;I.cz=H.z;
+function rhEnter(H){const I=RH;I.cur=H;I.name=`The ${plural_(H.last)}’ house`;I.win={x:H.win.x,z:H.win.z};I.out=Object.assign({},H.out);I.face=H.f;I.cx=H.x;I.cz=H.z;
  const ad=H.fam.filter(r=>!r.kid),inn=ad.filter(r=>r.at==='home');const who=inn[0]||ad[0]||H.fam[0];I.home.name=who?who.first:'The owner';I.owner=I.home.name;rhLoot(H);
  enterInterior(I,'win');
  setTimeout(()=>{if(INSIDE!==I)return;const hm=I.home,night=G.time<6.5||G.time>22;
   if(!inn.length){hm.state='away';hm.h.g.visible=false;}else if(hm.state==='away'){hm.h.g.visible=true;if(night){hm.state='sleep';hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.state='chase';hm.pos.set(I.X(-7),0,I.Z(0));sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house?']),true);}}
   for(const r of ad)remember(r.n,inn.includes(r)?-18:-12,'broke into my house');
-  twnNews(`Break-in at ${H.addr}. A front window, some feathers. The ${H.last}s ${inn.length?(night?'slept through most of it':'were home for all of it'):'came home to it'}. Police describe the suspect as “a goose” and then stop describing.`);},700);}
+  twnNews(`Break-in at ${H.addr}. A front window, some feathers. The ${plural_(H.last)} ${inn.length?(night?'slept through most of it':'were home for all of it'):'came home to it'}. Police describe the suspect as “a goose” and then stop describing.`);},700);}
 DET.tick.push(dt=>{if(INSIDE||DRV.car||G.cut>0||G.prison)return;const H=rhNear(.9);if(H&&rhState(H)==='broken')rhEnter(H);});
 {const _ex=exitInterior;exitInterior=function(){const I=INSIDE;if(I===RH&&I.cur){const took=I.objs.filter(o=>o.heldBy||o===goose.holding||o.pos.distanceTo(o.home)>2).length;if(took)SAVE.rh.l[I.cur.i]=G.day||1;persist();}return _ex.apply(this,arguments);};}
 /* the morning after: plywood */
@@ -9353,8 +9354,8 @@ withSeed('westhaven-rcars',()=>{const C=[0x8d99a6,0x7b1e1e,0xe3e3df,0x23402e,0x1
  for(const H of RHOMES){if(RCARS.length>=18)break;if(!H.fam.some(r=>!r.kid&&r.arch!=='retiree')&&Math.random()<.6)continue;
   const x=H.x+(H.f>0?-3.6:3.6),z=H.z+(H.f>0?7:-7),hd=H.f>0?0:Math.PI;
   if(PARKED.some(c=>Math.hypot(c.pos.x-x,c.pos.z-z)<4))continue;if(CL.some(c=>c.h>.3&&c.x1>x-1.2&&c.x0<x+1.2&&c.z1>z-2.4&&c.z0<z+2.4))continue;if(onRoad(x,z))continue;
-  const t=pick(['sedan','sedan','suv','pickup','sedan','suv']);const c=addParked(x,z,hd,t,C[k++%C.length]);c.rcar={H,x,z,hd};c.name=`The ${H.last}s’ car`;RCARS.push(c);}});
-function rcLabel(c){return `the ${c.rcar.H.last}s’ ${carLabel(c).replace(/^an? /,'')}`;}
+  const t=pick(['sedan','sedan','suv','pickup','sedan','suv']);const c=addParked(x,z,hd,t,C[k++%C.length]);c.rcar={H,x,z,hd};c.name=`The ${plural_(H.last)}’ car`;RCARS.push(c);}});
+function rcLabel(c){return `the ${plural_(c.rcar.H.last)}’ ${carLabel(c).replace(/^an? /,'')}`;}
 function rcHome(c){const R=c.rcar;if(DRV.car===c)return;unparkCar(c);if(c.chopped||c.burnt){c.chopped=false;c.burnt=false;c.g.visible=true;if(typeof carRepair==='function')carRepair(c);}
  c.pos.set(R.x,0,R.z);c.hd=R.hd;c.g.position.set(R.x,0,R.z);c.g.rotation.set(0,R.hd,0);c.dir={x:Math.sin(R.hd),z:Math.cos(R.hd)};c.parked=true;c.sp=0;c.v=0;parkCar(c);}
 DET.tick.push(()=>{const c=DRV.car;if(!c||!c.rcar)return;const R=c.rcar;if(SAVE.rc[R.H.i]!==undefined)return;SAVE.rc[R.H.i]=G.day||1;persist();
@@ -9365,7 +9366,167 @@ DET.slow.push(()=>{const d=G.day||1;
   if(home){delete SAVE.rc[R.H.i];persist();const ad=R.H.fam.filter(r=>!r.kid);for(const r of ad)remember(r.n,8,null,'brought our car back');
    const w=ad[0];toast(`<em>Returned.</em>You parked ${esc(rcLabel(c))} back in the driveway. ${w?esc(w.first)+' will find it there and say nothing about it for years.':''}`);continue;}
   if(s<d&&dist(c.pos,goose.pos)>40){const how=c.chopped?'A new one, same colour. The insurance man had questions. The answer was “a goose.”':c.burnt?'What was left of it was towed home. It has been replaced. It is still in the driveway.':'Found two streets over, parked across three spaces. It smelled like bread.';
-   twnNews(`The ${R.H.last}s’ car, reported stolen from ${R.H.addr}, is back in the driveway. ${how}`);rcHome(c);delete SAVE.rc[R.H.i];persist();}}});
+   twnNews(`The ${plural_(R.H.last)}’ car, reported stolen from ${R.H.addr}, is back in the driveway. ${how}`);rcHome(c);delete SAVE.rc[R.H.i];persist();}}});
+/* ---------- open world, part 2: residents have each other, and things happen to them ----------
+   SAVE.lv.c: couples between residents ('a-b' by resident index): married (seeded from households), dating, engaged.
+   Every morning (lvDay) the town moves on: someone starts seeing someone, couples go on dates (both to the same
+   bar or club that evening), get engaged, marry two days later on the riverside lawn by Pike's Landing, or split up.
+   Off-screen relatives die (deadpan, of old age) and are buried at Eastlawn the next morning: the family and their
+   friends stand at a new headstone in the new section (ANXPLOTS) you can read afterwards. Promotions and babies
+   go in the Gazette. Events change residents' plans for the day (twnPlan wrapper), so you can go and watch.
+   The goose: be there quietly for 45 s and they remember you came; cause chaos there and they remember that.
+   Ruin two dates and the couple splits, and both of them know why. */
+if(!SAVE.lv)SAVE.lv={c:{},ev:[],day:0,mv:{},st:[],baby:{},n:0};
+const LV=SAVE.lv;
+const lvKey=(a,b)=>a.i<b.i?a.i+'-'+b.i:b.i+'-'+a.i;
+const lvR=i=>TWN.find(r=>r.i===+i);
+const LVAD=TWN.filter(r=>!r.kid);
+const LVWED={x:220,z:45};
+if(!LV.init){LV.init=1;withSeed('lv-init',()=>{const byH=new Map();for(const r of LVAD){if(!byH.has(r.home))byH.set(r.home,[]);byH.get(r.home).push(r);}
+ for(const L of byH.values())if(L.length>=2&&Math.random()<.8)LV.c[lvKey(L[0],L[1])]={s:'married',d:0};});}
+for(const i in LV.mv){const r=lvR(i),h=TWN.find(q=>q.home.i===LV.mv[i]);if(r&&h)r.home=h.home;}
+function lvCouple(r){for(const k in LV.c){const [a,b]=k.split('-').map(Number);if(a===r.i||b===r.i)return {o:lvR(a===r.i?b:a),c:LV.c[k],k};}return null;}
+function lvNews(t){post('Westhaven Neighbors (Admin)',t);}
+/* who goes to what */
+function lvWho(e){if(e.k==='date')return [e.a,e.b];if(e.k==='wedding')return e.who;if(e.k==='funeral')return e.who;return [];}
+function lvSpot(e,j){if(e.k==='wedding'){if(j<2)return [LVWED.x-.6+j*1.2,LVWED.z+1.3];const k=j-2,row=Math.floor(k/6);return [LVWED.x-4+(k%6)*1.6,LVWED.z+3.4+row*1.6];}
+ if(e.k==='funeral'){const P=ANXPLOTS[e.plot%ANXPLOTS.length];return [P.x-2.2+(j%5)*1.1,P.z+2.4+Math.floor(j/5)*1.2];}return null;}
+{const _tp=twnPlan;twnPlan=function(r){const fresh=r.planDay!==G.day;const P=_tp.apply(this,arguments);if(!fresh)return P;
+  for(const e of LV.ev){if(e.d!==G.day)continue;const W=lvWho(e),j=W.indexOf(r.i);if(j<0)continue;
+   const at=t=>{let b=P[0];for(const q of P)if(q[0]<=t)b=q;return b;};const resume=at(e.t1).slice(1);
+   for(let i=P.length-1;i>=0;i--)if(P[i][0]>=e.t0-.8&&P[i][0]<e.t1)P.splice(i,1);
+   if(e.k==='date')P.push([e.t0-.6,'go',e.place]);else{const key='lv'+e.id+'_'+r.i,s=lvSpot(e,j);TWN_STROLL[key]=[[s[0],s[1],1e6]];P.push([e.t0-.8,'stroll',key]);}
+   P.push([e.t1,...resume]);P.sort((a,b)=>a[0]-b[0]);}
+  return r.plan=P;};}
+/* the morning roll */
+const LVREL=[['Great-uncle','Grandpa','Uncle','Cousin'],['Great-aunt','Grandma','Aunt','Cousin']],LVFIRST=[['Reginald','Eustace','Thaddeus','Cornelius','Mortimer','Clement'],['Mildred','Bernice','Opal','Hazel','Agatha','Ida']],
+ LVFROM=['of Duluth','of Tucson','of Sheboygan','who sold insurance','who once shook hands with a weatherman','who had a boat','of no fixed address'],
+ LVEP=['HE KEPT THE RECEIPTS.','SHE WAS RIGHT ABOUT THE GUTTERS.','GONE FISHING. FOR GOOD.','HE NEVER LIKED GEESE. THIS IS NOT RELATED.','BELOVED. PUNCTUAL. LOUD.','SHE LEFT THE PORCH LIGHT ON.','HE SAID HE’D BE RIGHT BACK.','SHE WON THE CHILI COOK-OFF. TWICE. DISPUTED.'];
+function lvDay(){const d=G.day||1;if(LV.day===d)return;LV.day=d;
+ withSeed('lv'+d,()=>{const R=Math.random;
+  for(const e of LV.ev){if(e.d>=d||e.done)continue;e.done=1;
+   if(e.k==='wedding'){const c=LV.c[e.key];if(c){c.s='married';const a=lvR(e.a),b=lvR(e.b);
+     if(a&&b&&a.home!==b.home){const na=TWN.filter(q=>q.home===a.home).length,nb=TWN.filter(q=>q.home===b.home).length;const mv=na<=nb?a:b,to=mv===a?b:a;mv.home=to.home;LV.mv[mv.i]=to.home.i;}
+     twnNews(`${a.full} and ${b.full} were married by the river at Pike’s Landing. ${e.goose==='ruined'?'A goose was there. It is all anyone is talking about. The vows were not heard.':e.goose==='came'?'A goose attended, stood near the back and was, for once, no trouble.':'The weather held.'}`);}}
+   if(e.k==='funeral')twnNews(`${e.name}, ${e.rel} of the ${plural_(e.fam)}, was laid to rest at Eastlawn. ${e.goose==='ruined'?'A goose honked during the eulogy. It was the only part anyone remembers.':e.goose==='came'?'A goose attended. It bowed its head. It always does, but still.':'It was a nice service.'}`);
+   if(e.k==='date'){const c=LV.c[e.key];if(c&&e.goose==='ruined')c.bad=(c.bad||0)+1;}}
+  LV.ev=LV.ev.filter(e=>e.d>=d-1);
+  const busy=new Set();for(const e of LV.ev)if(e.d>d)for(const i of lvWho(e))busy.add(i);
+  for(const k of Object.keys(LV.c)){const c=LV.c[k];if(c.s==='married'||c.s==='engaged')continue;const [a,b]=k.split('-').map(lvR);if(!a||!b){delete LV.c[k];continue;}
+   if((c.bad||0)>=2||R()<.06){delete LV.c[k];if((c.bad||0)>=2){for(const r of [a,b])remember(r.n,-10,'ruined us');lvNews(`${a.first} and ${b.first} have broken up. Both of them have said, separately, the word “goose.”`);}
+     else lvNews(`${a.first} and ${b.first} are “taking some time.” ${a.first} is taking it at the tavern.`);continue;}
+   if(d-c.d>=3&&R()<.3&&!LV.ev.some(e=>e.k==='wedding'&&e.d===d+2)){c.s='engaged';c.w=d+2;const who=[a.i,b.i];for(const r of [a,b])for(const p of r.pals)if(!p.kid&&!who.includes(p.i)&&who.length<14)who.push(p.i);
+     LV.ev.push({id:++LV.n,k:'wedding',d:d+2,t0:15,t1:17,a:a.i,b:b.i,key:k,who});lvNews(`${a.first} and ${b.first} are ENGAGED. The wedding is the day after tomorrow, 3 PM, on the lawn by Pike’s Landing. Everyone is invited. Everyone.`);continue;}
+   if(R()<.6&&!busy.has(a.i)&&!busy.has(b.i)){const place=pick(TWN_OUT.filter(id=>TWNP[id]&&twnOpenAt(id,19.5)))||'tavern';LV.ev.push({id:++LV.n,k:'date',d:d+1,t0:19,t1:21.5,a:a.i,b:b.i,key:k,place});}}
+  const single=LVAD.filter(r=>!lvCouple(r));const dating=Object.values(LV.c).filter(c=>c.s==='dating').length;
+  if(dating<3&&single.length>1&&R()<.5){const a=pick(single),L=single.filter(r=>r!==a&&r.home!==a.home);if(L.length){const b=pick(L);LV.c[lvKey(a,b)]={s:'dating',d};
+    lvNews(pick([`Spotted: ${a.first} and ${b.first} sharing one basket of fries. We’re not saying anything. We’re saying something.`,`${a.first} was seen holding a door for ${b.first} for a full eleven seconds. Developing.`,`Is ${a.first} seeing ${b.first}? ${a.first} says no. ${b.first} says “no” with a different face.`]));}}
+  if(R()<.18&&!LV.ev.some(e=>e.k==='funeral'&&!e.done)&&LV.st.length<ANXPLOTS.length){const r=pick(LVAD),fam=TWN.filter(q=>q.home===r.home);const sx=R()<.5?0:1,name=`${pick(LVFIRST[sx])} ${r.home.last}`,rel=pick(LVREL[sx]),from=pick(LVFROM);const b=1918+Math.floor(R()*24);
+   const plot=LV.st.length;LV.st.push({plot,name:name.toUpperCase(),dates:`${b} – ${b+78+Math.floor(R()*16)}`,ep:pick(LVEP)});lvStone(LV.st[plot]);
+   const who=fam.map(q=>q.i);for(const p of r.pals)if(!p.kid&&!who.includes(p.i)&&who.length<10)who.push(p.i);
+   LV.ev.push({id:++LV.n,k:'funeral',d:d+1,t0:10,t1:11.5,plot,name,rel:rel.toLowerCase(),fam:r.home.last,who});twnNews(`${rel} ${name}, ${from}, has died, of being 9${Math.floor(R()*7)}. The service is tomorrow at 10 AM at Eastlawn Cemetery. The family asks for no flowers and no geese.`);}
+  if(R()<.25){const r=pick(LVAD.filter(q=>q.job&&TWNP[q.job]));if(r){const P=TWNP[r.job];twnNews(pick([`${r.full} has been promoted to assistant manager at ${P.name}. ${cap_(P.name)} has never had a manager. ${r.first} is assisting no one, with authority.`,`${r.full} is Employee of the Month at ${P.name}. It is the third time. There are two employees.`,`${r.full} got a raise at ${P.name}. A small one. ${r.first} has already told everyone.`]));}}
+  {const M=Object.keys(LV.c).filter(k=>LV.c[k].s==='married');if(M.length&&R()<.06){const [a,b]=pick(M).split('-').map(lvR);if(a&&b&&!LV.baby[a.home.i]){const nm=pick(['Gerald','Bev','Pip','Duncan','Opal','Ruth','Theo','Marjorie','Walt','Hank']);LV.baby[a.home.i]={n:nm,d};
+    twnNews(`${a.first} and ${b.first} ${a.home.last} welcomed a baby, ${nm}, 7 lb 2 oz. ${nm==='Gerald'?'Not that Gerald. A different Gerald. Smaller.':'Mother and baby are doing well. The father is doing his best.'}`);}}}
+ });persist();}
+DET.slow.push(()=>{if(!G.prison)lvDay();});
+/* headstones in the new section */
+function lvStone(s){const P=ANXPLOTS[s.plot%ANXPLOTS.length];if(!P)return;const m=M(0xd6d2ca,{roughness:.95});const g=new THREE.Group();g.position.set(P.x,0,P.z);scene.add(g);
+ box(.75,.85,.18,m,0,.425,0,g);const t=cyl(.375,.375,.18,m,0,.85,0,g,14);t.rotation.x=Math.PI/2;t.scale.set(1,1,.75);const fl=sph(.16,M(0xd84b6a),.25,.08,.5,g,8,6);fl.scale.y=.5;
+ box(.9,.05,1.8,M(0x6a5038,{roughness:1}),0,.03,1.1,g);addCol(P.x-.38,P.x+.38,P.z-.1,P.z+.1,.95).noStand=true;ANXSTONES.push({x:P.x,z:P.z,ep:[s.name,s.dates,s.ep]});}
+for(const s of LV.st)lvStone(s);
+/* props: the wedding arch and chairs, the funeral canopy */
+const LVP={wed:new THREE.Group(),fun:new THREE.Group()};scene.add(LVP.wed,LVP.fun);LVP.wed.visible=LVP.fun.visible=false;
+{const g=LVP.wed,w=M(0xf4f2ec,{roughness:.6}),fl=[M(0xf2a6b8),M(0xf4f2ec),M(0xe8c86a)];g.position.set(LVWED.x,0,LVWED.z);
+ for(const s of [-1,1])box(.12,2.4,.12,w,s*1.1,1.2,-.4,g);const ar=mesh(new THREE.TorusGeometry(1.1,.07,8,20,Math.PI),w,0,2.4,-.4,g);
+ for(let i=0;i<9;i++){const a=i/8*Math.PI;sph(.14,fl[i%3],Math.cos(a)*1.1,2.4+Math.sin(a)*1.1,-.4,g,8,6);}
+ for(let row=0;row<2;row++)for(let k=0;k<6;k++){const x=-4+k*1.6,z=3.4+row*1.6;box(.45,.06,.45,w,x,.45,z+.25,g);box(.45,.5,.05,w,x,.7,z+.48,g);for(const [dx,dz] of [[-.2,.05],[.2,.05],[-.2,.45],[.2,.45]])box(.04,.45,.04,w,x+dx,.22,z+dz,g);}
+ box(.6,1.1,.5,M(0x8a6a48),0,.55,-1.2,g);}
+{const g=LVP.fun,c=M(0x2f4a3a,{roughness:.9}),p=M(0x8a8680);for(const [x,z] of [[-2.6,1.2],[2.6,1.2],[-2.6,4.2],[2.6,4.2]])cyl(.05,.05,2.4,p,x,1.2,z,g,6);box(5.6,.08,3.4,c,0,2.42,2.7,g);
+ for(const s of [-1,1]){const v=box(5.6,.35,.04,c,0,2.25,2.7+s*1.7,g);}}
+/* the goose at an event */
+function lvActive(){const t=G.time;for(const e of LV.ev){if(e.d!==G.day||t<e.t0-.1||t>e.t1)continue;let x,z;
+  if(e.k==='wedding'){x=LVWED.x;z=LVWED.z+2;}else if(e.k==='funeral'){const P=ANXPLOTS[e.plot%ANXPLOTS.length];x=P.x;z=P.z+2;}else{const a=lvR(e.a);if(!a)continue;if(INSIDE&&INSIDE.id===e.place&&a.at===e.place){x=goose.pos.x;z=goose.pos.z;}else if(a.n.h.g.visible){x=a.n.pos.x;z=a.n.pos.z;}else continue;}
+  return {e,x,z};}return null;}
+{const _ch=chaos;chaos=function(pts,text,pos){const r=_ch.apply(this,arguments);const A=lvActive();if(A&&!A.e.goose&&pos&&Math.hypot(pos.x-A.x,pos.z-A.z)<(A.e.k==='date'?10:18)){const e=A.e;e.goose='ruined';
+   const what=e.k==='wedding'?'ruined our wedding':e.k==='funeral'?`honked at ${e.name}’s funeral`:'ruined our date';for(const i of lvWho(e)){const q=lvR(i);if(q)remember(q.n,e.k==='date'?-12:-20,what);}
+   toast(e.k==='wedding'?'<em>Speak now.</em>You did. Loudly. Nobody will forget this wedding, which was not the plan.':e.k==='funeral'?'<em>At a funeral.</em>The minister stops. Everyone turns. Great. Now you’re the eulogy.':'<em>Date night.</em>It was going well. It is not going well now.','bad');persist();}return r;};}
+DET.tick.push(dt=>{const d=G.day,t=G.time;LVP.wed.visible=LV.ev.some(e=>e.k==='wedding'&&e.d===d&&t>11&&t<18);
+ const f=LV.ev.find(e=>e.k==='funeral'&&e.d===d&&t>8&&t<12.5);LVP.fun.visible=!!f;if(f){const P=ANXPLOTS[f.plot%ANXPLOTS.length];LVP.fun.position.set(P.x,0,P.z);}
+ const A=lvActive();if(!A||A.e.goose||A.e.k==='date'||G.prison||INSIDE)return;if(Math.hypot(goose.pos.x-A.x,goose.pos.z-A.z)>14)return;const e=A.e;e.att=(e.att||0)+dt;
+ if(e.att>=45){e.goose='came';for(const i of lvWho(e)){const q=lvR(i);if(q)remember(q.n,6,null,e.k==='wedding'?'came to our wedding':`came to ${e.name}’s funeral`);}
+  toast(e.k==='wedding'?'<em>You came.</em>You stood at the back and didn’t eat the cake. They noticed. They’ll remember.':'<em>You came.</em>You stood with the family and didn’t honk. It meant more than it should have.');persist();}});
+/* the prompt line says who they're with */
+{const _tw=twnWhat;twnWhat=function(r){const s=_tw.apply(this,arguments);const C=lvCouple(r);if(!C||!C.o)return s;const o=C.o.first,c=C.c;
+  const tag=c.s==='married'?`married to ${o}`:c.s==='engaged'?`engaged to ${o} (wedding ${c.w===G.day?'today':c.w===G.day+1?'tomorrow':'soon'})`:`seeing ${o}`;const b=LV.baby[r.home.i];return `${s} · ${tag}${b&&c.s==='married'?` · new baby (${b.n})`:''}`;};}
+/* ---------- open world, part 3: things just happen ----------
+   Every couple of game hours in the daytime there's a chance something turns up somewhere in town (REV.cur):
+   a cow loose from Holloway Dairy (honk at it and it heads home; Dolores pays), a kid's lemonade stand in front of
+   their house (T to buy; any chaos next to it and the kid and their parents remember), a burst water main (stand in
+   it: free shower), a taco truck (T to buy), or a hot-air balloon drifting over. Each one is posted to the
+   neighbours' group and gets a ! on the map. Nothing here is saved; events end when their time is up. */
+const REV={cur:null,next:0};
+const revNow=()=>(G.day||1)*24+G.time;
+const revG={stand:new THREE.Group(),gey:new THREE.Group(),truck:new THREE.Group(),bal:new THREE.Group()};
+for(const k in revG){scene.add(revG[k]);revG[k].visible=false;}
+/* the props, built once and moved where they're needed */
+{const g=revG.stand,w=M(0xe9d8a6,{roughness:.8});box(1.6,.08,.7,w,0,.78,0,g);for(const [x,z] of [[-.7,-.28],[.7,-.28],[-.7,.28],[.7,.28]])box(.06,.78,.06,w,x,.39,z,g);
+ cyl(.1,.09,.28,M(0xf2e14a,{roughness:.2,transparent:true,opacity:.8}),-.3,.96,0,g,10);for(let i=0;i<3;i++)cyl(.04,.035,.12,M(0xf4f4f4),.15+i*.14,.88,.1,g,8);
+ const t=signTex('LEMONADE $1','#f4f1ea','#d8402a',1024,170,'900 110px Impact, Arial');const s=mesh(new THREE.PlaneGeometry(1.5,.25),new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}),0,.6,.36,g,false);
+ const kid=makeHuman({skin:0xe0b18f,shirt:0xf2c230,pants:0x2c5fa8,hair:0x6a4a2a,scale:.6});scene.remove(kid.g);kid.g.position.set(0,0,-.75);g.add(kid.g);revG.stand.kid=kid;}
+{const g=revG.gey,wm=new THREE.MeshStandardMaterial({color:col(0xcfe6f0),transparent:true,opacity:.55,roughness:.1});const jet=cyl(.18,.35,1,wm,0,.5,0,g,10);g.jet=jet;
+ const pd=mesh(new THREE.CircleGeometry(3.2,24),new THREE.MeshStandardMaterial({color:col(0x5a7a8a),transparent:true,opacity:.55,roughness:.05}),0,.03,0,g,false);pd.rotation.x=-Math.PI/2;
+ for(const [x,z] of [[-1.6,1.2],[1.6,-1.2]]){cone(.25,.7,M(0xf27a1a),x,.35,z,g,10);box(.36,.06,.36,M(0x222222),x,.03,z,g);}g.drops=[];for(let i=0;i<14;i++){const d=sph(.07,wm,0,0,0,g,6,4);g.drops.push({m:d,a:rand(0,6.28),t:rand(0,1)});}}
+{const g=revG.truck,v=makeCar('van',0xf2c230);g.add(v.g);g.van=v;const t=signTex('TACOS · EVERY DAY IS TUESDAY','#1d1f22','#f2c230',1024,170,'900 64px Impact, Arial');
+ for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(3.6,.6),new THREE.MeshStandardMaterial({map:t,roughness:.7}),s*(v.W/2+.02),1.95,0,g,false);p.rotation.y=s*Math.PI/2;}
+ const aw=box(.08,.06,2.4,M(0xd8402a),v.W/2+.6,2.2,0,g);aw.rotation.z=-.35;const ven=makeHuman({skin:0xc68b59,shirt:0xf4f4f4,pants:0x2b2b2b,hair:0x111111,cap:0xd8402a});scene.remove(ven.g);ven.g.position.set(v.W/2-.5,.2,0);ven.g.rotation.y=Math.PI/2;g.add(ven.g);}
+{const g=revG.bal,cv=ctex(256,128,(c,w,h)=>{const C=['#d8402a','#f2c230','#2c5fa8','#f4f1ea'];for(let i=0;i<8;i++){c.fillStyle=C[i%4];c.fillRect(i*w/8,0,w/8+1,h);}},false);
+ const env=mesh(new THREE.SphereGeometry(5,20,14),new THREE.MeshStandardMaterial({map:cv,roughness:.7}),0,8,0,g);env.scale.y=1.2;box(1.6,1,1.6,M(0x8a5a32,{roughness:.9}),0,0,0,g);
+ for(const [x,z] of [[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]]){const r=cyl(.02,.02,3.4,M(0x333333),x*1.6,2.1,z*1.6,g,4);r.rotation.z=x*.3;r.rotation.x=-z*.3;}}
+/* where things can happen: road nodes in town, away from the goose */
+function revSpot(min=30){const N=NAV.nodes.filter(p=>Math.abs(p.x)<140&&p.z>-120&&p.z<120&&!inBridge(p.x,p.z)&&Math.hypot(p.x-goose.pos.x,p.z-goose.pos.z)>min);return N.length?pick(N):null;}
+const REVKINDS={
+ cow:{h:[8,18],go(){const s=revSpot(25);if(!s||!COWS.length)return null;const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));const g=src.g.clone();scene.add(g);
+   const c={g,hd:g.children[hi],legs:li.map(k=>g.children[k]),pos:V(s.x+4,0,s.z+4),rot:rand(0,6),tgt:null,t:2,name:'Loose cow',h2:1.6,sayCD:0,bubbleT:0,flee:0,pen:[-EDGE_X,ANX.x1,-EDGE_N,EDGE_Z],loose:true};g.position.copy(c.pos);COWS.push(c);
+   post('Westhaven Neighbors (Admin)','There is a COW on the road. One of the Holloway cows. Dolores says honk at it and it’ll go home. Dolores says that about her husband, too.');return {k:'cow',x:c.pos.x,z:c.pos.z,c,len:4};},
+  tick(e,dt){const c=e.c;e.x=c.pos.x;e.z=c.pos.z;if(!c.homing)return;const P=[186.5,225.5,70.5,139.5];c.tgt={x:206,z:105};c.t=5;
+   if(Math.hypot(goose.pos.x-c.pos.x,goose.pos.z-c.pos.z)>70&&!(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3])){c.pos.set(rand(195,215),0,rand(80,130));c.g.position.copy(c.pos);}
+   else{const a=Math.atan2(206-c.pos.x,105-c.pos.z);c.rot=a;c.pos.x+=Math.sin(a)*1.8*dt;c.pos.z+=Math.cos(a)*1.8*dt;}
+   if(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3]){c.pen=P;c.loose=false;c.homing=false;addCash(10,'Dolores: the cow');toast('<em>Home.</em>The cow is back in the pasture. Dolores left $10 under a rock for you. She knew you’d find it. You did.');e.done=true;}},
+  honk(e){const c=e.c;if(!c.homing&&Math.hypot(goose.pos.x-c.pos.x,goose.pos.z-c.pos.z)<9){c.homing=true;sayText(c,'MOO.',true);toast('<em>Moo.</em>The cow looks at you, sighs and turns for home. It knows the way. It always knew the way.');}},
+  end(e){if(e.c.loose){const i=COWS.indexOf(e.c);if(i>=0)COWS.splice(i,1);scene.remove(e.c.g);}}},
+ lemonade:{h:[12,18],go(){const H=pick(RHOMES.filter(H=>H.fam.some(r=>r.kid)&&Math.hypot(H.x-goose.pos.x,H.z-goose.pos.z)>25));if(!H)return null;const kid=H.fam.find(r=>r.kid);
+   const x=H.h.front.x+2.4,z=H.h.front.z-H.f*.6;const g=revG.stand;g.position.set(x,0,z);g.rotation.y=H.f>0?0:Math.PI;g.visible=true;
+   post('Westhaven Neighbors (Admin)',`${kid.first} ${H.last} (age 8) has opened a lemonade stand outside ${H.addr}. $1. ${kid.first} has a cash box and a business plan. Please be kind. Please buy lemonade.`);
+   return {k:'lemonade',x,z,H,kid,len:2.5,col:addCol(x-.85,x+.85,z-.4,z+.4,.85)};},
+  tick(e){const k=revG.stand.kid;animHuman(k,1/60,'idle',0,G.t);},
+  end(e){revG.stand.visible=false;e.col.h=-1;}},
+ geyser:{h:[0,24],go(){const s=revSpot(30);if(!s)return null;const g=revG.gey;g.position.set(s.x,0,s.z);g.visible=true;
+   post('Westhaven Neighbors (Admin)','Water main break on the road. Public Works is “on it.” Public Works is at the diner. Kids, please stop running through it. Kevin, you are 41.');return {k:'geyser',x:s.x,z:s.z,len:1.5};},
+  tick(e,dt){const g=revG.gey;g.jet.scale.set(1,3+Math.sin(G.t*9)*.6,1);g.jet.position.y=g.jet.scale.y/2;for(const d of g.drops){d.t+=dt*.9;if(d.t>1){d.t=0;d.a=rand(0,6.28);}const r=d.t*2.6;d.m.position.set(Math.cos(d.a)*r,3.6*Math.sin(d.t*Math.PI)+.2,Math.sin(d.a)*r);}
+   if(Math.hypot(goose.pos.x-e.x,goose.pos.z-e.z)<2.2&&!INSIDE&&!DRV.car){LF.hyg=Math.min(100,LF.hyg+dt*10);if(!e.wet){e.wet=1;toast('<em>Free shower.</em>Municipal water, high pressure, no charge. Best day of your life, possibly.');}}},
+  end(){revG.gey.visible=false;}},
+ tacos:{h:[11,19],go(){const S=[[52,-16],[58,28],[-52,16]].filter(([x,z])=>Math.hypot(x-goose.pos.x,z-goose.pos.z)>20);if(!S.length)return null;const [x,z]=pick(S);const g=revG.truck;g.position.set(x,0,z);g.rotation.y=0;g.visible=true;const v=g.van;
+   post('Westhaven Neighbors (Admin)','The taco truck is back!! Everyone pretend to be cool about it.');return {k:'tacos',x,z,len:2.5,col:addCol(x-v.W/2-.1,x+v.W/2+.1,z-v.L/2-.1,z+v.L/2+.1,2.4),cx:x+v.W/2+1.2,cz:z};},
+  end(e){revG.truck.visible=false;e.col.h=-1;}},
+ balloon:{h:[7,19],go(){const z=rand(-80,80);const g=revG.bal;g.position.set(-260,70,z);g.visible=true;post('Westhaven Neighbors (Admin)','Is that a hot-air balloon? Who is in the hot-air balloon? Why is the hot-air balloon waving?');return {k:'balloon',x:-260,z,len:2,noMap:false};},
+  tick(e,dt){const g=revG.bal;g.position.x+=dt*2.4;g.position.y=70+Math.sin(G.t*.2)*4;e.x=g.position.x;if(g.position.x>260)e.done=true;},end(){revG.bal.visible=false;}}};
+function revStart(k){const K=REVKINDS[k];const e=K.go();if(!e)return null;e.until=revNow()+e.len;REV.cur=e;return e;}
+function revEnd(){const e=REV.cur;if(!e)return;const K=REVKINDS[e.k];if(K.end)K.end(e);REV.cur=null;}
+DET.tick.push(dt=>{if(G.prison)return;const e=REV.cur,now=revNow();
+ if(e){const K=REVKINDS[e.k];if(K.tick)K.tick(e,dt);if(e.done||now>e.until&&(e.k!=='cow'||Math.hypot(goose.pos.x-e.x,goose.pos.z-e.z)>60))revEnd();return;}
+ if(!REV.next)REV.next=now+rand(.5,1.5);if(now<REV.next||INSIDE)return;REV.next=now+rand(1.5,3);if(Math.random()>.65)return;
+ const L=Object.keys(REVKINDS).filter(k=>G.time>=REVKINDS[k].h[0]&&G.time<REVKINDS[k].h[1]);if(L.length)revStart(pick(L));});
+{const _dh=doHonk;doHonk=function(){const r=_dh.apply(this,arguments);const e=REV.cur;if(e&&REVKINDS[e.k].honk)REVKINDS[e.k].honk(e);return r;};}
+{const _ch=chaos;chaos=function(pts,text,pos){const r=_ch.apply(this,arguments);const e=REV.cur;if(e&&e.k==='lemonade'&&!e.ruined&&pos&&Math.hypot(pos.x-e.x,pos.z-e.z)<5){e.ruined=true;
+   remember(e.kid.n,-15,'wrecked my lemonade stand');for(const r of e.H.fam)if(!r.kid)remember(r.n,-8,'wrecked our kid’s lemonade stand');
+   toast('<em>The stand.</em>It was a small business. It was a dream. It was mostly sugar. It is on the lawn now.','bad');e.until=revNow()+.1;}return r;};}
+/* T to buy */
+function revShop(){const e=REV.cur;if(!e||INSIDE||DRV.car||G.prison)return null;if(e.k==='lemonade'&&!e.ruined&&Math.hypot(goose.pos.x-e.x,goose.pos.z-(e.z))<2.2)return e;if(e.k==='tacos'&&Math.hypot(goose.pos.x-e.cx,goose.pos.z-e.cz)<2.4)return e;return null;}
+{const _lt=lifeTalk;lifeTalk=function(){const e=revShop();if(e){if(e.k==='lemonade')showDlg(`${e.kid.first} · Lemonade`,'“It’s one dollar. It’s fresh. I squoze it myself. Squeezed. I squoze it.”',[[`Buy a cup (${priceOf(1)} cash)`,()=>{if(!spendCash(1,'Lemonade'))return;LF.hunger=Math.min(100,LF.hunger+10);remember(e.kid.n,5,null,'bought my lemonade');showDlg(`${e.kid.first} · Lemonade`,`${e.kid.first} pours it into a saucer for you without being asked. It is mostly sugar. It is perfect. +10 food.`,[]);}],['No thanks',()=>{}]]);
+   else showDlg('Taco truck','“Three tacos, five bucks. I don’t make the rules. I do make the tacos.”',[[`Three tacos (${priceOf(5)} cash)`,()=>{if(!spendCash(5,'Tacos'))return;LF.hunger=Math.min(100,LF.hunger+25);showDlg('Taco truck','He hands them down to you on a paper plate. You eat the plate too. Nobody comments. +25 food.',[]);}],['Just looking',()=>{}]]);return true;}return _lt.apply(this,arguments);};
+ const _lp=lifePrompt;lifePrompt=function(){const r=_lp.apply(this,arguments);if(r)return r;const e=revShop();return e?(e.k==='lemonade'?`<span class="kbd">T</span> ${esc(e.kid.first)}’s lemonade stand`:'<span class="kbd">T</span> Taco truck'):null;};}
+{const _mq=mapQuests;mapQuests=function(P2){_mq.apply(this,arguments);const e=REV.cur;if(e&&e.k!=='balloon'){const [x,z]=P2(e.x,e.z);mapBadge(x,z,'!','#e8a33d');}};}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
