@@ -62,6 +62,30 @@ function mix(a,b,f){const p=neutral();const ks=new Set([...Object.keys(a.b||{}),
 function poseAt(A,t){const K=A.keys;if(!K.length)return neutral();if(t<=K[0].t)return cl(K[0].p);
  for(let i=1;i<K.length;i++)if(t<K[i].t){const a=K[i-1],b=K[i];return mix(a.p,b.p,ease((t-a.t)/Math.max(1e-6,b.t-a.t),b.ease));}
  return cl(K[K.length-1].p);}
+/* ---------- whole-body follow ----------
+   A body is a chain: when the head moves, the chest, hips, tail and weight go with it, a little late and a little less.
+   Added on top of the posed keys when the animation plays (and when you look at it), never written into them.
+   A.follow scales it (0 = only what was posed; 1 when missing). The body follows the head 0.08 s late and the tail 0.18 s late,
+   so a move carries through and settles. The game should use the same function. */
+const FOLLOW={lagB:.08,lagT:.18};
+function full(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return p;
+ const at=dt=>{let u=t-dt;if(A.loop&&A.len>0)u=((u%A.len)+A.len)%A.len;return poseAt(A,Math.max(0,u));};
+ const q=at(FOLLOW.lagB),r=at(FOLLOW.lagT);
+ const g=(P,j,i)=>((P.b||{})[j]||[0,0,0])[i]||0;
+ const nod=P=>g(P,'Head',0)*.35+g(P,'NeckUpper',0)*.7+g(P,'Neck',0);
+ const turn=P=>g(P,'Head',1)*.6+g(P,'NeckUpper',1)+g(P,'Neck',1);
+ const tilt=P=>g(P,'Head',2)*.6+g(P,'NeckUpper',2)+g(P,'Neck',2);
+ const up=P=>{let v=0;for(const sd of ['L','R']){const w=(P.w||{})[sd]||{};v+=(w.k||0)*(w.raise||0);}return v/2;};
+ const CAP={Body:[14,15,5],Root:[6,10,6],Tail:[25,20,0],Neck:[3,0,0]};const add=(j,i,v)=>{const e=p.b[j]||(p.b[j]=[0,0,0]),c=(CAP[j]||[30,30,30])[i]||30;e[i]+=Math.max(-c,Math.min(c,v))*s;};/* followed movement is capped so it adds to a pose without taking it over */
+ const n1=nod(q),n2=nod(r),t1=turn(q),t2=turn(r),z1=tilt(q),u1=up(q),u2=up(r);
+ add('Body',0,n1*.2-u1*12);add('Root',0,n1*.07);           // head down: the chest dips and the goose tips forward; wings up: chest lifts
+ add('Tail',0,n2*.45+u2*10);                               // the tail counterbalances
+ add('Body',1,t1*.18);add('Root',1,t1*.1);add('Tail',1,-t2*.35); // turn: the body goes with the head, the tail swings the other way
+ add('Root',2,z1*.12);add('Body',2,z1*.08);                // tilt: the weight shifts
+ const sink=Math.max(0,n1)*.0012-Math.min(0,n1)*.0006;p.lift=(p.lift||0)-sink*s+Math.max(0,u1)*.06*s; // leaning in sinks a little; a big look up or wings up rises
+ for(const sd of ['L','R']){const w=p.w[sd];if(w&&w.k<.3){w.raise=(w.raise||0)-Math.max(0,n1)*.004*s;}}   // folded wings slump with a hung head
+ const br=Math.sin(t*2.2);add('Body',0,br*1.4);add('Neck',0,-br*.9);add('Tail',0,-br*1.2); // breathing
+ return p;}
 
 /* ---------- loading ---------- */
 const ld=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Couldn’t load '+src));document.head.appendChild(s);});
@@ -123,7 +147,7 @@ function build(){const st=document.createElement('style');st.textContent=css;doc
  <div class="tl"><div class="tlr"><button class="b" id="gsPrev" title="Previous key">⏮</button><button class="b y" id="gsPlay" title="Play (Space)">▶ Play</button><button class="b" id="gsNext" title="Next key">⏭</button>
   <span class="t" id="gsT"></span><button class="b" id="gsKey" title="Add a key here with the pose you see">+ Key</button><button class="b" id="gsKDel" title="Delete the key at the playhead (Delete)">Delete key</button>
   <label>Ease into this key <select id="gsEase"><option value="smooth">Smooth</option><option value="linear">Steady</option><option value="snap">Snap</option></select></label>
-  <span class="sp"></span><label>Length <input type="number" id="gsLen" min="0.2" max="20" step="0.1"> s</label><label><input type="checkbox" id="gsLoop"> Loop</label></div>
+  <span class="sp"></span><label>Length <input type="number" id="gsLen" min="0.2" max="20" step="0.1"> s</label><label><input type="checkbox" id="gsLoop"> Loop</label><label title="How much the rest of the body follows what you posed: chest, hips, tail, weight, breathing. 0 is only what you posed.">Whole body <input type="range" id="gsFol" min="0" max="2" step="0.05" style="width:90px;vertical-align:middle"> <output id="gsFolV"></output></label></div>
   <div class="ruler" id="gsRuler"></div></div>`;
  document.body.appendChild(el);const $=id=>el.querySelector('#'+id);
  $('gsBack').onclick=close;
@@ -141,6 +165,8 @@ function build(){const st=document.createElement('style');st.textContent=css;doc
  $('gsEase').onchange=e=>{const a=A(),k=keyAtT();if(!k)return;k.ease=e.target.value;HT.commit(a.id);refresh(true);};
  $('gsLen').onchange=e=>{const a=A();if(!a)return;let v=Math.max(.2,Math.min(20,+e.target.value||1));const last=a.keys.length?a.keys[a.keys.length-1].t:0;if(v<last)v=last;a.len=r3(v);T=Math.min(T,a.len);HT.commit(a.id);refresh(true);};
  $('gsLoop').onchange=e=>{const a=A();if(!a)return;a.loop=e.target.checked;HT.commit(a.id);};
+ $('gsFol').oninput=e=>{const a=A();if(!a)return;a.follow=+e.target.value;$('gsFolV').textContent=Math.round(a.follow*100)+'%';refresh(true,true);};
+ $('gsFol').onchange=()=>{const a=A();if(a)HT.commit(a.id);};
  $('gsViews').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v);};
  ruler();
  document.addEventListener('keydown',e=>{if(el.hidden)return;const inText=e.target.closest&&e.target.closest('input,textarea,select');
@@ -188,7 +214,7 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
    if(id[0]==='j'){const i=+id[1];const e2=kk.p.b[selJ]||(kk.p.b[selJ]=[0,0,0]);e2[i]=r1(v);}
    else if(id==='lift'||id==='fwd')kk.p[id]=r3(v);
    else{const f=id.slice(2),spec=WS.find(x=>x[0]===f),val=spec[5]==='%'?v:v*D;for(const sd of both?['L','R']:[side])kk.p.w[sd][f]=r3(val);}
-   r.nextElementSibling.textContent=fmt(v,r.dataset.u);apply(poseAt(a,T));drawRuler();};
+   r.nextElementSibling.textContent=fmt(v,r.dataset.u);apply(full(a,T));drawRuler();};
   r.onchange=()=>{HT.commit(a.id);renderSide();drawRuler();};}}
 const fmt=(v,u)=>u==='%'?Math.round(v*100)+'%':u==='°'?Math.round(v)+'°':(+v).toFixed(2);
 function sl(k,n,lo,hi,st,v,u,a,b){return `<div class="sl"><span>${esc(n)}</span><input type="range" data-k="${k}" data-u="${u}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${esc(n)}"><output>${fmt(v,u)}</output>${a?`<small><span>${esc(a)}</span><span>${esc(b)}</span></small>`:''}</div>`;}
@@ -209,11 +235,11 @@ function drawRuler(){const r=el.querySelector('#gsRuler'),a=A();if(!a){r.innerHT
  const k=keyAtT();el.querySelector('#gsT').textContent=`${T.toFixed(2)} / ${(+a.len).toFixed(2)} s`;el.querySelector('#gsEase').value=k?k.ease:'smooth';el.querySelector('#gsEase').disabled=!k;el.querySelector('#gsKDel').disabled=!k;}
 function listUI(){const s=el.querySelector('#gsList'),L=Object.values(anims()).sort((x,y)=>String(x.name).localeCompare(y.name));
  s.innerHTML=L.map(a=>`<option value="${esc(a.id)}"${a.id===cur?' selected':''}>${esc(a.name)}</option>`).join('')||'<option>No animations</option>';s.disabled=!L.length;
- const a=A();el.querySelector('#gsLen').value=a?a.len:'';el.querySelector('#gsLoop').checked=!!(a&&a.loop);
+ const a=A();el.querySelector('#gsLen').value=a?a.len:'';el.querySelector('#gsLoop').checked=!!(a&&a.loop);const fv=a?(a.follow==null?1:+a.follow):1;el.querySelector('#gsFol').value=fv;el.querySelector('#gsFolV').textContent=Math.round(fv*100)+'%';
  el.querySelector('#gsRO').innerHTML=HT.canWrite()?'':'<span class="ro">View only: changes aren’t saved</span>';
  el.querySelector('#gsUndo').disabled=!HT.undoState().u;el.querySelector('#gsRedo').disabled=!HT.undoState().r;}
 function refresh(light,noSide){if(cur&&!anims()[cur])cur=null;if(!cur)cur=Object.keys(anims())[0]||null;const a=A();
- if(a)T=Math.min(T,a.len);listUI();drawRuler();if(!noSide)renderSide();if(a&&R)apply(poseAt(a,T));}
+ if(a)T=Math.min(T,a.len);listUI();drawRuler();if(!noSide)renderSide();if(a&&R)apply(full(a,T));}
 function play(){const a=A();if(!a)return;if(T>=a.len-1e-3)T=0;playing=true;lastFrame=performance.now();el.querySelector('#gsPlay').textContent='❚❚ Pause';}
 function stop(){if(!playing)return;playing=false;el.querySelector('#gsPlay').textContent='▶ Play';refresh(true);}
 
@@ -268,11 +294,11 @@ async function initView(){const msg=el.querySelector('#gsMsg');
  new ResizeObserver(resize).observe(view);resize();
  const wp=new THREE.Vector3();
  function frame(now){requestAnimationFrame(frame);if(el.hidden)return;const a=A();
-  if(playing&&a){T+=(now-lastFrame)/1000;lastFrame=now;if(T>=a.len){if(a.loop)T%=a.len;else{T=a.len;playing=false;el.querySelector('#gsPlay').textContent='▶ Play';refresh(true);}}apply(poseAt(a,T));drawRuler();}
+  if(playing&&a){T+=(now-lastFrame)/1000;lastFrame=now;if(T>=a.len){if(a.loop)T%=a.len;else{T=a.len;playing=false;el.querySelector('#gsPlay').textContent='▶ Play';refresh(true);}}apply(full(a,T));drawRuler();}
   ctl.update();for(const id in dots){bones[id].getWorldPosition(wp);dots[id].position.copy(wp);dots[id].material.color.set(id===selJ?0xffd84d:0xffffff);dots[id].scale.setScalar(id===selJ?1.35:1);}
   rd.render(sc,cam);}
  requestAnimationFrame(frame);
- R={apply,attach,setView};msg.remove();setView('d');attach();window.__gs={T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
+ R={apply,attach,setView};msg.remove();setView('d');attach();window.__gs={full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
 const apply=p=>R&&R.apply(p),attach=()=>R&&R.attach(),view=v=>R&&R.setView(v);
 
 /* ---------- open / close ---------- */

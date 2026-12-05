@@ -2,7 +2,7 @@
 # python3 emotions.py writes emotions.json (the documents) and review.json (one frame per animation, for a render check).
 # Joint notes from calibration: + nod is chin down; + turn is to the goose's left; tail + is up; thigh + swings back;
 # wing sweep − reaches forward (k near 1 so the fold doesn't cancel it); Root pivots at the feet.
-# 50 goose reactions for complex human emotions. Writes anims.json (db docs) and review.json (frames to render).
+# Poses are amplified (AMP/AMPX) for full-body reactions; each doc has follow:1, so the studio's full() adds the whole-body follow layer on top.
 import json, hashlib, copy
 W0 = dict(k=0, raise_=0, fan=1, bend=0, sweep=0, twist=0)
 WINGS = {
@@ -401,10 +401,23 @@ DROP = {'Bashful','Smug triumph','Resentful','Annoyed','Contemplative','Hopeful'
 A = [a for a in A if a['name'] not in DROP]
 assert len(A) == 50, len(A)
 names = [a['name'] for a in A]; assert len(set(names)) == 50
+# bigger: the poses were too polite. Nods and tilts x1.35, turns x1.15 (the body now turns with the head), crouches, lifts and leans x1.5
+AMP = {'Head': (1.35, 1.15, 1.35), 'NeckUpper': (1.35, 1.15, 1.35), 'Neck': (1.35, 1.15, 1.35), 'Body': (1.5, 1.3, 1.5), 'Root': (1.5, 1.0, 1.5), 'Tail': (1.4, 1.4, 1.4)}
+AMPX = {'Grief': 0, 'Grateful': .2, 'Jealous': .3, 'Overwhelmed': .5, 'Pleading': .5}  # already big: less or no extra
+for a in A:
+    for k in a['keys']:
+        p = k['p']
+        for bn, v in p['b'].items():
+            m = AMP.get(bn, (1.3, 1.3, 1.3) if bn.startswith(('Leg', 'Shin', 'Foot')) else (1, 1, 1))
+            m = [1 + (x - 1) * AMPX.get(a['name'], 1) for x in m]
+            v = [v[i] * m[i] for i in range(3)]
+            if bn == 'Head': v[1] = max(-85, min(85, v[1]))
+            p['b'][bn] = [round(x, 1) for x in v]
+        p['lift'] = round(p['lift'] * (1.5 if p['lift'] > 0 else 1.3), 3); p['fwd'] = round(p['fwd'] * 1.5, 3)
 out, rev = [], []
 for a in A:
     aid = 'ga' + hashlib.md5(a['name'].encode()).hexdigest()[:7]
-    d = {'id': aid, 'anim': True, 'name': a['name'], 'len': a['len'], 'loop': a['loop'], 'keys': a['keys'], 'note': a['note']}
+    d = {'id': aid, 'anim': True, 'name': a['name'], 'len': a['len'], 'loop': a['loop'], 'keys': a['keys'], 'note': a['note'], 'follow': 1}
     out.append(d)
     for lab, tt in (('', a['peek']),):
         rev.append({'label': a['name'], 'v': 'q', 'anim': d, 't': tt})
