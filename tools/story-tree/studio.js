@@ -85,7 +85,41 @@ function full(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return
  const sink=Math.max(0,n1)*.0012-Math.min(0,n1)*.0006;p.lift=(p.lift||0)-sink*s+Math.max(0,u1)*.06*s; // leaning in sinks a little; a big look up or wings up rises
  for(const sd of ['L','R']){const w=p.w[sd];if(w&&w.k<.3){w.raise=(w.raise||0)-Math.max(0,n1)*.004*s;}}   // folded wings slump with a hung head
  const br=Math.sin(t*2.2);add('Body',0,br*1.4);add('Neck',0,-br*.9);add('Tail',0,-br*1.2); // breathing
+ legs(A,t,p,s,at,g);
  return p;}
+/* Legs move one at a time. Rig LegR/ShinR/FootR is the goose's LEFT leg, LegL its right. Thigh x− swings forward, shin x+ bends
+   the knee, foot x− lifts the toe; a thigh at −.55 and a foot at −.45 of a knee bend keeps the foot flat. Root z+ leans onto the
+   goose's right (rig L) leg. The weight drifts between the feet; the lighter leg softens and fidgets, a turn or a shuffle forward
+   takes steps (lead foot first, then the other), a crouch bends the knees unevenly, and in the air the legs trail one after the other. */
+function legs(A,t,p,s,at,g){
+ const cl=(v,a)=>Math.max(-a,Math.min(a,v)),R=p.b.Root||[0,0,0];
+ const d={L:[0,0,0,0,0],R:[0,0,0,0,0]};/* thigh x, thigh y, thigh z, shin x, foot x */
+ const bend=(sd,k)=>{const e=d[sd];e[0]-=k*.55;e[3]+=k;e[4]-=k*.45;};
+ // weight: + is onto the goose's right foot (rig L)
+ const w=cl(R[2]/7+(.4*Math.sin(t*.53+.7)+.18*Math.sin(t*1.31+2))*(1-Math.min(1,Math.abs(R[2])/7)),1);
+ const light={L:Math.max(0,-w),R:Math.max(0,w)};
+ for(const sd of ['L','R']){const l=light[sd];bend(sd,l*16);d[sd][4]-=l*7*Math.pow(Math.max(0,Math.sin(t*2.9+(sd=='L'?0:1.9))),6);} // the light leg softens; its toe taps now and then
+ bend('L',1.5*Math.sin(t*1.1));bend('R',1.5*Math.sin(t*1.37+1)); // each knee keeps its own small rhythm
+ for(const sd of ['L','R']){d[sd][2]-=R[2]*.4;d[sd][4]-=R[0];} // the goose pivots at its feet: they stay put and flat, the legs lean partway back under it
+ // steps: moving forward/back or turning the whole goose
+ const q=at(.3),fv=(p.fwd||0)-((q.fwd)||0),tv=g(at(0),'Root',1)-g(q,'Root',1);
+ const a=Math.min(1,Math.abs(fv)*4+Math.abs(tv)/22);
+ if(a>.02){const lead=Math.abs(tv)/22>Math.abs(fv)*4?(tv>0?'R':'L'):(w>0?'R':'L'),oth=lead=='L'?'R':'L',ph=Math.sin(Math.PI*t/.42);
+  for(const [sd,amt] of [[lead,a*Math.max(.35,ph)],[oth,a*Math.max(0,-ph)]]){const e=d[sd];e[0]-=22*amt;e[3]+=40*amt;e[4]-=12*amt;e[1]+=Math.sign(tv)*7*amt;}
+  d[w>0?'L':'R'][1]-=cl(tv*.15,12);}                                    // the planted foot pivots against the turn
+ // standing low: knees take it unevenly
+ const auth=at(0),lo=-(auth.lift||0)/.0022-((g(auth,'ShinL',0)+g(auth,'ShinR',0))/2);
+ if(lo>0){bend('L',Math.min(lo,60)*(1-.25*w));bend('R',Math.min(lo,60)*(1+.25*w));}
+ // in the air: legs tuck one after the other
+ const hL=Math.max(0,at(.06).lift||0),hR=Math.max(0,at(.16).lift||0);
+ if(hL>0||hR>0){bend('L',Math.min(45,hL*160));bend('R',Math.min(45,hR*160));}
+ const CP=[40,30,20,70,40];
+ for(const sd of ['L','R']){const e=d[sd];
+  const add=(j,i,v)=>{const b=p.b[j]||(p.b[j]=[0,0,0]);b[i]+=cl(v,CP[i==0&&j.startsWith('Leg')?0:j.startsWith('Shin')?3:j.startsWith('Foot')?4:i])*s;};
+  add('Leg'+sd,0,e[0]);add('Leg'+sd,1,e[1]);add('Leg'+sd,2,e[2]);add('Shin'+sd,0,e[3]);add('Foot'+sd,0,e[4]);}
+ // the straighter leg holds the goose up: only shared knee bend from the layer above lowers it
+ const sk=Math.min(light.L*16,light.R*16);p.lift=(p.lift||0)-sk*.0022*s;
+}
 
 /* ---------- loading ---------- */
 const ld=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Couldn’t load '+src));document.head.appendChild(s);});
