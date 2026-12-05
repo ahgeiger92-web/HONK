@@ -18,8 +18,8 @@ const JOINTS=[
  {g:'Body'},
  {id:'Root',n:'Whole goose',root:true},{id:'Body',n:'Body'},{id:'Tail',n:'Tail'},
  {g:'Legs'},
- {id:'LegL',n:'Left thigh'},{id:'ShinL',n:'Left knee'},{id:'FootL',n:'Left foot'},
- {id:'LegR',n:'Right thigh'},{id:'ShinR',n:'Right knee'},{id:'FootR',n:'Right foot'}];
+ {id:'LegR',n:'Left thigh'},{id:'ShinR',n:'Left knee'},{id:'FootR',n:'Left foot'},
+ {id:'LegL',n:'Right thigh'},{id:'ShinL',n:'Right knee'},{id:'FootL',n:'Right foot'}];/* the rig's L legs sit on the goose's right (-x; it faces +z) */
 const JN=Object.fromEntries(JOINTS.filter(j=>j.id).map(j=>[j.id,j]));
 const AX=[['Nod','up','down'],['Turn','its right','its left'],['Tilt','its left','its right']];
 const W0={k:0,raise:0,fan:1,bend:0,sweep:0,twist:0};
@@ -158,7 +158,7 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
  if(!a){s.innerHTML='<p class="hint">No animations yet. Press “+ New”.</p>';return;}
  const p=poseAt(a,T),k=keyAtT(),j=JN[selJ]||JN.Head,e=(p.b[selJ]||[0,0,0]);
  const moved=id=>{const v=p.b[id];return v&&v.some(x=>Math.abs(x)>.5);};
- let h=`<label class="hint" for="gsName">Name</label><input id="gsName" value="${esc(a.name)}" style="width:100%;margin:3px 0 4px" placeholder="Confused, smug, betrayed…">
+ let h=`<label class="hint" for="gsName">Name</label><input id="gsName" value="${esc(a.name)}" style="width:100%;margin:3px 0 4px" placeholder="Confused, smug, betrayed…">${a.note?`<p class="hint" style="margin:2px 0 6px;color:var(--ink)">${esc(a.note)}</p>`:''}
   <p class="hint" style="margin:2px 0 0">${k?`Editing the key at ${k.t.toFixed(2)} s.`:`Between keys: changing anything adds a key at ${T.toFixed(2)} s.`}</p>
   <h3>Quick poses</h3><p class="hint" style="margin:-2px 0 6px">They add on to the pose; Neutral starts over.</p><div class="qp">${Object.keys(QP).map(n=>`<button data-qp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
  for(const J of JOINTS){if(J.g){h+=(J.g==='Head and neck'?'':'</div>')+`<h3>${J.g}</h3><div class="jl">`;continue;}h+=`<button data-j="${J.id}" class="${J.id===selJ?'on':''}${moved(J.id)?' mv':''}">${esc(J.n)}</button>`;}
@@ -166,7 +166,7 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
  h+=`<h3>${esc(j.n)}</h3>`;
  if(j.jaw)h+=sl('j0','Open',0,45,1,e[0],'°','shut','wide');
  else{for(let i=0;i<3;i++)h+=sl('j'+i,AX[i][0],-90,90,1,e[i],'°',AX[i][1],AX[i][2]);}
- if(j.root){h+=sl('lift','Lift',-.3,.3,.005,p.lift||0,'','crouch','hop');h+=sl('fwd','Forward',-.3,.3,.005,p.fwd||0,'','back','forward');}
+ if(j.root){h+=sl('lift','Lift',-.4,1.2,.01,p.lift||0,'','sink','hop');h+=sl('fwd','Forward',-1,1,.01,p.fwd||0,'','back','forward');}
  h+=`<button class="b" id="gsJR" style="margin-top:4px">Reset ${esc(j.n.toLowerCase())}</button><p class="hint">Or drag the rings on the goose. Click a dot to pick a joint.</p>`;
  const w=p.w[side];
  h+=`<h3>Wings</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" id="gsSideSeg"><button data-s="L" class="${side==='L'?'on':''}">Left</button><button data-s="R" class="${side==='R'?'on':''}">Right</button></div><label class="hint"><input type="checkbox" id="gsBoth"${both?' checked':''}> both together</label></div>`;
