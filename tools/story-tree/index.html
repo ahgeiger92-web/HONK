@@ -122,6 +122,19 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .step>span{color:var(--quest);font-weight:800}
 .step input{flex:1;padding:3px 6px;font:13px Inter}
 .steps .b{justify-self:start;padding:3px 9px;font-size:12px;border-color:var(--quest);color:var(--quest)}
+.modal>div.wide{width:min(1100px,100%)}
+.mapbox{position:relative;overflow:auto;max-height:66vh;border-radius:10px;border:1px solid var(--line);background:#2b3a2a;cursor:crosshair}
+.mapbox .inner{position:relative;width:calc(var(--z,1)*min(100%,64vh*1.1645));margin:0 auto}
+.mapbox img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+.mapbox .pin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;pointer-events:none}
+.mapbox .pin svg{width:26px;height:26px;filter:drop-shadow(0 2px 2px #000a)}
+.mapbox .oth{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;border:2px solid #16181c;opacity:.75}
+.locrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.locrow input{flex:1;min-width:180px}
+.loc{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0 6px}
+.loc b{color:var(--quest)}
+.card .lc{color:#9ad1ff}
+.step .mini.set{border-color:var(--quest);color:var(--quest)}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
 </style>
 
@@ -230,6 +243,34 @@ $('fImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  if(!J||J.format!=='honk-story-tree'||!J.meta||!Array.isArray(J.scenes)){modal('<h2>That file isn’t a story tree</h2><p class="hint">Use a file made with Export.</p><div class="row"><button class="b" data-close>OK</button></div>');return;}
  const m=modal(`<h2>Replace everything?</h2><p class="hint">This replaces all ${Object.keys(P.scenes).length} scenes with the ${J.scenes.length} in ${esc(f.name)}. Undo brings them back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Replace</button></div>`);
  m.querySelector('#mOk').onclick=()=>{for(const id in P.scenes)if(!J.scenes.some(s=>s.id===id))deleted.add(id);P={meta:J.meta,scenes:Object.fromEntries(J.scenes.map(s=>[s.id,s]))};outlineFix();view={mode:'map',sid:null};commit('all');m.remove();render();};};
+/* ---------- locations: tap the town map ----------
+   townmap.webp is the game's own full map of Westhaven, captured whole; MAPB is the world area it shows (x east, z south, metres),
+   so a tap becomes the same x,z the game uses for waypoints. PLACES are the game's named buildings and landmarks, to name the spot. */
+const MAPB={x0:-190,x1:278,z0:-241.9475,z1:159.9475};
+const PLACES=[["Pawn & Loan",60,-30.4],["Feathers & Threads",84,-30.4],["The Hendersons’ house",-78,-35.5],["The Vandermeer residence",-109,127.5],["The Mayor’s house",-131,-110.5],["14 Edge Road",-143,127.5],["96 Maple Court",-95,-35.5],["62 Elm Street",-61,-35.5],["Westhaven Apartments",82.4,-93.4],["Westhaven Tower",58.4,-89.4],["Sterling Realty",49.8,-74.4],["Westhaven City Hall",132,-61.9],["Westhaven Savings & Loan",83.2,-76.4],["The Feather Club",132,10.4],["Rise & Shine Bakery",17.6,70.4],["Holy Donut",25.6,70.4],["Quack’s Pharmacy",33.6,70.4],["Suds City",41.6,70.4],["Plume & Ink",49.6,70.4],["The Honk Hole",57.6,70.4],["Murphy’s Tavern",-2.6,41.5],["The Lucky Duck",-36.4,69.4],["Westhaven Community Center",85.2,-131.4],["Westhaven Mall",157.6,-153.4],["Westhaven Elementary",-100,-65.4],
+ ["The market",19,44.5],["The church",-164,27],["The hardware store",53,21],["The office",53,1],["The jogging trail",-44,-133],["The garden center",25,-142],["The cycle shop",69,-37],["The police station",107,-44.5],["The fire department",133,-44.5],["Gas-N-Go",136,-105],["The motel",136,-86],["The farm",-111,58],["Animal Control",-32,96],["The casino",-43,62.5],["The mod shop",74,59.2],["Burgers",-165,-35],["The warehouse",165,-52],["Cold storage",113,35],["The dairy",251,112],
+ ["Lake Westhaven",-100,-166],["The pond",-6,1.4],["The trailer park",41,99],["Pickleball courts",-163,41],["Basketball hoops",76,42],["Used cars",107,90],["The parking garage",134,109],["The chop shop",134,45],["Terrace Row",85,-166],["Mini golf",-77,-82]];
+function placeName(x,z){let best=null,d=1e9;for(const p of PLACES){const q=Math.hypot(p[1]-x,p[2]-z);if(q<d){d=q;best=p[0];}}return d<14?best:d<40?'Near '+best.replace(/^The /,'the '):'Open ground';}
+function locText(l){return l?esc(l.name||placeName(l.x,l.z)):'';}
+function allLocs(){const out=[];for(const id in P.scenes){const S=P.scenes[id];if(S.loc)out.push([S.loc,S.label]);for(const n of S.nodes)for(const st of n.steps||[])if(st.loc)out.push([st.loc,st.text]);}return out;}
+function pickLocation(cur,title,done){let at=cur?{...cur}:null,zoom=1;
+ const pin='<svg viewBox="0 0 24 24"><path d="M12 23s-7-7.2-7-12.5A7 7 0 0 1 19 10.5C19 15.8 12 23 12 23z" fill="#ffd84d" stroke="#16181c" stroke-width="1.6"/><circle cx="12" cy="10.5" r="2.6" fill="#16181c"/></svg>';
+ const m=modal(`<h2>${esc(title)}</h2><p class="hint" style="margin:0">Tap the map where it happens. White dots are places you’ve already set.</p>
+  <div class="mapbox"><div class="inner"><img src="townmap.webp" alt="Map of Westhaven" draggable="false">${allLocs().filter(([l])=>!cur||l.x!==cur.x||l.z!==cur.z).map(([l,t])=>`<i class="oth" title="${esc(t)}: ${locText(l)}" style="left:${(l.x-MAPB.x0)/(MAPB.x1-MAPB.x0)*100}%;top:${(l.z-MAPB.z0)/(MAPB.z1-MAPB.z0)*100}%"></i>`).join('')}<i class="pin" hidden>${pin}</i></div></div>
+  <div class="locrow"><input id="locName" placeholder="Tap the map first" aria-label="Name of this place"><button class="b" id="locZo" title="Zoom out">−</button><button class="b" id="locZi" title="Zoom in">+</button></div>
+  <div class="row"><button class="b" id="locClr">Remove location</button><span class="sp"></span><button class="b" data-close>Cancel</button><button class="b y" id="locOk">Save location</button></div>`);
+ m.firstElementChild.classList.add('wide');
+ const box=m.querySelector('.mapbox'),inner=m.querySelector('.inner'),img=m.querySelector('img'),pn=m.querySelector('.pin'),nm=m.querySelector('#locName');let named=!!(cur&&cur.name&&cur.name!==placeName(cur.x,cur.z));
+ const show=()=>{if(!at){pn.hidden=true;return;}pn.hidden=false;pn.style.left=(at.x-MAPB.x0)/(MAPB.x1-MAPB.x0)*100+'%';pn.style.top=(at.z-MAPB.z0)/(MAPB.z1-MAPB.z0)*100+'%';};
+ if(at){nm.value=at.name||placeName(at.x,at.z);show();requestAnimationFrame(()=>{box.scrollTop=pn.offsetTop-box.clientHeight/2;});}
+ m.querySelector('#locClr').hidden=!cur;
+ img.onclick=e=>{const r=img.getBoundingClientRect(),x=MAPB.x0+(e.clientX-r.left)/r.width*(MAPB.x1-MAPB.x0),z=MAPB.z0+(e.clientY-r.top)/r.height*(MAPB.z1-MAPB.z0);
+  at={x:Math.round(x*10)/10,z:Math.round(z*10)/10};if(!named)nm.value=placeName(at.x,at.z);show();};
+ nm.oninput=()=>{named=!!nm.value.trim();};
+ const zoomTo=f=>{const cx=(box.scrollLeft+box.clientWidth/2)/inner.offsetWidth,cy=(box.scrollTop+box.clientHeight/2)/inner.offsetHeight;zoom=Math.min(3,Math.max(1,f));inner.style.setProperty('--z',zoom);box.scrollLeft=cx*inner.offsetWidth-box.clientWidth/2;box.scrollTop=cy*inner.offsetHeight-box.clientHeight/2;};
+ m.querySelector('#locZi').onclick=()=>zoomTo(zoom*1.5);m.querySelector('#locZo').onclick=()=>zoomTo(zoom/1.5);
+ m.querySelector('#locOk').onclick=()=>{if(!at){nm.focus();return;}at.name=nm.value.trim()||placeName(at.x,at.z);m.remove();done(at);};
+ m.querySelector('#locClr').onclick=()=>{m.remove();done(null);};}
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div>${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.closest('[data-close]'))m.remove();};document.body.appendChild(m);return m;}
 
 /* ---------- camera ---------- */
@@ -374,7 +415,7 @@ function card(id,i,n,cid){const S=P.scenes[id],M=P.meta;
  const lines=S.nodes.filter(x=>x.t==='line'||x.t==='goose').length,cast=S.cast.map(castOf).filter(Boolean),ex=exitsOf(S),q=S.quest&&P.scenes[S.quest.scene];
  const el=document.createElement('div');el.className='card';el.dataset.id=id;
  el.innerHTML=`<i class="pt pu" data-p="top"></i><div class="hd"><input value="${esc(S.label)}" aria-label="Scene name"></div>
-  <div class="meta">Scene ${i+1}${q?` · <span class="qs">quest step from “${esc(q.label)}”</span>`:''}<br>${lines} line${lines===1?'':'s'} · ${S.nodes.filter(x=>SIDE(x.t)).length} props, actions & quests</div>
+  <div class="meta">Scene ${i+1}${q?` · <span class="qs">quest step from “${esc(q.label)}”</span>`:''}${S.loc?`<br><span class="lc">📍 ${locText(S.loc)}</span>`:''}<br>${lines} line${lines===1?'':'s'} · ${S.nodes.filter(x=>SIDE(x.t)).length} props, actions & quests</div>
   <div class="dots">${cast.map(c=>`<i style="--c:${esc(c.color)}" title="${esc(c.name)}"></i>`).join('')}</div>
   <div class="cnav"><button class="mini" data-a="up" title="Move up"${i?'':' disabled'}>▲</button><button class="mini" data-a="dn" title="Move down"${i<n-1?'':' disabled'}>▼</button><select data-a="mv" title="Move to another chapter">${M.chs.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc((M.acts.find(a=>a.id===c.act)||{}).label||'')} · ${esc(c.label)}</option>`).join('')}</select></div>
   <div class="ex">${ex.length?ex.map(x=>`<div>${esc(x.text||'Ending')}<i class="pt" data-p="ex:${esc(x.id)}" data-exit="${esc(x.id)}"></i></div>`).join(''):'<div class="none">No endings yet: add one inside the scene.</div>'}</div>
@@ -427,7 +468,7 @@ function renderScene(){const S=scene();
   else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div>`;
    if(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k==='c'))extra+=`<div class="opt"><label><input type="checkbox" data-a="tog"${n.tog?' checked':''}> at the same time as the one before</label></div>`;
    body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name…'}">${esc(n.text)}</textarea>`;
-   if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
+   if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini${st.loc?' set':''}" data-a="sloc" title="${st.loc?'Location: '+locText(st.loc):'Set location'}">📍</button><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
   if(n.t!=='start')ports+='<i class="pt pu" data-p="top"></i>';
   if(n.t!=='end'&&!SIDE(n.t))ports+='<i class="pt pd" data-p="bot"></i>';
   if(n.t==='line'||n.t==='goose')ports+='<i class="pt L" data-p="L"></i><i class="pt R" data-p="R"></i><button class="add L" data-a="addL" title="Prop, action or quest just before this line">+</button><button class="add R" data-a="addR" title="Prop, action or quest just after this line">+</button>';
@@ -440,6 +481,9 @@ function renderScene(){const S=scene();
    if(a==='del'){select('node',n.id);delSel();}else if(a==='line')addFlow(n.id,'line');else if(a==='goose')addFlow(n.id,'goose');else if(a==='end')addFlow(n.id,'end');
    else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='who')whoPop(n,b);
    else if(a==='sadd'){const st=addStep(view.sid,n,'');commit([view.sid,st.scene,'meta']);render();const i=world.querySelector(`[data-step="${CSS.escape(st.id)}"] input`);if(i)i.focus();}
+   else if(a==='sloc'){const st=(n.steps||[]).find(x=>x.id===b.closest('.step').dataset.step);if(!st)return;const sid=view.sid;
+    pickLocation(st.loc,'Where does the goose go for “'+(st.text||'this step')+'”?',l=>{const T=P.scenes[st.scene],ds=[sid];if(l)st.loc=l;else delete st.loc;
+     if(T&&l&&!T.loc){T.loc=l;ds.push(T.id);}/* the step's scene happens there too, unless you set it somewhere else */commit(ds);render();});}
    else if(a==='sopen'||a==='sdel'){const st=(n.steps||[]).find(x=>x.id===b.closest('.step').dataset.step);if(!st)return;
     if(a==='sopen'){if(P.scenes[st.scene])openScene(st.scene);return;}
     n.steps=n.steps.filter(x=>x!==st);const T=P.scenes[st.scene],ds=[view.sid];
@@ -461,7 +505,7 @@ function whoPop(n,btn){closePop();const S=scene();pop=document.createElement('di
 function renderSide(){const s=$('side');const S=view.mode==='scene'?scene():null;
  const legend=`<h3>Colours</h3><div class="leg">${['goose','prop','action','quest','end'].map(t=>`<div><span class="sw" style="--c:${TYPES[t].c}"></span>${t==='goose'?'Goose (the player’s choices)':t==='end'?'Ending (an exit on the map)':TYPES[t].n}</div>`).join('')}<div><span class="sw" style="--c:linear-gradient(90deg,#4b6fd6,#d94f7a,#3f9b4b)"></span>Characters: their own colour</div></div>`;
  let h='';
- if(S){h+=`<h3>Scene</h3><input id="sLabel" style="width:100%" value="${esc(S.label)}" aria-label="Scene label">
+ if(S){h+=`<h3>Scene</h3><input id="sLabel" style="width:100%" value="${esc(S.label)}" aria-label="Scene label"><h3>Location</h3>${S.loc?`<div class="loc">📍 <b>${locText(S.loc)}</b></div>`:'<p class="hint" style="margin:0 0 6px">Where this scene happens. The player sees it on the map.</p>'}<button class="b" id="bLoc" style="width:100%">${S.loc?'Change location':'Set location'}</button>
   <h3>In this scene</h3><div class="chips">${P.meta.cast.map(c=>`<button class="chip${S.cast.includes(c.id)?'':' off'}" data-c="${esc(c.id)}"><span class="sw" style="--c:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div>
   <p class="hint">Click a name to add or remove them. The goose is always here.</p>
   <h3>Exits</h3>${exitsOf(S).length?exitsOf(S).map(n=>`<div class="hint">→ ${esc(n.text||'Ending')}</div>`).join(''):'<p class="hint">No endings yet. Hover a node and press End.</p>'}
@@ -470,7 +514,7 @@ function renderSide(){const s=$('side');const S=view.mode==='scene'?scene():null
  h+=`<h3>Characters</h3>${P.meta.cast.map(c=>`<div class="castrow"><input type="color" value="${esc(c.color)}" data-col="${esc(c.id)}" aria-label="Colour"><input type="text" value="${esc(c.name)}" data-name="${esc(c.id)}" aria-label="Name"><button class="x" data-rm="${esc(c.id)}" title="Remove">×</button></div>`).join('')}<button class="b" id="bAddCast" style="width:100%">+ Character</button>`;
  s.innerHTML=h;
  const lab=$('sLabel');if(lab)lab.onchange=()=>{S.label=lab.value;commit(view.sid);renderCrumb();};
- s.onclick=e=>{const ch=e.target.closest('.chip');if(ch&&S){const id=ch.dataset.c;S.cast.includes(id)?S.cast=S.cast.filter(x=>x!==id):S.cast.push(id);commit(view.sid);renderSide();return;}
+ s.onclick=e=>{if(e.target.id==='bLoc'&&S){pickLocation(S.loc,'Where does “'+S.label+'” happen?',l=>{if(l)S.loc=l;else delete S.loc;commit(view.sid);render();});return;}const ch=e.target.closest('.chip');if(ch&&S){const id=ch.dataset.c;S.cast.includes(id)?S.cast=S.cast.filter(x=>x!==id):S.cast.push(id);commit(view.sid);renderSide();return;}
   const rm=e.target.closest('[data-rm]');if(rm){const id=rm.dataset.rm,used=Object.values(P.scenes).filter(x=>x.nodes.some(n=>n.who===id)).length;
    if(used){modal(`<h2>${esc(castOf(id).name)} has lines</h2><p class="hint">They speak in ${used} scene${used>1?'s':''}. Change those lines to someone else first.</p><div class="row"><button class="b" data-close>OK</button></div>`);return;}
    P.meta.cast=P.meta.cast.filter(c=>c.id!==id);for(const x of Object.values(P.scenes))x.cast=x.cast.filter(c=>c!==id);commit('all');render();return;}
