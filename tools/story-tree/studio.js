@@ -25,6 +25,11 @@ const AX=[['Nod','up','down'],['Turn','its right','its left'],['Tilt','its left'
 const W0={k:0,raise:0,fan:1,bend:0,sweep:0,twist:0};
 const WS=[['k','Open',0,1,.01,'%'],['raise','Raise',-40,80,1,'°'],['sweep','Swing forward/back',-60,40,1,'°'],['twist','Twist',-30,70,1,'°'],['bend','Bend at the wrist',-40,40,1,'°'],['fan','Spread feathers',0,1,.01,'%']];
 const D=Math.PI/180;
+const WKS=[['cycle','Step-pair time',.3,2,.01,'s','quick','slow'],['speed','Speed',0,3,.01,'','',''],['duty','Foot down',.3,.85,.01,'%','scurry','plod'],['lift','Foot lift',0,.3,.005,'','shuffle','high step'],
+ ['width','Stance width',.5,1.8,.01,'','narrow','wide'],['toeOut','Toes out',-15,40,1,'°','in','out'],['sway','Waddle',0,.1,.002,'','',''],['bob','Bounce',0,.06,.001,'','',''],
+ ['roll','Body roll',0,15,.5,'°','',''],['twist','Body twist',0,15,.5,'°','',''],['tail','Tail wag',0,30,.5,'°','',''],['head','Head bob',0,15,.5,'°','',''],
+ ['crouch','Crouch',0,.18,.005,'','tall','low'],['stomp','Stomp',0,1,.01,'%','soft','heavy'],['jitter','Uneven steps',0,1,.01,'%','regular','erratic']];
+const WKD={cycle:.9,speed:.9,duty:.62,lift:.07,width:1,toeOut:8,sway:.03,bob:.012,roll:4,twist:3,tail:6,head:3,crouch:0,stomp:0,jitter:0};
 const neutral=()=>({b:{},w:{L:{...W0},R:{...W0}},lift:0,fwd:0});
 const cl=o=>JSON.parse(JSON.stringify(o));
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
@@ -189,6 +194,10 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
  const p=poseAt(a,T),k=keyAtT(),j=JN[selJ]||JN.Head,e=(p.b[selJ]||[0,0,0]);
  const moved=id=>{const v=p.b[id];return v&&v.some(x=>Math.abs(x)>.5);};
  let h=`<label class="hint" for="gsName">Name</label><input id="gsName" value="${esc(a.name)}" style="width:100%;margin:3px 0 4px" placeholder="Confused, smug, betrayed…">${a.note?`<p class="hint" style="margin:2px 0 6px;color:var(--ink)">${esc(a.note)}</p>`:''}
+  ${a.walk?`<h3>Walk</h3><p class="hint" style="margin:-2px 0 6px">The legs, hips and sway come from these; keys still pose the neck, head, wings and tail. It walks on the spot here.</p>
+   <label class="hint" for="gsMood">Mood (the game picks a walk by this)</label><input id="gsMood" value="${esc(a.walk.mood||'')}" style="width:100%;margin:3px 0 6px" placeholder="happy, sad, angry…">
+   ${WKS.map(([k2,n,lo,hi,st,u,x,y])=>sl('wk_'+k2,n,lo,hi,st,a.walk[k2]==null?WKD[k2]:a.walk[k2],u,x,y)).join('')}<button class="b" id="gsUnwalk" style="margin:4px 0 8px">Stop being a walk</button>`
+   :`<button class="b" id="gsWalk" style="margin:6px 0 2px" title="Gives it walking legs, hips and sway, looping">Make this a walk</button>`}
   <p class="hint" style="margin:2px 0 0">${k?`Editing the key at ${k.t.toFixed(2)} s.`:`Between keys: changing anything adds a key at ${T.toFixed(2)} s.`}</p>
   <h3>Quick poses</h3><p class="hint" style="margin:-2px 0 6px">They add on to the pose; Neutral starts over.</p><div class="qp">${Object.keys(QP).map(n=>`<button data-qp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
  for(const J of JOINTS){if(J.g){h+=(J.g==='Head and neck'?'':'</div>')+`<h3>${J.g}</h3><div class="jl">`;continue;}h+=`<button data-j="${J.id}" class="${J.id===selJ?'on':''}${moved(J.id)?' mv':''}">${esc(J.n)}</button>`;}
@@ -212,15 +221,19 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
    if(n==='Neutral')kk.p=neutral();else{Object.assign(kk.p.b,cl(q.b||{}));if(q.w)kk.p.w=cl(q.w);if('lift' in q)kk.p.lift=q.lift;if('fwd' in q)kk.p.fwd=q.fwd;}HT.commit(a.id);refresh(true);return;}
   if(b.dataset.s){side=b.dataset.s;renderSide();return;}
   if(b.dataset.open){const [sid,nid]=b.dataset.open.split('|');close();HT.openNode(sid,nid);return;}
+  if(b.id==='gsWalk'){a.walk={...WKD,mood:''};a.loop=true;HT.commit(a.id);refresh();return;}
+  if(b.id==='gsUnwalk'){delete a.walk;HT.commit(a.id);refresh();return;}
   if(b.id==='gsJR'){const kk=keyHere();delete kk.p.b[selJ];if(JN[selJ].root){kk.p.lift=0;kk.p.fwd=0;}HT.commit(a.id);refresh(true);}};
  s.querySelector('#gsBoth').onchange=ev=>{both=ev.target.checked;};
- for(const r of s.querySelectorAll('input[type=range]')){r.oninput=()=>{const kk=keyHere(),v=+r.value,id=r.dataset.k;
+ const mo=s.querySelector('#gsMood');if(mo)mo.onchange=()=>{a.walk.mood=mo.value.trim();HT.commit(a.id);};
+ for(const r of s.querySelectorAll('input[type=range]')){if(r.dataset.k.startsWith('wk_')){r.oninput=()=>{const f=r.dataset.k.slice(3);if(f==='cycle'){const o=a.walk.cycle||WKD.cycle,n=Math.max(1,Math.round(a.len/o)),L2=Math.round(n*(+r.value)*100)/100,sc=L2/a.len;for(const k of a.keys)k.t=Math.round(k.t*sc*1000)/1000;a.len=L2;T=Math.min(T*sc,L2);el.querySelector('#gsLen').value=L2;drawRuler();}a.walk[f]=+r.value;r.nextElementSibling.textContent=fmt(+r.value,r.dataset.u);apply(full(a,T));};r.onchange=()=>HT.commit(a.id);continue;}
+  r.oninput=()=>{const kk=keyHere(),v=+r.value,id=r.dataset.k;
    if(id[0]==='j'){const i=+id[1];const e2=kk.p.b[selJ]||(kk.p.b[selJ]=[0,0,0]);e2[i]=r1(v);}
    else if(id==='lift'||id==='fwd')kk.p[id]=r3(v);
    else{const f=id.slice(2),spec=WS.find(x=>x[0]===f),val=spec[5]==='%'?v:v*D;for(const sd of both?['L','R']:[side])kk.p.w[sd][f]=r3(val);}
    r.nextElementSibling.textContent=fmt(v,r.dataset.u);apply(full(a,T));drawRuler();};
   r.onchange=()=>{HT.commit(a.id);renderSide();drawRuler();};}}
-const fmt=(v,u)=>u==='%'?Math.round(v*100)+'%':u==='°'?Math.round(v)+'°':(+v).toFixed(2);
+const fmt=(v,u)=>u==='s'?(+v).toFixed(2)+' s':u==='%'?Math.round(v*100)+'%':u==='°'?Math.round(v)+'°':(+v).toFixed(2);
 function sl(k,n,lo,hi,st,v,u,a,b){return `<div class="sl"><span>${esc(n)}</span><input type="range" data-k="${k}" data-u="${u}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${esc(n)}"><output>${fmt(v,u)}</output>${a?`<small><span>${esc(a)}</span><span>${esc(b)}</span></small>`:''}</div>`;}
 
 /* ---------- the timeline ---------- */
@@ -333,6 +346,22 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
   function sol3(M,b){const [a,bb,c]=M,det=a[0]*(bb[1]*c[2]-bb[2]*c[1])-a[1]*(bb[0]*c[2]-bb[2]*c[0])+a[2]*(bb[0]*c[1]-bb[1]*c[0]);if(Math.abs(det)<1e-18)return null;
    const r=[0,0,0];for(let i=0;i<3;i++){const m=M.map(x=>x.slice());for(let j=0;j<3;j++)m[j][i]=b[j];r[i]=(m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]))/det;}return r;}
   function flat(sd,a,pt){for(let it=0;it<2;it++){legFK(sd,a);const s=sole(sd);a[4]=clp(a[4]-(s[0]-pt)/dS[sd][0],-70,70);a[5]=clp(a[5]-s[1]/dS[sd][1],-30,30);}}
+  /* walks: a looping gait. Each foot is on the ground for `duty` of a step pair and slides back under the body at `speed`
+     (the goose walks on the spot here; in the game the root moves forward and the planted feet stay put), then swings forward
+     in an arc; the heel peels up before toe-off. The hips sway over the standing foot, the body rolls and twists with the
+     stride, bounces at mid-stance and dips on each landing; tail and neck swing against it. `jitter` makes steps uneven. */
+  const WK0={cycle:.9,speed:.9,duty:.62,lift:.07,width:1,toeOut:8,sway:.03,bob:.012,roll:4,twist:3,tail:6,head:3,crouch:0,stomp:0,jitter:0};
+  function gait(W0_,len,t,yaw,RW,F){const W={...WK0,...W0_},n=Math.max(1,Math.round(len/W.cycle)),T=len/n,ph=t/T,du=clp(W.duty,.3,.85),S=W.speed*du*T;
+   const hash=k=>{const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x);},out={toe:{L:0,R:0},lift:{L:0,R:0}},HEEL=.12*Math.sin(28*D);
+   for(const sd of SD){const u0=ph+(sd==='L'?0:.5),k=((Math.floor(u0)%n)+n)%n,u=u0-Math.floor(u0),j=(hash(k*2+(sd==='L'?0:1))-.5)*W.jitter,sg=sd==='L'?-1:1;
+    const Sj=S*(1+j*.6),x=off[sd][0]*W.width+sg*j*.05,z0=off[sd][1];let z,y=0,tp=0;
+    if(u<du){const q=u/du,h=clp((q-.78)/.22,0,1);z=z0+Sj*(.5-q);tp=-28*h;y=.12*Math.sin(28*h*D);}
+    else{const q=(u-du)/(1-du),e=q*q*q*(q*(q*6-15)+10);z=z0+Sj*(-.5+e);y=W.lift*(1+j*.5)*Math.pow(Math.sin(Math.PI*q),.8)+HEEL*(1-q)*(1-q);tp=-28*(1-q)*(1-q)-12*Math.sin(Math.PI*q);}
+    const o=rot(yaw,x,z);F[sd].x=RW.x+o[0];F[sd].z=RW.z+o[1];F[sd].yaw=yaw+sg*W.toeOut*D;F[sd].air=false;out.toe[sd]=tp;out.lift[sd]=y;}
+   const f=2*Math.PI*(ph-du/2),w=Math.cos(f),c=(2*ph)%1;
+   out.hip=rot(yaw,-W.sway*w,0);out.dip=W.bob*Math.cos(2*f)-W.stomp*.035*Math.exp(-c*T*14)-W.crouch;out.crouch=W.crouch;
+   out.roll=W.roll*w;out.wk=[W.twist*Math.sin(f),-W.tail*Math.cos(f-.7),W.tail*.25*Math.cos(2*f-.5),W.head*Math.cos(2*f+.6),-W.roll*w*.7,-W.head*.6*Math.cos(2*f+.6)];
+   return out;}
   function bake(A,s){const N=Math.max(1,Math.ceil(A.len*HZ)),loops=A.loop?2:1,warm=A.loop?0:.6*HZ,out=[];
    const st={F:{},hip:[0,0],hv:[0,0],step:null,since:0,dip:0,dipv:0,bob:0,flick:0,flickT:9,m:0,ang:{L:[0,0,0,0,0,0],R:[0,0,0,0,0,0]},next:'L',idle:2.2,init:false,thF:.11,thL:.075};
    for(let i=-warm;i<=N*loops;i++){const tm=i<0?0:A.loop?(i%N)/HZ*(A.len/(N/HZ)):Math.min(A.len,i/HZ),t=Math.max(0,i)/HZ;
@@ -345,14 +374,17 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
     const F=st.F;
     for(const sd of SD){const f=F[sd];if(air||gest[sd]){if(st.step&&st.step.sd===sd)st.step=null;f.air=true;f.x=ank[sd].x;f.z=ank[sd].z;f.yaw=yaw;}
      else if(f.air){f.air=false;f.x=ank[sd].x;f.z=ank[sd].z;f.yaw=yaw;st.dipv-=.25;st.bob+=1.5;}}
-    const swing=st.step&&st.step.u>=st.step.pre?st.step.sd:null;
-    const stance=SD.filter(sd=>!F[sd].air&&sd!==swing);
-    let rel=[0,0];
+    let swing=null,stance=[],rel=[0,0],res=[0,0],rb=[0,0],roll=0,toeP={L:0,R:0},lift={L:0,R:0};
+    const Wk=A.walk&&!air?gait(A.walk,A.len,t,yaw,RW,F):null;
+    if(Wk){roll=Wk.roll;toeP=Wk.toe;lift=Wk.lift;st.m=0;}
+    else{
+    swing=st.step&&st.step.u>=st.step.pre?st.step.sd:null;
+    stance=SD.filter(sd=>!F[sd].air&&sd!==swing);
     if(stance.length){let sx,sz;if(stance.length===2){const o=rot(yaw,...cOff.B);sx=(F.L.x+F.R.x)/2+o[0];sz=(F.L.z+F.R.z)/2+o[1];}
      else{const sd=stance[0],o=rot(yaw,...cOff[sd]),k=.55;sx=F[sd].x+o[0]*(1-k);sz=F[sd].z+o[1]*(1-k);}  // on one foot the weight goes most of the way over it
      rel=[C[0]-sx,C[1]-sz];}
     // steps: decide, then move the swinging foot
-    const res=[rel[0]+st.hip[0],rel[1]+st.hip[1]],rb=unrot(yaw,res[0],res[1]);
+    res=[rel[0]+st.hip[0],rel[1]+st.hip[1]];rb=unrot(yaw,res[0],res[1]);
     if(!st.step&&!air&&stance.length===2&&st.since>.12){let sd=null,tgt=null,why=0;
      const dist=x=>Math.hypot(F[x].x-ideal[x][0],F[x].z-ideal[x][1])+Math.abs(angD(F[x].yaw,yaw))*.3;
      if(Math.abs(rb[1])>st.thF||Math.abs(rb[0])>st.thL){why=1;sd=Math.abs(rb[0])>st.thL?(rb[0]>0?'R':'L'):(dist('L')>dist('R')?'L':'R');}
@@ -363,7 +395,6 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
       const dx=tx-F[sd].x,dz=tz-F[sd].z,[cx,cz]=cl2(dx,dz,.34),len=Math.hypot(cx,cz);
       st.step={sd,u:0,pre:why===1?.05:.08,dur:.17+.13*Math.min(1,len/.25),from:{x:F[sd].x,z:F[sd].z,yaw:F[sd].yaw},to:{x:F[sd].x+cx,z:F[sd].z+cz,yaw},h:.035+len*.22,why};
       st.idle=2+((Math.sin(t*7.1+A.len)*1e4%1+1)%1)*2.5;st.next=sd==='L'?'R':'L';}}
-    let roll=0,toeP={L:0,R:0},lift={L:0,R:0};
     if(st.step){const S=st.step,o=S.sd==='L'?'R':'L';S.u+=dt;
      const pw=Math.min(1,S.u/S.pre);pre[0]=(F[o].x-(F.L.x+F.R.x)/2)*.28*pw;pre[1]=(F[o].z-(F.L.z+F.R.z)/2)*.28*pw;   // weight onto the other foot first
      roll=(o==='L'?1:-1)*5*Math.sin(Math.min(1,S.u/(S.pre+S.dur))*Math.PI);
@@ -380,13 +411,14 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
     {const a=-120*st.dip-14*st.dipv;st.dipv+=a*dt;st.dip+=st.dipv*dt;}
     st.bob*=Math.exp(-dt*7);st.flickT+=dt;
     const off2=Math.hypot(res[0],res[1]),mT=clp((off2-.04)/.1,0,1)+(st.step&&st.step.why===1?.4:0);st.m+=(Math.min(1,mT)-st.m)*Math.min(1,dt*8);
-    const rec={hip:[st.hip[0]*s,st.hip[1]*s],dip:st.dip*.06*s,roll:roll*s,bob:st.bob*s,tail:st.flick*Math.exp(-st.flickT*4)*Math.cos(st.flickT*16)*s,m:st.m*s,a:{}};
+    }
+    const rec=Wk?{hip:Wk.hip,dip:Wk.dip,roll,bob:0,tail:0,m:0,wk:Wk.wk,a:{}}:{hip:[st.hip[0]*s,st.hip[1]*s],dip:st.dip*.06*s,roll:roll*s,bob:st.bob*s,tail:st.flick*Math.exp(-st.flickT*4)*Math.cos(st.flickT*16)*s,m:st.m*s,a:{}};
     if(DBG)rec.d=[stance.length,st.step?st.step.sd+st.step.why:'-',SD.map(x=>(gest[x]?'g':'')+(F[x].air?'a':'')).join('|'),rb.map(v=>+v.toFixed(2)),SD.map(x=>+Math.hypot(F[x].x-ideal[x][0],F[x].z-ideal[x][1]).toFixed(2)),+st.since.toFixed(2),SD.map(x=>+(ank[x].y-gY).toFixed(3))];
     // legs
     p.side=(p.side||0)+rec.hip[0];p.fwd=(p.fwd||0)+rec.hip[1];p.lift=(p.lift||0)+rec.dip;apply(p);g.updateMatrixWorld(true);
     {let need=air?0:.006;for(const sd of SD){const f=F[sd];if(f.air&&!(st.step&&st.step.sd===sd))continue;const H=bones['Leg'+sd].getWorldPosition(V()),ty=gY+lift[sd],hz=Math.hypot(H.x-f.x,H.z-f.z),r=reach[sd]*.992;
       const v=hz<r?Math.sqrt(r*r-hz*hz):0;need=Math.max(need,H.y-ty-v);}
-     need=Math.min(need,.07);st.over=need;st.sink=need>(st.sink||0)?need:(st.sink||0)+(need-(st.sink||0))*Math.min(1,dt*10);rec.sink=st.sink;
+     need=Math.min(need,Wk?.12:.07);st.over=need;st.sink=need>(st.sink||0)?need:(st.sink||0)+(need-(st.sink||0))*Math.min(1,dt*10);rec.sink=st.sink;
      p.lift-=st.sink;apply(p);g.updateMatrixWorld(true);}
     for(const sd of SD){const f=F[sd],a=st.ang[sd];
      if(f.air&&!(st.step&&st.step.sd===sd)){const b=p.b;const L=b['Leg'+sd]||[0,0,0],S=b['Shin'+sd]||[0,0,0],Fo=b['Foot'+sd]||[0,0,0];
@@ -398,13 +430,13 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
     if(i>=(A.loop?N:0))out.push(rec);}
    return out;}
   let DBG=false;const cache=new Map();
-  const fn=function(A,t,p,s){if(!(A.len>0))return;const key=JSON.stringify([A.keys,A.len,A.loop,A.follow]);let B=cache.get(key);
+  const fn=function(A,t,p,s){if(!(A.len>0))return;const key=JSON.stringify([A.keys,A.len,A.loop,A.follow,A.walk]);let B=cache.get(key);
    if(!B){B=bake(A,s);cache.set(key,B);if(cache.size>16)cache.delete(cache.keys().next().value);}
    const x=Math.max(0,Math.min(B.length-1,t*HZ*(B.length-1)/Math.max(1e-6,A.len*HZ))),i=Math.floor(x),f=x-i,r0=B[i],r1=B[Math.min(B.length-1,i+1)],L=(u,v)=>u+(v-u)*f;
    p.side=(p.side||0)+L(r0.hip[0],r1.hip[0]);p.fwd=(p.fwd||0)+L(r0.hip[1],r1.hip[1]);p.lift=(p.lift||0)+L(r0.dip,r1.dip)-L(r0.sink||0,r1.sink||0);
    for(const sd of SD){const a=r0.a[sd],b=r1.a[sd],m=a.map((v,k)=>L(v,b[k]));p.b['Leg'+sd]=[m[0],m[1],m[2]];p.b['Shin'+sd]=[m[3],0,0];p.b['Foot'+sd]=[m[4],0,m[5]];}
    const ad=(j,k,v)=>{const e=p.b[j]||(p.b[j]=[0,0,0]);e[k]+=v;};
-   ad('Body',2,L(r0.roll,r1.roll));ad('Tail',1,L(r0.tail,r1.tail));ad('Neck',0,L(r0.bob,r1.bob)*2);ad('Head',0,-L(r0.bob,r1.bob)*1.2);
+   ad('Body',2,L(r0.roll,r1.roll));if(r0.wk){const k=r0.wk.map((v,i)=>L(v,r1.wk[i]));ad('Body',1,k[0]);ad('Tail',1,k[1]);ad('Tail',0,k[2]);ad('Neck',0,k[3]);ad('Neck',2,k[4]);ad('Head',0,k[5]);}ad('Tail',1,L(r0.tail,r1.tail));ad('Neck',0,L(r0.bob,r1.bob)*2);ad('Head',0,-L(r0.bob,r1.bob)*1.2);
    const m=L(r0.m,r1.m);for(const sd of ['L','R']){const w=p.w[sd]||(p.w[sd]={...W0});if((w.k||0)<.45){w.k=(w.k||0)+.16*m;w.raise=(w.raise||0)+.14*m;w.fan=Math.max(w.fan==null?1:w.fan,.4);}}};
   fn.debug=A=>{DBG=true;const B=bake(A,A.follow==null?1:+A.follow);DBG=false;return B;};return fn;}
  function attach(){const b=bones[selJ];if(b)tc.attach(b);else tc.detach();tc.showX=tc.showY=tc.showZ=true;if(JN[selJ]&&JN[selJ].jaw){tc.showY=tc.showZ=false;}}
@@ -420,7 +452,7 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
   ctl.update();for(const id in dots){bones[id].getWorldPosition(wp);dots[id].position.copy(wp);dots[id].material.color.set(id===selJ?0xffd84d:0xffffff);dots[id].scale.setScalar(id===selJ?1.35:1);}
   rd.render(sc,cam);}
  requestAnimationFrame(frame);
- R={apply,attach,setView,bal:mkBal()};msg.remove();setView('d');attach();window.__gs={full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
+ R={apply,attach,setView,bal:mkBal()};msg.remove();setView('d');attach();window.__gs={bal:R.bal,full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
 const apply=p=>R&&R.apply(p),attach=()=>R&&R.attach(),view=v=>R&&R.setView(v);
 
 /* ---------- open / close ---------- */
