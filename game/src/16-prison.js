@@ -87,7 +87,7 @@ function buildPrison(){if(PR.built)return;PR.built=true;const bg=new THREE.Group
 function tintHex(hex,dh,ds,dl){const c=new THREE.Color(hex),o={};c.getHSL(o);c.setHSL((o.h+dh+1)%1,clamp(o.s+ds,0,1),clamp(o.l+dl,.04,.96));return c.getHex();}
 const COATS={raccoon:[0x8d939a,0x6f747a,0xa9a49a,0x7d7468,0x5d6166],duck:[0xf2efe6,0x9a7a55,0x7d6248,0xe8e2d0,0x5a5048],squirrel:[0xa8582a,0x8a8a86,0x6d4a2e,0xc06a32,0x3b3330],possum:[0xb8b8b0,0x8f8f88,0xd0ccc0,0x6e6a66],rabbit:null,skunk:null,beaver:null,chicken:[0xf4f0e6,0xb5562a,0x2a2a2a,0xd9a441,0x8b4a2b],fox:[0xd9692a,0xb84a1c,0x8a8a8a,0xe0a060]};
 const DUCKHEAD=[0x1f6e43,0x7d6248,0x1f6e43,0x2a2f3a,0xf2efe6];
-function specVary(sp,kind){const v=Object.assign({},sp);const pal=COATS[kind];v.c=pal?pick(pal):sp.c;v.c=tintHex(v.c,rand(-.02,.02),rand(-.08,.08),rand(-.07,.07));
+function specVary(sp,kind){const v=Object.assign({},sp);v.name=kind;const pal=COATS[kind];v.c=pal?pick(pal):sp.c;v.c=tintHex(v.c,rand(-.02,.02),rand(-.08,.08),rand(-.07,.07));
  if(sp.belly)v.belly=tintHex(sp.belly,0,0,rand(-.08,.05));if(kind==='duck')v.headC=pick(DUCKHEAD);
  v.s=(sp.s||1)*rand(.82,1.22);v.wide=(sp.wide||.9)*rand(.82,1.3);v.long=(sp.long||1)*rand(.9,1.15);if(sp.snout||!sp.bird)v.snout=(sp.snout||.16)*rand(.8,1.25);v.ear=(sp.ear||.1)*rand(.75,1.35);return v;}
 const PACC=['beanie','beanie','headband','glasses','eyepatch','toothpick','chain','none','none','shades','scar','bowtie','cap'];

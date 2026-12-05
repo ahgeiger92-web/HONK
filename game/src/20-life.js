@@ -203,7 +203,7 @@ function tossCrumb(){const b=BENCH;const f={x:Math.sin(b.r+Math.PI),z:Math.cos(b
 function pigeonsUpdate(dt){for(const p of PIG){if(!p.on)continue;p.t-=dt;const leaving=p.t<=0;const tx=leaving?p.pos.x+(p.pos.x-goose.pos.x):p.tx,tz=leaving?p.pos.z+(p.pos.z-goose.pos.z):p.tz;const d=Math.hypot(tx-p.pos.x,tz-p.pos.z);
   if(d>.2){const a=Math.atan2(tx-p.pos.x,tz-p.pos.z);p.rot=a;const sp=leaving||p.pos.y>.05?5:1.4;p.pos.x+=Math.sin(a)*Math.min(d,sp*dt);p.pos.z+=Math.cos(a)*Math.min(d,sp*dt);}
   p.pos.y=leaving?p.pos.y+dt*2.5:Math.max(0,p.pos.y-dt*2.2);if(!leaving&&d<.3&&Math.random()<dt*.6){p.tx+=rand(-.8,.8);p.tz+=rand(-.8,.8);}
-  p.m.g.position.copy(p.pos);p.m.g.rotation.y=p.rot;p.m.head.rotation.x=p.pos.y<.05&&d<.3?.6+Math.sin(G.t*14+p.rot)*.5:0;if(leaving&&p.pos.y>12){p.on=false;p.m.g.visible=false;}}}
+  p.m.g.position.copy(p.pos);p.m.g.rotation.y=p.rot;critterAnim(p.m,dt,p.pos.y>.05||d<=.2?0:1.4,{fly:p.pos.y>.05||leaving});p.m.head.rotation.x=p.pos.y<.05&&d<.3?.6+Math.sin(G.t*14+p.rot)*.5:0;if(leaving&&p.pos.y>12){p.on=false;p.m.g.visible=false;}}}
 /* ---------- laundry ---------- */
 const WASHX=['your sunglasses','a frisbee','the TV remote','a rubber duck','a pigeon','one sock','a dinner roll','a parking ticket','Sheldon'];
 const WASH={state:'idle',t:0,items:[],obj:null};

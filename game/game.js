@@ -3750,33 +3750,106 @@ const GANGS={pandas:{name:'Trash Pandas',col:0x8d939a,turf:[32,6],leader:null,re
 const PRSHOP=[['spoon','A spoon',6,'Dig. Slowly. Behind the poster in your cell.'],['cutters','Wire cutters',12,'There’s a soft spot in the yard fence on the east side. Then the drain pipe.'],['snack','Contraband snack',2,'Panda currency.'],['cap','Guard’s cap',9,'Guards ignore you for a minute and a half.'],['phone','Smuggled phone',14,'Call in your friends from town. Guards will be busy for a while.'],['schedule','Laundry truck schedule',3,'Information is also contraband.']];
 function pp(x,z){return V(PX+x,0,PZ+z);}
 function pIn(z){return inZ(z,goose.pos.x-PX,goose.pos.z-PZ);}
-/* ---------- critters ---------- */
-function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[];let head;
- if(sp.bird){const b=sph(.24,fur,0,.42,0,g,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,.42,0,g,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
-  head=new THREE.Group();head.position.set(0,.78,.18);g.add(head);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
-  for(const x of [-.08,.08]){const l=new THREE.Group();l.position.set(x,.24,0);g.add(l);cyl(.018,.018,.24,M(sp.bill||0xf2b134),0,-.12,0,l,5);box(.08,.02,.1,M(sp.bill||0xf2b134),0,-.24,.04,l);legs.push(l);}
-  for(const x of [-1,1]){const w=sph(.15,fur,x*.2,.46,-.03,g,10,8);w.scale.set(.35,.7,1.2);}}
- else if(sp.shell){const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,.18,0,g);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.2,0,g,16);rim.scale.z=1.2;
-  head=new THREE.Group();head.position.set(0,.28,.55);g.add(head);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
-  for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]]){const l=new THREE.Group();l.position.set(x,.16,z);g.add(l);cyl(.07,.07,.16,fur,0,-.08,0,l,6);legs.push(l);}}
- else{const L=sp.long||1;const b=sph(.22,fur,0,.36,0,g,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,.36,-.02,g,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
-  const be=sph(.15,bel,0,.3,.05,g,10,8);be.scale.set(.9,.6,1.3*L);
-  head=new THREE.Group();head.position.set(0,.5,.3*L+.06);g.add(head);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
-  if(sp.mask){const m=box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
-  for(const x of [-1,1]){const e=sp.floppy?box(.07,.14,.04,dk,x*.13,-.02,0,head):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,x*.09,.13,-.02,head,6);if(sp.floppy)e.rotation.z=x*.3;else e.rotation.z=-.25*x;}
-  for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]]){const l=new THREE.Group();l.position.set(x,.24,z);g.add(l);cyl(.04,.035,.24,sp.legC?M(sp.legC):fur,0,-.12,0,l,6);legs.push(l);}
-  if(sp.tail==='ringed'){for(let i=0;i<5;i++){const t=cyl(.05,.05,.09,i%2?dk:fur,0,.36+i*.02,-.32*L-i*.08,g,8);t.rotation.x=1.2;}}
-  else if(sp.tail==='bushy'){const t=sph(.13,fur,0,.6,-.32*L,g,10,8);t.scale.set(.8,1.8,.7);t.rotation.x=-.3;}
-  else if(sp.tail==='thin'){const t=cyl(.02,.012,.4,M(sp.tailC||0xe8b0b0),0,.32,-.45*L,g,5);t.rotation.x=1.3;}
-  else if(sp.tail==='curly'){const t=mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.42,-.33*L,g);}
-  else if(sp.tail==='stub'){sph(.05,fur,0,.42,-.31*L,g,6,6);}}
- mergeKids(g);mergeKids(head);const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,band};}
+/* ---------- critters ----------
+   A small rig: g → body (the torso; tail, wings hang off it) and g → neck → head (ears hang off the head). Each leg is a hip
+   group (legs[i]; callers may still swing its rotation.x) with a lower leg group (leg.userData.lo) at the knee. critterAnim
+   (15b) walks, breathes and emotes it. Parts are merged per group, so it stays a handful of draw calls. */
+function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind;
+ const grp=(par,x,y,z)=>{const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o;};
+ // a leg: hip at (x,y,z), upper part u long, lower part to the ground; the paw/foot is on the lower group
+ const leg=(x,y,z,r,u,mat,foot)=>{const l=grp(g,x,y,z);cyl(r,r*.92,u+.02,mat,0,-u/2,0,l,6);const lo=grp(l,0,-u,0);const d=y-u;cyl(r*.92,r*.8,d,mat,0,-d/2,0,lo,6);if(foot)foot(lo,d);l.userData.lo=lo;l.userData.len=y;legs.push(l);return l;};
+ if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
+  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
+  const bm=M(sp.bill||0xf2b134);for(const x of [-.08,.08])leg(x,.24,0,.018,.1,bm,(lo,d)=>box(.08,.02,.1,bm,0,-d,.04,lo));
+  for(const x of [-1,1]){const w=grp(body,x*.17,.06,.05);const m=sph(.15,fur,x*.03,-.02,-.08,w,10,8);m.scale.set(.35,.7,1.2);w.userData.s=x;wings.push(w);}
+  tail=grp(body,0,.02,-.26);const tm=cone(.09,.16,fur,0,0,-.06,tail,6);tm.rotation.x=-Math.PI/2-.3;tm.scale.set(1,.35,1);}
+ else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.02,0,body,16);rim.scale.z=1.2;
+  neck=grp(g,0,.24,.42);cyl(.07,.08,.2,fur,0,0,.02,neck,8).rotation.x=Math.PI/2;head=grp(neck,0,.04,.13);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
+  for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]])leg(x,.16,z,.07,.07,fur);
+  tail=grp(body,0,.02,-.5);cone(.04,.12,fur,0,0,-.04,tail,5).rotation.x=-Math.PI/2;}
+ else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
+  const be=sph(.15,bel,0,-.06,.05,body,10,8);be.scale.set(.9,.6,1.3*L);
+  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
+  if(sp.mask){box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
+  for(const x of [-1,1]){const eg=grp(head,x*(sp.floppy?.13:.09),sp.floppy?.04:.1,-.02);const e=sp.floppy?box(.07,.14,.04,dk,0,-.06,0,eg):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,0,(sp.ear||.1)/2-.02,0,eg,6);eg.rotation.z=sp.floppy?x*.3:-.25*x;eg.userData.s=x;eg.userData.z0=eg.rotation.z;ears.push(eg);}
+  const lc=sp.legC?M(sp.legC):fur,paw=(lo,d)=>{const p=sph(.045,lc,0,-d+.02,.02,lo,6,5);p.scale.set(1,.55,1.3);};
+  for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]])leg(x,.24,z,.04,.12,lc,paw);
+  tail=grp(body,0,.04,-.3*L);const t2=grp(tail,0,0,-.1);tail.userData.t2=t2;
+  if(sp.tail==='ringed'){for(let i=0;i<5;i++){const t=cyl(.05,.05,.09,i%2?dk:fur,0,-.02*i,-.06-i*.07,i<2?tail:t2,8);if(i>=2)t.position.z+=.1;t.rotation.x=1.2;}}
+  else if(sp.tail==='bushy'){const t=sph(.13,fur,0,.16,-.04,t2,10,8);t.scale.set(.8,1.8,.7);t.rotation.x=-.3;cyl(.05,.06,.14,fur,0,.04,-.04,tail,6).rotation.x=.6;}
+  else if(sp.tail==='thin'){const t=cyl(.02,.016,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.08,tail,5);t.rotation.x=1.3;const u=cyl(.016,.012,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.06,t2,5);u.rotation.x=1.3;}
+  else if(sp.tail==='curly'){mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.06,-.03,tail);}
+  else if(sp.tail==='stub'){sph(.05,fur,0,.04,0,tail,6,6);}}
+ for(const o of [body,head,tail,tail&&tail.userData.t2,...ears,...wings,neck,...legs,...legs.map(l=>l.userData.lo)])if(o)mergeKids(o);
+ const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+ const spn=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
+ const m={g,legs,head,band,body,neck,tail,ears,wings,kind,sp,spn,ph:Math.random()*6,seed:Math.random()};m.rest={neck:neck.position.clone(),body:body.position.clone()};CRITS.add(m);return m;}
 function mergeKids(grp){const by=new Map();const kids=grp.children.filter(o=>o.isMesh);for(const o of kids){o.updateMatrix();let g=o.geometry.clone();g.applyMatrix4(o.matrix);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[]});by.get(k).geos.push(g);grp.remove(o);}
  for(const {mat,geos} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
 function setBandana(a,hex){const b=a.mesh.band;b.clear();if(!hex){b.visible=false;return;}const t=mesh(new THREE.TorusGeometry(.14,.03,6,14),M(hex,{roughness:.8}),0,-.08,0,b,false);t.rotation.x=Math.PI/2+.25;b.visible=true;}
 const SPEC={raccoon:{c:0x8d939a,belly:0xb8bcc0,mask:0x1a1a1a,tail:'ringed',ear:.1,snoutC:0xe8e8e8},duck:{c:0xf2efe6,headC:0x1f6e43,bill:0xf2b134,bird:true},squirrel:{c:0xa8582a,belly:0xe8c9a0,tail:'bushy',ear:.12,snout:.1,s:.85},possum:{c:0xb8b8b0,belly:0xe8e8e0,earC:0x222222,snoutC:0xf0c0c8,tail:'thin',snout:.2,long:1.15},
  ferret:{c:0xd8c8a8,mask:0x5a4a3a,long:1.6,wide:.7,tail:'thin',tailC:0xc8b898,snout:.11},tortoise:{c:0x8a8a5a,shell:true,s:1.1},bulldog:{c:0xc8a070,belly:0xf0e0c8,floppy:true,dark:0x6a4a3a,wide:1.25,snout:.06,tail:'stub',s:1.35},parrot:{c:0x2ecc40,headC:0xe74c3c,bill:0x333333,bird:true,hook:true,s:.85},rabbit:{c:0xd8d0c4,belly:0xf4f0ea,ear:.24,earC:0xe8c0c0,tail:'stub',snout:.07,snoutC:0xe8c0c0,s:.85},skunk:{c:0x1a1a1a,belly:0xf4f4f4,mask:0xf4f4f4,tail:'bushy',ear:.08,snout:.12,s:.9},beaver:{c:0x7a5230,belly:0x9a7250,tail:'stub',ear:.06,snout:.08,wide:1.1,s:1.05},chicken:{c:0xf6f4ee,headC:0xf6f4ee,bill:0xf2b134,bird:true,s:.85},fox:{c:0xd2691e,belly:0xf4ead8,tail:'bushy',ear:.14,snout:.2,s:.95},pig:{c:0xf0b8b0,snout:.05,snoutC:0xe8a0a0,floppy:true,dark:0xe0a0a0,tail:'curly',wide:1.15,s:1.25},owl:{c:0x8a6a4a,headC:0x9a7a5a,bill:0x3a3a3a,bird:true,s:1.05}};
+/* =====================================================================
+   ANIMALS IN MOTION
+   critterAnim(m,dt,speed,{mood,fly}) poses a critter() rig (15) every frame; it owns its legs, body, neck, tail, ears and wings.
+   Four-legged animals walk in four beats (hind, fore, hind, fore), trot in diagonal pairs and bound when they run (small ones
+   hop: both hind feet, then both front). Knees fold on the swing, the body bobs and rolls, the head stays level, the tail swings
+   against the hips. Birds waddle, and pigeons, chickens and crows hold their heads still and then jerk them forward.
+   Standing still they breathe and have habits: sniff, look round, scratch an ear, flick an ear, swish a tail; birds peck and preen.
+   mood (or m.mood): scared (tail tucked, ears flat, low), angry (head low, ears back, tail stiff), happy (tail up and wagging),
+   curious (ears up, head up and tilted), sad (head and tail down). Reactions: critterReact(m,'startle'|'happy'|'angry').
+   Any critter that nobody animates this frame still breathes and fidgets (critterTick, from update()).
+   ===================================================================== */
+const CRITS=new Set();
+const AGAIT={walk:[.25,.75,0,.5],trot:[0,.5,.5,0],bound:[.5,.56,0,.06]};// legs: front left, front right, hind left, hind right
+const AMOOD={scared:{tail:-.9,ear:-.9,head:.25,crouch:.35,wag:0},angry:{tail:.15,ear:-.7,head:.35,crouch:.15,wag:0,lash:1},happy:{tail:.55,ear:.15,head:-.12,crouch:0,wag:1},
+ curious:{tail:.25,ear:.3,head:-.2,crouch:0,wag:.3,tilt:1},sad:{tail:-.5,ear:-.35,head:.4,crouch:.1,wag:0},calm:{tail:0,ear:0,head:0,crouch:0,wag:0}};
+const HEADBOB=new Set(['pigeon','chicken','crow']);
+function critterReact(m,k){if(m&&m.body)m.react={k,t:0};}
+function critterAnim(m,dt,spd,o){if(!m||!m.body)return;CRITS.add(m);m._t=G.t;const sp=m.sp||{},S=m.g.scale.x||1,t=G.t+m.seed*30,mood=AMOOD[(o&&o.mood)||m.mood||'calm']||AMOOD.calm;
+ const Mo=m._mo||(m._mo={...AMOOD.calm});for(const k in Mo)Mo[k]+=((mood[k]||0)-Mo[k])*Math.min(1,dt*5);// moods ease in
+ const v=Math.max(0,spd||0)/S,W=Math.min(1,v/.35),fly=o&&o.fly;
+ const L=m.legs,B=m.body,N=m.neck,R0=m.rest;let by=0,bx=0,bz=0,byaw=0,nx=0,ny=0,nz=0,tx=0,ty=0;
+ // the gait: a cycle covers about one body-and-a-half of ground
+ const cyc=m.kind==='bird'?.32:m.kind==='shell'?.5:.55;m.ph+=dt*Math.min(v/cyc,7)*Math.PI*2;const ph=m.ph;
+ // idle habits
+ if(W<.15&&!fly){m.idleT=(m.idleT??Math.random()*4)-dt;if(m.idleT<=0&&!m.act){const opts=m.kind==='bird'?['peck','preen','look','look']:m.kind==='shell'?['look','tuck']:['sniff','look','look','scratch','flick','sniff'];m.act={k:opts[Math.floor(Math.random()*opts.length)],t:0,len:1+Math.random()*1.6};}}
+ else m.act=null;
+ const A=m.act;if(A){A.t+=dt;if(A.t>A.len){m.act=null;m.idleT=2+Math.random()*5;}}
+ const ae=A?Math.sin(Math.PI*Math.min(1,A.t/A.len)):0;
+ N.position.z=R0.neck.z;
+ if(m.kind==='quad'||m.kind==='shell'){const gait=m.kind==='shell'||v<1.8?'walk':v<4||S>1.6?'trot':'bound',off=AGAIT[gait],duty=gait==='walk'?.62:gait==='trot'?.5:.4,amp=(gait==='bound'?.75:Math.min(.55,.28+v*.08))*W;
+  L.forEach((l,i)=>{const p=((ph/(2*Math.PI)+off[i])%1+1)%1;let a,f=0;
+   if(p<duty){a=-amp+2*amp*p/duty;}else{const q=(p-duty)/(1-duty);a=amp-2*amp*(q*q*(3-2*q));f=Math.sin(Math.PI*q)*(i<2?1.2:.8)*W;}
+   l.rotation.x=a-Mo.crouch*(i<2?.2:-.25);const lo=l.userData.lo;if(lo)lo.rotation.x=f+Mo.crouch*(i<2?.3:-.45);l.rotation.z=0;});
+  if(gait==='bound'){bx=Math.sin(ph)*.18*W;by=Math.max(0,Math.sin(ph))*.07*W;}else{by=Math.cos(ph*2)*(gait==='trot'?.012:.008)*W;bz=Math.sin(ph)*.035*W;}
+  byaw=Math.sin(ph)*.05*W;nx=-bx*.8+Math.cos(ph*2)*.03*W;ty=-Math.sin(ph)*.3*W;
+  by-=Mo.crouch*.06;
+  if(A){if(A.k==='sniff'){nx+=.55*ae+Math.sin(t*22)*.04*ae;ny+=Math.sin(A.t*2)*.25*ae;}if(A.k==='look')ny+=(m.seed>.5?1:-1)*.8*ae*Math.sign(Math.sin(A.t*1.3)+.3);
+   if(A.k==='scratch'&&L[3]&&m.kind==='quad'){const k=Math.min(1,ae*1.6);L[3].rotation.x=-.9*k;if(L[3].userData.lo)L[3].userData.lo.rotation.x=-1.2*k+Math.sin(t*34)*.35*k;ny+=.5*k;nz+=.3*k;bz+=.08*k;}
+   if(A.k==='tuck'&&m.kind==='shell')N.position.z=R0.neck.z-.1*ae;}}
+ else{// birds: legs alternate, the body rolls over the standing foot
+  const flat=/duck|penguin/.test(m.spn||'')||sp.bill===0xf2b134&&!sp.hook;
+  L.forEach((l,i)=>{const p=Math.sin(ph+(i?Math.PI:0));l.rotation.x=p*.55*W;const lo=l.userData.lo;if(lo)lo.rotation.x=Math.max(0,Math.cos(ph+(i?Math.PI:0)))*.7*W;});
+  bz=Math.sin(ph)*(flat?.16:.07)*W;by=Math.abs(Math.cos(ph))*.015*W;byaw=Math.sin(ph)*.06*W;
+  if(HEADBOB.has(m.spn)&&W>.2){const h=((ph/Math.PI)%1+1)%1;N.position.z=R0.neck.z+(.06*(h<.25?h/.25:1-(h-.25)/.75)-.03)*W;}else N.position.z=R0.neck.z;
+  if(A){if(A.k==='peck'){nx+=.9*Math.max(0,Math.sin(A.t*9))*ae;}if(A.k==='preen'){ny+=1.5*ae*(m.seed>.5?1:-1);nx+=.4*ae;}if(A.k==='look')ny+=.9*ae*Math.sin(A.t*2.2+m.seed*5);}
+  for(const w of m.wings){const s=w.userData.s;w.rotation.z=fly?s*(.4+Math.sin(t*26)*.9):s*(Mo.crouch*.35+(A&&A.k==='preen'?.25*ae:0));w.rotation.x=fly?-.2:0;}
+  if(fly){L.forEach(l=>{l.rotation.x=.9;if(l.userData.lo)l.userData.lo.rotation.x=1.2;});}}
+ // breathing, mood, reactions
+ const br=Math.sin(t*(Mo.crouch>.2?6:2.2));by+=br*.004;bx+=br*.012;nx+=Mo.head;
+ if(Mo.tilt>.3&&W<.2)nz+=Math.sin(t*.7)*.3*Mo.tilt;
+ let rj=0;if(m.react){const r=m.react;r.t+=dt;const len=r.k==='startle'?.6:1.1;if(r.t>len)m.react=null;else{const e=Math.sin(Math.PI*r.t/len);
+  if(r.k==='startle'){rj=Math.max(0,Math.sin(Math.PI*Math.min(1,r.t/.35)))*.12;nx-=.3*e;}if(r.k==='happy'){rj=Math.abs(Math.sin(r.t*12))*.05*e;}if(r.k==='angry'){nx+=.3*e;bx+=.12*e;}}}
+ B.position.set(R0.body.x,R0.body.y+by+rj,R0.body.z);B.rotation.set(bx,byaw,bz);
+ N.position.y=R0.neck.y+by+rj;N.rotation.set(nx,ny,nz);
+ // tail: mood sets where it's held, the gait swings it, a happy dog wags, an angry cat lashes
+ if(m.tail){const T=m.tail,wag=Mo.wag*Math.sin(t*(13+Mo.wag*4))*.7+(Mo.lash||0)*Math.sin(t*3.2)*.6+Math.sin(t*1.1)*.08;T.rotation.set(Mo.tail+(m.react&&m.react.k==='startle'?.5:0),ty+wag,0);const t2=T.userData.t2;if(t2)t2.rotation.set(Mo.tail*.4,(ty+wag)*.6+Math.sin(t*1.7)*.06,0);}
+ // ears: flat when scared or angry, up when curious; a flick now and then
+ for(const e of m.ears){const s=e.userData.s,fl=A&&A.k==='flick'&&(m.seed>.5?s>0:s<0)?Math.sin(A.t*30)*.35*ae:0;e.rotation.x=-Mo.ear*.9;e.rotation.z=e.userData.z0-s*Mo.ear*.25+fl;}}
+// anything nobody animated this frame, and is near the camera, still breathes and fidgets
+function critterTick(dt){const cp=camera.position;for(const m of CRITS){if(m._t===G.t||!m.g.visible||m.g._far||!m.g.parent)continue;const p=m.g.position;if(Math.abs(p.x-cp.x)+Math.abs(p.z-cp.z)>60)continue;critterAnim(m,dt,0);}}
 /* ---------- build the map (lazily, the first time you're sent there) ---------- */
 function buildPrison(){if(PR.built)return;PR.built=true;const bg=new THREE.Group();scene.add(bg);const X=x=>PX+x,Z=z=>PZ+z;
  const bx=(w,h,d,m,x,y,z,p)=>box(w,h,d,m,X(x),y,Z(z),p||bg);const pcol=(x0,x1,z0,z1,h,ns)=>{const c=addCol(X(x0),X(x1),Z(z0),Z(z1),h);if(ns)c.noStand=true;return c;};
@@ -3866,7 +3939,7 @@ function buildPrison(){if(PR.built)return;PR.built=true;const bg=new THREE.Group
 function tintHex(hex,dh,ds,dl){const c=new THREE.Color(hex),o={};c.getHSL(o);c.setHSL((o.h+dh+1)%1,clamp(o.s+ds,0,1),clamp(o.l+dl,.04,.96));return c.getHex();}
 const COATS={raccoon:[0x8d939a,0x6f747a,0xa9a49a,0x7d7468,0x5d6166],duck:[0xf2efe6,0x9a7a55,0x7d6248,0xe8e2d0,0x5a5048],squirrel:[0xa8582a,0x8a8a86,0x6d4a2e,0xc06a32,0x3b3330],possum:[0xb8b8b0,0x8f8f88,0xd0ccc0,0x6e6a66],rabbit:null,skunk:null,beaver:null,chicken:[0xf4f0e6,0xb5562a,0x2a2a2a,0xd9a441,0x8b4a2b],fox:[0xd9692a,0xb84a1c,0x8a8a8a,0xe0a060]};
 const DUCKHEAD=[0x1f6e43,0x7d6248,0x1f6e43,0x2a2f3a,0xf2efe6];
-function specVary(sp,kind){const v=Object.assign({},sp);const pal=COATS[kind];v.c=pal?pick(pal):sp.c;v.c=tintHex(v.c,rand(-.02,.02),rand(-.08,.08),rand(-.07,.07));
+function specVary(sp,kind){const v=Object.assign({},sp);v.name=kind;const pal=COATS[kind];v.c=pal?pick(pal):sp.c;v.c=tintHex(v.c,rand(-.02,.02),rand(-.08,.08),rand(-.07,.07));
  if(sp.belly)v.belly=tintHex(sp.belly,0,0,rand(-.08,.05));if(kind==='duck')v.headC=pick(DUCKHEAD);
  v.s=(sp.s||1)*rand(.82,1.22);v.wide=(sp.wide||.9)*rand(.82,1.3);v.long=(sp.long||1)*rand(.9,1.15);if(sp.snout||!sp.bird)v.snout=(sp.snout||.16)*rand(.8,1.25);v.ear=(sp.ear||.1)*rand(.75,1.35);return v;}
 const PACC=['beanie','beanie','headband','glasses','eyepatch','toothpick','chain','none','none','shades','scar','bowtie','cap'];
@@ -4179,7 +4252,7 @@ function actorUpdate(a,dt,per,legal,area){const P=G.prison;a.sayCD-=dt;a.t-=dt;l
  if(a.sayCD<=0&&dist(a.pos,goose.pos)<5&&Math.random()<dt*.15)sayText(a,pick(a.lines));
  // look at the goose when close
  const gd=dist(a.pos,goose.pos);if(gd<4&&a.spd<.1)a.rot+=clamp(angD(a.rot,Math.atan2(goose.pos.x-a.pos.x,goose.pos.z-a.pos.z)),-3*dt,3*dt);
- const m=a.mesh;m.g.position.set(a.pos.x,Math.max(0,surfaceY(a.pos.x,a.pos.z,.1)),a.pos.z);m.g.rotation.y=a.rot;const sw=Math.sin(G.t*a.spd*7)*.6*Math.min(1,a.spd);m.legs.forEach((l,i)=>l.rotation.x=(i%2?sw:-sw)*(m.legs.length===2?1:(i<2?1:-1)));m.g.position.y+=Math.abs(Math.sin(G.t*a.spd*7))*.04*Math.min(1,a.spd);m.head.rotation.x=a.spd<.1&&per.match(/fast|lunch|dinner/)?.3+Math.sin(G.t*3+a.cell)*.15:0;fightPose(a);}
+ const m=a.mesh;m.g.position.set(a.pos.x,Math.max(0,surfaceY(a.pos.x,a.pos.z,.1)),a.pos.z);m.g.rotation.y=a.rot;critterAnim(m,dt,a.spd,{mood:a.fight||a.state==='shake'?'angry':gd<4&&a.spd<.1?'curious':null});m.head.rotation.x=a.spd<.1&&per.match(/fast|lunch|dinner/)?.3+Math.sin(G.t*3+a.cell)*.15:0;fightPose(a);}
 function spawnAcorns(){for(const o of PR.acorns)if(!o.gone&&!o.heldBy){o.gone=true;o.mesh.visible=false;}PR.acorns=PR.acorns.filter(o=>!o.gone);for(let i=PR.acorns.length;i<5;i++){const a=rand(0,6.28),r=rand(1.2,3.2);const o=addObj('acorn','Acorn',PX-1+Math.cos(a)*r,0,PZ+3+Math.sin(a)*r,'none',{});PR.acorns.push(o);}}
 function prisonHud(){const P=G.prison;const left=Math.max(0,P.sentence-P.served);$('lvname').textContent='INMATE · '+(P.gang?GANGS[P.gang].name:'New fish');pips.forEach(p=>p.className='pip');$('mbar').firstChild.style.width=clamp(P.served/P.sentence*100,0,100)+'%';
  const per=P.period||pPeriod(G.time);const inv=Object.entries(P.inv).filter(([k,v])=>v>0).map(([k])=>PRSHOP.find(s=>s[0]===k)[1]).join(', ');
@@ -4521,9 +4594,9 @@ function wildUpdate(dt){const cp=camera.position;for(const a of WILD){const dc=M
   const d=Math.hypot(tx-a.pos.x,tz-a.pos.z);if(d>.3&&sp>0){walk(a,tx,tz,sp,dt);}else a.spd=0;
   if(a.giver&&gd<4&&a.spd<.1)face(a,goose.pos.x,goose.pos.z,dt);
   if(Math.hypot(a.pos.x-a.home.x,a.pos.z-a.home.z)>18&&a.flee<=0){a.pos.x=lerp(a.pos.x,a.home.x,.02);a.pos.z=lerp(a.pos.z,a.home.z,.02);}
-  const m=a.mesh;m.g.position.set(a.pos.x,(Math.abs(a.pos.x)<420&&inPond(a.pos.x,a.pos.z)?wY(a.pos.x,a.pos.z)+.02:Math.max(0,a.pos.y||0))+(a.sp==='pigeon'&&a.flee>0?1.2+Math.sin(G.t*20)*.1:0),a.pos.z);m.g.rotation.y=a.rot;const sw=Math.sin(G.t*a.spd*8)*.6*Math.min(1,a.spd);m.legs.forEach((l,i)=>l.rotation.x=(i%2?sw:-sw)*(m.legs.length===2?1:(i<2?1:-1)));
+  const m=a.mesh;m.g.position.set(a.pos.x,(Math.abs(a.pos.x)<420&&inPond(a.pos.x,a.pos.z)?wY(a.pos.x,a.pos.z)+.02:Math.max(0,a.pos.y||0))+(a.sp==='pigeon'&&a.flee>0?1.2+Math.sin(G.t*20)*.1:0),a.pos.z);m.g.rotation.y=a.rot;critterAnim(m,dt,a.spd,{mood:a.flee>0?'scared':a.giver&&gd<4?(a.id==='whiskers'?'calm':a.id==='pistachio'?'happy':'curious'):null,fly:a.sp==='pigeon'&&a.flee>0});
   if(a.giver&&a.sayCD<=0&&gd<5&&G.t>(a.hailT||0)&&Math.random()<dt*.5){a.hailT=G.t+180;const qs=questsFor(a.id);const avail=qs.find(q=>qState(q)==='avail');const ready=qs.find(q=>qState(q)==='ready');sayText(a,ready?'You did it! Come here, press T.':avail?pick(['Psst. I have a job for you.','Hey. You. Come here.','I need a favor.']):a.crew?pick(CREWCHAT[a.id]||['…']):GIVAMB[a.id]?pick(GIVAMB[a.id]).split('|')[0]:'…');a.sayCD=8;}}}
-function wildScare(R){for(const a of WILD){if(a.giver)continue;if(dist(a.pos,goose.pos)<R)a.flee=3;}}
+function wildScare(R){for(const a of WILD){if(a.giver)continue;if(dist(a.pos,goose.pos)<R){if(a.flee<=0)critterReact(a.mesh,'startle');a.flee=3;}}}
 const CREWCHAT={gloria:['Did you hear about the Mayor’s toupee? I didn’t either. I’m starting it.','Coo. Coo. That’s gossip in pigeon.'],pistachio:['GOOSE! GOOSE! HI! HI GOOSE!','I buried a nut here. Or there. Or EVERYWHERE.'],bev:['Your nest is structurally… a choice.','I can upgrade that nest for you. Press T. Bring bread.'],whiskers:['Oh. It’s you.','I’ve been awake for nine minutes and I hate it.'],bessie:['Have you ever thought about grass? Like, really thought about it?','Moo. Which is to say: why.']};
 /* ---------- side quests ---------- */
 // type: bring{kinds,n} honk{who,n} tip{n} chaos{pts,rect} goto{x,z,r,drive,night,wear} drift{t} fire{kind} sell{n} enter{id} steal{n} dropAt{kinds,x,z,r} level{n}
@@ -4896,7 +4969,7 @@ function tossCrumb(){const b=BENCH;const f={x:Math.sin(b.r+Math.PI),z:Math.cos(b
 function pigeonsUpdate(dt){for(const p of PIG){if(!p.on)continue;p.t-=dt;const leaving=p.t<=0;const tx=leaving?p.pos.x+(p.pos.x-goose.pos.x):p.tx,tz=leaving?p.pos.z+(p.pos.z-goose.pos.z):p.tz;const d=Math.hypot(tx-p.pos.x,tz-p.pos.z);
   if(d>.2){const a=Math.atan2(tx-p.pos.x,tz-p.pos.z);p.rot=a;const sp=leaving||p.pos.y>.05?5:1.4;p.pos.x+=Math.sin(a)*Math.min(d,sp*dt);p.pos.z+=Math.cos(a)*Math.min(d,sp*dt);}
   p.pos.y=leaving?p.pos.y+dt*2.5:Math.max(0,p.pos.y-dt*2.2);if(!leaving&&d<.3&&Math.random()<dt*.6){p.tx+=rand(-.8,.8);p.tz+=rand(-.8,.8);}
-  p.m.g.position.copy(p.pos);p.m.g.rotation.y=p.rot;p.m.head.rotation.x=p.pos.y<.05&&d<.3?.6+Math.sin(G.t*14+p.rot)*.5:0;if(leaving&&p.pos.y>12){p.on=false;p.m.g.visible=false;}}}
+  p.m.g.position.copy(p.pos);p.m.g.rotation.y=p.rot;critterAnim(p.m,dt,p.pos.y>.05||d<=.2?0:1.4,{fly:p.pos.y>.05||leaving});p.m.head.rotation.x=p.pos.y<.05&&d<.3?.6+Math.sin(G.t*14+p.rot)*.5:0;if(leaving&&p.pos.y>12){p.on=false;p.m.g.visible=false;}}}
 /* ---------- laundry ---------- */
 const WASHX=['your sunglasses','a frisbee','the TV remote','a rubber duck','a pigeon','one sock','a dinner roll','a parking ticket','Sheldon'];
 const WASH={state:'idle',t:0,items:[],obj:null};
@@ -6534,7 +6607,7 @@ DET.slow.push(()=>{if(!WAFF.home||SAVE.det.waffles||G.prison)return;const show=(
   setTimeout(()=>toast('<em>Waffles is home.</em>He walks in like nothing happened. He does not thank you. He does not thank anyone.'),600);WAFF.c.g.visible=false;}});
 DET.tick.push(dt=>{const W=WAFF;if(!W.c||W.state==='home')return;let sp=0;if(W.state==='follow'){const a=goose.h+Math.PI-.9,tx=goose.pos.x+Math.sin(a)*1.6,tz=goose.pos.z+Math.cos(a)*1.6;const d=Math.hypot(tx-W.pos.x,tz-W.pos.z);
   if(d>25){if(G.t>(DET.wWaitCD||0)){DET.wWaitCD=G.t+20;sayText(W,'*sits down*',true);}}else if(d>.5){sp=Math.min(d*2,4.2);W.rot=Math.atan2(tx-W.pos.x,tz-W.pos.z);W.pos.x+=Math.sin(W.rot)*sp*dt;W.pos.z+=Math.cos(W.rot)*sp*dt;}}
- W.c.g.position.set(W.pos.x,0,W.pos.z);W.c.g.rotation.y=W.rot;if(W.c.legs)W.c.legs.forEach((l,i)=>{l.rotation.x=sp?Math.sin(G.t*14+i*Math.PI)*.5:0;});});
+ W.c.g.position.set(W.pos.x,0,W.pos.z);W.c.g.rotation.y=W.rot;critterAnim(W.c,dt,sp?2.2:0);});
 
 // --- ice cream truck (not in winter, not in the rain). The kids hear it from anywhere.
 const ICE=mkTruck(0xf8f4f0,(g)=>{const c=cone(.5,1.1,M(0xd8a55a),0,3.1,-.6,g,10);c.rotation.x=Math.PI;sph(.48,M(0xf4b6c8,{roughness:.5}),0,3.75,-.6,g,12,10);},(g)=>{g.fillStyle='#f8f4f0';g.fillRect(0,0,300,110);g.fillStyle='#f4b6c8';g.fillRect(0,0,300,18);g.fillStyle='#7ac1f0';g.fillRect(0,92,300,18);g.fillStyle='#d0402a';g.font='900 30px Arial';g.fillText('MR. SCOOPS',16,60);g.fillStyle='#333';g.font='italic 14px Arial';g.fillText('do not chase the truck',18,84);});
@@ -9064,7 +9137,7 @@ function patTick(I,dt){const door={x:I.X(0),z:I.Z(I.d/2-.3)};
  const s=I.stray;if(s&&s.st!=='gone'){const run=s.st==='flee';const tx=run?door.x:s.tx,tz=run?door.z:s.tz;const at=walk(s,tx,tz,run?3.6:1.5,dt);s.t-=dt;
   if(!run&&(at||s.t<=0)&&!s.chaser){const c=patNearest(I,s.pos.x,s.pos.z);if(c){c.prev=c.st;c.st='chase';c.tgt=s;s.chaser=c;sayText(c,pick(PATSHOO),true);}else s.st='flee';}
   if(run&&Math.hypot(s.pos.x-door.x,s.pos.z-door.z)<.7){s.st='gone';s.c.g.visible=false;if(s.chaser){s.chaser.st='return';s.chaser.tgt=null;}s.chaser=null;PTRN.strayT=rand(35,80);}
-  const sw=Math.sin(G.t*Math.max(.1,s.spd)*3.2)*.45*Math.min(1,s.spd);s.c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
+  critterAnim(s.c,dt,s.spd,{mood:run?'scared':null});s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
  else{PTRN.strayT-=dt;if(PTRN.strayT<=0&&patStrays().length&&I.crowd.length&&!G.dlg){patStray(I);}}
  for(const p of I.crowd.slice()){p.sayCD-=dt;
   if(p.st==='leave'){const at=walk(p,door.x,door.z,1.4,dt);patPlace(p,dt,'walk',p.spd);p.t-=dt;if(at||p.t<0||Math.hypot(p.pos.x-door.x,p.pos.z-door.z)<.6){p.h.g.visible=false;if(p.bub)p.bubbleT=0;I.crowd.splice(I.crowd.indexOf(p),1);twnGo(p.res,twnBlock(p.res),true);}continue;}
@@ -10584,7 +10657,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  const npcStep=dt=>{for(const n of NPCS){scheduleCheck(n,!n.blockId);if(n.fight&&n.town)brawlNPC(n,dt);else npcUpdate(n,dt);detNPC(n,dt);if(n.active===false)continue;n.lastSpd=n.spd;n.h.hop=n.hop;const seated=n.sit&&n.mode==='sit';const w0=n.route[n.ri];n.pos.y=seated?((w0&&w0[5])||0):Math.max(0,surfaceY(n.pos.x,n.pos.z,n.pos.y+.1));n.h.g.position.copy(n.pos);n.h.g.rotation.y=n.rot;if(n.rag)continue;ragPrep(n);humanNpcMood(n);animHuman(n.h,dt,n.mode,n.spd,G.t);if(n.fight&&n.town)brawlPose(n);if(n.ragBlend){ragBlendStep(n,dt);continue;}
   const gd=dist(n.pos,goose.pos);const watchR=G.level>=2||G.t-G.lastChaos<6?10+G.level*2:3.5;if(gd<watchR&&n.mode!=='sit'&&!goose.hidden){const rel=angD(n.rot,Math.atan2(goose.pos.x-n.pos.x,goose.pos.z-n.pos.z));n.h.head.rotation.y=lerp(n.h.head.rotation.y,clamp(rel,-1.1,1.1),.12);}else n.h.head.rotation.y*=.9;}};
  {const wm=worldMul(),ns=Math.max(1,Math.ceil(dt*wm/.05)),wdt=dt*wm/ns;for(let si=0;si<ns;si++){npcStep(wdt);townUpdate(wdt);driversUpdate(wdt);wildUpdate(wdt);interiorsTick(wdt);cowsUpdate(wdt);dogUpdate(wdt);carsUpdate(wdt);birdsUpdate(wdt);friendsUpdate(wdt);}}
- fireUpdate(dt);econTick(dt);questTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}farCull(dt);
+ critterTick(dt);fireUpdate(dt);econTick(dt);questTick(dt);if(G.started){respUpdate(dt);heliUpdate(dt);}farCull(dt);
  if(GZ.sirenL&&SAVE.equip.sirenhat){const fl=Math.sin(G.t*14)>0;GZ.sirenL[0].material.emissiveIntensity=fl?3:.2;GZ.sirenL[1].material.emissiveIntensity=fl?.2:3;}
  SLIPPY=OBJS.filter(o=>o.slippery&&!o.gone&&!o.heldBy&&o.pos.y<.25);
  treesUpdate(dt);hydUpdate(dt);boxesUpdate(dt);physUpdate(dt);}

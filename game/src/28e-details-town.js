@@ -103,7 +103,7 @@ DET.slow.push(()=>{if(!WAFF.home||SAVE.det.waffles||G.prison)return;const show=(
   setTimeout(()=>toast('<em>Waffles is home.</em>He walks in like nothing happened. He does not thank you. He does not thank anyone.'),600);WAFF.c.g.visible=false;}});
 DET.tick.push(dt=>{const W=WAFF;if(!W.c||W.state==='home')return;let sp=0;if(W.state==='follow'){const a=goose.h+Math.PI-.9,tx=goose.pos.x+Math.sin(a)*1.6,tz=goose.pos.z+Math.cos(a)*1.6;const d=Math.hypot(tx-W.pos.x,tz-W.pos.z);
   if(d>25){if(G.t>(DET.wWaitCD||0)){DET.wWaitCD=G.t+20;sayText(W,'*sits down*',true);}}else if(d>.5){sp=Math.min(d*2,4.2);W.rot=Math.atan2(tx-W.pos.x,tz-W.pos.z);W.pos.x+=Math.sin(W.rot)*sp*dt;W.pos.z+=Math.cos(W.rot)*sp*dt;}}
- W.c.g.position.set(W.pos.x,0,W.pos.z);W.c.g.rotation.y=W.rot;if(W.c.legs)W.c.legs.forEach((l,i)=>{l.rotation.x=sp?Math.sin(G.t*14+i*Math.PI)*.5:0;});});
+ W.c.g.position.set(W.pos.x,0,W.pos.z);W.c.g.rotation.y=W.rot;critterAnim(W.c,dt,sp?2.2:0);});
 
 // --- ice cream truck (not in winter, not in the rain). The kids hear it from anywhere.
 const ICE=mkTruck(0xf8f4f0,(g)=>{const c=cone(.5,1.1,M(0xd8a55a),0,3.1,-.6,g,10);c.rotation.x=Math.PI;sph(.48,M(0xf4b6c8,{roughness:.5}),0,3.75,-.6,g,12,10);},(g)=>{g.fillStyle='#f8f4f0';g.fillRect(0,0,300,110);g.fillStyle='#f4b6c8';g.fillRect(0,0,300,18);g.fillStyle='#7ac1f0';g.fillRect(0,92,300,18);g.fillStyle='#d0402a';g.font='900 30px Arial';g.fillText('MR. SCOOPS',16,60);g.fillStyle='#333';g.font='italic 14px Arial';g.fillText('do not chase the truck',18,84);});

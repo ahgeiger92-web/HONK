@@ -60,7 +60,7 @@ function patTick(I,dt){const door={x:I.X(0),z:I.Z(I.d/2-.3)};
  const s=I.stray;if(s&&s.st!=='gone'){const run=s.st==='flee';const tx=run?door.x:s.tx,tz=run?door.z:s.tz;const at=walk(s,tx,tz,run?3.6:1.5,dt);s.t-=dt;
   if(!run&&(at||s.t<=0)&&!s.chaser){const c=patNearest(I,s.pos.x,s.pos.z);if(c){c.prev=c.st;c.st='chase';c.tgt=s;s.chaser=c;sayText(c,pick(PATSHOO),true);}else s.st='flee';}
   if(run&&Math.hypot(s.pos.x-door.x,s.pos.z-door.z)<.7){s.st='gone';s.c.g.visible=false;if(s.chaser){s.chaser.st='return';s.chaser.tgt=null;}s.chaser=null;PTRN.strayT=rand(35,80);}
-  const sw=Math.sin(G.t*Math.max(.1,s.spd)*3.2)*.45*Math.min(1,s.spd);s.c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
+  critterAnim(s.c,dt,s.spd,{mood:run?'scared':null});s.c.g.position.set(s.pos.x,0,s.pos.z);s.c.g.rotation.y=s.rot;}
  else{PTRN.strayT-=dt;if(PTRN.strayT<=0&&patStrays().length&&I.crowd.length&&!G.dlg){patStray(I);}}
  for(const p of I.crowd.slice()){p.sayCD-=dt;
   if(p.st==='leave'){const at=walk(p,door.x,door.z,1.4,dt);patPlace(p,dt,'walk',p.spd);p.t-=dt;if(at||p.t<0||Math.hypot(p.pos.x-door.x,p.pos.z-door.z)<.6){p.h.g.visible=false;if(p.bub)p.bubbleT=0;I.crowd.splice(I.crowd.indexOf(p),1);twnGo(p.res,twnBlock(p.res),true);}continue;}

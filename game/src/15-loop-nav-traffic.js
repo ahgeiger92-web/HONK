@@ -95,27 +95,40 @@ const GANGS={pandas:{name:'Trash Pandas',col:0x8d939a,turf:[32,6],leader:null,re
 const PRSHOP=[['spoon','A spoon',6,'Dig. Slowly. Behind the poster in your cell.'],['cutters','Wire cutters',12,'There’s a soft spot in the yard fence on the east side. Then the drain pipe.'],['snack','Contraband snack',2,'Panda currency.'],['cap','Guard’s cap',9,'Guards ignore you for a minute and a half.'],['phone','Smuggled phone',14,'Call in your friends from town. Guards will be busy for a while.'],['schedule','Laundry truck schedule',3,'Information is also contraband.']];
 function pp(x,z){return V(PX+x,0,PZ+z);}
 function pIn(z){return inZ(z,goose.pos.x-PX,goose.pos.z-PZ);}
-/* ---------- critters ---------- */
-function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[];let head;
- if(sp.bird){const b=sph(.24,fur,0,.42,0,g,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,.42,0,g,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
-  head=new THREE.Group();head.position.set(0,.78,.18);g.add(head);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
-  for(const x of [-.08,.08]){const l=new THREE.Group();l.position.set(x,.24,0);g.add(l);cyl(.018,.018,.24,M(sp.bill||0xf2b134),0,-.12,0,l,5);box(.08,.02,.1,M(sp.bill||0xf2b134),0,-.24,.04,l);legs.push(l);}
-  for(const x of [-1,1]){const w=sph(.15,fur,x*.2,.46,-.03,g,10,8);w.scale.set(.35,.7,1.2);}}
- else if(sp.shell){const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,.18,0,g);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.2,0,g,16);rim.scale.z=1.2;
-  head=new THREE.Group();head.position.set(0,.28,.55);g.add(head);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
-  for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]]){const l=new THREE.Group();l.position.set(x,.16,z);g.add(l);cyl(.07,.07,.16,fur,0,-.08,0,l,6);legs.push(l);}}
- else{const L=sp.long||1;const b=sph(.22,fur,0,.36,0,g,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,.36,-.02,g,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
-  const be=sph(.15,bel,0,.3,.05,g,10,8);be.scale.set(.9,.6,1.3*L);
-  head=new THREE.Group();head.position.set(0,.5,.3*L+.06);g.add(head);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
-  if(sp.mask){const m=box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
-  for(const x of [-1,1]){const e=sp.floppy?box(.07,.14,.04,dk,x*.13,-.02,0,head):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,x*.09,.13,-.02,head,6);if(sp.floppy)e.rotation.z=x*.3;else e.rotation.z=-.25*x;}
-  for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]]){const l=new THREE.Group();l.position.set(x,.24,z);g.add(l);cyl(.04,.035,.24,sp.legC?M(sp.legC):fur,0,-.12,0,l,6);legs.push(l);}
-  if(sp.tail==='ringed'){for(let i=0;i<5;i++){const t=cyl(.05,.05,.09,i%2?dk:fur,0,.36+i*.02,-.32*L-i*.08,g,8);t.rotation.x=1.2;}}
-  else if(sp.tail==='bushy'){const t=sph(.13,fur,0,.6,-.32*L,g,10,8);t.scale.set(.8,1.8,.7);t.rotation.x=-.3;}
-  else if(sp.tail==='thin'){const t=cyl(.02,.012,.4,M(sp.tailC||0xe8b0b0),0,.32,-.45*L,g,5);t.rotation.x=1.3;}
-  else if(sp.tail==='curly'){const t=mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.42,-.33*L,g);}
-  else if(sp.tail==='stub'){sph(.05,fur,0,.42,-.31*L,g,6,6);}}
- mergeKids(g);mergeKids(head);const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return {g,legs,head,band};}
+/* ---------- critters ----------
+   A small rig: g → body (the torso; tail, wings hang off it) and g → neck → head (ears hang off the head). Each leg is a hip
+   group (legs[i]; callers may still swing its rotation.x) with a lower leg group (leg.userData.lo) at the knee. critterAnim
+   (15b) walks, breathes and emotes it. Parts are merged per group, so it stays a handful of draw calls. */
+function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind;
+ const grp=(par,x,y,z)=>{const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o;};
+ // a leg: hip at (x,y,z), upper part u long, lower part to the ground; the paw/foot is on the lower group
+ const leg=(x,y,z,r,u,mat,foot)=>{const l=grp(g,x,y,z);cyl(r,r*.92,u+.02,mat,0,-u/2,0,l,6);const lo=grp(l,0,-u,0);const d=y-u;cyl(r*.92,r*.8,d,mat,0,-d/2,0,lo,6);if(foot)foot(lo,d);l.userData.lo=lo;l.userData.len=y;legs.push(l);return l;};
+ if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
+  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
+  const bm=M(sp.bill||0xf2b134);for(const x of [-.08,.08])leg(x,.24,0,.018,.1,bm,(lo,d)=>box(.08,.02,.1,bm,0,-d,.04,lo));
+  for(const x of [-1,1]){const w=grp(body,x*.17,.06,.05);const m=sph(.15,fur,x*.03,-.02,-.08,w,10,8);m.scale.set(.35,.7,1.2);w.userData.s=x;wings.push(w);}
+  tail=grp(body,0,.02,-.26);const tm=cone(.09,.16,fur,0,0,-.06,tail,6);tm.rotation.x=-Math.PI/2-.3;tm.scale.set(1,.35,1);}
+ else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.02,0,body,16);rim.scale.z=1.2;
+  neck=grp(g,0,.24,.42);cyl(.07,.08,.2,fur,0,0,.02,neck,8).rotation.x=Math.PI/2;head=grp(neck,0,.04,.13);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
+  for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]])leg(x,.16,z,.07,.07,fur);
+  tail=grp(body,0,.02,-.5);cone(.04,.12,fur,0,0,-.04,tail,5).rotation.x=-Math.PI/2;}
+ else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
+  const be=sph(.15,bel,0,-.06,.05,body,10,8);be.scale.set(.9,.6,1.3*L);
+  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
+  if(sp.mask){box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
+  for(const x of [-1,1]){const eg=grp(head,x*(sp.floppy?.13:.09),sp.floppy?.04:.1,-.02);const e=sp.floppy?box(.07,.14,.04,dk,0,-.06,0,eg):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,0,(sp.ear||.1)/2-.02,0,eg,6);eg.rotation.z=sp.floppy?x*.3:-.25*x;eg.userData.s=x;eg.userData.z0=eg.rotation.z;ears.push(eg);}
+  const lc=sp.legC?M(sp.legC):fur,paw=(lo,d)=>{const p=sph(.045,lc,0,-d+.02,.02,lo,6,5);p.scale.set(1,.55,1.3);};
+  for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]])leg(x,.24,z,.04,.12,lc,paw);
+  tail=grp(body,0,.04,-.3*L);const t2=grp(tail,0,0,-.1);tail.userData.t2=t2;
+  if(sp.tail==='ringed'){for(let i=0;i<5;i++){const t=cyl(.05,.05,.09,i%2?dk:fur,0,-.02*i,-.06-i*.07,i<2?tail:t2,8);if(i>=2)t.position.z+=.1;t.rotation.x=1.2;}}
+  else if(sp.tail==='bushy'){const t=sph(.13,fur,0,.16,-.04,t2,10,8);t.scale.set(.8,1.8,.7);t.rotation.x=-.3;cyl(.05,.06,.14,fur,0,.04,-.04,tail,6).rotation.x=.6;}
+  else if(sp.tail==='thin'){const t=cyl(.02,.016,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.08,tail,5);t.rotation.x=1.3;const u=cyl(.016,.012,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.06,t2,5);u.rotation.x=1.3;}
+  else if(sp.tail==='curly'){mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.06,-.03,tail);}
+  else if(sp.tail==='stub'){sph(.05,fur,0,.04,0,tail,6,6);}}
+ for(const o of [body,head,tail,tail&&tail.userData.t2,...ears,...wings,neck,...legs,...legs.map(l=>l.userData.lo)])if(o)mergeKids(o);
+ const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+ const spn=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
+ const m={g,legs,head,band,body,neck,tail,ears,wings,kind,sp,spn,ph:Math.random()*6,seed:Math.random()};m.rest={neck:neck.position.clone(),body:body.position.clone()};CRITS.add(m);return m;}
 function mergeKids(grp){const by=new Map();const kids=grp.children.filter(o=>o.isMesh);for(const o of kids){o.updateMatrix();let g=o.geometry.clone();g.applyMatrix4(o.matrix);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[]});by.get(k).geos.push(g);grp.remove(o);}
  for(const {mat,geos} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
