@@ -103,6 +103,25 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .modal h2{margin:0;font:800 18px Inter}
 .modal textarea{width:100%;height:240px;font:12px/1.4 monospace}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.acth{position:absolute;display:flex;align-items:center;gap:10px;width:640px;padding:10px 0 8px;border-bottom:2px solid #3a414b}
+.acth input{font:800 22px Inter;background:transparent;border:1px solid transparent;padding:2px 6px;width:260px}
+.chh{position:absolute;display:flex;align-items:center;gap:6px;width:610px;padding:6px 0}
+.chh input{font:800 16px Inter;background:transparent;border:1px solid transparent;padding:2px 6px;flex:1}
+.acth input:focus,.chh input:focus{border-color:var(--line);background:#111316}
+.chh .n{font-size:12px;color:var(--dim);white-space:nowrap}
+.chh select{padding:3px 4px;font-size:12px}
+.mini{border:1px solid var(--line);background:#262b31;border-radius:6px;padding:2px 7px;font-size:12px;line-height:1.3}
+.mini:hover{background:#2f353c}.mini:disabled{opacity:.3;cursor:default}
+.card .cnav{display:flex;gap:4px;align-items:center;padding:0 12px 8px}
+.card .cnav select{flex:1;padding:2px 4px;font-size:12px}
+.card .qs{color:var(--quest);font-weight:700}
+.tabs{display:flex;gap:4px}.tabs .b{padding:4px 10px}.tabs .b.on{background:#3a414b}
+.nd.t-quest{width:290px}
+.steps{padding:2px 10px 10px;display:grid;gap:4px}
+.step{display:flex;align-items:center;gap:5px}
+.step>span{color:var(--quest);font-weight:800}
+.step input{flex:1;padding:3px 6px;font:13px Inter}
+.steps .b{justify-self:start;padding:3px 9px;font-size:12px;border-color:var(--quest);color:var(--quest)}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
 </style>
 
@@ -159,7 +178,7 @@ async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
- try{for(const id of ids){if(id==='meta')await db.doc('proj/meta').set(P.meta);else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);}
+ try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
 /* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
@@ -169,14 +188,36 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
   try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{}};
-   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
-   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};status('Saved');}else status('Empty project');
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
   catch(e){await new Promise(r=>setTimeout(r,1500));}}
  if(!got){clearTimeout(t);got=true;canWrite=false;fromLocal('Couldn’t reach the saved story. Showing this browser’s copy; changes are not saved. Reload to try again.');}}
 function fromLocal(msg){try{const s=localStorage.getItem('honk-tree');if(s)P=JSON.parse(s);}catch(e){}status(msg);start();}
-function start(){loaded=true;lastSnap=snap();updUndo();render();if(Object.keys(P.scenes).some(id=>!P.meta.pos[id]||new Set(Object.values(P.meta.pos).map(String)).size<Object.keys(P.meta.pos).length)&&canWrite){tidyMap();undo.pop();updUndo();}else toTop();}
+/* ---------- outline: acts > chapters > scenes ----------
+   meta.acts [{id,label}], meta.chs [{id,label,act}] in order, meta.sc {sceneId: chapterId}; meta.order is the scene order.
+   A quest node has steps [{id,text,scene}]; each step has its own scene (scene.quest = {scene,node,step}). */
+function chScenes(cid){return P.meta.order.filter(id=>P.scenes[id]&&P.meta.sc[id]===cid);}
+function chOf(id){return P.meta.chs.find(c=>c.id===P.meta.sc[id]);}
+function actOf(cid){const c=P.meta.chs.find(x=>x.id===cid);return c&&P.meta.acts.find(a=>a.id===c.act);}
+function addStep(sid,n,text){const st={id:uid('q'),text:text||''};n.steps=n.steps||[];n.steps.push(st);
+ const id=uid('s');P.scenes[id]={id,label:text||'New quest step',cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[],quest:{scene:sid,node:n.id,step:st.id}};st.scene=id;
+ P.meta.sc[id]=P.meta.sc[sid];const o=P.meta.order;if(!o.includes(sid))o.push(sid);let at=o.indexOf(sid);
+ o.forEach((x,i)=>{const q=P.scenes[x]&&P.scenes[x].quest;if(q&&q.node===n.id&&x!==id&&i>at)at=i;});o.splice(at+1,0,id);return st;}
+function outlineFix(){const M=P.meta;let changed=false;
+ for(const id in P.scenes)if(!M.order.includes(id))M.order.push(id);
+ if(!M.acts){changed=true;M.acts=[1,2,3].map(i=>({id:'a'+i,label:'Act '+i}));M.chs=[];M.sc={};const byN={};let last=null;
+  for(const id of M.order.filter(x=>P.scenes[x])){const S=P.scenes[id];const m=/^\s*(?:Ch(?:apter)?\s*(\d+)|(Epilogue))\s*·\s*(.*)$/i.exec(S.label||'');let ch=last;
+   if(m){const num=m[2]?99:+m[1];if(!byN[num]){byN[num]={id:uid('c'),label:m[2]?'Epilogue':'Chapter '+num,act:num<=4?'a1':num<=8?'a2':'a3'};M.chs.push(byN[num]);}ch=byN[num];if(m[3])S.label=m[3];}
+   if(!ch){ch={id:uid('c'),label:'Chapter 1',act:'a1'};M.chs.push(ch);}M.sc[id]=ch.id;last=ch;}}
+ M.chs=M.chs||[];M.sc=M.sc||{};
+ for(const id of M.order)if(P.scenes[id]&&!M.chs.some(c=>c.id===M.sc[id])){changed=true;let c=M.chs[M.chs.length-1];if(!c){c={id:uid('c'),label:'Chapter 1',act:M.acts[0].id};M.chs.push(c);}M.sc[id]=c.id;}
+ for(const id of Object.keys(P.scenes))for(const n of P.scenes[id].nodes)if(n.t==='quest'&&!n.steps){changed=true;
+  const ls=String(n.text||'').split('\n').map(x=>x.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean);n.text=ls.shift()||'';n.steps=[];for(const t of ls)addStep(id,n,t);}
+ return changed;}
+let actView='all';
+function start(){loaded=true;const ch=outlineFix();lastSnap=snap();if(ch&&canWrite)markDirty('all');updUndo();render();toTop();}
 
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -188,7 +229,7 @@ $('bImport').onclick=()=>$('fImport').click();
 $('fImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let J;try{J=JSON.parse(await f.text());}catch(err){modal('<h2>That file isn’t a story tree</h2><p class="hint">It couldn’t be read as JSON.</p><div class="row"><button class="b" data-close>OK</button></div>');return;}
  if(!J||J.format!=='honk-story-tree'||!J.meta||!Array.isArray(J.scenes)){modal('<h2>That file isn’t a story tree</h2><p class="hint">Use a file made with Export.</p><div class="row"><button class="b" data-close>OK</button></div>');return;}
  const m=modal(`<h2>Replace everything?</h2><p class="hint">This replaces all ${Object.keys(P.scenes).length} scenes with the ${J.scenes.length} in ${esc(f.name)}. Undo brings them back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Replace</button></div>`);
- m.querySelector('#mOk').onclick=()=>{for(const id in P.scenes)if(!J.scenes.some(s=>s.id===id))deleted.add(id);P={meta:J.meta,scenes:Object.fromEntries(J.scenes.map(s=>[s.id,s]))};view={mode:'map',sid:null};commit('all');m.remove();render();};};
+ m.querySelector('#mOk').onclick=()=>{for(const id in P.scenes)if(!J.scenes.some(s=>s.id===id))deleted.add(id);P={meta:J.meta,scenes:Object.fromEntries(J.scenes.map(s=>[s.id,s]))};outlineFix();view={mode:'map',sid:null};commit('all');m.remove();render();};};
 function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div>${html}</div>`;m.onclick=e=>{if(e.target===m||e.target.closest('[data-close]'))m.remove();};document.body.appendChild(m);return m;}
 
 /* ---------- camera ---------- */
@@ -205,7 +246,7 @@ $('bZo').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1/1.2,r.left+r.w
 function fit(){const els=[...world.querySelectorAll('.nd,.card')];if(!els.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of els){const x=e.offsetLeft,y=e.offsetTop;x0=Math.min(x0,x-50);y0=Math.min(y0,y);x1=Math.max(x1,x+e.offsetWidth+50);y1=Math.max(y1,y+e.offsetHeight+50);}
  const r=cv.getBoundingClientRect(),c=C();c.z=Math.min(1.1,Math.max(.2,Math.min(r.width/(x1-x0),r.height/(y1-y0))*.92));c.x=(r.width-(x1-x0)*c.z)/2-x0*c.z;c.y=Math.max(20,(r.height-(y1-y0)*c.z)/2)-y0*c.z;applyCam();}
 /* show the top of the column at a readable size, centred across */
-function toTop(){const els=[...world.querySelectorAll('.nd,.card')];if(!els.length)return;let x0=1e9,x1=-1e9,y0=1e9;for(const e of els){x0=Math.min(x0,e.offsetLeft-50);x1=Math.max(x1,e.offsetLeft+e.offsetWidth+50);y0=Math.min(y0,e.offsetTop);}
+function toTop(){const els=[...world.querySelectorAll('.nd,.card,.acth,.chh')];if(!els.length)return;let x0=1e9,x1=-1e9,y0=1e9;for(const e of els){x0=Math.min(x0,e.offsetLeft-50);x1=Math.max(x1,e.offsetLeft+e.offsetWidth+50);y0=Math.min(y0,e.offsetTop);}
  const r=cv.getBoundingClientRect(),c=C();c.z=Math.max(.5,Math.min(1,r.width/(x1-x0)));c.x=(r.width-(x1-x0)*c.z)/2-x0*c.z;c.y=30-y0*c.z;applyCam();}
 $('bFit').onclick=fit;
 
@@ -214,7 +255,7 @@ let drag=null;
 cv.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;const pt=e.target.closest('.pt');
  if(pt){e.preventDefault();startConnect(pt,e);return;}
  if(e.target.closest('textarea,input,select,button,.pop'))return;
- const hd=e.target.closest('.nd .hd,.card .hd');
+ const hd=e.target.closest('.nd .hd');
  if(hd){const el=hd.parentElement,[wx,wy]=toWorld(e.clientX,e.clientY);drag={t:'move',el,id:el.dataset.id,ox:wx-el.offsetLeft,oy:wy-el.offsetTop,moved:false};select(el.classList.contains('card')?'card':'node',el.dataset.id);cv.setPointerCapture(e.pointerId);return;}
  const nd=e.target.closest('.nd,.card');if(nd){select(nd.classList.contains('card')?'card':'node',nd.dataset.id);return;}
  if(e.target.closest('.hit'))return;
@@ -311,40 +352,70 @@ function tidy(){if(view.mode==='map')return tidyMap();const S=scene(),els={};for
  put(st.id,0);
  for(const n of S.nodes)if(!seen.has(n.id)&&!(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k!=='f')))put(n.id,0);// anything not joined to the start goes underneath
  commit(view.sid);render();}
-function tidyMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const id in P.scenes)if(!ids.includes(id))ids.push(id);let y=0;
- for(const id of ids){const el=world.querySelector(`.card[data-id="${CSS.escape(id)}"]`);P.meta.pos[id]=[0,y];y+=(el&&el.offsetHeight||150+24*exitsOf(P.scenes[id]).length)+70;}
- P.meta.layout='column';commit('meta');render();toTop();}
+function tidyMap(){render();toTop();}
 $('bTidy').onclick=tidy;
 
 /* ---------- rendering ---------- */
 function render(){closePop();if(!loaded)return;renderSide();renderCrumb();
  for(const e of [...world.children])if(e!==svg)e.remove();
- $('bTidy').title=view.mode==='map'?'Lay the scenes out by where they lead':'Lay this scene out as a tree';
+ $('bTidy').style.display=view.mode==='map'?'none':'';$('bTidy').title='Stack this scene in one column, in reading order';
  const old=cv.querySelector('.empty');if(old)old.remove();
  if(view.mode==='map')renderMap();else renderScene();applyCam();drawEdges();if(sel)select(sel.kind,sel.id);}
-function renderCrumb(){const c=$('crumb');if(view.mode==='map'){c.innerHTML='<span>Story map</span><button class="b" id="bAddScene" title="Add a scene at the bottom of the map">+ Scene</button>';$('bAddScene').onclick=addScene;return;}
- c.innerHTML=`<a id="toMap">Story map</a><span style="color:var(--dim)">›</span><span>${esc(scene().label||'Untitled scene')}</span>`;$('toMap').onclick=()=>{view={mode:'map',sid:null};sel=null;render();};}
+function renderCrumb(){const c=$('crumb'),M=P.meta;
+ if(view.mode==='map'){c.innerHTML=`<span>Story map</span><div class="tabs"><button class="b${actView==='all'?' on':''}" data-act="all">All acts</button>${M.acts.map(a=>`<button class="b${actView===a.id?' on':''}" data-act="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div><button class="b" id="bAddScene" title="Add a scene to the last chapter shown">+ Scene</button>`;
+  $('bAddScene').onclick=()=>addScene();c.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{actView=b.dataset.act;render();toTop();});return;}
+ const ch=chOf(view.sid),act=ch&&actOf(ch.id),S=scene(),q=S.quest&&P.scenes[S.quest.scene];
+ c.innerHTML=`<a id="toMap">Story map</a>${act?`<span style="color:var(--dim)">›</span><a id="toAct">${esc(act.label)}</a>`:''}${ch?`<span style="color:var(--dim)">›</span><span style="color:var(--dim)">${esc(ch.label)}</span>`:''}${q?`<span style="color:var(--dim)">›</span><a id="toQuest" title="The scene that gives this quest">${esc(q.label)}</a>`:''}<span style="color:var(--dim)">›</span><span>${esc(S.label||'Untitled scene')}</span>`;
+ $('toMap').onclick=()=>{view={mode:'map',sid:null};sel=null;render();toTop();};
+ if(act)$('toAct').onclick=()=>{actView=act.id;view={mode:'map',sid:null};sel=null;render();toTop();};
+ if(q)$('toQuest').onclick=()=>openScene(S.quest.scene);}
 function exitsOf(S){return S.nodes.filter(n=>n.t==='end');}
-function renderMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const id in P.scenes)if(!ids.includes(id))ids.push(id);
- if(!ids.length){const d=document.createElement('div');d.className='empty';d.innerHTML='<div><h2>No scenes yet</h2><p class="hint">A scene is one conversation. Each ending you write inside it becomes an exit here, which you drag to the scene it leads to.</p><button class="b y" id="bFirst">Add the first scene</button></div>';cv.appendChild(d);$('bFirst').onclick=addScene;return;}
- ids.forEach((id,i)=>{const S=P.scenes[id];const pos=P.meta.pos[id]||(P.meta.pos[id]=[(i%4)*300,Math.floor(i/4)*240]);
-  const lines=S.nodes.filter(n=>n.t==='line'||n.t==='goose').length,cast=S.cast.map(castOf).filter(Boolean);
-  const ex=exitsOf(S);const el=document.createElement('div');el.className='card';el.dataset.id=id;el.style.left=pos[0]+'px';el.style.top=pos[1]+'px';
-  el.innerHTML=`<i class="pt pu" data-p="top"></i><div class="hd"><input value="${esc(S.label)}" aria-label="Scene label"></div><div class="meta">${lines} line${lines===1?'':'s'} · ${S.nodes.filter(n=>SIDE(n.t)).length} props, actions & quests</div>
-   <div class="dots">${cast.map(c=>`<i style="--c:${esc(c.color)}" title="${esc(c.name)}"></i>`).join('')}</div>
-   <div class="ex">${ex.length?ex.map(n=>`<div>${esc(n.text||'Ending')}<i class="pt" data-p="ex:${esc(n.id)}" data-exit="${esc(n.id)}"></i></div>`).join(''):'<div class="none">No endings yet: add one inside the scene.</div>'}</div>
-   <button class="b open">Open scene</button>`;
-  world.appendChild(el);const inp=el.querySelector('input');inp.onchange=()=>{S.label=inp.value;commit(id);};el.querySelector('.open').onclick=()=>openScene(id);el.ondblclick=e=>{if(!e.target.closest('input'))openScene(id);};});
- const a=document.createElement('button');a.className='b';a.textContent='+ Scene';a.style.cssText='position:absolute';const mx=Math.max(0,...ids.map(id=>P.meta.pos[id][0])),my=Math.max(0,...ids.map(id=>P.meta.pos[id][1]));a.style.left=(mx+300)+'px';a.style.top=(my)+'px';a.onclick=addScene;world.appendChild(a);}
+function card(id,i,n,cid){const S=P.scenes[id],M=P.meta;
+ const lines=S.nodes.filter(x=>x.t==='line'||x.t==='goose').length,cast=S.cast.map(castOf).filter(Boolean),ex=exitsOf(S),q=S.quest&&P.scenes[S.quest.scene];
+ const el=document.createElement('div');el.className='card';el.dataset.id=id;
+ el.innerHTML=`<i class="pt pu" data-p="top"></i><div class="hd"><input value="${esc(S.label)}" aria-label="Scene name"></div>
+  <div class="meta">Scene ${i+1}${q?` · <span class="qs">quest step from “${esc(q.label)}”</span>`:''}<br>${lines} line${lines===1?'':'s'} · ${S.nodes.filter(x=>SIDE(x.t)).length} props, actions & quests</div>
+  <div class="dots">${cast.map(c=>`<i style="--c:${esc(c.color)}" title="${esc(c.name)}"></i>`).join('')}</div>
+  <div class="cnav"><button class="mini" data-a="up" title="Move up"${i?'':' disabled'}>▲</button><button class="mini" data-a="dn" title="Move down"${i<n-1?'':' disabled'}>▼</button><select data-a="mv" title="Move to another chapter">${M.chs.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc((M.acts.find(a=>a.id===c.act)||{}).label||'')} · ${esc(c.label)}</option>`).join('')}</select></div>
+  <div class="ex">${ex.length?ex.map(x=>`<div>${esc(x.text||'Ending')}<i class="pt" data-p="ex:${esc(x.id)}" data-exit="${esc(x.id)}"></i></div>`).join(''):'<div class="none">No endings yet: add one inside the scene.</div>'}</div>
+  <button class="b open">Open scene</button>`;
+ const inp=el.querySelector('input');inp.onchange=()=>{S.label=inp.value;commit(id);};
+ el.querySelector('.open').onclick=()=>openScene(id);el.ondblclick=e=>{if(!e.target.closest('input,select,button'))openScene(id);};
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;const ids=chScenes(cid),k=ids.indexOf(id),o=M.order;
+  const other=b.dataset.a==='up'?ids[k-1]:b.dataset.a==='dn'?ids[k+1]:null;if(!other)return;const a1=o.indexOf(id),a2=o.indexOf(other);o[a1]=other;o[a2]=id;commit('meta');render();};
+ el.querySelector('[data-a="mv"]').onchange=e=>{const to=e.target.value;M.sc[id]=to;const o=M.order;o.splice(o.indexOf(id),1);const ids=chScenes(to).filter(x=>x!==id);o.splice(ids.length?o.indexOf(ids[ids.length-1])+1:o.length,0,id);commit('meta');render();};
+ return el;}
+function renderMap(){const M=P.meta;let y=0;
+ const put=(el,x)=>{el.style.left=x+'px';el.style.top=y+'px';world.appendChild(el);y+=el.offsetHeight;};
+ for(const a of M.acts.filter(a=>actView==='all'||actView===a.id)){const h=document.createElement('div');h.className='acth';
+  h.innerHTML=`<input value="${esc(a.label)}" aria-label="Act name"><button class="b" data-a="addch">+ Chapter</button>`;put(h,0);y+=24;
+  h.querySelector('input').onchange=e=>{a.label=e.target.value||a.label;commit('meta');render();};h.querySelector('[data-a="addch"]').onclick=()=>addChapter(a.id);
+  const chs=M.chs.filter(c=>c.act===a.id);
+  if(!chs.length){const d=document.createElement('div');d.className='chh';d.innerHTML='<span class="hint">No chapters yet. Press “+ Chapter”.</span>';put(d,30);y+=30;}
+  chs.forEach((c,ci)=>{const ids=chScenes(c.id),ch=document.createElement('div');ch.className='chh';
+   ch.innerHTML=`<input value="${esc(c.label)}" aria-label="Chapter name"><span class="n">${ids.length} scene${ids.length===1?'':'s'}</span><button class="b" data-a="addsc">+ Scene</button><button class="mini" data-a="up" title="Move chapter up"${ci?'':' disabled'}>▲</button><button class="mini" data-a="dn" title="Move chapter down"${ci<chs.length-1?'':' disabled'}>▼</button><select data-a="act" title="Move chapter to another act">${M.acts.map(x=>`<option value="${esc(x.id)}"${x.id===a.id?' selected':''}>${esc(x.label)}</option>`).join('')}</select><button class="mini" data-a="del" title="Delete chapter">×</button>`;
+   put(ch,30);y+=16;
+   ch.querySelector('input').onchange=e=>{c.label=e.target.value||c.label;commit('meta');render();};
+   ch.querySelector('[data-a="act"]').onchange=e=>{c.act=e.target.value;M.chs.splice(M.chs.indexOf(c),1);M.chs.push(c);commit('meta');render();};
+   ch.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const k=b.dataset.a;
+    if(k==='addsc')addScene(c.id);
+    else if(k==='up'||k==='dn'){const o=chs[ci+(k==='up'?-1:1)],i1=M.chs.indexOf(c),i2=M.chs.indexOf(o);M.chs[i1]=o;M.chs[i2]=c;commit('meta');render();}
+    else if(k==='del'){if(ids.length){modal(`<h2>“${esc(c.label)}” still has scenes</h2><p class="hint">Move its ${ids.length} scene${ids.length>1?'s':''} to another chapter, or delete them, first.</p><div class="row"><button class="b" data-close>OK</button></div>`);return;}
+     M.chs.splice(M.chs.indexOf(c),1);commit('meta');render();}};
+   ids.forEach((id,i)=>{put(card(id,i,ids.length,c.id),60);y+=40;});y+=24;});
+  y+=50;}}
+function addChapter(act){const M=P.meta,c={id:uid('c'),label:'Chapter '+(M.chs.length+1),act};const last=M.chs.map(x=>x.act).lastIndexOf(act);M.chs.splice(last<0?M.chs.length:last+1,0,c);actView=actView==='all'?'all':act;commit('meta');render();
+ const inp=world.querySelector('.chh:last-of-type input');const all=[...world.querySelectorAll('.chh input')].find(i=>i.value===c.label);if(all){const cc=C(),r=cv.getBoundingClientRect();cc.y=r.height*.35-all.parentElement.offsetTop*cc.z;applyCam();all.focus();all.select();}}
+function addScene(cid){const M=P.meta;
+ if(!cid){const acts=actView==='all'?M.acts.map(a=>a.id):[actView];const cs=M.chs.filter(c=>acts.includes(c.act));cid=cs.length?cs[cs.length-1].id:null;}
+ if(!cid){const c={id:uid('c'),label:'Chapter '+(M.chs.length+1),act:actView==='all'?M.acts[0].id:actView};M.chs.push(c);cid=c.id;}
+ const id=uid('s');P.scenes[id]={id,label:'New scene',cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[]};M.sc[id]=cid;
+ const ids=chScenes(cid),o=M.order;o.splice(ids.length?o.indexOf(ids[ids.length-1])+1:o.length,0,id);
+ commit([id,'meta']);render();
+ const el=world.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(el){const c=C(),r=cv.getBoundingClientRect();c.y=r.height*.35-el.offsetTop*c.z;applyCam();const inp=el.querySelector('input');inp.focus();inp.select();}select('card',id);}
 function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>typeof n.x!=='number'||typeof n.y!=='number')||new Set(S.nodes.map(n=>n.x+','+n.y)).size<S.nodes.length*.7){tidy();undo.pop();updUndo();}toTop();}}// the first stacking isn't an undo step
-function addScene(){const id=uid('s'),n=P.meta.order.length+1;P.scenes[id]={id,label:'Scene '+n,cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[]};P.meta.order.push(id);
- /* the new scene goes at the bottom of the column; the map scrolls to it and its name is ready to type */
- let bot=-1e9,bx=0;for(const k of P.meta.order){const p=P.meta.pos[k];if(k===id||!p)continue;const el=world.querySelector(`.card[data-id="${CSS.escape(k)}"]`);const b=p[1]+(el?el.offsetHeight:200);if(b>bot){bot=b;bx=p[0];}}
- P.meta.pos[id]=bot>-1e9?[bx,bot+70]:[0,0];commit([id,'meta']);render();
- const c=C(),r=cv.getBoundingClientRect();c.y=r.height*.35-P.meta.pos[id][1]*c.z;applyCam();
- const inp=world.querySelector(`.card[data-id="${CSS.escape(id)}"] input`);if(inp){inp.focus();inp.select();}select('card',id);}
 function askDeleteScene(id){const S=P.scenes[id];const m=modal(`<h2>Delete “${esc(S.label)}”?</h2><p class="hint">Its ${S.nodes.length-1} nodes and its links on the map go too. Undo brings it back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Delete scene</button></div>`);
- m.querySelector('#mOk').onclick=()=>{delete P.scenes[id];deleted.add(id);P.meta.order=P.meta.order.filter(x=>x!==id);delete P.meta.pos[id];P.meta.links=P.meta.links.filter(l=>l.from!==id&&l.to!==id);commit('meta');m.remove();render();};}
+ m.querySelector('#mOk').onclick=()=>{delete P.scenes[id];deleted.add(id);P.meta.order=P.meta.order.filter(x=>x!==id);delete P.meta.pos[id];delete P.meta.sc[id];P.meta.links=P.meta.links.filter(l=>l.from!==id&&l.to!==id);commit('meta');m.remove();render();};}
 
 function renderScene(){const S=scene();
  for(const n of S.nodes){const el=document.createElement('div');el.dataset.id=n.id;el.className='nd t-'+n.t;el.style.left=(n.x||0)+'px';el.style.top=(n.y||0)+'px';
@@ -355,7 +426,8 @@ function renderScene(){const S=scene();
   if(n.t==='start')body=`<div class="hint" style="padding:8px 11px">${esc(S.label)}</div>`;
   else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div>`;
    if(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k==='c'))extra+=`<div class="opt"><label><input type="checkbox" data-a="tog"${n.tog?' checked':''}> at the same time as the one before</label></div>`;
-   body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name and objective…'}">${esc(n.text)}</textarea>`;}
+   body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name…'}">${esc(n.text)}</textarea>`;
+   if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
   if(n.t!=='start')ports+='<i class="pt pu" data-p="top"></i>';
   if(n.t!=='end'&&!SIDE(n.t))ports+='<i class="pt pd" data-p="bot"></i>';
   if(n.t==='line'||n.t==='goose')ports+='<i class="pt L" data-p="L"></i><i class="pt R" data-p="R"></i><button class="add L" data-a="addL" title="Prop, action or quest just before this line">+</button><button class="add R" data-a="addR" title="Prop, action or quest just after this line">+</button>';
@@ -366,8 +438,18 @@ function renderScene(){const S=scene();
    ta.oninput=()=>{if(!pushed){pushed=true;undo.push(lastSnap);redo.length=0;updUndo();}n.text=ta.value;fitT();drawEdges();lastSnap=snap();markDirty(view.sid);if(n.t==='end')renderSideSoon();};ta.onblur=()=>{pushed=false;};}
   el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
    if(a==='del'){select('node',n.id);delSel();}else if(a==='line')addFlow(n.id,'line');else if(a==='goose')addFlow(n.id,'goose');else if(a==='end')addFlow(n.id,'end');
-   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='who')whoPop(n,b);};
-  el.onchange=e=>{const a=e.target.dataset.a;if(a==='mode'){n.mode=e.target.value;commit(view.sid);}if(a==='tog'){n.tog=e.target.checked;commit(view.sid);}};}
+   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='who')whoPop(n,b);
+   else if(a==='sadd'){const st=addStep(view.sid,n,'');commit([view.sid,st.scene,'meta']);render();const i=world.querySelector(`[data-step="${CSS.escape(st.id)}"] input`);if(i)i.focus();}
+   else if(a==='sopen'||a==='sdel'){const st=(n.steps||[]).find(x=>x.id===b.closest('.step').dataset.step);if(!st)return;
+    if(a==='sopen'){if(P.scenes[st.scene])openScene(st.scene);return;}
+    n.steps=n.steps.filter(x=>x!==st);const T=P.scenes[st.scene],ds=[view.sid];
+    if(T&&T.nodes.length<=1){delete P.scenes[T.id];deleted.add(T.id);P.meta.order=P.meta.order.filter(x=>x!==T.id);delete P.meta.sc[T.id];ds.push('meta');}/* an empty step scene goes with it; one you've written in stays */
+    else if(T){delete T.quest;ds.push(T.id);}
+    commit(ds);render();}};
+  el.onchange=e=>{const a=e.target.dataset.a;if(a==='mode'){n.mode=e.target.value;commit(view.sid);}
+   if(a==='stext'){const st=(n.steps||[]).find(x=>x.id===e.target.closest('.step').dataset.step);if(!st)return;const T=P.scenes[st.scene],ds=[view.sid];
+    if(T&&(T.label===st.text||T.label==='New quest step'||!T.label)){T.label=e.target.value||'New quest step';ds.push(T.id);}/* the step's scene keeps its name in step until you rename the scene */
+    st.text=e.target.value;commit(ds);}if(a==='tog'){n.tog=e.target.checked;commit(view.sid);}};}
  if(S.nodes.length===1){const d=document.createElement('div');d.className='empty';d.innerHTML='<div><h2>Start the conversation</h2><p class="hint">Add the characters in this scene on the left, then hover the Start node and press “+ Line”.</p></div>';cv.appendChild(d);}}
 let sideT=0;function renderSideSoon(){clearTimeout(sideT);sideT=setTimeout(renderSide,400);}
 function whoPop(n,btn){closePop();const S=scene();pop=document.createElement('div');pop.className='pop';const list=S.cast.map(castOf).filter(Boolean);
