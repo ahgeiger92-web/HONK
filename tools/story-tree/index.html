@@ -169,7 +169,7 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
   try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{}};
-   for(const x of q.docs){const v=x.data();if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
    if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
