@@ -133,6 +133,9 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .locrow input{flex:1;min-width:180px}
 .loc{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0 6px}
 .loc b{color:var(--quest)}
+/*ga*/.nd .ga{display:flex;align-items:center;gap:6px;padding:0 11px 8px;font-size:12px}
+.nd .ga select{flex:1;min-width:0;font:inherit;font-size:12px;padding:3px 5px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.nd .ga .mini{flex:none}
 .card .lc{color:#9ad1ff}
 .step .mini.set{border-color:var(--quest);color:var(--quest)}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
@@ -144,6 +147,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   <div class="crumb" id="crumb"></div>
   <span class="sp"></span>
   <span id="status">Loading…</span>
+  <button class="b" id="bGoose" title="Pose the goose and make its reactions">🪿 Goose studio</button>
   <button class="b" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button class="b" id="bImport">Import</button>
@@ -168,14 +172,14 @@ const FLOW=t=>t==='line'||t==='goose'||t==='end'||t==='start';
 const PALETTE=['#4b6fd6','#d94f7a','#3f9b4b','#b5651d','#c2185b','#546e7a','#c62828','#0d47a1','#5c6bc0','#7cb342','#8d6e63','#ad1457','#00897b','#6d4c41'];
 
 /* ---------- state ---------- */
-let P={meta:{v:1,cast:[],links:[],pos:{},order:[]},scenes:{}};
+let P={meta:{v:1,cast:[],links:[],pos:{},order:[]},scenes:{},anims:{}};
 let view={mode:'map',sid:null},cam={map:{x:60,y:40,z:.85},scene:{}};
 let sel=null;// {kind:'node'|'edge'|'card'|'link', id}
 const undo=[],redo=[];let lastSnap='';
 function snap(){return JSON.stringify(P);}
 function commit(dirty){const s=lastSnap;if(s){undo.push(s);if(undo.length>80)undo.shift();redo.length=0;}lastSnap=snap();markDirty(dirty);updUndo();}
 function updUndo(){$('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;}
-function restore(s){P=JSON.parse(s);lastSnap=s;if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
+function restore(s){P=JSON.parse(s);P.anims=P.anims||{};lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
 $('bUndo').onclick=()=>{if(!undo.length)return;redo.push(snap());restore(undo.pop());updUndo();};
 $('bRedo').onclick=()=>{if(!redo.length)return;undo.push(snap());restore(redo.pop());updUndo();};
 const castOf=id=>P.meta.cast.find(c=>c.id===id);
@@ -185,13 +189,13 @@ const nodeOf=(S,id)=>S.nodes.find(n=>n.id===id);
 /* ---------- saving: the artifact's database, else this browser ---------- */
 let db=null,dirty=new Set(),saveT=0,canWrite=true,loaded=false;
 function status(t){$('status').textContent=t;}
-function markDirty(d){if(!d)return;if(d==='all'){dirty.add('meta');for(const k in P.scenes)dirty.add(k);}else for(const k of [].concat(d))dirty.add(k);clearTimeout(saveT);status('Unsaved changes');saveT=setTimeout(flush,900);}
+function markDirty(d){if(!d)return;if(d==='all'){dirty.add('meta');for(const k in P.scenes)dirty.add(k);for(const k in P.anims||{})dirty.add(k);}else for(const k of [].concat(d))dirty.add(k);clearTimeout(saveT);status('Unsaved changes');saveT=setTimeout(flush,900);}
 const deleted=new Set();
 async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());}catch(e){}
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
- try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);}
+ try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
 /* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
@@ -200,9 +204,9 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  let d=null;try{d=window.claude&&claude.use?await claude.use('db'):null;}catch(e){d=null;}
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
-  try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{}};
-   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
-   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
+  try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{},anims:{}};
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
   catch(e){await new Promise(r=>setTimeout(r,1500));}}
@@ -230,11 +234,19 @@ function outlineFix(){const M=P.meta;let changed=false;
   const ls=String(n.text||'').split('\n').map(x=>x.replace(/^\s*[-•*\d.)]+\s*/,'').trim()).filter(Boolean);n.text=ls.shift()||'';n.steps=[];for(const t of ls)addStep(id,n,t);}
  return changed;}
 let actView='all';
-function start(){loaded=true;const ch=outlineFix();lastSnap=snap();if(ch&&canWrite)markDirty('all');updUndo();render();toTop();}
+function start(){loaded=true;P.anims=P.anims||{};const ch=outlineFix();lastSnap=snap();if(ch&&canWrite)markDirty('all');updUndo();render();toTop();}
 
+/* ---------- Goose studio (studio.js, loaded the first time it's opened) ---------- */
+window.HT={get P(){return P;},commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,del:id=>{delete P.anims[id];deleted.add(id);},undo:()=>$('bUndo').click(),redo:()=>$('bRedo').click(),
+ undoState:()=>({u:undo.length,r:redo.length}),onClose:()=>render(),openNode:(sid,nid)=>{if(!P.scenes[sid])return;openScene(sid);select('node',nid);const e=world.querySelector(`[data-id="${CSS.escape(nid)}"]`);if(e){const c=C(),r=cv.getBoundingClientRect();c.y=r.height/3-e.offsetTop*c.z;applyCam();drawEdges();}}};
+let studioP=null;
+function openStudio(id){if(!loaded)return;if(window.GooseStudio){GooseStudio.open(id);return;}
+ status('Opening the Goose studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+ studioP.then(()=>{status('Saved');GooseStudio.open(id);},()=>{studioP=null;status('Couldn’t open the Goose studio. Check your connection.');});}
+$('bGoose').onclick=()=>openStudio();
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
- const out=JSON.stringify({format:'honk-story-tree',v:1,exported:d.toISOString(),meta:P.meta,scenes:P.meta.order.map(id=>P.scenes[id]).filter(Boolean).concat(Object.values(P.scenes).filter(s=>!P.meta.order.includes(s.id)))},null,1);
+ const out=JSON.stringify({format:'honk-story-tree',v:1,exported:d.toISOString(),meta:P.meta,scenes:P.meta.order.map(id=>P.scenes[id]).filter(Boolean).concat(Object.values(P.scenes).filter(s=>!P.meta.order.includes(s.id))),anims:Object.values(P.anims||{})},null,1);
  let dl=null;try{dl=await claude.use('downloads');}catch(e){}
  if(dl){try{await dl.save({filename:f,data:out});status('Exported '+f);return;}catch(e){if(e&&e.code==='declined')return;}}
  modal(`<h2>Export</h2><p class="hint">Downloads aren't available here. Copy this text into a file named ${esc(f)}.</p><textarea readonly>${esc(out)}</textarea><div class="row"><button class="b" data-close>Close</button></div>`);};
@@ -242,7 +254,7 @@ $('bImport').onclick=()=>$('fImport').click();
 $('fImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let J;try{J=JSON.parse(await f.text());}catch(err){modal('<h2>That file isn’t a story tree</h2><p class="hint">It couldn’t be read as JSON.</p><div class="row"><button class="b" data-close>OK</button></div>');return;}
  if(!J||J.format!=='honk-story-tree'||!J.meta||!Array.isArray(J.scenes)){modal('<h2>That file isn’t a story tree</h2><p class="hint">Use a file made with Export.</p><div class="row"><button class="b" data-close>OK</button></div>');return;}
  const m=modal(`<h2>Replace everything?</h2><p class="hint">This replaces all ${Object.keys(P.scenes).length} scenes with the ${J.scenes.length} in ${esc(f.name)}. Undo brings them back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Replace</button></div>`);
- m.querySelector('#mOk').onclick=()=>{for(const id in P.scenes)if(!J.scenes.some(s=>s.id===id))deleted.add(id);P={meta:J.meta,scenes:Object.fromEntries(J.scenes.map(s=>[s.id,s]))};outlineFix();view={mode:'map',sid:null};commit('all');m.remove();render();};};
+ m.querySelector('#mOk').onclick=()=>{for(const id in P.scenes)if(!J.scenes.some(s=>s.id===id))deleted.add(id);const an=Array.isArray(J.anims)?Object.fromEntries(J.anims.map(a=>[a.id,a])):(P.anims||{});for(const id in P.anims||{})if(!an[id])deleted.add(id);P={meta:J.meta,scenes:Object.fromEntries(J.scenes.map(s=>[s.id,s])),anims:an};outlineFix();view={mode:'map',sid:null};commit('all');m.remove();render();};};
 /* ---------- locations: tap the town map ----------
    townmap.webp is the game's own full map of Westhaven, captured whole; MAPB is the world area it shows (x east, z south, metres),
    so a tap becomes the same x,z the game uses for waypoints. PLACES are the game's named buildings and landmarks, to name the spot. */
@@ -323,7 +335,7 @@ function finishConnect(d,to){if(to===d.from)return;
 /* ---------- selection and keys ---------- */
 function select(kind,id){sel=kind?{kind,id}:null;for(const e of world.querySelectorAll('.on'))e.classList.remove('on');if(!sel)return;
  if(kind==='node'||kind==='card'){const el=world.querySelector(`[data-id="${CSS.escape(id)}"]`);if(el)el.classList.add('on');}else{const el=svg.querySelector(`.edge[data-id="${CSS.escape(id)}"]`);if(el)el.classList.add('on');}}
-document.addEventListener('keydown',e=>{const inText=e.target.closest&&e.target.closest('textarea,input,select');
+document.addEventListener('keydown',e=>{if(document.body.classList.contains('gs-on'))return;const inText=e.target.closest&&e.target.closest('textarea,input,select');
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!inText){e.preventDefault();(e.shiftKey?$('bRedo'):$('bUndo')).click();return;}
  if((e.key==='Delete'||e.key==='Backspace')&&!inText&&sel){e.preventDefault();delSel();}
  if(e.key==='Escape'){closePop();select(null);}});
@@ -468,6 +480,8 @@ function renderScene(){const S=scene();
   else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div>`;
    if(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k==='c'))extra+=`<div class="opt"><label><input type="checkbox" data-a="tog"${n.tog?' checked':''}> at the same time as the one before</label></div>`;
    body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name…'}">${esc(n.text)}</textarea>`;
+   if(n.t==='line'||n.t==='goose'){const an=Object.values(P.anims||{}).sort((a,b)=>String(a.name).localeCompare(b.name));
+    body+=`<div class="ga"><span title="What the goose does while this plays">🪿</span><select data-a="anim" aria-label="Goose reaction"><option value="">${n.t==='line'?'Goose reaction…':'Goose animation…'}</option>${an.map(a=>`<option value="${esc(a.id)}"${n.anim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.anim&&!P.anims[n.anim]?'<option selected value="'+esc(n.anim)+'">(deleted)</option>':''}</select>${n.anim&&P.anims[n.anim]?'<button class="mini" data-a="aopen" title="Edit it in the Goose studio">✎</button>':''}</div>`;}
    if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini${st.loc?' set':''}" data-a="sloc" title="${st.loc?'Location: '+locText(st.loc):'Set location'}">📍</button><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
   if(n.t!=='start')ports+='<i class="pt pu" data-p="top"></i>';
   if(n.t!=='end'&&!SIDE(n.t))ports+='<i class="pt pd" data-p="bot"></i>';
@@ -479,7 +493,7 @@ function renderScene(){const S=scene();
    ta.oninput=()=>{if(!pushed){pushed=true;undo.push(lastSnap);redo.length=0;updUndo();}n.text=ta.value;fitT();drawEdges();lastSnap=snap();markDirty(view.sid);if(n.t==='end')renderSideSoon();};ta.onblur=()=>{pushed=false;};}
   el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
    if(a==='del'){select('node',n.id);delSel();}else if(a==='line')addFlow(n.id,'line');else if(a==='goose')addFlow(n.id,'goose');else if(a==='end')addFlow(n.id,'end');
-   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='who')whoPop(n,b);
+   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='aopen')openStudio(n.anim);else if(a==='who')whoPop(n,b);
    else if(a==='sadd'){const st=addStep(view.sid,n,'');commit([view.sid,st.scene,'meta']);render();const i=world.querySelector(`[data-step="${CSS.escape(st.id)}"] input`);if(i)i.focus();}
    else if(a==='sloc'){const st=(n.steps||[]).find(x=>x.id===b.closest('.step').dataset.step);if(!st)return;const sid=view.sid;
     pickLocation(st.loc,'Where does the goose go for “'+(st.text||'this step')+'”?',l=>{const T=P.scenes[st.scene],ds=[sid];if(l)st.loc=l;else delete st.loc;
@@ -491,6 +505,7 @@ function renderScene(){const S=scene();
     else if(T){delete T.quest;ds.push(T.id);}
     commit(ds);render();}};
   el.onchange=e=>{const a=e.target.dataset.a;if(a==='mode'){n.mode=e.target.value;commit(view.sid);}
+   if(a==='anim'){if(e.target.value)n.anim=e.target.value;else delete n.anim;commit(view.sid);render();}
    if(a==='stext'){const st=(n.steps||[]).find(x=>x.id===e.target.closest('.step').dataset.step);if(!st)return;const T=P.scenes[st.scene],ds=[view.sid];
     if(T&&(T.label===st.text||T.label==='New quest step'||!T.label)){T.label=e.target.value||'New quest step';ds.push(T.id);}/* the step's scene keeps its name in step until you rename the scene */
     st.text=e.target.value;commit(ds);}if(a==='tog'){n.tog=e.target.checked;commit(view.sid);}};}
