@@ -88,13 +88,20 @@ function makeHuman(o){
  if(o.collarTab){cyl(.066,.066,.035,M(0x111111),0,hipY+.66,0,root,16);box(.03,.028,.008,M(0xffffff),0,hipY+.66,.066,root);}
  if(o.lanyard){const l=mesh(new THREE.TorusGeometry(.1,.006,6,18,Math.PI),M(0x2e6fd6),0,hipY+.53,fz(.2)-.01,root);l.rotation.z=Math.PI;box(.06,.08,.006,M(0xf4f4f4),0,hipY+.42,fz(.1)+.005,root);}
  if(o.badge)box(.04,.045,.008,M(0xd4a62a,{metalness:1,roughness:.3}),.09,hipY+.48,fz(.15),root);
+ // spine, neck and ankles: the chest bends over the hips, the head sits on a neck, the feet flex. Everything on the
+ // upper body moves to the chest (or the neck), shoes move to the ankles. Built at rest, so nothing visibly moves.
+ const chest=new THREE.Group(),neck=new THREE.Group();chest.position.y=hipY+.18;root.add(chest);neck.position.y=.44;chest.add(neck);root.updateMatrixWorld(true);
+ for(const x of [...root.children])if(x!==chest&&x.isMesh&&x.position.y>hipY+.24)chest.attach(x);
+ for(const ar of arms)chest.attach(ar.sh);neck.attach(head);
+ for(const l of legs){const ft=new THREE.Group();ft.position.y=-.37;l.knee.add(ft);l.knee.updateMatrixWorld(true);for(const x of [...l.knee.children])if(x!==ft&&x.isMesh&&x.position.y<-.34)ft.attach(x);l.foot=ft;}
  g.scale.setScalar((o.scale||1)*B.ht);
  g.traverse(x=>{if(x.isMesh){x.castShadow=true;x.userData.proc=true;}});
- humanMerge(g);scene.add(g);const h={g,root,legs,arms,head,ph:Math.random()*6,slipK:0};
+ humanMerge(g);scene.add(g);const h={g,root,chest,neck,legs,arms,head,ph:Math.random()*6,slipK:0};
  if(F)figAttach(h,o,{hipY,bT,bA,bL,zs,TP,tr,waistR,shoulderX,B,hipX:.1*Math.max(1,bT*.95),shoeType,faceCell:FIG.faceCells[o.mood||'grump'][Math.floor(hs*997)%2]});
  return h;
 }
-function animHuman(h,dt,mode,spd,t){
+function animHuman(h,dt,mode,spd,t){humanUndo(h);animHumanBase(h,dt,mode,spd,t);humanLife(h,dt,mode,spd,t);}
+function animHumanBase(h,dt,mode,spd,t){
  const a=clamp(spd/1.5,0,1.7);h.ph+=dt*(spd*4.4);
  const L=h.legs,A=h.arms;h.root.rotation.x=0;h.root.rotation.z=0;h.cheerT=Math.max(0,(h.cheerT||0)-dt);
  if(mode==='slip'){const k=h.slipK||0;h.root.rotation.x=-1.45*k;h.root.position.y=.14*k;L[0].hip.rotation.x=L[1].hip.rotation.x=-.6*k;L[0].knee.rotation.x=L[1].knee.rotation.x=.3*k;for(const ar of A){ar.sh.rotation.set(-2.6*k,0,0);ar.el.rotation.x=-.2;}return;}

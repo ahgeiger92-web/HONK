@@ -1,4 +1,4 @@
-/* Goose studio: pose the game's goose and make short animations.
+/* Studio: pose the game's goose (and its people, see PJOINTS) and make short animations.
    An animation lives in the Story Tree's database next to the scenes, as proj/<id>:
    {id, anim:true, name, len (seconds), loop, keys:[{t, ease:'smooth'|'linear'|'snap', p:POSE}]}
    POSE = {b:{Bone:[x,y,z]}, w:{L:WING,R:WING}, lift, fwd}
@@ -12,7 +12,7 @@
 (function(){
 const HT=window.HT,esc=HT.esc;
 const CDN3='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',EX='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
-const JOINTS=[
+const GJOINTS=[
  {g:'Head and neck'},
  {id:'Head',n:'Head'},{id:'Jaw',n:'Beak',jaw:true},{id:'NeckUpper',n:'Upper neck'},{id:'Neck',n:'Lower neck'},
  {g:'Body'},
@@ -20,22 +20,83 @@ const JOINTS=[
  {g:'Legs'},
  {id:'LegR',n:'Left thigh'},{id:'ShinR',n:'Left knee'},{id:'FootR',n:'Left foot'},
  {id:'LegL',n:'Right thigh'},{id:'ShinL',n:'Right knee'},{id:'FootL',n:'Right foot'}];/* the rig's L legs sit on the goose's right (-x; it faces +z) */
-const JN=Object.fromEntries(JOINTS.filter(j=>j.id).map(j=>[j.id,j]));
-const AX=[['Nod','up','down'],['Turn','its right','its left'],['Tilt','its left','its right']];
+let JOINTS=GJOINTS,JN=Object.fromEntries(JOINTS.filter(j=>j.id).map(j=>[j.id,j]));
+const GAX=[['Nod','up','down'],['Turn','its right','its left'],['Tilt','its left','its right']];let AX=GAX;
 const W0={k:0,raise:0,fan:1,bend:0,sweep:0,twist:0};
 const WS=[['k','Open',0,1,.01,'%'],['raise','Raise',-40,80,1,'°'],['sweep','Swing forward/back',-60,40,1,'°'],['twist','Twist',-30,70,1,'°'],['bend','Bend at the wrist',-40,40,1,'°'],['fan','Spread feathers',0,1,.01,'%']];
 const D=Math.PI/180;
-const WKS=[['cycle','Step-pair time',.3,2,.01,'s','quick','slow'],['speed','Speed',0,3,.01,'','',''],['duty','Foot down',.3,.85,.01,'%','scurry','plod'],['lift','Foot lift',0,.3,.005,'','shuffle','high step'],
+const GWKS=[['cycle','Step-pair time',.3,2,.01,'s','quick','slow'],['speed','Speed',0,3,.01,'','',''],['duty','Foot down',.3,.85,.01,'%','scurry','plod'],['lift','Foot lift',0,.3,.005,'','shuffle','high step'],
  ['width','Stance width',.5,1.8,.01,'','narrow','wide'],['toeOut','Toes out',-15,40,1,'°','in','out'],['sway','Waddle',0,.1,.002,'','',''],['bob','Bounce',0,.06,.001,'','',''],
  ['roll','Body roll',0,15,.5,'°','',''],['twist','Body twist',0,15,.5,'°','',''],['tail','Tail wag',0,30,.5,'°','',''],['head','Head bob',0,15,.5,'°','',''],
  ['crouch','Crouch',0,.18,.005,'','tall','low'],['stomp','Stomp',0,1,.01,'%','soft','heavy'],['jitter','Uneven steps',0,1,.01,'%','regular','erratic']];
-const WKD={cycle:.9,speed:.9,duty:.62,lift:.07,width:1,toeOut:8,sway:.03,bob:.012,roll:4,twist:3,tail:6,head:3,crouch:0,stomp:0,jitter:0};
+let WKS=GWKS;
+const GWKD={cycle:.9,speed:.9,duty:.62,lift:.07,width:1,toeOut:8,sway:.03,bob:.012,roll:4,twist:3,tail:6,head:3,crouch:0,stomp:0,jitter:0};
 const neutral=()=>({b:{},w:{L:{...W0},R:{...W0}},lift:0,fwd:0});
 const cl=o=>JSON.parse(JSON.stringify(o));
 const r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000;
 
+/* ---------- people ----------
+   A person animation is proj/<id> with rig:'person'. Same keys, but POSE.b holds the person's joints, in degrees, the way the
+   game's people clips (game/src/05c-people-motion.js) hold them: L and R are the person's own sides; x + bends forward (chest,
+   neck, head nods down), arms and thighs + swing back, elbows bend with −, knees with +, feet + point the toe down; y + turns
+   to their left; z: arms and legs + go out to their side, the spine + tips the top to their right. lift moves the body up.
+   A person walk (walk:{…}) has the game's walk-style numbers (HWALKS): the game plays them the same way. */
+const PJOINTS=[
+ {g:'Head and spine'},
+ {id:'Head',n:'Head'},{id:'Neck',n:'Neck'},{id:'Chest',n:'Chest'},{id:'Root',n:'Whole body',root:true},
+ {g:'Arms'},
+ {id:'ArmL',n:'Left arm',lim:1},{id:'ElbowL',n:'Left elbow',lim:1,el:1},{id:'HandL',n:'Left hand',lim:1},
+ {id:'ArmR',n:'Right arm',lim:1,m:1},{id:'ElbowR',n:'Right elbow',lim:1,el:1,m:1},{id:'HandR',n:'Right hand',lim:1,m:1},
+ {g:'Legs'},
+ {id:'ThighL',n:'Left thigh',lim:1},{id:'KneeL',n:'Left knee',lim:1,kn:1},{id:'FootL',n:'Left foot',lim:1},
+ {id:'ThighR',n:'Right thigh',lim:1,m:1},{id:'KneeR',n:'Right knee',lim:1,kn:1,m:1},{id:'FootR',n:'Right foot',lim:1,m:1}];
+const PAX=[['Bend','back','forward'],['Turn','their right','their left'],['Tip','their left','their right']];
+const PAXL=[['Swing','forward','back'],['Twist','in','out'],['Out','in','out']];
+const PWKD={cad:1,stride:1,arm:1,bounce:1,lean:3,sway:3,twist:5,head:0,elbow:0,armOut:0,crouch:0,stamp:0,shake:0};
+const PWKS=[['cad','Step rate',.6,1.4,.01,'','slow','quick'],['stride','Stride',.5,1.3,.01,'','short','long'],['arm','Arm swing',0,2.2,.01,'','still','big'],['bounce','Bounce',0,2.6,.01,'','flat','springy'],
+ ['lean','Lean',-10,25,.5,'°','back','forward'],['head','Head',-15,25,.5,'°','chin up','hung'],['sway','Hip sway',0,8,.1,'°','',''],['twist','Shoulder twist',0,12,.1,'°','',''],
+ ['elbow','Elbow bend',0,70,1,'°','straight','tucked'],['armOut','Arms out',0,30,.5,'°','',''],['crouch','Crouch',0,25,.5,'°','tall','low'],['stamp','Stamp',0,1,.01,'%','soft','heavy'],['shake','Tremble',0,.6,.01,'%','steady','shaky']];
+const PQP={
+ 'Neutral':{},
+ 'Look down':{b:{Head:[25,0,0],Neck:[10,0,0]}},
+ 'Look up':{b:{Head:[-25,0,0],Neck:[-10,0,0]}},
+ 'Head tilt':{b:{Head:[0,6,-14]}},
+ 'Lean in':{b:{Chest:[14,0,0],Neck:[-6,0,0]}},
+ 'Recoil':{b:{Chest:[-12,0,0],Head:[-8,0,0],ArmL:[-55,0,10],ArmR:[-55,0,10],ElbowL:[-90,0,0],ElbowR:[-90,0,0]}},
+ 'Hands up':{b:{ArmL:[-165,0,25],ArmR:[-165,0,25],ElbowL:[-15,0,0],ElbowR:[-15,0,0]}},
+ 'Hands on hips':{b:{ArmL:[15,0,35],ArmR:[15,0,35],ElbowL:[-95,0,0],ElbowR:[-95,0,0]}},
+ 'Point':{b:{ArmL:[-88,0,5],Chest:[4,12,0]}},
+ 'Shrug':{b:{ArmL:[-12,0,26],ArmR:[-12,0,26],ElbowL:[-85,0,0],ElbowR:[-85,0,0],Head:[0,0,12]}},
+ 'Slump':{b:{Chest:[16,0,0],Head:[22,0,0]},lift:-.02},
+ 'Crouch':{b:{ThighL:[-40,0,0],ThighR:[-40,0,0],KneeL:[80,0,0],KneeR:[80,0,0],Chest:[25,0,0]}}};
+let rig='goose';
+const rigOf=a=>a&&a.rig==='person'?'person':'goose';
+function setRig(r){rig=r;const P=r==='person';JOINTS=P?PJOINTS:GJOINTS;JN=Object.fromEntries(JOINTS.filter(j=>j.id).map(j=>[j.id,j]));AX=P?PAX:GAX;WKS=P?PWKS:GWKS;WKD=P?PWKD:GWKD;QP=P?PQP:GQP;if(!JN[selJ])selJ='Head';}
+// a person's whole body: breathing, the chest follows a nod a little, and standing still the weight drifts from foot to foot
+function pfollow(A,p,t,s){const g=(j,i)=>((p.b[j]||[0,0,0])[i]||0),add=(j,i,v)=>{(p.b[j]||(p.b[j]=[0,0,0]))[i]+=v*s;};
+ const nod=g('Head',0)+g('Neck',0);add('Chest',0,Math.max(-8,Math.min(8,nod*.18)));add('Chest',1,(g('Head',1)+g('Neck',1))*.15);
+ add('Chest',0,Math.sin(t*1.7)*.9);add('ArmL',2,Math.sin(t*1.7)*.7);add('ArmR',2,Math.sin(t*1.7)*.7);
+ if(!A.walk){const w=Math.max(-1,Math.min(1,Math.sin(t*.9)*.8+Math.sin(t*.37)*.4));p.side=(p.side||0)+.022*w*s;add('Root',2,-1.7*w);add('Chest',2,2.6*w);add('Neck',2,-1.1*w);
+  add('ThighL',2,-(1.7+1.4)*w);add('ThighR',2,(1.7+1.4)*w);const fr=w>0?'R':'L',fw=Math.abs(w);add('Knee'+fr,0,11*fw);add('Thigh'+fr,0,-5*fw);}}
+// walks (the game's walk, on the spot), then the ground: the lowest foot stands on it, flat
+function pbal(A,t,p,s){const W={...PWKD,...(A.walk||{})},b=p.b,add=(j,i,v)=>{(b[j]||(b[j]=[0,0,0]))[i]+=v;},RD=180/Math.PI;
+ if(A.walk){const spd=1.3,a=Math.min(1.7,spd/1.5),n=Math.max(1,Math.round(A.len*spd*4.4*W.cad/(2*Math.PI))),ph=2*Math.PI*n*t/A.len+1,sn=Math.sin(ph),c=Math.cos(ph);
+  add('ThighR',0,sn*.55*a*W.stride*RD);add('ThighL',0,-sn*.55*a*W.stride*RD);add('KneeR',0,(Math.max(0,-sn)*.9*a*W.stride+.04)*RD);add('KneeL',0,(Math.max(0,sn)*.9*a*W.stride+.04)*RD);
+  add('ArmR',0,-sn*.5*a*W.arm*RD);add('ArmL',0,sn*.5*a*W.arm*RD);add('ArmR',2,-3.4+W.armOut);add('ArmL',2,-3.4+W.armOut);add('ElbowR',0,-(.25+.35*a)*RD-W.elbow);add('ElbowL',0,-(.25+.35*a)*RD-W.elbow);
+  p.lift=(p.lift||0)+Math.abs(c)*.035*a*W.bounce-W.stamp*.025*Math.pow(Math.abs(sn),10);
+  add('Root',1,sn*W.twist*.5);add('Chest',1,-sn*W.twist);add('Neck',1,sn*W.twist*.45);add('Root',2,c*W.sway*.5);add('Chest',2,-c*W.sway*.7);
+  add('Chest',0,W.lean+W.crouch*.4);add('Neck',0,-W.lean*.5);add('Head',0,W.head-W.lean*.15);if(W.shake)add('Chest',2,W.shake*1.1*Math.sin(t*31));
+  if(W.crouch){for(const sd of ['L','R']){add('Thigh'+sd,0,-W.crouch*.5);add('Knee'+sd,0,W.crouch);}p.lift-=.9*(1-Math.cos(W.crouch/RD/2));}}
+ // each leg's reach below the hip (thigh .46, shin .37, the ankle to the sole .09); the longer one is standing
+ const rx=g0(b.Root,0),ext=sd=>{const h=(g0(b['Thigh'+sd],0)+rx)/RD,k=g0(b['Knee'+sd],0)/RD,z=g0(b['Thigh'+sd],2)/RD;return (.46*Math.cos(h)+.37*Math.cos(h+k))*Math.cos(z);};
+ const eL=ext('L'),eR=ext('R'),top=Math.max(eL,eR);if(!A.walk&&!(p.lift>.01))p.lift=(p.lift||0)-(.83-top)*s;
+ for(const sd of ['L','R']){const e=sd==='L'?eL:eR;if(top-e>.04&&!A.walk)continue;const f=b['Foot'+sd]||[0,0,0];if(Math.abs(f[0])>.5)continue;/* a posed foot keeps its pose */
+  const hx=g0(b['Thigh'+sd],0)+rx,kx=g0(b['Knee'+sd],0);let v=-(hx+kx);if(A.walk)v+=(-.35*Math.max(0,-hx/RD)+.7*Math.max(0,hx/RD-.12))*RD;add('Foot'+sd,0,v*s);}}
+const g0=(v,i)=>v?v[i]||0:0;
+
 /* ---------- starter poses and animations ---------- */
-const QP={
+let WKD=GWKD;
+const GQP={
  'Neutral':{},
  'Head tilt':{b:{Head:[0,10,-32],NeckUpper:[0,0,-10]}},
  'Look up':{b:{Head:[-30,0,0],NeckUpper:[-15,0,0]}},
@@ -47,6 +108,7 @@ const QP={
  'Shrug':{b:{Head:[0,0,-10],Neck:[-6,0,0]},w:{L:{k:.35,raise:.35,fan:.4,bend:.15,sweep:-.1,twist:.3},R:{k:.35,raise:.35,fan:.4,bend:.15,sweep:-.1,twist:.3}}},
  'Hiss':{b:{Neck:[45,0,0],NeckUpper:[-25,0,0],Head:[-20,0,0],Jaw:[30,0,0],Body:[8,0,0]},w:{L:{k:.78,raise:.42,fan:.7,bend:-.25,sweep:-.55,twist:.5},R:{k:.78,raise:.42,fan:.7,bend:-.25,sweep:-.55,twist:.5}}},
  'Chin up':{b:{Head:[-22,0,0],NeckUpper:[-12,0,0],Neck:[-6,0,0]}}};
+let QP=GQP;
 const qp=n=>{const p=neutral(),q=QP[n]||{};Object.assign(p.b,cl(q.b||{}));if(q.w)p.w=cl(q.w);p.lift=q.lift||0;p.fwd=q.fwd||0;return p;};
 const mod=(n,f)=>{const p=qp(n);f(p);return p;};
 const STARTERS=[
@@ -73,7 +135,7 @@ function poseAt(A,t){const K=A.keys;if(!K.length)return neutral();if(t<=K[0].t)r
    A.follow scales it (0 = only what was posed; 1 when missing). The body follows the head 0.08 s late and the tail 0.18 s late,
    so a move carries through and settles. The game should use the same function. */
 const FOLLOW={lagB:.08,lagT:.18};
-function follow(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return p;
+function follow(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return p;if(rigOf(A)==='person'){pfollow(A,p,t,s);return p;}
  const at=dt=>{let u=t-dt;if(A.loop&&A.len>0)u=((u%A.len)+A.len)%A.len;return poseAt(A,Math.max(0,u));};
  const q=at(FOLLOW.lagB),r=at(FOLLOW.lagT);
  const g=(P,j,i)=>((P.b||{})[j]||[0,0,0])[i]||0;
@@ -94,7 +156,7 @@ function follow(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)retu
 /* full(): the authored keys, the whole-body follow above, then balance (built with the model, in initView): the feet plant on the
    ground and the legs are solved to reach them; the hips shift against wherever the weight has gone, and when it gets too far from
    the feet he shifts onto one foot and steps with the other. Anything that plays these animations must use full(). */
-function full(A,t){const p=follow(A,t),s=A.follow==null?1:+A.follow;if(s&&R&&R.bal)R.bal(A,t,p,s);return p;}
+function full(A,t){const p=follow(A,t),s=A.follow==null?1:+A.follow,Q=RS[rigOf(A)];if(rigOf(A)==='person')pbal(A,t,p,s);else if(s&&Q&&Q.bal)Q.bal(A,t,p,s);return p;}
 
 /* ---------- loading ---------- */
 const ld=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Couldn’t load '+src));document.head.appendChild(s);});
@@ -144,14 +206,14 @@ const css=`.gs{position:fixed;inset:0;z-index:50;background:var(--bg);display:fl
 .gs .used button{font:inherit;color:var(--prop);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .gs .ro{background:#5a3b16;color:#ffe0b0;font-size:12px;padding:4px 10px;border-radius:6px}
 @media (max-width:760px){.gs .gmain{flex-direction:column-reverse}.gs .gside{width:auto;max-height:42vh;border-right:0;border-top:1px solid var(--line)}.gs .gview{min-height:44vh}}`;
-let el=null,R=null,cur=null,T=0,selJ='Head',playing=false,lastFrame=0,selKey=-1,both=true,side='L';
+let el=null,R=null,RS={},cur=null,T=0,selJ='Head',playing=false,lastFrame=0,selKey=-1,both=true,side='L';
 const anims=()=>HT.P.anims||(HT.P.anims={});
 const A=()=>anims()[cur];
 function build(){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  el=document.createElement('div');el.className='gs';el.hidden=true;
- el.innerHTML=`<div class="top"><h1>Goose studio</h1><select id="gsList" aria-label="Animation"></select><button class="b" id="gsNew">+ New</button><button class="b" id="gsDup" title="Make a copy">Copy</button><button class="b" id="gsDel" title="Delete this animation">Delete</button>
+ el.innerHTML=`<div class="top"><h1>Studio</h1><select id="gsCast" aria-label="Who"><option value="goose">The goose</option><option value="person">People</option></select><select id="gsWho" aria-label="Which person" hidden></select><select id="gsList" aria-label="Animation"></select><button class="b" id="gsNew">+ New</button><button class="b" id="gsDup" title="Make a copy">Copy</button><button class="b" id="gsDel" title="Delete this animation">Delete</button>
   <span class="sp"></span><span id="gsRO"></span><button class="b" id="gsUndo">Undo</button><button class="b" id="gsRedo">Redo</button><button class="b y" id="gsBack">Back to the story</button></div>
- <div class="gmain"><aside class="gside" id="gsSide"></aside><div class="gview" id="gsView"><canvas id="gsCv" tabindex="0"></canvas><div class="msg" id="gsMsg">Loading the goose…</div>
+ <div class="gmain"><aside class="gside" id="gsSide"></aside><div class="gview" id="gsView"><canvas id="gsCv" tabindex="0"></canvas><div class="msg" id="gsMsg">Loading…</div>
   <div class="views"><div class="seg" id="gsViews"><button data-v="q">¾</button><button data-v="f">Front</button><button data-v="s">Side</button><button data-v="d">Dialogue</button></div></div></div></div>
  <div class="tl"><div class="tlr"><button class="b" id="gsPrev" title="Previous key">⏮</button><button class="b y" id="gsPlay" title="Play (Space)">▶ Play</button><button class="b" id="gsNext" title="Next key">⏭</button>
   <span class="t" id="gsT"></span><button class="b" id="gsKey" title="Add a key here with the pose you see">+ Key</button><button class="b" id="gsKDel" title="Delete the key at the playhead (Delete)">Delete key</button>
@@ -161,10 +223,12 @@ function build(){const st=document.createElement('style');st.textContent=css;doc
  document.body.appendChild(el);const $=id=>el.querySelector('#'+id);
  $('gsBack').onclick=close;
  $('gsList').onchange=e=>{cur=e.target.value;T=0;stop();refresh();};
- $('gsNew').onclick=()=>{const n=prompt('Name the animation (what the goose is feeling or doing):','');if(n===null)return;const a={id:HT.uid('ga'),anim:true,name:n.trim()||'Untitled',len:1.5,loop:false,keys:[{t:0,ease:'smooth',p:neutral()}]};anims()[a.id]=a;cur=a.id;T=0;HT.commit(a.id);refresh();};
- $('gsDup').onclick=()=>{const a=A();if(!a)return;const b=cl(a);b.id=HT.uid('ga');b.name=a.name+' copy';anims()[b.id]=b;cur=b.id;HT.commit(b.id);refresh();};
+ $('gsCast').onchange=e=>{stop();setRig(e.target.value);cur=null;T=0;showRig();refresh();};
+ $('gsWho').onchange=e=>{if(R&&R.who)R.who(e.target.value);};
+ $('gsNew').onclick=()=>{const n=prompt(rig==='person'?'Name the animation (what they’re feeling or doing):':'Name the animation (what the goose is feeling or doing):','');if(n===null)return;const a={id:HT.uid('ga'),anim:true,name:n.trim()||'Untitled',len:1.5,loop:false,keys:[{t:0,ease:'smooth',p:neutral()}]};if(rig==='person')a.rig='person';anims()[a.id]=a;cur=a.id;T=0;HT.commit(a.id);refresh();};
+ $('gsDup').onclick=()=>{const a=A();if(!a)return;const b=cl(a);/* keeps rig */b.id=HT.uid('ga');b.name=a.name+' copy';anims()[b.id]=b;cur=b.id;HT.commit(b.id);refresh();};
  $('gsDel').onclick=()=>{const a=A();if(!a)return;const u=usedIn(a.id);if(!confirm(`Delete “${a.name}”?`+(u.length?` It’s attached to ${u.length} line${u.length>1?'s':''}; they’ll go back to no reaction.`:'')))return;
-  const ds=[a.id];for(const x of u){delete x.n.anim;ds.push(x.sid);}HT.del(a.id);cur=Object.keys(anims())[0]||null;HT.commit(ds);refresh();};
+  const ds=[a.id];for(const x of u){if(x.n.anim===a.id)delete x.n.anim;if(x.n.sanim===a.id)delete x.n.sanim;ds.push(x.sid);}HT.del(a.id);cur=Object.keys(anims())[0]||null;HT.commit(ds);refresh();};
  $('gsUndo').onclick=()=>{HT.undo();refresh();};$('gsRedo').onclick=()=>{HT.redo();refresh();};
  $('gsPlay').onclick=()=>{playing?stop():play();};
  $('gsPrev').onclick=()=>{const a=A();if(!a)return;stop();const k=[...a.keys].reverse().find(k=>k.t<T-.001);T=k?k.t:0;refresh(true);};
@@ -183,7 +247,7 @@ function build(){const st=document.createElement('style');st.textContent=css;doc
   if(inText)return;if(e.key===' '){e.preventDefault();$('gsPlay').click();}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();delKey();}
   else if(e.key==='Escape'){if(playing)stop();}e.stopImmediatePropagation();},true);}
 function delKey(){const a=A(),k=keyAtT();if(!a||!k)return;if(a.keys.length<=1){alert('An animation needs at least one key.');return;}a.keys=a.keys.filter(x=>x!==k);HT.commit(a.id);refresh(true);}
-function usedIn(id){const out=[];for(const sid in HT.P.scenes){const S=HT.P.scenes[sid];for(const n of S.nodes)if(n.anim===id)out.push({sid,n,S});}return out;}
+function usedIn(id){const out=[];for(const sid in HT.P.scenes){const S=HT.P.scenes[sid];for(const n of S.nodes)if(n.anim===id||n.sanim===id)out.push({sid,n,S});}return out;}
 const keyAtT=()=>{const a=A();return a&&a.keys.find(k=>Math.abs(k.t-T)<.011);};
 /* the pose being edited: the key at the playhead, made if there isn't one */
 function keyHere(force){const a=A();let k=keyAtT();if(!k){k={t:r3(T),ease:'smooth',p:poseAt(a,T)};a.keys.push(k);a.keys.sort((x,y)=>x.t-y.t);if(T>a.len)a.len=r3(T);}else if(force)k.p=poseAt(a,T);return k;}
@@ -191,27 +255,28 @@ function keyHere(force){const a=A();let k=keyAtT();if(!k){k={t:r3(T),ease:'smoot
 /* ---------- the side panel ---------- */
 function renderSide(){const s=el.querySelector('#gsSide'),a=A();
  if(!a){s.innerHTML='<p class="hint">No animations yet. Press “+ New”.</p>';return;}
- const p=poseAt(a,T),k=keyAtT(),j=JN[selJ]||JN.Head,e=(p.b[selJ]||[0,0,0]);
+ const p=poseAt(a,T),k=keyAtT(),j=JN[selJ]||JN.Head,e=(p.b[selJ]||[0,0,0]),P=rig==='person';
  const moved=id=>{const v=p.b[id];return v&&v.some(x=>Math.abs(x)>.5);};
  let h=`<label class="hint" for="gsName">Name</label><input id="gsName" value="${esc(a.name)}" style="width:100%;margin:3px 0 4px" placeholder="Confused, smug, betrayed…">${a.note?`<p class="hint" style="margin:2px 0 6px;color:var(--ink)">${esc(a.note)}</p>`:''}
-  ${a.walk?`<h3>Walk</h3><p class="hint" style="margin:-2px 0 6px">The legs, hips and sway come from these; keys still pose the neck, head, wings and tail. It walks on the spot here.</p>
+  ${a.walk?`<h3>Walk</h3><p class="hint" style="margin:-2px 0 6px">${P?'The legs, arms, hips and lean come from these; keys add to the pose on top. They walk on the spot here. These are the numbers the game’s walk styles use.':'The legs, hips and sway come from these; keys still pose the neck, head, wings and tail. It walks on the spot here.'}</p>
    <label class="hint" for="gsMood">Mood (the game picks a walk by this)</label><input id="gsMood" value="${esc(a.walk.mood||'')}" style="width:100%;margin:3px 0 6px" placeholder="happy, sad, angry…">
    ${WKS.map(([k2,n,lo,hi,st,u,x,y])=>sl('wk_'+k2,n,lo,hi,st,a.walk[k2]==null?WKD[k2]:a.walk[k2],u,x,y)).join('')}<button class="b" id="gsUnwalk" style="margin:4px 0 8px">Stop being a walk</button>`
    :`<button class="b" id="gsWalk" style="margin:6px 0 2px" title="Gives it walking legs, hips and sway, looping">Make this a walk</button>`}
   <p class="hint" style="margin:2px 0 0">${k?`Editing the key at ${k.t.toFixed(2)} s.`:`Between keys: changing anything adds a key at ${T.toFixed(2)} s.`}</p>
   <h3>Quick poses</h3><p class="hint" style="margin:-2px 0 6px">They add on to the pose; Neutral starts over.</p><div class="qp">${Object.keys(QP).map(n=>`<button data-qp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
- for(const J of JOINTS){if(J.g){h+=(J.g==='Head and neck'?'':'</div>')+`<h3>${J.g}</h3><div class="jl">`;continue;}h+=`<button data-j="${J.id}" class="${J.id===selJ?'on':''}${moved(J.id)?' mv':''}">${esc(J.n)}</button>`;}
+ for(const J of JOINTS){if(J.g){h+=(J===JOINTS[0]?'':'</div>')+`<h3>${J.g}</h3><div class="jl">`;continue;}h+=`<button data-j="${J.id}" class="${J.id===selJ?'on':''}${moved(J.id)?' mv':''}">${esc(J.n)}</button>`;}
  h+='</div>';
  h+=`<h3>${esc(j.n)}</h3>`;
  if(j.jaw)h+=sl('j0','Open',0,45,1,e[0],'°','shut','wide');
- else{for(let i=0;i<3;i++)h+=sl('j'+i,AX[i][0],-90,90,1,e[i],'°',AX[i][1],AX[i][2]);}
+ else{const ax=j.lim?PAXL:AX,lo=j.el?[-160,-60,-40]:j.kn?[-10,-30,-30]:j.lim&&/Arm/.test(j.id)?[-180,-90,-40]:[-90,-90,-90],hi=j.el?[10,60,40]:j.kn?[150,30,30]:j.lim&&/Arm/.test(j.id)?[60,90,180]:[90,90,90];
+  for(let i=0;i<3;i++)h+=sl('j'+i,j.el&&i===0?'Bend':j.kn&&i===0?'Bend':ax[i][0],lo[i],hi[i],1,e[i],'°',j.el&&i===0?'bent':j.kn&&i===0?'straight':ax[i][1],j.el&&i===0?'straight':j.kn&&i===0?'bent':ax[i][2]);}
  if(j.root){h+=sl('lift','Lift',-.4,1.2,.01,p.lift||0,'','sink','hop');h+=sl('fwd','Forward',-1,1,.01,p.fwd||0,'','back','forward');}
- h+=`<button class="b" id="gsJR" style="margin-top:4px">Reset ${esc(j.n.toLowerCase())}</button><p class="hint">Or drag the rings on the goose. Click a dot to pick a joint.</p>`;
+ h+=`<button class="b" id="gsJR" style="margin-top:4px">Reset ${esc(j.n.toLowerCase())}</button><p class="hint">Or drag the rings on the ${P?'body':'goose'}. Click a dot to pick a joint.</p>`;
  const w=p.w[side];
- h+=`<h3>Wings</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" id="gsSideSeg"><button data-s="L" class="${side==='L'?'on':''}">Left</button><button data-s="R" class="${side==='R'?'on':''}">Right</button></div><label class="hint"><input type="checkbox" id="gsBoth"${both?' checked':''}> both together</label></div>`;
- for(const [k2,n,lo,hi,stp,u] of WS)h+=sl('w_'+k2,n,lo,hi,stp,u==='%'?w[k2]:w[k2]/D,u==='%'?'%':'°');
+ if(!P){h+=`<h3>Wings</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div class="seg" id="gsSideSeg"><button data-s="L" class="${side==='L'?'on':''}">Left</button><button data-s="R" class="${side==='R'?'on':''}">Right</button></div><label class="hint"><input type="checkbox" id="gsBoth"${both?' checked':''}> both together</label></div>`;
+ for(const [k2,n,lo,hi,stp,u] of WS)h+=sl('w_'+k2,n,lo,hi,stp,u==='%'?w[k2]:w[k2]/D,u==='%'?'%':'°');}
  const u=usedIn(a.id);
- h+=`<h3>Used in the story</h3>${u.length?u.map(x=>`<div class="used"><button data-open="${esc(x.sid)}|${esc(x.n.id)}">${esc(x.S.label)} › ${esc((x.n.text||'').slice(0,50)||'(empty line)')}</button></div>`).join(''):'<p class="hint">Not attached yet. In a scene, pick it in the 🪿 menu on any line.</p>'}
+ h+=`<h3>Used in the story</h3>${u.length?u.map(x=>`<div class="used"><button data-open="${esc(x.sid)}|${esc(x.n.id)}">${esc(x.S.label)} › ${esc((x.n.text||'').slice(0,50)||'(empty line)')}</button></div>`).join(''):(rig==='person'?(a.walk?'<p class="hint">Walks aren’t attached to lines: the game picks them by who’s walking and their mood.</p>':'<p class="hint">Not attached yet. In a scene, pick it in the 🧍 menu on any line.</p>'):'<p class="hint">Not attached yet. In a scene, pick it in the 🪿 menu on any line.</p>')}
   <h3>How it works</h3><p class="hint">Move the playhead, pose the goose, and a key is made there. Play mixes from key to key. “Snap” jumps straight to a key (good for a startle); “Steady” moves at an even speed. Space plays, Delete removes the key at the playhead.</p>`;
  s.innerHTML=h;
  const nm=s.querySelector('#gsName');nm.onchange=()=>{a.name=nm.value.trim()||'Untitled';HT.commit(a.id);listUI();};
@@ -221,10 +286,10 @@ function renderSide(){const s=el.querySelector('#gsSide'),a=A();
    if(n==='Neutral')kk.p=neutral();else{Object.assign(kk.p.b,cl(q.b||{}));if(q.w)kk.p.w=cl(q.w);if('lift' in q)kk.p.lift=q.lift;if('fwd' in q)kk.p.fwd=q.fwd;}HT.commit(a.id);refresh(true);return;}
   if(b.dataset.s){side=b.dataset.s;renderSide();return;}
   if(b.dataset.open){const [sid,nid]=b.dataset.open.split('|');close();HT.openNode(sid,nid);return;}
-  if(b.id==='gsWalk'){a.walk={...WKD,mood:''};a.loop=true;HT.commit(a.id);refresh();return;}
+  if(b.id==='gsWalk'){a.walk={...WKD,mood:''};a.loop=true;if(P&&a.len<1)a.len=2.2;HT.commit(a.id);refresh();return;}
   if(b.id==='gsUnwalk'){delete a.walk;HT.commit(a.id);refresh();return;}
   if(b.id==='gsJR'){const kk=keyHere();delete kk.p.b[selJ];if(JN[selJ].root){kk.p.lift=0;kk.p.fwd=0;}HT.commit(a.id);refresh(true);}};
- s.querySelector('#gsBoth').onchange=ev=>{both=ev.target.checked;};
+ const bo=s.querySelector('#gsBoth');if(bo)bo.onchange=ev=>{both=ev.target.checked;};
  const mo=s.querySelector('#gsMood');if(mo)mo.onchange=()=>{a.walk.mood=mo.value.trim();HT.commit(a.id);};
  for(const r of s.querySelectorAll('input[type=range]')){if(r.dataset.k.startsWith('wk_')){r.oninput=()=>{const f=r.dataset.k.slice(3);if(f==='cycle'){const o=a.walk.cycle||WKD.cycle,n=Math.max(1,Math.round(a.len/o)),L2=Math.round(n*(+r.value)*100)/100,sc=L2/a.len;for(const k of a.keys)k.t=Math.round(k.t*sc*1000)/1000;a.len=L2;T=Math.min(T*sc,L2);el.querySelector('#gsLen').value=L2;drawRuler();}a.walk[f]=+r.value;r.nextElementSibling.textContent=fmt(+r.value,r.dataset.u);apply(full(a,T));};r.onchange=()=>HT.commit(a.id);continue;}
   r.oninput=()=>{const kk=keyHere(),v=+r.value,id=r.dataset.k;
@@ -250,12 +315,12 @@ function drawRuler(){const r=el.querySelector('#gsRuler'),a=A();if(!a){r.innerHT
  a.keys.forEach((k,i)=>{h+=`<i class="key ${k.ease}${Math.abs(k.t-T)<.011?' on':''}" data-i="${i}" title="${k.t.toFixed(2)} s · ${k.ease==='linear'?'steady':k.ease}" style="left:${k.t/a.len*100}%"></i>`;});
  h+=`<i class="ph" style="left:${T/a.len*100}%"></i>`;r.innerHTML=h;
  const k=keyAtT();el.querySelector('#gsT').textContent=`${T.toFixed(2)} / ${(+a.len).toFixed(2)} s`;el.querySelector('#gsEase').value=k?k.ease:'smooth';el.querySelector('#gsEase').disabled=!k;el.querySelector('#gsKDel').disabled=!k;}
-function listUI(){const s=el.querySelector('#gsList'),L=Object.values(anims()).sort((x,y)=>String(x.name).localeCompare(y.name));
+function listUI(){const s=el.querySelector('#gsList'),L=Object.values(anims()).filter(a=>rigOf(a)===rig).sort((x,y)=>String(x.name).localeCompare(y.name));
  s.innerHTML=L.map(a=>`<option value="${esc(a.id)}"${a.id===cur?' selected':''}>${esc(a.name)}</option>`).join('')||'<option>No animations</option>';s.disabled=!L.length;
  const a=A();el.querySelector('#gsLen').value=a?a.len:'';el.querySelector('#gsLoop').checked=!!(a&&a.loop);const fv=a?(a.follow==null?1:+a.follow):1;el.querySelector('#gsFol').value=fv;el.querySelector('#gsFolV').textContent=Math.round(fv*100)+'%';
  el.querySelector('#gsRO').innerHTML=HT.canWrite()?'':'<span class="ro">View only: changes aren’t saved</span>';
  el.querySelector('#gsUndo').disabled=!HT.undoState().u;el.querySelector('#gsRedo').disabled=!HT.undoState().r;}
-function refresh(light,noSide){if(cur&&!anims()[cur])cur=null;if(!cur)cur=Object.keys(anims())[0]||null;const a=A();
+function refresh(light,noSide){if(cur&&(!anims()[cur]||rigOf(anims()[cur])!==rig))cur=null;if(!cur)cur=(Object.values(anims()).filter(a=>rigOf(a)===rig).sort((x,y)=>String(x.name).localeCompare(y.name))[0]||{}).id||null;const a=A();
  if(a)T=Math.min(T,a.len);listUI();drawRuler();if(!noSide)renderSide();if(a&&R)apply(full(a,T));}
 function play(){const a=A();if(!a)return;if(T>=a.len-1e-3)T=0;playing=true;lastFrame=performance.now();el.querySelector('#gsPlay').textContent='❚❚ Pause';}
 function stop(){if(!playing)return;playing=false;el.querySelector('#gsPlay').textContent='▶ Play';refresh(true);}
@@ -281,7 +346,7 @@ async function initView(){const msg=el.querySelector('#gsMsg');
  function wing(s,w){const k=w.k,qO=new THREE.Quaternion().setFromEuler(new THREE.Euler(w.twist||0,w.sweep||0,w.raise||0,'YZX'));s.sh.quaternion.copy(qF).slerp(qO,k);s.sh.position.copy(s.sh0);s.sh.position.x+=.012*(1-k);s.sh.position.y+=.012*(1-k);
   s.hand.rotation.set(0,(1-k)*.15,(w.bend||0)*k);for(const f of s.feathers){const a=f.fold+(f.open-f.fold)*Math.min(1,k*w.fan);f.piv.rotation.y=-a;f.piv.position.y=f.y*(1-k*.6)+(1-k)*.006*(f.group==='p'?2:1);}}
  // rest pose and each joint's rest frame in goose space
- g.updateMatrixWorld(true);const rest={};for(const id in JN){const b=bones[id];if(!b)continue;rest[id]={q:b.quaternion.clone(),p:b.position.clone(),pw:b.parent.getWorldQuaternion(new THREE.Quaternion())};}
+ g.updateMatrixWorld(true);const rest={};for(const id of GJOINTS.filter(j=>j.id).map(j=>j.id)){const b=bones[id];if(!b)continue;rest[id]={q:b.quaternion.clone(),p:b.position.clone(),pw:b.parent.getWorldQuaternion(new THREE.Quaternion())};}
  const rootB=bones.Root,pInv=new THREE.Matrix3().setFromMatrix4(rootB.parent.matrixWorld).invert();
  const box=new THREE.Box3().setFromObject(g),ctr=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
  const ctl=new THREE.OrbitControls(cam,cv);ctl.target.copy(ctr);ctl.enableDamping=true;ctl.minDistance=size.y*.6;ctl.maxDistance=size.y*8;
@@ -292,11 +357,13 @@ async function initView(){const msg=el.querySelector('#gsMsg');
  const dots={},dm=new THREE.SphereGeometry(size.y*.022,12,8);for(const id in rest){const m=new THREE.Mesh(dm,new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}));m.renderOrder=10;m.userData.j=id;sc.add(m);dots[id]=m;}
  const tc=new THREE.TransformControls(cam,cv);tc.setMode('rotate');tc.setSpace('local');tc.setSize(.7);sc.add(tc);
  tc.addEventListener('dragging-changed',e=>{ctl.enabled=!e.value;if(!e.value&&A()){HT.commit(cur);renderSide();drawRuler();}else if(e.value){stop();keyHere();}});
- tc.addEventListener('objectChange',()=>{const a=A(),b=bones[selJ],r=rest[selJ];if(!a||!b||!r)return;const k=keyHere();
+ tc.addEventListener('objectChange',()=>{if(R&&R.tc)R.tc();});
+ function gtc(){const a=A(),b=bones[selJ],r=rest[selJ];if(!a||!b||!r)return;const k=keyHere();
   // offset in goose axes: qOff = Pr · L · restLocal⁻¹ · Pr⁻¹
   const q=r.pw.clone().multiply(b.quaternion).multiply(r.q.clone().invert()).multiply(r.pw.clone().invert());const e=new THREE.Euler().setFromQuaternion(q,'YXZ');
   let v=[r1(e.x/D),r1(e.y/D),r1(e.z/D)];if(JN[selJ].jaw)v=[Math.max(0,Math.min(45,v[0])),0,0];k.p.b[selJ]=v;
-  const ins=el.querySelectorAll('#gsSide input[type=range][data-k^="j"]');ins.forEach(inp=>{const i=+inp.dataset.k[1];inp.value=v[i];inp.nextElementSibling.textContent=fmt(v[i],'°');});});
+  const ins=el.querySelectorAll('#gsSide input[type=range][data-k^="j"]');ins.forEach(inp=>{const i=+inp.dataset.k[1];inp.value=v[i];inp.nextElementSibling.textContent=fmt(v[i],'°');});}
+ const tcSide=v=>el.querySelectorAll('#gsSide input[type=range][data-k^="j"]').forEach(inp=>{const i=+inp.dataset.k[1];inp.value=v[i];inp.nextElementSibling.textContent=fmt(v[i],'°');});
  function apply(p){for(const id in rest){const b=bones[id],r=rest[id],e=p.b[id];
    if(e&&(e[0]||e[1]||e[2])){const qo=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0]*D,e[1]*D,e[2]*D,'YXZ'));b.quaternion.copy(r.pw.clone().invert().multiply(qo).multiply(r.pw).multiply(r.q));}else b.quaternion.copy(r.q);
    b.position.copy(r.p);}
@@ -439,27 +506,53 @@ const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multip
    ad('Body',2,L(r0.roll,r1.roll));if(r0.wk){const k=r0.wk.map((v,i)=>L(v,r1.wk[i]));ad('Body',1,k[0]);ad('Tail',1,k[1]);ad('Tail',0,k[2]);ad('Neck',0,k[3]);ad('Neck',2,k[4]);ad('Head',0,k[5]);}ad('Tail',1,L(r0.tail,r1.tail));ad('Neck',0,L(r0.bob,r1.bob)*2);ad('Head',0,-L(r0.bob,r1.bob)*1.2);
    const m=L(r0.m,r1.m);for(const sd of ['L','R']){const w=p.w[sd]||(p.w[sd]={...W0});if((w.k||0)<.45){w.k=(w.k||0)+.16*m;w.raise=(w.raise||0)+.14*m;w.fan=Math.max(w.fan==null?1:w.fan,.4);}}};
   fn.debug=A=>{DBG=true;const B=bake(A,A.follow==null?1:+A.follow);DBG=false;return B;};return fn;}
- function attach(){const b=bones[selJ];if(b)tc.attach(b);else tc.detach();tc.showX=tc.showY=tc.showZ=true;if(JN[selJ]&&JN[selJ].jaw){tc.showY=tc.showZ=false;}}
+ function attach(){const b=R&&R.bones[selJ];if(b)tc.attach(b);else tc.detach();tc.showX=tc.showY=tc.showZ=true;if(JN[selJ]&&JN[selJ].jaw){tc.showY=tc.showZ=false;}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>4||tc.dragging){down=null;return;}down=null;const b=cv.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mv,cam);
-  const hit=ray.intersectObjects(Object.values(dots))[0];if(hit){selJ=hit.object.userData.j;attach();renderSide();}});
+  const hit=ray.intersectObjects(Object.values(R.dots).filter(d=>d.visible))[0];if(hit){selJ=hit.object.userData.j;attach();renderSide();}});
  function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
  new ResizeObserver(resize).observe(view);resize();
  const wp=new THREE.Vector3();
  function frame(now){requestAnimationFrame(frame);if(el.hidden)return;const a=A();
   if(playing&&a){T+=(now-lastFrame)/1000;lastFrame=now;if(T>=a.len){if(a.loop)T%=a.len;else{T=a.len;playing=false;el.querySelector('#gsPlay').textContent='▶ Play';refresh(true);}}apply(full(a,T));drawRuler();}
-  ctl.update();for(const id in dots){bones[id].getWorldPosition(wp);dots[id].position.copy(wp);dots[id].material.color.set(id===selJ?0xffd84d:0xffffff);dots[id].scale.setScalar(id===selJ?1.35:1);}
+  ctl.update();const DT=R.dots,BN=R.bones;for(const id in DT){if(!BN[id])continue;BN[id].getWorldPosition(wp);DT[id].position.copy(wp);DT[id].material.color.set(id===selJ?0xffd84d:0xffffff);DT[id].scale.setScalar(id===selJ?1.35:1);}
   rd.render(sc,cam);}
  requestAnimationFrame(frame);
- R={apply,attach,setView,bal:mkBal()};msg.remove();setView('d');attach();window.__gs={bal:R.bal,full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
+ RS.goose=R={apply,attach,setView,bal:mkBal(),bones,dots,tc:gtc,show:on=>{g.visible=on;for(const id in dots)dots[id].visible=on;}};
+ /* ---------- people: one of the townsfolk the game exported, joints named as in PJOINTS ---------- */
+ async function mkPerson(){if(!window.PEOPLE_STUDIO_GLB)await ld('people-model.js');const SRC=window.PEOPLE_STUDIO_GLB,NM=window.PEOPLE_STUDIO_NAMES||{},ids=Object.keys(SRC);
+  const sel=el.querySelector('#gsWho');sel.innerHTML=ids.map(i=>`<option value="${esc(i)}">${esc(NM[i]||i)}</option>`).join('');
+  const grp=new THREE.Group();sc.add(grp);const cache={},pb={},pr={},pd={},PJ=Object.fromEntries(PJOINTS.filter(j=>j.id).map(j=>[j.id,j]));let psz=new THREE.Vector3(1,1.8,1),pct=new THREE.Vector3(0,.9,0),on=false;
+  const dm2=new THREE.SphereGeometry(.028,12,8);for(const id in PJ){const m=new THREE.Mesh(dm2,new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}));m.renderOrder=10;m.userData.j=id;m.visible=false;sc.add(m);pd[id]=m;}
+  async function who(id){if(!SRC[id])id=ids[0];if(!cache[id]){const bin=atob(SRC[id]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    cache[id]=await new Promise((res,rej)=>new THREE.GLTFLoader().parse(u8.buffer,'',res,rej));cache[id].scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});}
+   tc.detach();while(grp.children.length)grp.remove(grp.children[0]);const m=cache[id].scene;grp.add(m);sel.value=id;
+   for(const k in pb)delete pb[k];for(const jid in PJ){const b=m.getObjectByName(jid);if(b){pb[jid]=b;pr[jid]={p:b.position.clone(),e:b.rotation.clone()};}}
+   for(const jid in pr)if(!pb[jid])delete pr[jid];
+   m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m);bx.getSize(psz);bx.getCenter(pct);if(on){attach();const a=A();if(a)papply(full(a,T));}}
+  function papply(p){for(const id in pb){const b=pb[id],r=pr[id],e=p.b[id],m=PJ[id].m?-1:1;b.position.copy(r.p);b.rotation.set(r.e.x+(e?e[0]:0)*D,r.e.y+(e?e[1]:0)*m*D,r.e.z+(e?e[2]:0)*m*D);}
+   if(pb.Root)pb.Root.position.add(new THREE.Vector3(p.side||0,p.lift||0,p.fwd||0));}
+  function ptc(){const a=A(),b=pb[selJ],r=pr[selJ];if(!a||!b||!r)return;const k=keyHere(),m=PJ[selJ].m?-1:1;
+   const v=[r1((b.rotation.x-r.e.x)/D),r1((b.rotation.y-r.e.y)/D*m),r1((b.rotation.z-r.e.z)/D*m)];k.p.b[selJ]=v;tcSide(v);}
+  const pview=v=>{const d=VIEWS[v]||VIEWS.q,len=psz.y*1.7,c=pct.clone();cam.position.set(c.x+d[0]*len,c.y+d[1]*len*.6,c.z+d[2]*len);ctl.target.copy(c);if(v==='d')ctl.target.y+=psz.y*.22;ctl.minDistance=psz.y*.3;ctl.maxDistance=psz.y*6;ctl.update();
+   for(const b of el.querySelectorAll('#gsViews button'))b.classList.toggle('on',b.dataset.v===v);};
+  await who(ids[0]);
+  return {apply:papply,attach,setView:pview,bal:null,bones:pb,dots:pd,tc:ptc,who,show:o=>{on=o;grp.visible=o;for(const id in pd)pd[id].visible=o;}};}
+ let pP=null;
+ RV={show:async r=>{if(r==='person'&&!RS.person){msg2(true);try{RS.person=await(pP||(pP=mkPerson()));}catch(e){msg2('Couldn’t load the people.');pP=null;throw e;}msg2(false);}
+  if(rig!==r)return;for(const k in RS)RS[k].show(k===r);R=RS[r];tc.detach();R.setView('d');attach();const a=A();if(a)apply(full(a,T));}};
+ const msg2=v=>{let m=el.querySelector('#gsMsg2');if(!v){if(m)m.remove();return;}if(!m){m=document.createElement('div');m.className='msg';m.id='gsMsg2';view.appendChild(m);}m.textContent=v===true?'Loading the townsfolk…':v;};
+ msg.remove();setView('d');attach();if(rig!=='goose')await RV.show(rig);window.__gs={bal:R.bal,full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
 const apply=p=>R&&R.apply(p),attach=()=>R&&R.attach(),view=v=>R&&R.setView(v);
+let RV=null;
+function showRig(){if(!el)return;el.querySelector('#gsWho').hidden=rig!=='person';if(RV)RV.show(rig).catch(e=>console.error(e));}
 
 /* ---------- open / close ---------- */
 let initP=null;
 function open(id){if(!el)build();el.hidden=false;document.body.classList.add('gs-on');
  if(!Object.keys(anims()).length&&HT.canWrite()){const ds=[];for(const s of STARTERS){const a=starter(s);anims()[a.id]=a;ds.push(a.id);}HT.commit(ds);}
- if(id&&anims()[id])cur=id;T=0;refresh();
+ if(id&&anims()[id]){setRig(rigOf(anims()[id]));cur=id;}el.querySelector('#gsCast').value=rig;T=0;showRig();refresh();
  if(!initP)initP=initView().then(()=>refresh()).catch(e=>{console.error(e);initP=null;});}
 function close(){stop();el.hidden=true;document.body.classList.remove('gs-on');HT.onClose();}
 window.GooseStudio={open,close,refresh:()=>{if(el&&!el.hidden)refresh();}};

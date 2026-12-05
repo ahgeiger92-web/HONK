@@ -133,19 +133,19 @@ const RAG_SHAPE=[['box',.19,.36,.12,0,1.2,0],['cap',.17,.075,0,0,-.23,0],['cap',
 const RAG_JOINT=[[1,0,'s'],[2,1,'r',[-.05,2.3]],[3,0,'s'],[4,3,'r',[-.05,2.3]],[5,0,'s'],[6,5,'r',[-2.3,.05]],[7,0,'s'],[8,7,'r',[-2.3,.05]],[9,0,'s']];
 function ragdollNPC(n,vx,vy,vz){if(!PHYS.ready||n.rag||!n.h||!n.h.legs||G.prison||INSIDE)return false;
  if(RAGS.size>=RAG_MAX){const old=[...RAGS].sort((a,b)=>b.rag.t-a.rag.t)[0];ragEnd(old,true);}
- const R=PHYS.R,w=PHYS.world,h=n.h;h.g.updateMatrixWorld(true);const s=h.g.scale.x,bones=ragBones(h),bodies=[],rest=bones.map((b,i)=>i?b.position.clone():V(0,0,0));
+ const R=PHYS.R,w=PHYS.world,h=n.h;for(const b of [h.chest,h.neck,...h.legs.map(l=>l.foot)])if(b)b.rotation.set(0,0,0);h.g.updateMatrixWorld(true);const s=h.g.scale.x,bones=ragBones(h),bodies=[],rest=bones.map((b,i)=>i?b.position.clone():V(0,0,0));
  const sp=Math.hypot(vx,vz)||1,ax=-vz/sp,az=vx/sp,spin=Math.min(9,sp*.45);
  for(let i=0;i<bones.length;i++){bones[i].matrixWorld.decompose(_rgP,_rgQ,_rgS);const sh=RAG_SHAPE[i],k=i>=1&&i<=4?1.2:i===9?.8:1;
   const b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(_rgP.x,_rgP.y,_rgP.z).setRotation({x:_rgQ.x,y:_rgQ.y,z:_rgQ.z,w:_rgQ.w}).setLinvel(vx*k,vy*(i===9?1.1:1),vz*k).setLinearDamping(.08).setAngularDamping(.8).setCcdEnabled(i===0));
   if(i===0)b.setAngvel({x:-ax*spin,y:rand(-1.5,1.5),z:-az*spin},true);
   const cd=sh[0]==='box'?R.ColliderDesc.cuboid(sh[1]*s,sh[2]*s,sh[3]*s):sh[0]==='cap'?R.ColliderDesc.capsule(sh[1]*s,sh[2]*s):R.ColliderDesc.ball(sh[1]*s);
   w.createCollider(cd.setTranslation(sh[4]*s,sh[5]*s,sh[6]*s).setDensity(i===0?1.4:1).setFriction(.9).setRestitution(.05).setCollisionGroups(RAG_GROUP),b);bodies.push(b);}
- const joints=[];for(const [c,p,t,lim] of RAG_JOINT){const a1=bones[c].position.clone().multiplyScalar(s),a2={x:0,y:0,z:0};
+ const joints=[];for(const [c,p,t,lim] of RAG_JOINT){const a1=bones[p].worldToLocal(bones[c].getWorldPosition(new THREE.Vector3())).multiplyScalar(s),a2={x:0,y:0,z:0};/* in the parent body's frame (shoulders hang off the chest, the head off the neck) */
   const jd=t==='s'?R.JointData.spherical({x:a1.x,y:a1.y,z:a1.z},a2):R.JointData.revolute({x:a1.x,y:a1.y,z:a1.z},a2,{x:1,y:0,z:0});
   const j=w.createImpulseJoint(jd,bodies[p],bodies[c],true);if(lim)j.setLimits(lim[0],lim[1]);joints.push(j);}
  n.rag={bodies,joints,bones,rest,t:0,still:0,s};n.ragBlend=null;n.knockT=0;RAGS.add(n);return true;}
 // copy body transforms onto the bone groups (world → each bone's local, parents first)
-function ragApply(n){const r=n.rag;r.bones[0].parent.updateMatrixWorld(true);
+function ragApply(n){const r=n.rag;if(n.h)n.h._d=null;r.bones[0].parent.updateMatrixWorld(true);
  for(let i=0;i<r.bones.length;i++){const b=r.bones[i],bd=r.bodies[i],t=bd.translation(),q=bd.rotation();_rgM.compose(_rgP.set(t.x,t.y,t.z),_rgQ.set(q.x,q.y,q.z,q.w),_rgS.setScalar(r.s));
   _rgI.copy(b.parent.matrixWorld).invert();_rgM.premultiply(_rgI);_rgM.decompose(b.position,b.quaternion,_rgS);b.updateMatrixWorld(true);}}
 function ragEnd(n,blend){const r=n.rag;if(!r)return;const h=n.h;
@@ -163,7 +163,7 @@ function ragUpdate(dt){for(const n of RAGS){const r=n.rag;r.t+=dt;if(n.state!=='
 // called by the NPC loop after animHuman: ease from the final ragdoll pose into the animated one
 function ragBlendStep(n,dt){const B=n.ragBlend;B.t+=dt;const k=Math.min(1,B.t/.45),e=k*k*(3-2*k);const bones=ragBones(n.h);
  for(let i=0;i<bones.length;i++){const b=bones[i];_rgQ.copy(b.quaternion);b.quaternion.copy(B.q[i]).slerp(_rgQ,e);_rgP.copy(b.position);b.position.copy(B.p[i]).lerp(_rgP,e);}if(k>=1)n.ragBlend=null;}
-function ragPrep(n){const B=n.ragBlend;if(!B)return;ragBones(n.h).forEach((b,i)=>{b.position.copy(B.rest[i]);b.rotation.set(0,0,0);});}
+function ragPrep(n){const B=n.ragBlend;if(!B)return;n.h._d=null;ragBones(n.h).forEach((b,i)=>{b.position.copy(B.rest[i]);b.rotation.set(0,0,0);});}
 function hurtStars(n){if(n.stars)return;n.stars=new THREE.Group();for(let i=0;i<3;i++){mesh(new THREE.OctahedronGeometry(.06,0),new THREE.MeshBasicMaterial({color:0xffe14d}),Math.cos(i*2.1)*.25,0,Math.sin(i*2.1)*.25,n.stars,false);}scene.add(n.stars);}
 // knocked over by something that isn't a car: explosions, heavy thrown things, very loud honks
 function blastNPC(n,x,z,pw,why){if(n.active===false||n.state==='hurt'||n.role==='kid'||n.role==='animal'||n.sit||n.rag)return false;const dx=n.pos.x-x,dz=n.pos.z-z,d=Math.hypot(dx,dz)||1;

@@ -147,7 +147,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   <div class="crumb" id="crumb"></div>
   <span class="sp"></span>
   <span id="status">Loading…</span>
-  <button class="b" id="bGoose" title="Pose the goose and make its reactions">🪿 Goose studio</button>
+  <button class="b" id="bGoose" title="Pose the goose and the townsfolk, and make their reactions and walks">🎬 Studio</button>
   <button class="b" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button class="b" id="bImport">Import</button>
@@ -241,8 +241,8 @@ window.HT={get P(){return P;},commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,
  undoState:()=>({u:undo.length,r:redo.length}),onClose:()=>render(),openNode:(sid,nid)=>{if(!P.scenes[sid])return;openScene(sid);select('node',nid);const e=world.querySelector(`[data-id="${CSS.escape(nid)}"]`);if(e){const c=C(),r=cv.getBoundingClientRect();c.y=r.height/3-e.offsetTop*c.z;applyCam();drawEdges();}}};
 let studioP=null;
 function openStudio(id){if(!loaded)return;if(window.GooseStudio){GooseStudio.open(id);return;}
- status('Opening the Goose studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
- studioP.then(()=>{status('Saved');GooseStudio.open(id);},()=>{studioP=null;status('Couldn’t open the Goose studio. Check your connection.');});}
+ status('Opening the studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+ studioP.then(()=>{status('Saved');GooseStudio.open(id);},()=>{studioP=null;status('Couldn’t open the studio. Check your connection.');});}
 $('bGoose').onclick=()=>openStudio();
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -480,8 +480,9 @@ function renderScene(){const S=scene();
   else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div>`;
    if(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k==='c'))extra+=`<div class="opt"><label><input type="checkbox" data-a="tog"${n.tog?' checked':''}> at the same time as the one before</label></div>`;
    body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name…'}">${esc(n.text)}</textarea>`;
-   if(n.t==='line'||n.t==='goose'){const an=Object.values(P.anims||{}).sort((a,b)=>String(a.name).localeCompare(b.name));
-    body+=`<div class="ga"><span title="What the goose does while this plays">🪿</span><select data-a="anim" aria-label="Goose reaction"><option value="">${n.t==='line'?'Goose reaction…':'Goose animation…'}</option>${an.map(a=>`<option value="${esc(a.id)}"${n.anim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.anim&&!P.anims[n.anim]?'<option selected value="'+esc(n.anim)+'">(deleted)</option>':''}</select>${n.anim&&P.anims[n.anim]?'<button class="mini" data-a="aopen" title="Edit it in the Goose studio">✎</button>':''}</div>`;}
+   if(n.t==='line'||n.t==='goose'){const all=Object.values(P.anims||{}).sort((a,b)=>String(a.name).localeCompare(b.name)),an=all.filter(a=>a.rig!=='person'),pn=all.filter(a=>a.rig==='person'&&!a.walk);
+    body+=`<div class="ga"><span title="What the goose does while this plays">🪿</span><select data-a="anim" aria-label="Goose reaction"><option value="">${n.t==='line'?'Goose reaction…':'Goose animation…'}</option>${an.map(a=>`<option value="${esc(a.id)}"${n.anim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.anim&&!P.anims[n.anim]?'<option selected value="'+esc(n.anim)+'">(deleted)</option>':''}</select>${n.anim&&P.anims[n.anim]?'<button class="mini" data-a="aopen" title="Edit it in the studio">✎</button>':''}</div>`;
+    if(n.t==='line')body+=`<div class="ga"><span title="What the speaker does while they say it">🧍</span><select data-a="sanim" aria-label="Speaker's reaction"><option value="">Speaker’s reaction…</option>${pn.map(a=>`<option value="${esc(a.id)}"${n.sanim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.sanim&&!P.anims[n.sanim]?'<option selected value="'+esc(n.sanim)+'">(deleted)</option>':''}</select>${n.sanim&&P.anims[n.sanim]?'<button class="mini" data-a="sopen" title="Edit it in the studio">✎</button>':''}</div>`;}
    if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini${st.loc?' set':''}" data-a="sloc" title="${st.loc?'Location: '+locText(st.loc):'Set location'}">📍</button><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
   if(n.t!=='start')ports+='<i class="pt pu" data-p="top"></i>';
   if(n.t!=='end'&&!SIDE(n.t))ports+='<i class="pt pd" data-p="bot"></i>';
@@ -493,7 +494,7 @@ function renderScene(){const S=scene();
    ta.oninput=()=>{if(!pushed){pushed=true;undo.push(lastSnap);redo.length=0;updUndo();}n.text=ta.value;fitT();drawEdges();lastSnap=snap();markDirty(view.sid);if(n.t==='end')renderSideSoon();};ta.onblur=()=>{pushed=false;};}
   el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
    if(a==='del'){select('node',n.id);delSel();}else if(a==='line')addFlow(n.id,'line');else if(a==='goose')addFlow(n.id,'goose');else if(a==='end')addFlow(n.id,'end');
-   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='aopen')openStudio(n.anim);else if(a==='who')whoPop(n,b);
+   else if(a==='addL'||a==='addR')sidePop(n.id,a.slice(3),b);else if(a==='aopen')openStudio(n.anim);else if(a==='sopen')openStudio(n.sanim);else if(a==='who')whoPop(n,b);
    else if(a==='sadd'){const st=addStep(view.sid,n,'');commit([view.sid,st.scene,'meta']);render();const i=world.querySelector(`[data-step="${CSS.escape(st.id)}"] input`);if(i)i.focus();}
    else if(a==='sloc'){const st=(n.steps||[]).find(x=>x.id===b.closest('.step').dataset.step);if(!st)return;const sid=view.sid;
     pickLocation(st.loc,'Where does the goose go for “'+(st.text||'this step')+'”?',l=>{const T=P.scenes[st.scene],ds=[sid];if(l)st.loc=l;else delete st.loc;
@@ -505,7 +506,7 @@ function renderScene(){const S=scene();
     else if(T){delete T.quest;ds.push(T.id);}
     commit(ds);render();}};
   el.onchange=e=>{const a=e.target.dataset.a;if(a==='mode'){n.mode=e.target.value;commit(view.sid);}
-   if(a==='anim'){if(e.target.value)n.anim=e.target.value;else delete n.anim;commit(view.sid);render();}
+   if(a==='anim'||a==='sanim'){if(e.target.value)n[a]=e.target.value;else delete n[a];commit(view.sid);render();}
    if(a==='stext'){const st=(n.steps||[]).find(x=>x.id===e.target.closest('.step').dataset.step);if(!st)return;const T=P.scenes[st.scene],ds=[view.sid];
     if(T&&(T.label===st.text||T.label==='New quest step'||!T.label)){T.label=e.target.value||'New quest step';ds.push(T.id);}/* the step's scene keeps its name in step until you rename the scene */
     st.text=e.target.value;commit(ds);}if(a==='tog'){n.tog=e.target.checked;commit(view.sid);}};}

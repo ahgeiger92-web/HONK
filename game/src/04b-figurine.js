@@ -65,7 +65,7 @@ function figBuild(o,R){const P=[],N=[],U=[],Cc=[],SI=[],SW=[],I=[],IO=[];let bas
  function add(geo,mat,bone,hex,reg,opt={}){if(geo.index&&opt.dbl){}if(mat)geo.applyMatrix4(mat);const pa=geo.attributes.position,na=geo.attributes.normal,ua=geo.attributes.uv,r=FIG.reg(reg);_c.set(hex).convertSRGBToLinear();
   if(opt.face){faceStart=base;faceCount=pa.count;faceUV=new Float32Array(pa.count*2);}
   for(let k=0;k<pa.count;k++){const x=pa.getX(k),y=pa.getY(k),z=pa.getZ(k);P.push(x,y,z);N.push(na.getX(k),na.getY(k),na.getZ(k));const u=ua?ua.getX(k):.5,v=ua?ua.getY(k):.5;U.push(r.x+u*r.w,1-(r.y+r.w)+v*r.w);if(opt.face){faceUV[k*2]=u;faceUV[k*2+1]=v;}Cc.push(_c.r,_c.g,_c.b);
-   const b=typeof bone==='number'?[bone,bone,0]:bone[2]===undefined?bone:(()=>{const [b1,b2,jy]=bone,t=Math.min(1,Math.max(0,(jy+.05-y)/.1));return [b1,b2,t*t*(3-2*t)];})();SI.push(b[0],b[1],0,0);SW.push(1-b[2],b[2],0,0);}
+   const bb=typeof bone==='function'?bone(y):bone,b=typeof bb==='number'?[bb,bb,0]:bb[2]===undefined?bb:(()=>{const [b1,b2,jy,w=.1]=bb,t=Math.min(1,Math.max(0,(jy+w/2-y)/w));return [b1,b2,t*t*(3-2*t)];})();SI.push(b[0],b[1],0,0);SW.push(1-b[2],b[2],0,0);}
   const n0=I.length;if(geo.index)for(let k=0;k<geo.index.count;k++)I.push(base+geo.index.getX(k));else for(let k=0;k<pa.count;k++)I.push(base+k);
   if(opt.dbl){const m=I.length;for(let k=n0;k<m;k+=3)I.push(I[k],I[k+2],I[k+1]);}
   if(!fine&&!opt.fine)for(let k=n0;k<I.length;k++)IO.push(I[k]);base+=pa.count;geo.dispose();}
@@ -75,28 +75,29 @@ function figBuild(o,R){const P=[],N=[],U=[],Cc=[],SI=[],SW=[],I=[],IO=[];let bas
  const {hipY,bT,bA,bL,zs,TP,tr,waistR,shoulderX,B,hipX}=R;
  const skin=o.skin,shirtC=o.shirt??0xdddddd,pantsC=o.pants??0x333333,shoeC=o.shoes||0x2a2522,hairC=o.hair||0x3a2a1e;
  let shirtReg=6,shirtHex=shirtC;if(o.shirtMap){const c=figShirtCell(o.shirtMap);if(c>=0){shirtReg=c;shirtHex=0xffffff;}}
- // bones: 0 root, 1 hip L, 2 knee L, 3 hip R, 4 knee R, 5 sh L, 6 el L, 7 hand L, 8 sh R, 9 el R, 10 hand R, 11 head
+ // bones: 0 root, 1 hip L, 2 knee L, 3 hip R, 4 knee R, 5 sh L, 6 el L, 7 hand L, 8 sh R, 9 el R, 10 hand R, 11 head, 12 chest, 13 neck, 14 ankle L, 15 ankle R
  // ---- legs: one tube from hip to ankle; the knee is shared between thigh and shin ----
  const LEG=[[-.9,0],[-.885,.074],[-.8,.078],[-.7,.084],[-.6,.09],[-.53,.093],[-.5,.095],[-.48,.096],[-.46,.098],[-.44,.1],[-.42,.102],[-.4,.104],[-.37,.107],[-.3,.112],[-.15,.118],[0,.122],[.05,.105],[.075,0]];
- for(const [i,s] of [[0,-1],[1,1]]){const hx=hipX*s,hipM=Tr(hx,hipY,0),kneeM=Tr(hx,hipY-.46,0),bh=1+i*2,bk=2+i*2,J=[bh,bk,hipY-.46];
+ for(const [i,s] of [[0,-1],[1,1]]){const hx=hipX*s,hipM=Tr(hx,hipY,0),kneeM=Tr(hx,hipY-.46,0),bh=1+i*2,bk=2+i*2,ba=14+i,aY=hipY-.46-.37,J=y=>y>hipY-.68?[bh,bk,hipY-.46]:[bk,ba,aY+.02,.08];
   const sc=p=>[p[0],p[1]*bL];
   if(o.shorts){add(lathe(LEG.filter(p=>p[0]>=-.34).map(sc).map(p=>[p[0],p[1]*1.06]).concat([]).map((p,k,a)=>k===0?[p[0],0]:p),20),hipM,J,pantsC,7);
    add(lathe(LEG.filter(p=>p[0]<=-.28).concat([[-.27,0]]).map(sc),20),hipM,J,skin,0);}
   else add(lathe(LEG.map(sc),20),hipM,J,pantsC,7);
   // shoes, as the game always had them: sole, rounded toe, heel; boots a shaft, sneakers a toe cap
   const shoeType=R.shoeType,solC=shoeType==='sneaker'?0xf2f0ea:shoeType==='boot'?0x2a1c12:0x1b1714,sth=shoeType==='boot'?.045:shoeType==='sneaker'?.04:.028;
-  add(roundBox(.15,sth,.3,.014,[4,1,8]),MX(kneeM,0,-.475+sth/2,.06),bk,solC,10);
-  add(new T.SphereGeometry(.077,18,12),MX(kneeM,0,-.44+sth,.085,1,.62,1.95),bk,shoeC,9);
-  add(new T.CylinderGeometry(.07,.074,.1,18),MX(kneeM,0,-.42+sth,-.045),bk,shoeC,9);
-  if(shoeType==='boot')add(new T.CylinderGeometry(.083,.08,.17,18),MX(kneeM,0,-.355,-.01),bk,shoeC,9);
-  if(shoeType==='sneaker')add(new T.SphereGeometry(.078,14,8),MX(kneeM,0,-.452+sth,.17,.98,.45,.9),bk,solC,10);}
+  add(roundBox(.15,sth,.3,.014,[4,1,8]),MX(kneeM,0,-.475+sth/2,.06),ba,solC,10);
+  add(new T.SphereGeometry(.077,18,12),MX(kneeM,0,-.44+sth,.085,1,.62,1.95),ba,shoeC,9);
+  add(new T.CylinderGeometry(.07,.074,.1,18),MX(kneeM,0,-.42+sth,-.045),ba,shoeC,9);
+  if(shoeType==='boot')add(new T.CylinderGeometry(.083,.08,.17,18),MX(kneeM,0,-.355,-.01),ba,shoeC,9);
+  if(shoeType==='sneaker')add(new T.SphereGeometry(.078,14,8),MX(kneeM,0,-.452+sth,.17,.98,.45,.9),ba,solC,10);}
  // ---- torso: the same profile the game's people always had, smooth now ----
+ const TB=[12,0,hipY+.2,.16];
  const tl=(y0,k)=>new T.LatheGeometry(TP.filter(p=>p[1]>=y0-1e-6).map(p=>new T.Vector2(tr(p[0],p[1])*k,p[1])),28);
  add(new T.CylinderGeometry(waistR,waistR+.012,.2,28),MX(null,0,hipY+.02,0,1,1,zs+.02),0,pantsC,7);
- if(o.crop){add(tl(-.29,.96),MX(null,0,hipY+.33,0,1,1,zs-.02),0,skin,0);add(tl(-.1,1.02),MX(null,0,hipY+.33,0,1,1,zs),0,shirtHex,shirtReg);}
- else add(tl(-.29,1),MX(null,0,hipY+.33,0,1,1,zs),0,shirtHex,shirtReg);
- if(o.jacket)add(new T.CylinderGeometry(tr(.24,.17)+.018,waistR+.016,.58,28,1,true,.5,Math.PI*2-1),MX(null,0,hipY+.33,0,1,1,zs+.04),0,o.jacket,6,{dbl:true});
- const nk=Math.max(1,bT*.95);add(new T.CylinderGeometry(.058*nk,.066*nk,.12,16),MX(null,0,hipY+.66,0),0,skin,0);
+ if(o.crop){add(tl(-.29,.96),MX(null,0,hipY+.33,0,1,1,zs-.02),TB,skin,0);add(tl(-.1,1.02),MX(null,0,hipY+.33,0,1,1,zs),TB,shirtHex,shirtReg);}
+ else add(tl(-.29,1),MX(null,0,hipY+.33,0,1,1,zs),TB,shirtHex,shirtReg);
+ if(o.jacket)add(new T.CylinderGeometry(tr(.24,.17)+.018,waistR+.016,.58,28,1,true,.5,Math.PI*2-1),MX(null,0,hipY+.33,0,1,1,zs+.04),TB,o.jacket,6,{dbl:true});
+ const nk=Math.max(1,bT*.95);add(new T.CylinderGeometry(.058*nk,.066*nk,.12,16),MX(null,0,hipY+.66,0),[13,12,hipY+.62,.06],skin,0);
  // ---- arms: one tube shoulder to wrist; sleeves are a slightly bigger tube over the top ----
  const ARM=[[-.6,0],[-.585,.05],[-.52,.053],[-.45,.057],[-.38,.06],[-.35,.061],[-.33,.062],[-.31,.063],[-.29,.064],[-.27,.066],[-.24,.068],[-.15,.07],[-.05,.073],[0,.074],[.03,.06],[.045,0]];
  const sleeveC=o.tank?skin:o.jacket?o.jacket:(o.sleeve||shirtC),sleeveReg=o.tank?0:(o.shirtMap&&!o.sleeve&&!o.jacket?shirtReg:6),sleeveHex=o.shirtMap&&!o.sleeve&&!o.jacket&&shirtReg!==6?0xffffff:sleeveC;
@@ -132,7 +133,7 @@ function figBuild(o,R){const P=[],N=[],U=[],Cc=[],SI=[],SW=[],I=[],IO=[];let bas
 
 /* called at the end of makeHuman: build, bind to the joint groups, add the ink outline */
 function figAttach(h,o,R){const f=figBuild(o,R),g=h.g;
- const bones=[h.root,h.legs[0].hip,h.legs[0].knee,h.legs[1].hip,h.legs[1].knee,h.arms[0].sh,h.arms[0].el,h.arms[0].hand,h.arms[1].sh,h.arms[1].el,h.arms[1].hand,h.head];
+ const bones=[h.root,h.legs[0].hip,h.legs[0].knee,h.legs[1].hip,h.legs[1].knee,h.arms[0].sh,h.arms[0].el,h.arms[0].hand,h.arms[1].sh,h.arms[1].el,h.arms[1].hand,h.head,h.chest,h.neck,h.legs[0].foot,h.legs[1].foot];
  const m=new THREE.SkinnedMesh(f.geo,FIG.mat);m.castShadow=true;m.receiveShadow=true;m.userData.proc=true;m.userData.fig=true;g.add(m);
  g.updateMatrixWorld(true);const sk=new THREE.Skeleton(bones);m.bind(sk,m.matrixWorld);
  const ol=new THREE.SkinnedMesh(f.og,FIG.outM);ol.userData.proc=true;ol.userData.figOutline=true;ol.castShadow=false;ol.receiveShadow=false;m.add(ol);ol.bind(sk,m.bindMatrix);

@@ -102,8 +102,9 @@ function applyHumanModel(n){const gltf=HUMANGLB[n.id],h=n.h;if(!gltf||!h||h.glb)
  // rest pose: joints at the model's bone positions, no rotation; then bind
  const all=Object.values(map),saved=all.map(o=>[o.position.clone(),o.quaternion.clone()]),gs=[h.g.position.clone(),h.g.quaternion.clone(),h.g.scale.clone()];
  h.g.position.set(0,0,0);h.g.quaternion.identity();h.g.scale.set(1,1,1);h.head.scale.set(1,1,1);
- const par={root:null,head:'root',hip_0:'root',knee_0:'hip_0',hip_1:'root',knee_1:'hip_1',sh_0:'root',el_0:'sh_0',hand_0:'el_0',sh_1:'root',el_1:'sh_1',hand_1:'el_1'};
- for(const k in map){map[k].quaternion.identity();if(par[k])map[k].position.copy(wp[k]).sub(wp[par[k]]);else map[k].position.set(0,0,0);}
+ // parents first; chest, neck and ankles aren't in the model's skeleton, so they stay where they are, unturned
+ for(const b of [h.chest,h.neck,...h.legs.map(l=>l.foot)])if(b)b.quaternion.identity();
+ for(const k of ['root','hip_0','knee_0','hip_1','knee_1','sh_0','el_0','hand_0','sh_1','el_1','hand_1','head']){const o=map[k];o.quaternion.identity();if(k==='root'){o.position.set(0,0,0);continue;}o.parent.updateMatrixWorld(true);o.position.copy(o.parent.worldToLocal(wp[k].clone()));}
  h.g.updateMatrixWorld(true);const sk=new THREE.Skeleton(skel.bones.map(b=>map[b.name]));
  for(const m of meshes){m.parent.remove(m);m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);h.g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);
   m.castShadow=m.receiveShadow=true;m.frustumCulled=false;if(h.g._far)m.layers.set(1);}
@@ -112,7 +113,7 @@ function applyHumanModel(n){const gltf=HUMANGLB[n.id],h=n.h;if(!gltf||!h||h.glb)
  let faceted=false;gltf.scene.traverse(o=>{if(o.userData&&o.userData.honk_style==='faceted')faceted=true;});
  for(const m of meshes)for(const mt of Array.isArray(m.material)?m.material:[m.material]){if(faceted)mt.flatShading=true;
   if(mt.map&&/palette/.test(mt.name||'')){mt.map.magFilter=mt.map.minFilter=THREE.NearestFilter;mt.map.generateMipmaps=false;mt.map.needsUpdate=true;}mt.needsUpdate=true;}
- h.glb=true;h.hatY=.15;}
+ h.glb=true;h.stiffSpine=true;h.hatY=.15;}/* the model's torso is skinned to the root alone: bending the chest would pull the arms off it */
 /* ---------- clothes that fit the goose ----------
    Body clothes and shoes are cut from the goose's own mesh: take the triangles of the right bones, push them out a little,
    colour them, and skin them to the same skeleton. They bend with the goose and can't clip through it. */
