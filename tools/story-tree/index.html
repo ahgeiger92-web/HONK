@@ -173,7 +173,7 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got){got=true;fr
   start();}
  catch(e){got=true;clearTimeout(t);db=null;fromLocal('Could not reach saved data; using this browser');}}
 function fromLocal(msg){try{const s=localStorage.getItem('honk-tree');if(s)P=JSON.parse(s);}catch(e){}status(msg);start();}
-function start(){loaded=true;lastSnap=snap();updUndo();render();if(P.meta.layout!=='column'&&Object.keys(P.scenes).length&&canWrite)tidyMap();else toTop();}
+function start(){loaded=true;lastSnap=snap();updUndo();render();if(Object.keys(P.scenes).some(id=>!P.meta.pos[id])&&canWrite){tidyMap();undo.pop();updUndo();}else toTop();}
 
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -333,7 +333,7 @@ function renderMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const i
    <button class="b open">Open scene</button>`;
   world.appendChild(el);const inp=el.querySelector('input');inp.onchange=()=>{S.label=inp.value;commit(id);};el.querySelector('.open').onclick=()=>openScene(id);el.ondblclick=e=>{if(!e.target.closest('input'))openScene(id);};});
  const a=document.createElement('button');a.className='b';a.textContent='+ Scene';a.style.cssText='position:absolute';const mx=Math.max(0,...ids.map(id=>P.meta.pos[id][0])),my=Math.max(0,...ids.map(id=>P.meta.pos[id][1]));a.style.left=(mx+300)+'px';a.style.top=(my)+'px';a.onclick=addScene;world.appendChild(a);}
-function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>n.x==null))tidy();toTop();}}
+function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>n.x==null)){tidy();undo.pop();updUndo();}toTop();}}// the first stacking isn't an undo step
 function addScene(){const id=uid('s'),n=P.meta.order.length+1;P.scenes[id]={id,label:'Scene '+n,cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[]};P.meta.order.push(id);
  const ids=P.meta.order;const last=ids[ids.length-2];const lp=last&&P.meta.pos[last];P.meta.pos[id]=lp?[lp[0]+300,lp[1]]:[0,0];commit([id,'meta']);render();}
 function askDeleteScene(id){const S=P.scenes[id];const m=modal(`<h2>Delete “${esc(S.label)}”?</h2><p class="hint">Its ${S.nodes.length-1} nodes and its links on the map go too. Undo brings it back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Delete scene</button></div>`);
