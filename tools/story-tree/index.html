@@ -173,7 +173,7 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got){got=true;fr
   start();}
  catch(e){got=true;clearTimeout(t);db=null;fromLocal('Could not reach saved data; using this browser');}}
 function fromLocal(msg){try{const s=localStorage.getItem('honk-tree');if(s)P=JSON.parse(s);}catch(e){}status(msg);start();}
-function start(){loaded=true;lastSnap=snap();updUndo();render();}
+function start(){loaded=true;lastSnap=snap();updUndo();render();if(P.meta.layout!=='column'&&Object.keys(P.scenes).length&&canWrite)tidyMap();else toTop();}
 
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -194,11 +194,16 @@ const C=()=>view.mode==='map'?cam.map:(cam.scene[view.sid]||(cam.scene[view.sid]
 function applyCam(){const c=C();world.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.z})`;}
 function toWorld(cx,cy){const r=cv.getBoundingClientRect(),c=C();return [(cx-r.left-c.x)/c.z,(cy-r.top-c.y)/c.z];}
 function zoomAt(f,cx,cy){const c=C(),r=cv.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,nz=Math.min(2,Math.max(.2,c.z*f));c.x=px-(px-c.x)*nz/c.z;c.y=py-(py-c.y)*nz/c.z;c.z=nz;applyCam();}
-cv.addEventListener('wheel',e=>{if(e.target.closest('textarea')&&!e.ctrlKey)return;e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX,e.clientY);},{passive:false});
+/* the wheel scrolls (down the column); Ctrl+wheel or a pinch zooms */
+cv.addEventListener('wheel',e=>{if(e.target.closest('textarea')&&!e.ctrlKey&&e.target.scrollHeight>e.target.clientHeight)return;e.preventDefault();
+ if(e.ctrlKey||e.metaKey){zoomAt(Math.exp(-e.deltaY*.01),e.clientX,e.clientY);return;}const c=C(),k=e.deltaMode===1?32:1;c.x-=(e.shiftKey?e.deltaY:e.deltaX)*k;if(!e.shiftKey)c.y-=e.deltaY*k;applyCam();},{passive:false});
 $('bZi').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1.2,r.left+r.width/2,r.top+r.height/2);};
 $('bZo').onclick=()=>{const r=cv.getBoundingClientRect();zoomAt(1/1.2,r.left+r.width/2,r.top+r.height/2);};
 function fit(){const els=[...world.querySelectorAll('.nd,.card')];if(!els.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of els){const x=e.offsetLeft,y=e.offsetTop;x0=Math.min(x0,x-50);y0=Math.min(y0,y);x1=Math.max(x1,x+e.offsetWidth+50);y1=Math.max(y1,y+e.offsetHeight+50);}
  const r=cv.getBoundingClientRect(),c=C();c.z=Math.min(1.1,Math.max(.2,Math.min(r.width/(x1-x0),r.height/(y1-y0))*.92));c.x=(r.width-(x1-x0)*c.z)/2-x0*c.z;c.y=Math.max(20,(r.height-(y1-y0)*c.z)/2)-y0*c.z;applyCam();}
+/* show the top of the column at a readable size, centred across */
+function toTop(){const els=[...world.querySelectorAll('.nd,.card')];if(!els.length)return;let x0=1e9,x1=-1e9,y0=1e9;for(const e of els){x0=Math.min(x0,e.offsetLeft-50);x1=Math.max(x1,e.offsetLeft+e.offsetWidth+50);y0=Math.min(y0,e.offsetTop);}
+ const r=cv.getBoundingClientRect(),c=C();c.z=Math.max(.5,Math.min(1,r.width/(x1-x0)));c.x=(r.width-(x1-x0)*c.z)/2-x0*c.z;c.y=30-y0*c.z;applyCam();}
 $('bFit').onclick=fit;
 
 /* ---------- pointer: pan, drag, connect ---------- */
@@ -259,7 +264,9 @@ function sideAnchor(el,from){const x=el.offsetLeft,y=el.offsetTop,w=el.offsetWid
 function drawEdges(){const els={};for(const e of world.querySelectorAll('.nd,.card'))els[e.dataset.id]=e;let h='';
  if(view.mode==='map'){P.meta.links.forEach((l,i)=>{const a=els[l.from],b=els[l.to];if(!a||!b)return;const p=portPos(a,'ex:'+l.exit),q=portPos(b,'top');const d=curve(p,q,'ex:');h+=`<path class="hit" d="${d}" data-link="${i}"/><path class="edge${sel&&sel.kind==='link'&&+sel.id===i?' on':''}" data-id="${i}" d="${d}"/>`;});}
  else{const S=scene();for(const e of S.edges){const a=els[e.a],b=els[e.b];if(!a||!b)continue;let p,q,d;
-  if(e.k==='f'){p=portPos(a,'bot');q=portPos(b,'top');d=curve(p,q,'f');}
+  if(e.k==='f'){p=portPos(a,'bot');q=portPos(b,'top');d=curve(p,q,'f');
+   // a link that jumps past other nodes (to a later branch, or back up) runs down the left so it isn't read as the line above
+   if(q[1]-p[1]>320||q[1]<p[1]){const lx=Math.min(a.offsetLeft,b.offsetLeft)-34;d=`M${p[0]},${p[1]} C${p[0]},${p[1]+40} ${lx},${p[1]+10} ${lx},${p[1]+60} L${lx},${q[1]-60} C${lx},${q[1]-10} ${q[0]},${q[1]-40} ${q[0]},${q[1]}`;}}
   else{const side=e.k;if(e.k==='c'){p=portPos(a,'bot');q=portPos(b,'top');d=curve(p,q,'f');}else{p=portPos(a,side);q=sideAnchor(b,p);d=curve(p,q,side);}}
   h+=`<path class="hit" d="${d}" data-edge="${e.id}"/><path class="edge${e.k!=='f'?' side':''}${sel&&sel.kind==='edge'&&sel.id===e.id?' on':''}" data-id="${e.id}" d="${d}" ${e.k!=='f'?`style="stroke:${TYPES[nodeOf(S,e.b).t].c}"`:''}/>`;}}
  svg.innerHTML=h;}
@@ -288,29 +295,22 @@ function addFlow(parentId,t){const S=scene(),p=nodeOf(S,parentId);const kids=S.e
 function focusNode(id){const t=world.querySelector(`[data-id="${CSS.escape(id)}"] textarea`);if(t){t.focus();t.select();}select('node',id);}
 
 /* ---------- layout ---------- */
+/* Tidy lays everything out in one column, in reading order: a scene reads top to bottom, and each branch of a
+   goose choice is read in full before the next one, indented one step so you can see where it starts. */
 function tidy(){if(view.mode==='map')return tidyMap();const S=scene(),els={};for(const e of world.querySelectorAll('.nd'))els[e.dataset.id]=e;
- const W=id=>els[id]?els[id].offsetWidth:290,Hh=id=>els[id]?els[id].offsetHeight:90;
+ const W=id=>els[id]&&els[id].offsetWidth||290,Hh=id=>els[id]&&els[id].offsetHeight||90;
  const kids=id=>S.edges.filter(x=>x.a===id&&x.k==='f').map(x=>x.b).filter(b=>nodeOf(S,b));
  const chain=(id,side)=>{const out=[];let e=S.edges.find(x=>x.a===id&&x.k===side);while(e){out.push(e.b);e=S.edges.find(x=>x.a===e.b&&x.k==='c');}return out;};
- const seen=new Set(),tree={};const st=S.nodes.find(n=>n.t==='start');if(!st)return;
- const walk=id=>{seen.add(id);tree[id]=kids(id).filter(k=>!seen.has(k)&&(seen.add(k),true));for(const k of tree[id])walk(k);};
- const q=[st.id];seen.add(st.id);// breadth-first so a merge sits below its earliest parent
- while(q.length){const id=q.shift();tree[id]=kids(id).filter(k=>!seen.has(k));for(const k of tree[id]){seen.add(k);q.push(k);}}
- const sideW=230,gap=40,colGap=50;
- const span=id=>{const L=chain(id,'L').length?sideW+gap:0,R=chain(id,'R').length?sideW+gap:0;return {L,R,w:L+W(id)+R};};
- const sideH=(id,s)=>chain(id,s).reduce((a,c)=>a+Hh(c)+14,0);
- const width={};const mw=id=>{const s=span(id).w,ks=tree[id]||[];const kw=ks.reduce((a,k)=>a+mw(k),0)+Math.max(0,ks.length-1)*colGap;return width[id]=Math.max(s,kw);};mw(st.id);
- const place=(id,x0,y)=>{const n=nodeOf(S,id),sp=span(id),w=width[id];n.x=Math.round(x0+(w-sp.w)/2+sp.L);n.y=Math.round(y);
-  for(const s of ['L','R']){let yy=n.y;for(const c of chain(id,s)){const m=nodeOf(S,c);m.side=s;m.x=s==='L'?n.x-gap-W(c):n.x+W(id)+gap;m.y=yy;yy+=Hh(c)+14;}}
-  const below=Math.max(Hh(id),sideH(id,'L')-14,sideH(id,'R')-14)+80;const ks=tree[id]||[];const kw=ks.reduce((a,k)=>a+width[k],0)+Math.max(0,ks.length-1)*colGap;let x=x0+(w-kw)/2;for(const k of ks){place(k,x,n.y+below);x+=width[k]+colGap;}};
- place(st.id,0,0);
- // anything not reached from the start goes in a row underneath
- let maxY=Math.max(...S.nodes.map(n=>(n.y||0)+Hh(n.id))),x=0;for(const n of S.nodes){if(seen.has(n.id)||SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k!=='f'))continue;n.x=x;n.y=maxY+120;x+=W(n.id)+40;}
+ const st=S.nodes.find(n=>n.t==='start');if(!st)return;const seen=new Set();let y=0;const IND=60,GAP=60,SG=44;
+ const put=(id,depth)=>{if(seen.has(id))return;seen.add(id);const n=nodeOf(S,id);n.x=depth*IND;n.y=y;let h=Hh(id);
+  for(const s of ['L','R']){let yy=y;for(const c of chain(id,s)){const m=nodeOf(S,c);seen.add(c);m.side=s;m.x=s==='L'?n.x-SG-W(c):n.x+W(id)+SG;m.y=yy;yy+=Hh(c)+14;}h=Math.max(h,yy-y-14);}
+  y+=h+GAP;const ks=kids(id);ks.forEach((k,i)=>{if(i&&!seen.has(k))y+=90;put(k,depth+(ks.length>1?1:0));});};// a gap before each further branch
+ put(st.id,0);
+ for(const n of S.nodes)if(!seen.has(n.id)&&!(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k!=='f')))put(n.id,0);// anything not joined to the start goes underneath
  commit(view.sid);render();}
-function tidyMap(){const ord=P.meta.order.filter(id=>P.scenes[id]);const col={},row={};// depth from links
- const inb=id=>P.meta.links.filter(l=>l.to===id).map(l=>l.from);const depth={};const dep=(id,g=0)=>{if(depth[id]!=null)return depth[id];if(g>60)return 0;depth[id]=0;const ps=inb(id).filter(p=>p!==id);depth[id]=ps.length?Math.max(...ps.map(p=>dep(p,g+1)))+1:0;return depth[id];};
- for(const id of ord)dep(id);const rows={};for(const id of ord){const d=depth[id];(rows[d]||(rows[d]=[])).push(id);}
- for(const d in rows)rows[d].forEach((id,i)=>{P.meta.pos[id]=[i*300-(rows[d].length-1)*150,d*230];});commit('meta');render();fit();}
+function tidyMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const id in P.scenes)if(!ids.includes(id))ids.push(id);let y=0;
+ for(const id of ids){const el=world.querySelector(`.card[data-id="${CSS.escape(id)}"]`);P.meta.pos[id]=[0,y];y+=(el&&el.offsetHeight||150+24*exitsOf(P.scenes[id]).length)+70;}
+ P.meta.layout='column';commit('meta');render();toTop();}
 $('bTidy').onclick=tidy;
 
 /* ---------- rendering ---------- */
@@ -333,7 +333,7 @@ function renderMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const i
    <button class="b open">Open scene</button>`;
   world.appendChild(el);const inp=el.querySelector('input');inp.onchange=()=>{S.label=inp.value;commit(id);};el.querySelector('.open').onclick=()=>openScene(id);el.ondblclick=e=>{if(!e.target.closest('input'))openScene(id);};});
  const a=document.createElement('button');a.className='b';a.textContent='+ Scene';a.style.cssText='position:absolute';const mx=Math.max(0,...ids.map(id=>P.meta.pos[id][0])),my=Math.max(0,...ids.map(id=>P.meta.pos[id][1]));a.style.left=(mx+300)+'px';a.style.top=(my)+'px';a.onclick=addScene;world.appendChild(a);}
-function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>n.x==null))tidy();else fit();}}
+function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>n.x==null))tidy();toTop();}}
 function addScene(){const id=uid('s'),n=P.meta.order.length+1;P.scenes[id]={id,label:'Scene '+n,cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[]};P.meta.order.push(id);
  const ids=P.meta.order;const last=ids[ids.length-2];const lp=last&&P.meta.pos[last];P.meta.pos[id]=lp?[lp[0]+300,lp[1]]:[0,0];commit([id,'meta']);render();}
 function askDeleteScene(id){const S=P.scenes[id];const m=modal(`<h2>Delete “${esc(S.label)}”?</h2><p class="hint">Its ${S.nodes.length-1} nodes and its links on the map go too. Undo brings it back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Delete scene</button></div>`);
@@ -376,8 +376,8 @@ function renderSide(){const s=$('side');const S=view.mode==='scene'?scene():null
   <h3>In this scene</h3><div class="chips">${P.meta.cast.map(c=>`<button class="chip${S.cast.includes(c.id)?'':' off'}" data-c="${esc(c.id)}"><span class="sw" style="--c:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}</div>
   <p class="hint">Click a name to add or remove them. The goose is always here.</p>
   <h3>Exits</h3>${exitsOf(S).length?exitsOf(S).map(n=>`<div class="hint">→ ${esc(n.text||'Ending')}</div>`).join(''):'<p class="hint">No endings yet. Hover a node and press End.</p>'}
-  <h3>How it works</h3><p class="hint">Lines run top to bottom. Hover a node for “+ Line”, “+ Goose choice” (press it again for another option) and “End”. The + on a line’s left adds a prop, action or quest just before it; on the right, just after. Drag from any dot to another node to connect them. Select and press Delete to remove.</p>`+legend;}
- else h+=legend+`<h3>How it works</h3><p class="hint">Each card is a scene. Its endings are listed at the bottom: drag an ending’s dot onto the scene it leads to. Double-click a card to open it. Click a link and press Delete to remove it.</p>`;
+  <h3>How it works</h3><p class="hint">Lines run top to bottom. Hover a node for “+ Line”, “+ Goose choice” (press it again for another option) and “End”. The + on a line’s left adds a prop, action or quest just before it; on the right, just after. Drag from any dot to another node to connect them. Select and press Delete to remove. Tidy puts everything back in one column, in reading order: each goose choice’s branch is read in full, indented, before the next.</p>`+legend;}
+ else h+=legend+`<h3>How it works</h3><p class="hint">Each card is a scene. Its endings are listed at the bottom: drag an ending’s dot onto the scene it leads to. Double-click a card to open it. Click a link and press Delete to remove it. Scroll to move down; Ctrl+scroll zooms. Tidy puts the scenes back in one column.</p>`;
  h+=`<h3>Characters</h3>${P.meta.cast.map(c=>`<div class="castrow"><input type="color" value="${esc(c.color)}" data-col="${esc(c.id)}" aria-label="Colour"><input type="text" value="${esc(c.name)}" data-name="${esc(c.id)}" aria-label="Name"><button class="x" data-rm="${esc(c.id)}" title="Remove">×</button></div>`).join('')}<button class="b" id="bAddCast" style="width:100%">+ Character</button>`;
  s.innerHTML=h;
  const lab=$('sLabel');if(lab)lab.onchange=()=>{S.label=lab.value;commit(view.sid);renderCrumb();};
