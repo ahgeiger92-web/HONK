@@ -5,8 +5,13 @@
    "devreports" for the rest) so Claude can read them back. Anywhere else they download as files. ---------- */
 const DEV={turbo:false,el:null,api:null,n:0,open:false};
 (async()=>{try{if(window.claude&&claude.use){const [a,d,dl]=await Promise.all([claude.use('assets'),claude.use('db'),claude.use('downloads')]);DEV.api={a,d,dl};}}catch(e){}})();
-{const box=$('settings');const f=document.createElement('label');f.className='chk';f.innerHTML='Dev Mode (F2 turbo · F4 +1 hour · F8 or mouse forward: bug report · F9 refill · map click teleports)<input type="checkbox" id="sDev">';box.appendChild(f);
- $('sDev').checked=!!S.dev;$('sDev').onchange=e=>{S.dev=e.target.checked;if(!S.dev)DEV.turbo=false;persist();devBadge();};}
+/* the checkbox sits at the top of Settings (at the bottom it was below the fold on shorter screens); Ctrl+Shift+D toggles it from anywhere */
+{const box=$('settings');const f=document.createElement('label');f.className='chk';f.title='F2 turbo · F4 +1 hour · F7 script editor · F8 or mouse forward: bug report · F9 refill · map click teleports';
+ f.innerHTML='<span>Dev Mode <small style="opacity:.6;font-weight:400">(Ctrl+Shift+D · F7 script editor · F8 bug report)</small></span><input type="checkbox" id="sDev">';const h=box.querySelector('h3');h?h.after(f):box.appendChild(f);
+ const setDev=on=>{S.dev=on;$('sDev').checked=on;if(!on)DEV.turbo=false;persist();devBadge();};
+ $('sDev').checked=!!S.dev;$('sDev').onchange=e=>setDev(e.target.checked);
+ document.addEventListener('keydown',e=>{if(e.code==='KeyD'&&e.ctrlKey&&e.shiftKey&&!e.repeat){e.preventDefault();e.stopPropagation();setDev(!S.dev);toast(`<em>Dev Mode ${S.dev?'on':'off'}</em>${S.dev?'F7 opens the script editor. F8 files a bug report.':'Back to being a normal goose.'}`);}},true);
+ const st=document.createElement('style');st.textContent='.card{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}.card::-webkit-scrollbar{width:8px}.card::-webkit-scrollbar-thumb{background:rgba(255,255,255,.35);border-radius:4px}';document.head.appendChild(st);}
 function devBadge(){if(!DEV.el){DEV.el=document.createElement('div');DEV.el.style.cssText='position:fixed;left:8px;bottom:58px;font:700 11px Inter,Arial;color:#ffd84d;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';DEV.el.title='Click to file a bug report (F8)';DEV.el.onclick=()=>devShot();document.body.appendChild(DEV.el);}
  DEV.el.style.display=S.dev&&G.started?'block':'none';DEV.el.textContent='DEV'+(DEV.turbo?' · TURBO':'')+' · F8 report'+(DEV.n?' · '+DEV.n+' filed':'');}
 {const _f=lifeSpeedMul;lifeSpeedMul=function(){return _f()*(S.dev&&DEV.turbo?4:1);};}
