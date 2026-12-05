@@ -155,25 +155,28 @@ let db=null,dirty=new Set(),saveT=0,canWrite=true,loaded=false;
 function status(t){$('status').textContent=t;}
 function markDirty(d){if(!d)return;if(d==='all'){dirty.add('meta');for(const k in P.scenes)dirty.add(k);}else for(const k of [].concat(d))dirty.add(k);clearTimeout(saveT);status('Unsaved changes');saveT=setTimeout(flush,900);}
 const deleted=new Set();
-async function flush(){try{localStorage.setItem('honk-tree',snap());}catch(e){}
+async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());}catch(e){}
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
  try{for(const id of ids){if(id==='meta')await db.doc('proj/meta').set(P.meta);else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
-async function load(){let got=false;const t=setTimeout(()=>{if(!got){got=true;fromLocal('Saved in this browser only');}},10000);
- try{db=window.claude&&claude.use?await claude.use('db'):null;}catch(e){db=null;}
- if(got)return;
- if(!db){got=true;clearTimeout(t);fromLocal('Saved in this browser only');return;}
- try{const q=await db.collection('proj').limit(1000).get();if(got)return;got=true;clearTimeout(t);const N={meta:null,scenes:{}};
-  for(const d of q.docs){const v=d.data();if(d.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[d.id]=v;}
-  if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};status('Saved');}else status('Empty project');
-  try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
-  start();}
- catch(e){got=true;clearTimeout(t);db=null;fromLocal('Could not reach saved data; using this browser');}}
+/* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
+   and then nothing is written back to the database: an old browser copy must never overwrite the real story. */
+async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Still loading…');},6000);
+ let d=null;try{d=window.claude&&claude.use?await claude.use('db'):null;}catch(e){d=null;}
+ if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
+ for(let tries=0;tries<3&&!got;tries++){
+  try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{}};
+   for(const x of q.docs){const v=x.data();if(x.id==='meta')N.meta=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes};status('Saved');}else status('Empty project');
+   try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
+   start();}
+  catch(e){await new Promise(r=>setTimeout(r,1500));}}
+ if(!got){clearTimeout(t);got=true;canWrite=false;fromLocal('Couldn’t reach the saved story. Showing this browser’s copy; changes are not saved. Reload to try again.');}}
 function fromLocal(msg){try{const s=localStorage.getItem('honk-tree');if(s)P=JSON.parse(s);}catch(e){}status(msg);start();}
-function start(){loaded=true;lastSnap=snap();updUndo();render();if(Object.keys(P.scenes).some(id=>!P.meta.pos[id])&&canWrite){tidyMap();undo.pop();updUndo();}else toTop();}
+function start(){loaded=true;lastSnap=snap();updUndo();render();if(Object.keys(P.scenes).some(id=>!P.meta.pos[id]||new Set(Object.values(P.meta.pos).map(String)).size<Object.keys(P.meta.pos).length)&&canWrite){tidyMap();undo.pop();updUndo();}else toTop();}
 
 /* ---------- export / import ---------- */
 $('bExport').onclick=async()=>{const d=new Date(),f=`honk-story-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
@@ -333,7 +336,7 @@ function renderMap(){const ids=P.meta.order.filter(id=>P.scenes[id]);for(const i
    <button class="b open">Open scene</button>`;
   world.appendChild(el);const inp=el.querySelector('input');inp.onchange=()=>{S.label=inp.value;commit(id);};el.querySelector('.open').onclick=()=>openScene(id);el.ondblclick=e=>{if(!e.target.closest('input'))openScene(id);};});
  const a=document.createElement('button');a.className='b';a.textContent='+ Scene';a.style.cssText='position:absolute';const mx=Math.max(0,...ids.map(id=>P.meta.pos[id][0])),my=Math.max(0,...ids.map(id=>P.meta.pos[id][1]));a.style.left=(mx+300)+'px';a.style.top=(my)+'px';a.onclick=addScene;world.appendChild(a);}
-function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>n.x==null)){tidy();undo.pop();updUndo();}toTop();}}// the first stacking isn't an undo step
+function openScene(id){view={mode:'scene',sid:id};sel=null;render();if(!cam.scene[id]._fit){cam.scene[id]._fit=1;const S=scene();if(S.nodes.some(n=>typeof n.x!=='number'||typeof n.y!=='number')||new Set(S.nodes.map(n=>n.x+','+n.y)).size<S.nodes.length*.7){tidy();undo.pop();updUndo();}toTop();}}// the first stacking isn't an undo step
 function addScene(){const id=uid('s'),n=P.meta.order.length+1;P.scenes[id]={id,label:'Scene '+n,cast:[],nodes:[{id:uid('n'),t:'start',x:0,y:0}],edges:[]};P.meta.order.push(id);
  const ids=P.meta.order;const last=ids[ids.length-2];const lp=last&&P.meta.pos[last];P.meta.pos[id]=lp?[lp[0]+300,lp[1]]:[0,0];commit([id,'meta']);render();}
 function askDeleteScene(id){const S=P.scenes[id];const m=modal(`<h2>Delete “${esc(S.label)}”?</h2><p class="hint">Its ${S.nodes.length-1} nodes and its links on the map go too. Undo brings it back.</p><div class="row"><button class="b" data-close>Cancel</button><button class="b y" id="mOk">Delete scene</button></div>`);
