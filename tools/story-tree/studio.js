@@ -68,7 +68,7 @@ function poseAt(A,t){const K=A.keys;if(!K.length)return neutral();if(t<=K[0].t)r
    A.follow scales it (0 = only what was posed; 1 when missing). The body follows the head 0.08 s late and the tail 0.18 s late,
    so a move carries through and settles. The game should use the same function. */
 const FOLLOW={lagB:.08,lagT:.18};
-function full(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return p;
+function follow(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return p;
  const at=dt=>{let u=t-dt;if(A.loop&&A.len>0)u=((u%A.len)+A.len)%A.len;return poseAt(A,Math.max(0,u));};
  const q=at(FOLLOW.lagB),r=at(FOLLOW.lagT);
  const g=(P,j,i)=>((P.b||{})[j]||[0,0,0])[i]||0;
@@ -85,41 +85,11 @@ function full(A,t){const p=poseAt(A,t),s=A.follow==null?1:+A.follow;if(!s)return
  const sink=Math.max(0,n1)*.0012-Math.min(0,n1)*.0006;p.lift=(p.lift||0)-sink*s+Math.max(0,u1)*.06*s; // leaning in sinks a little; a big look up or wings up rises
  for(const sd of ['L','R']){const w=p.w[sd];if(w&&w.k<.3){w.raise=(w.raise||0)-Math.max(0,n1)*.004*s;}}   // folded wings slump with a hung head
  const br=Math.sin(t*2.2);add('Body',0,br*1.4);add('Neck',0,-br*.9);add('Tail',0,-br*1.2); // breathing
- legs(A,t,p,s,at,g);
  return p;}
-/* Legs move one at a time. Rig LegR/ShinR/FootR is the goose's LEFT leg, LegL its right. Thigh x− swings forward, shin x+ bends
-   the knee, foot x− lifts the toe; a thigh at −.55 and a foot at −.45 of a knee bend keeps the foot flat. Root z+ leans onto the
-   goose's right (rig L) leg. The weight drifts between the feet; the lighter leg softens and fidgets, a turn or a shuffle forward
-   takes steps (lead foot first, then the other), a crouch bends the knees unevenly, and in the air the legs trail one after the other. */
-function legs(A,t,p,s,at,g){
- const cl=(v,a)=>Math.max(-a,Math.min(a,v)),R=p.b.Root||[0,0,0];
- const d={L:[0,0,0,0,0],R:[0,0,0,0,0]};/* thigh x, thigh y, thigh z, shin x, foot x */
- const bend=(sd,k)=>{const e=d[sd];e[0]-=k*.55;e[3]+=k;e[4]-=k*.45;};
- // weight: + is onto the goose's right foot (rig L)
- const w=cl(R[2]/7+(.4*Math.sin(t*.53+.7)+.18*Math.sin(t*1.31+2))*(1-Math.min(1,Math.abs(R[2])/7)),1);
- const light={L:Math.max(0,-w),R:Math.max(0,w)};
- for(const sd of ['L','R']){const l=light[sd];bend(sd,l*16);d[sd][4]-=l*7*Math.pow(Math.max(0,Math.sin(t*2.9+(sd=='L'?0:1.9))),6);} // the light leg softens; its toe taps now and then
- bend('L',1.5*Math.sin(t*1.1));bend('R',1.5*Math.sin(t*1.37+1)); // each knee keeps its own small rhythm
- for(const sd of ['L','R']){d[sd][2]-=R[2]*.4;d[sd][4]-=R[0];} // the goose pivots at its feet: they stay put and flat, the legs lean partway back under it
- // steps: moving forward/back or turning the whole goose
- const q=at(.3),fv=(p.fwd||0)-((q.fwd)||0),tv=g(at(0),'Root',1)-g(q,'Root',1);
- const a=Math.min(1,Math.abs(fv)*4+Math.abs(tv)/22);
- if(a>.02){const lead=Math.abs(tv)/22>Math.abs(fv)*4?(tv>0?'R':'L'):(w>0?'R':'L'),oth=lead=='L'?'R':'L',ph=Math.sin(Math.PI*t/.42);
-  for(const [sd,amt] of [[lead,a*Math.max(.35,ph)],[oth,a*Math.max(0,-ph)]]){const e=d[sd];e[0]-=22*amt;e[3]+=40*amt;e[4]-=12*amt;e[1]+=Math.sign(tv)*7*amt;}
-  d[w>0?'L':'R'][1]-=cl(tv*.15,12);}                                    // the planted foot pivots against the turn
- // standing low: knees take it unevenly
- const auth=at(0),lo=-(auth.lift||0)/.0022-((g(auth,'ShinL',0)+g(auth,'ShinR',0))/2);
- if(lo>0){bend('L',Math.min(lo,60)*(1-.25*w));bend('R',Math.min(lo,60)*(1+.25*w));}
- // in the air: legs tuck one after the other
- const hL=Math.max(0,at(.06).lift||0),hR=Math.max(0,at(.16).lift||0);
- if(hL>0||hR>0){bend('L',Math.min(45,hL*160));bend('R',Math.min(45,hR*160));}
- const CP=[40,30,20,70,40];
- for(const sd of ['L','R']){const e=d[sd];
-  const add=(j,i,v)=>{const b=p.b[j]||(p.b[j]=[0,0,0]);b[i]+=cl(v,CP[i==0&&j.startsWith('Leg')?0:j.startsWith('Shin')?3:j.startsWith('Foot')?4:i])*s;};
-  add('Leg'+sd,0,e[0]);add('Leg'+sd,1,e[1]);add('Leg'+sd,2,e[2]);add('Shin'+sd,0,e[3]);add('Foot'+sd,0,e[4]);}
- // the straighter leg holds the goose up: only shared knee bend from the layer above lowers it
- const sk=Math.min(light.L*16,light.R*16);p.lift=(p.lift||0)-sk*.0022*s;
-}
+/* full(): the authored keys, the whole-body follow above, then balance (built with the model, in initView): the feet plant on the
+   ground and the legs are solved to reach them; the hips shift against wherever the weight has gone, and when it gets too far from
+   the feet he shifts onto one foot and steps with the other. Anything that plays these animations must use full(). */
+function full(A,t){const p=follow(A,t),s=A.follow==null?1:+A.follow;if(s&&R&&R.bal)R.bal(A,t,p,s);return p;}
 
 /* ---------- loading ---------- */
 const ld=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Couldn’t load '+src));document.head.appendChild(s);});
@@ -317,8 +287,126 @@ async function initView(){const msg=el.querySelector('#gsMsg');
  function apply(p){for(const id in rest){const b=bones[id],r=rest[id],e=p.b[id];
    if(e&&(e[0]||e[1]||e[2])){const qo=new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0]*D,e[1]*D,e[2]*D,'YXZ'));b.quaternion.copy(r.pw.clone().invert().multiply(qo).multiply(r.pw).multiply(r.q));}else b.quaternion.copy(r.q);
    b.position.copy(r.p);}
-  if(p.lift||p.fwd)rootB.position.add(new THREE.Vector3(0,p.lift||0,p.fwd||0).applyMatrix3(pInv));
+  if(p.lift||p.fwd||p.side)rootB.position.add(new THREE.Vector3(p.side||0,p.lift||0,p.fwd||0).applyMatrix3(pInv));
   for(const s of W)wing(s,{...W0,...(p.w&&p.w[s.sd]||{})});}
+ /* ---------- balance ----------
+    Run once per animation (cached) at 30 frames a second, then sampled. Each frame: pose the upper body, find the centre of mass
+    (body, neck, head, tail, wings), shift the hips against it, plant or move the feet, and solve each leg (thigh x/y/z, knee,
+    foot pitch and roll) so the ankle lands on its foot's spot with the sole flat. Rig LegR is the goose's left leg; +x is its left. */
+ function mkBal(){
+  const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),tv=V(),HZ=30,dt=1/HZ,SD=['L','R'];
+  const c1=v=>Math.max(-1,Math.min(1,v)),clp=(v,a,b)=>Math.max(a,Math.min(b,v)),cl2=(x,z,m)=>{const l=Math.hypot(x,z);return l>m?[x*m/l,z*m/l]:[x,z];};
+  const rot=(y,x,z)=>[x*Math.cos(y)+z*Math.sin(y),-x*Math.sin(y)+z*Math.cos(y)],unrot=(y,x,z)=>rot(-y,x,z);
+  const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d;};
+  const qs={},qi={};for(const id in rest){qs[id]=rest[id].pw.clone();qi[id]=rest[id].pw.clone().invert();}
+  const eu=new THREE.Euler(),qo=new THREE.Quaternion();
+  function setJ(id,x,y,z){const b=bones[id],r=rest[id];if(!b||!r)return;if(x||y||z){qo.setFromEuler(eu.set(x*D,y*D,z*D,'YXZ'));b.quaternion.copy(qi[id]).multiply(qo).multiply(qs[id]).multiply(r.q);}else b.quaternion.copy(r.q);}
+  function legFK(sd,a){setJ('Leg'+sd,a[0],a[1],a[2]);setJ('Shin'+sd,a[3],0,0);setJ('Foot'+sd,a[4],0,a[5]);bones['Leg'+sd].updateMatrixWorld(true);return bones['Foot'+sd].getWorldPosition(V());}
+  const fq=new THREE.Quaternion();
+  function sole(sd){bones['Foot'+sd].getWorldQuaternion(fq);const t=toeL[sd].clone().applyQuaternion(fq),s=sideL[sd].clone().applyQuaternion(fq);return [Math.asin(c1(t.y))/D,Math.asin(c1(s.y))/D,Math.atan2(t.x,t.z)];}
+  const CM=[['Body',.58],['Tail',.08],['Neck',.06],['NeckUpper',.04],['Head',.05]];
+  function com(){let x=0,z=0,m=0;for(const [id,w] of CM){if(!bones[id])continue;bones[id].getWorldPosition(tv);x+=tv.x*w;z+=tv.z*w;m+=w;}
+   for(const s of W){s.hand.getWorldPosition(tv);x+=tv.x*.05;z+=tv.z*.05;m+=.05;}return [x/m,z/m];}
+const yawOf=()=>{const q=rootB.getWorldQuaternion(new THREE.Quaternion()).multiply(rqInv);const f=V(0,0,1).applyQuaternion(q);return Math.atan2(f.x,f.z);};
+  // rest measurements
+  apply(neutral());g.updateMatrixWorld(true);
+  const rqInv=rootB.getWorldQuaternion(new THREE.Quaternion()).invert(),R0=rootB.getWorldPosition(V());
+  const ank0={},toeL={},sideL={},off={};
+  for(const sd of SD){const f=bones['Foot'+sd];ank0[sd]=f.getWorldPosition(V());const qw=f.getWorldQuaternion(new THREE.Quaternion()).invert();
+   toeL[sd]=V(0,0,1).applyQuaternion(qw);sideL[sd]=V(1,0,0).applyQuaternion(qw);off[sd]=[ank0[sd].x-R0.x,ank0[sd].z-R0.z];}
+  const gY=(ank0.L.y+ank0.R.y)/2,c0=com(),mid0=[(ank0.L.x+ank0.R.x)/2,(ank0.L.z+ank0.R.z)/2];
+  const cOff={B:[c0[0]-mid0[0],c0[1]-mid0[1]],L:[c0[0]-ank0.L.x,c0[1]-ank0.L.z],R:[c0[0]-ank0.R.x,c0[1]-ank0.R.z]};
+  const halfW=Math.abs(ank0.L.x-ank0.R.x)/2,reach={};for(const sd of SD){const a=bones['Leg'+sd].getWorldPosition(V()),b=bones['Shin'+sd].getWorldPosition(V());reach[sd]=a.distanceTo(b)+b.distanceTo(ank0[sd]);}
+  // which way do foot pitch and roll go, per degree
+  const dS={};for(const sd of SD){const a=[0,0,0,0,0,0];legFK(sd,a);const s0=sole(sd);a[4]=4;legFK(sd,a);const s1=sole(sd);a[4]=0;a[5]=4;legFK(sd,a);const s2=sole(sd);
+   dS[sd]=[(s1[0]-s0[0])/4||-1,(s2[1]-s0[1])/4||1];}
+  apply(neutral());
+  // knee: a table of hip-to-ankle distance by knee angle, from straight to fully bent; thigh: aim the leg at the target
+  const KT={};for(const sd of SD){const rows=[];for(let x=-150;x<=40;x++){const P=legFK(sd,[0,0,0,x,0,0]),H=bones['Leg'+sd].getWorldPosition(V());rows.push([x,H.distanceTo(P)]);}
+   let m=0;rows.forEach((r,i)=>{if(r[1]>rows[m][1])m=i;});KT[sd]=rows.slice(0,m+1).reverse();}  // a bird's leg joint folds backward
+  function kneeFor(sd,d){const T=KT[sd];if(d>=T[0][1])return T[0][0];for(let i=1;i<T.length;i++)if(T[i][1]<=d){const u=(T[i-1][1]-d)/(T[i-1][1]-T[i][1]);return T[i-1][0]+u;}return T[T.length-1][0];}
+  function solve(sd,a,T){const H=bones['Leg'+sd].getWorldPosition(V());a[3]=kneeFor(sd,H.distanceTo(T));
+   for(let it=0;it<6;it++){const p0=legFK(sd,a),e=[T.x-p0.x,T.y-p0.y,T.z-p0.z];if(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]<1e-9)break;
+    const J=[0,2].map(k=>{const s=a[k];a[k]+=.5;const p1=legFK(sd,a);a[k]=s;return [(p1.x-p0.x)/.5,(p1.y-p0.y)/.5,(p1.z-p0.z)/.5];});
+    const d=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],m00=d(J[0],J[0])+1e-9,m01=d(J[0],J[1]),m11=d(J[1],J[1])+1e-9,b0=d(J[0],e),b1=d(J[1],e),det=m00*m11-m01*m01;if(Math.abs(det)<1e-14)break;
+    a[0]=clp(a[0]+clp((b0*m11-b1*m01)/det,-25,25),-95,80);a[2]=clp(a[2]+clp((m00*b1-m01*b0)/det,-25,25),-40,40);}}
+  function sol3(M,b){const [a,bb,c]=M,det=a[0]*(bb[1]*c[2]-bb[2]*c[1])-a[1]*(bb[0]*c[2]-bb[2]*c[0])+a[2]*(bb[0]*c[1]-bb[1]*c[0]);if(Math.abs(det)<1e-18)return null;
+   const r=[0,0,0];for(let i=0;i<3;i++){const m=M.map(x=>x.slice());for(let j=0;j<3;j++)m[j][i]=b[j];r[i]=(m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]))/det;}return r;}
+  function flat(sd,a,pt){for(let it=0;it<2;it++){legFK(sd,a);const s=sole(sd);a[4]=clp(a[4]-(s[0]-pt)/dS[sd][0],-70,70);a[5]=clp(a[5]-s[1]/dS[sd][1],-30,30);}}
+  function bake(A,s){const N=Math.max(1,Math.ceil(A.len*HZ)),loops=A.loop?2:1,warm=A.loop?0:.6*HZ,out=[];
+   const st={F:{},hip:[0,0],hv:[0,0],step:null,since:0,dip:0,dipv:0,bob:0,flick:0,flickT:9,m:0,ang:{L:[0,0,0,0,0,0],R:[0,0,0,0,0,0]},next:'L',idle:2.2,init:false,thF:.11,thL:.075};
+   for(let i=-warm;i<=N*loops;i++){const tm=i<0?0:A.loop?(i%N)/HZ*(A.len/(N/HZ)):Math.min(A.len,i/HZ),t=Math.max(0,i)/HZ;
+    const p=follow(A,tm),pre=[0,0];
+    apply(p);g.updateMatrixWorld(true);
+    const air=(p.lift||0)>.035,yaw=yawOf(),RW=rootB.getWorldPosition(V()),C=com(),ank={},gest={},tilt={};
+    for(const sd of SD){ank[sd]=bones['Foot'+sd].getWorldPosition(V());gest[sd]=!air&&ank[sd].y-gY>.035;const so=sole(sd);tilt[sd]=Math.abs(so[0])>8&&!gest[sd]?so[0]:0;}
+    const ideal={};for(const sd of SD){const o=rot(yaw,off[sd][0],off[sd][1]);ideal[sd]=[RW.x+o[0],RW.z+o[1]];}
+    if(!st.init){st.init=true;for(const sd of SD)st.F[sd]={x:ideal[sd][0],z:ideal[sd][1],yaw,air:false,y:0};}
+    const F=st.F;
+    for(const sd of SD){const f=F[sd];if(air||gest[sd]){if(st.step&&st.step.sd===sd)st.step=null;f.air=true;f.x=ank[sd].x;f.z=ank[sd].z;f.yaw=yaw;}
+     else if(f.air){f.air=false;f.x=ank[sd].x;f.z=ank[sd].z;f.yaw=yaw;st.dipv-=.25;st.bob+=1.5;}}
+    const swing=st.step&&st.step.u>=st.step.pre?st.step.sd:null;
+    const stance=SD.filter(sd=>!F[sd].air&&sd!==swing);
+    let rel=[0,0];
+    if(stance.length){let sx,sz;if(stance.length===2){const o=rot(yaw,...cOff.B);sx=(F.L.x+F.R.x)/2+o[0];sz=(F.L.z+F.R.z)/2+o[1];}
+     else{const sd=stance[0],o=rot(yaw,...cOff[sd]),k=.55;sx=F[sd].x+o[0]*(1-k);sz=F[sd].z+o[1]*(1-k);}  // on one foot the weight goes most of the way over it
+     rel=[C[0]-sx,C[1]-sz];}
+    // steps: decide, then move the swinging foot
+    const res=[rel[0]+st.hip[0],rel[1]+st.hip[1]],rb=unrot(yaw,res[0],res[1]);
+    if(!st.step&&!air&&stance.length===2&&st.since>.12){let sd=null,tgt=null,why=0;
+     const dist=x=>Math.hypot(F[x].x-ideal[x][0],F[x].z-ideal[x][1])+Math.abs(angD(F[x].yaw,yaw))*.3;
+     if(Math.abs(rb[1])>st.thF||Math.abs(rb[0])>st.thL){why=1;sd=Math.abs(rb[0])>st.thL?(rb[0]>0?'R':'L'):(dist('L')>dist('R')?'L':'R');}
+     else if(Math.max(dist('L'),dist('R'))>.12||(st.over||0)>.03){why=2;sd=dist('L')>dist('R')?'L':'R';}
+     else if(st.since>st.idle&&Math.hypot(rb[0],rb[1])<.05){why=3;sd=st.next;}
+     if(sd){const k=why===1?.5:.15;let tx=ideal[sd][0]+res[0]*k,tz=ideal[sd][1]+res[1]*k;
+      if(why===3){const j=Math.sin(t*12.9898+A.len*78.233)*43758.5453%1;const o=rot(yaw,j*.025,(j-.3)*.04);tx=ideal[sd][0]+o[0];tz=ideal[sd][1]+o[1];}
+      const dx=tx-F[sd].x,dz=tz-F[sd].z,[cx,cz]=cl2(dx,dz,.34),len=Math.hypot(cx,cz);
+      st.step={sd,u:0,pre:why===1?.05:.08,dur:.17+.13*Math.min(1,len/.25),from:{x:F[sd].x,z:F[sd].z,yaw:F[sd].yaw},to:{x:F[sd].x+cx,z:F[sd].z+cz,yaw},h:.035+len*.22,why};
+      st.idle=2+((Math.sin(t*7.1+A.len)*1e4%1+1)%1)*2.5;st.next=sd==='L'?'R':'L';}}
+    let roll=0,toeP={L:0,R:0},lift={L:0,R:0};
+    if(st.step){const S=st.step,o=S.sd==='L'?'R':'L';S.u+=dt;
+     const pw=Math.min(1,S.u/S.pre);pre[0]=(F[o].x-(F.L.x+F.R.x)/2)*.28*pw;pre[1]=(F[o].z-(F.L.z+F.R.z)/2)*.28*pw;   // weight onto the other foot first
+     roll=(o==='L'?1:-1)*5*Math.sin(Math.min(1,S.u/(S.pre+S.dur))*Math.PI);
+     if(S.u>=S.pre){const v=Math.min(1,(S.u-S.pre)/S.dur),e=v*v*(3-2*v),f=F[S.sd];f.x=S.from.x+(S.to.x-S.from.x)*e;f.z=S.from.z+(S.to.z-S.from.z)*e;f.yaw=S.from.yaw+angD(S.to.yaw,S.from.yaw)*e;
+      lift[S.sd]=S.h*Math.sin(Math.PI*v);toeP[S.sd]=-22*Math.sin(Math.PI*Math.min(1,v*1.2));
+      if(v>=1){if(S.why===1){st.thF=Math.max(.11,Math.abs(rb[1])+.06);st.thL=Math.max(.075,Math.abs(rb[0])+.05);}st.step=null;st.since=0;st.dipv-=.06+S.h*.8;st.bob+=.6+S.h*6;st.flick=(S.sd==='L'?1:-1)*(3+S.h*60);st.flickT=0;}}}
+    st.since+=dt;st.thF+=(.11-st.thF)*Math.min(1,dt*.4);st.thL+=(.075-st.thL)*Math.min(1,dt*.4);  // a held lean is tolerated after one bracing step
+    // hips: lean against the weight (springy), plus a slow idle sway between the feet
+    const sw=stance.length===2&&!st.step?rot(yaw,.012*Math.sin(t*.55+.4)+.005*Math.sin(t*1.3),0):[0,0];
+    let [hx,hz]=cl2(-rel[0]*.6,-rel[1]*.6,.055);hx+=pre[0]+sw[0];hz+=pre[1]+sw[1];
+    if(air){hx=0;hz=0;}
+    const w=9;for(let k=0;k<2;k++){const tgt=k?hz:hx,a=w*w*(tgt-st.hip[k])-2*w*st.hv[k];st.hv[k]+=a*dt;st.hip[k]+=st.hv[k]*dt;}
+    // landing dip (a damped spring), neck bob, tail flick, wings that open a little when he's off balance
+    {const a=-120*st.dip-14*st.dipv;st.dipv+=a*dt;st.dip+=st.dipv*dt;}
+    st.bob*=Math.exp(-dt*7);st.flickT+=dt;
+    const off2=Math.hypot(res[0],res[1]),mT=clp((off2-.04)/.1,0,1)+(st.step&&st.step.why===1?.4:0);st.m+=(Math.min(1,mT)-st.m)*Math.min(1,dt*8);
+    const rec={hip:[st.hip[0]*s,st.hip[1]*s],dip:st.dip*.06*s,roll:roll*s,bob:st.bob*s,tail:st.flick*Math.exp(-st.flickT*4)*Math.cos(st.flickT*16)*s,m:st.m*s,a:{}};
+    if(DBG)rec.d=[stance.length,st.step?st.step.sd+st.step.why:'-',SD.map(x=>(gest[x]?'g':'')+(F[x].air?'a':'')).join('|'),rb.map(v=>+v.toFixed(2)),SD.map(x=>+Math.hypot(F[x].x-ideal[x][0],F[x].z-ideal[x][1]).toFixed(2)),+st.since.toFixed(2),SD.map(x=>+(ank[x].y-gY).toFixed(3))];
+    // legs
+    p.side=(p.side||0)+rec.hip[0];p.fwd=(p.fwd||0)+rec.hip[1];p.lift=(p.lift||0)+rec.dip;apply(p);g.updateMatrixWorld(true);
+    {let need=air?0:.006;for(const sd of SD){const f=F[sd];if(f.air&&!(st.step&&st.step.sd===sd))continue;const H=bones['Leg'+sd].getWorldPosition(V()),ty=gY+lift[sd],hz=Math.hypot(H.x-f.x,H.z-f.z),r=reach[sd]*.992;
+      const v=hz<r?Math.sqrt(r*r-hz*hz):0;need=Math.max(need,H.y-ty-v);}
+     need=Math.min(need,.07);st.over=need;st.sink=need>(st.sink||0)?need:(st.sink||0)+(need-(st.sink||0))*Math.min(1,dt*10);rec.sink=st.sink;
+     p.lift-=st.sink;apply(p);g.updateMatrixWorld(true);}
+    for(const sd of SD){const f=F[sd],a=st.ang[sd];
+     if(f.air&&!(st.step&&st.step.sd===sd)){const b=p.b;const L=b['Leg'+sd]||[0,0,0],S=b['Shin'+sd]||[0,0,0],Fo=b['Foot'+sd]||[0,0,0];
+      let k=0;if(air){const lag=at=>Math.max(0,(follow(A,Math.max(0,tm-at)).lift||0));k=Math.min(45,lag(sd==='L'?.06:.16)*160);}
+      a[0]=L[0]-k*.55;a[1]=L[1];a[2]=L[2];a[3]=S[0]+k;a[4]=Fo[0]-k*.45;a[5]=Fo[2]||0;}
+     else{{const dy=angD(f.yaw,yaw),lim=30*D;if(Math.abs(dy)>lim)f.yaw=yaw+Math.sign(dy)*lim;}  // past 30° the planted foot swivels on the spot
+      a[1]=clp(angD(f.yaw,yaw)/D,-35,35);const T=V(f.x,gY+lift[sd],f.z);solve(sd,a,T);{const q=legFK(sd,a);if(Math.hypot(q.x-T.x,q.z-T.z)>.004){f.x=q.x;f.z=q.z;T.set(f.x,T.y,f.z);solve(sd,a,T);}}/* out of reach: the foot gets dragged */flat(sd,a,toeP[sd]+tilt[sd]);if(DBG){const q=legFK(sd,a);rec.e=Math.max(rec.e||0,q.distanceTo(T));}}
+     rec.a[sd]=a.slice();}
+    if(i>=(A.loop?N:0))out.push(rec);}
+   return out;}
+  let DBG=false;const cache=new Map();
+  const fn=function(A,t,p,s){if(!(A.len>0))return;const key=JSON.stringify([A.keys,A.len,A.loop,A.follow]);let B=cache.get(key);
+   if(!B){B=bake(A,s);cache.set(key,B);if(cache.size>16)cache.delete(cache.keys().next().value);}
+   const x=Math.max(0,Math.min(B.length-1,t*HZ*(B.length-1)/Math.max(1e-6,A.len*HZ))),i=Math.floor(x),f=x-i,r0=B[i],r1=B[Math.min(B.length-1,i+1)],L=(u,v)=>u+(v-u)*f;
+   p.side=(p.side||0)+L(r0.hip[0],r1.hip[0]);p.fwd=(p.fwd||0)+L(r0.hip[1],r1.hip[1]);p.lift=(p.lift||0)+L(r0.dip,r1.dip)-L(r0.sink||0,r1.sink||0);
+   for(const sd of SD){const a=r0.a[sd],b=r1.a[sd],m=a.map((v,k)=>L(v,b[k]));p.b['Leg'+sd]=[m[0],m[1],m[2]];p.b['Shin'+sd]=[m[3],0,0];p.b['Foot'+sd]=[m[4],0,m[5]];}
+   const ad=(j,k,v)=>{const e=p.b[j]||(p.b[j]=[0,0,0]);e[k]+=v;};
+   ad('Body',2,L(r0.roll,r1.roll));ad('Tail',1,L(r0.tail,r1.tail));ad('Neck',0,L(r0.bob,r1.bob)*2);ad('Head',0,-L(r0.bob,r1.bob)*1.2);
+   const m=L(r0.m,r1.m);for(const sd of ['L','R']){const w=p.w[sd]||(p.w[sd]={...W0});if((w.k||0)<.45){w.k=(w.k||0)+.16*m;w.raise=(w.raise||0)+.14*m;w.fan=Math.max(w.fan==null?1:w.fan,.4);}}};
+  fn.debug=A=>{DBG=true;const B=bake(A,A.follow==null?1:+A.follow);DBG=false;return B;};return fn;}
  function attach(){const b=bones[selJ];if(b)tc.attach(b);else tc.detach();tc.showX=tc.showY=tc.showZ=true;if(JN[selJ]&&JN[selJ].jaw){tc.showY=tc.showZ=false;}}
  const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -332,7 +420,7 @@ async function initView(){const msg=el.querySelector('#gsMsg');
   ctl.update();for(const id in dots){bones[id].getWorldPosition(wp);dots[id].position.copy(wp);dots[id].material.color.set(id===selJ?0xffd84d:0xffffff);dots[id].scale.setScalar(id===selJ?1.35:1);}
   rd.render(sc,cam);}
  requestAnimationFrame(frame);
- R={apply,attach,setView};msg.remove();setView('d');attach();window.__gs={full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
+ R={apply,attach,setView,bal:mkBal()};msg.remove();setView('d');attach();window.__gs={full,T:()=>T,set:t=>{T=t;refresh(true);},bones,rest,cam,ctl,apply,poseAt,A,dots,tc};}
 const apply=p=>R&&R.apply(p),attach=()=>R&&R.attach(),view=v=>R&&R.setView(v);
 
 /* ---------- open / close ---------- */
