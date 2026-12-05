@@ -192,6 +192,29 @@ class Lexer:
         return j
 
 
+STORY_FILE = '27-story.js'
+# functions whose lines all belong to one chapter (the rest are placed by the `s===N` test on their line)
+STORY_TITLES = {'storyTalk': 'Talking to people', 'storyUpdate': 'On the way', 'sheldonReveal': 'The schedule', 'galaEnter': 'Arriving at the gala',
+                'galaUpdate': 'The gala: guests and notices', 'galaCaught': 'Caught by security', 'storyFinale': 'The honk', 'storyCreditsEnd': 'After the credits'}
+STORY_FN_CH = {'sheldonReveal': 5, 'galaEnter': 9, 'galaUpdate': 9, 'galaCaught': 9, 'storyFinale': 10, 'storyCredits': 11, 'storyCreditsEnd': 11}
+
+
+def norm(raw):
+    if len(raw.strip()) < 2 or '\x00' == raw.strip():
+        return None, 0
+    t = raw.replace('{', '{{')
+    k = 0
+    parts = t.split('\x00')
+    t = parts[0]
+    for p in parts[1:]:
+        k += 1
+        t += '{%d}' % k + p
+    # a template that is mostly holes ("<em>{1}</em>{2}") would match any line of its kind: leave it out
+    if k and len(re.sub(r'[^A-Za-z]', '', re.sub(r'<[^>]+>|\{\d+\}', '', t))) < 6:
+        return None, 0
+    return t, k
+
+
 def humanize(fn):
     if not fn:
         return None
@@ -210,7 +233,6 @@ def main():
         lx = Lexer(src)
 
         def on_string(a, b, q, text, holes, stack, funcs, prev_tok):
-            nonlocal total
             if not stack:
                 return
             # the string must be a whole argument (not part of a + concatenation)
@@ -219,6 +241,11 @@ def main():
                 return
             top = stack[-1]
             pool = False
+            # chainDlg([[speaker, line, options?], ...]): each conversation is a scene of its own
+            if top['t'] == '[' and len(stack) >= 3 and stack[-2]['t'] == '[' and stack[-3]['t'] == '(' and stack[-3]['name'] == 'chainDlg' and stack[-3]['arg'] == 0:
+                if top['arg'] != 1:
+                    return
+                return chain_line(a, b, text, holes, top, stack[-3], funcs)
             if top['t'] == '[' and len(stack) >= 2 and stack[-2]['t'] == '(' and stack[-2]['name'] == 'pick' and stack[-2]['arg'] == 0:
                 if len(stack) < 3:
                     return
@@ -235,18 +262,8 @@ def main():
                 return
             if pool and call is not stack[-3]:
                 return
-            raw = text
-            if len(raw.strip()) < 2 or '\x00' == raw.strip():
-                return
-            t = raw.replace('{', '{{')
-            k = 0
-            parts = t.split('\x00')
-            t = parts[0]
-            for p in parts[1:]:
-                k += 1
-                t += '{%d}' % k + p
-            # a template that is mostly holes ("<em>{1}</em>{2}") would match any line of its kind: leave it out
-            if k and len(re.sub(r'[^A-Za-z]', '', re.sub(r'<[^>]+>|\{\d+\}', '', t))) < 6:
+            t, k = norm(text)
+            if t is None:
                 return
             # speaker: the first argument's source
             sp = ''
@@ -263,14 +280,32 @@ def main():
             else:
                 sp = 'Notice'
             fn = funcs[-1][1] if funcs else None
-            sid = f[:-3] + ':' + (fn or 'top')
-            sc = scenes.get(sid)
-            if not sc:
-                sc = scenes[sid] = {'id': 's' + hashlib.sha1(sid.encode()).hexdigest()[:9], 'title': humanize(fn) or (re.sub(r'^\d+[a-z]?-', '', f[:-3]).replace('-', ' ').capitalize() + ' · other lines'),
-                                    'fn': fn or '', 'file': f, 'area': area_of(f), 'lines': []}
+            ch = chapter_of(fn, call['start'])
+            sid = f[:-3] + ':' + (fn or 'top') + ('' if ch is None else ':ch%d' % ch)
+            title = (STORY_TITLES.get(fn) if f == STORY_FILE else None) or humanize(fn) or (re.sub(r'^\d+[a-z]?-', '', f[:-3]).replace('-', ' ').capitalize() + ' · other lines')
             pid = None
             if pool:
                 pid = 'p' + hashlib.sha1(('%s:%d' % (f, stack[-2]['start'])).encode()).hexdigest()[:7]
+            add_line(sid, title, fn, ch, kind, sp, t, k, pid, call['start'])
+
+        def chapter_of(fn, at):
+            if f != STORY_FILE:
+                return None
+            if fn in STORY_FN_CH:
+                return STORY_FN_CH[fn]
+            ls = src.rfind('\nfunction ', 0, at) + 1
+            ms = re.findall(r'(?:STO\.)?\bs===(\d+)', src[ls:at])
+            if ms:
+                return int(ms[-1])
+            return None
+
+        def add_line(sid, title, fn, ch, kind, sp, t, k, pid, at):
+            nonlocal total
+            sc = scenes.get(sid)
+            if not sc:
+                sc = scenes[sid] = {'id': 's' + hashlib.sha1(sid.encode()).hexdigest()[:9], 'title': title, 'fn': fn or '', 'file': f, 'area': area_of(f), 'lines': [], 'ord': at}
+                if ch is not None:
+                    sc['ch'] = ch
             lid = 'l' + hashlib.sha1((sid + '|' + kind + '|' + t).encode()).hexdigest()[:10]
             if any(l['id'] == lid for l in sc['lines']):
                 return
@@ -282,7 +317,45 @@ def main():
             sc['lines'].append(L)
             total += 1
 
+        def chain_line(a, b, text, holes, el, call, funcs):
+            t, k = norm(text)
+            if t is None:
+                return
+            first = src[el['start'] + 1:a].strip().rstrip(',').strip()
+            m = re.match(r"^'([^']*)'$|^\"([^\"]*)\"$", first)
+            loc = re.search(r'[\s,{(;]' + re.escape(first) + r"\s*=\s*'([^']+)'", src) if re.fullmatch(r'\w+', first or '-') else None
+            sp = (m.group(1) if m.group(1) is not None else m.group(2)) if m else (loc.group(1) if loc else (names.get(first, '') or '(varies)'))
+            sp = re.sub(r'\s*[·:(].*$', '', sp) or sp
+            if not sp:
+                sp = 'Narration'
+            fn = funcs[-1][1] if funcs else None
+            # the conversation's identity: where it is and its first line, so moving code around doesn't break saved edits
+            cs = call['start']
+            key = chains.get(cs)
+            if not key:
+                fl = re.search(r"\[\s*\[\s*(?:'[^']*'|\"[^\"]*\"|\w+)\s*,\s*(['\"])(.*?)(?<!\\)\1", src[cs:cs + 600], re.S)
+                key = chains[cs] = {'sid': f[:-3] + ':' + (fn or 'top') + ':chain:' + hashlib.sha1((fl.group(2) if fl else str(cs)).encode()).hexdigest()[:8], 'sp': []}
+                # a conversation inside a choice: "if you pick ..."
+                ch_m = re.search(r"\[\s*'([^']+)'\s*,\s*\(\)\s*=>\s*setTimeout\(\s*\(\)\s*=>\s*chainDlg\s*$", src[max(0, cs - 160):cs])
+                key['choice'] = ch_m.group(1) if ch_m else None
+                key['ch'] = chapter_of(fn, cs)
+            if sp not in key['sp']:
+                key['sp'].append(sp)
+            who = ', '.join(x for x in key['sp'][:3])
+            title = who + (' · if you pick “%s”' % key['choice'] if key['choice'] else '')
+            add_line(key['sid'], title, fn, key['ch'], 'dlg', sp, t, k, None, cs)
+            scenes[key['sid']]['title'] = title
+
+        chains = {}
         lx.scan(on_string)
+    # story play order: Sheldon's later visits (storyTalk, chapter 5) come after the reveal
+    for sc in scenes.values():
+        if sc['file'] == STORY_FILE and sc['fn'] == 'storyTalk' and sc.get('ch') == 5:
+            sc['ord'] += 10 ** 6
+            if not sc['title'].startswith('Sheldon'):
+                sc['title'] = 'Visiting Sheldon later'
+        if sc['file'] == STORY_FILE and sc['fn'] == 'storyTalk' and sc.get('ch') == 7 and not sc['title'].startswith('Paulette'):
+            sc['title'] = 'Wearing the tuxedo'
     out = {'v': 2, 'scenes': [s for s in scenes.values() if s['lines']]}
     js = '/* generated by tools/extract-script.py: every line the game says, grouped by the function that says it */\nwindow.HONK_LINES=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
     open(OUT, 'w', encoding='utf8').write(js)
