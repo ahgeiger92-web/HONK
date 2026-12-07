@@ -20,6 +20,9 @@ const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge si
 const ANX={x0:EDGE_X,x1:264,z0:-110,z1:EDGE_Z};
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
 function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0);return Math.min(t,a);}
+/* the two highways out of town: the north road (z -120) carries on east to East Haven and west to Calder City. Past |x|>HWY.x1 you load into the other place (29ze) */
+const HWY={z:-OZ,x1:330};
+function onHwy(x,z,m=0){const ax=Math.abs(x);return Math.abs(z-HWY.z)<3.5+m&&ax>OX+3.5&&ax<HWY.x1+80;}
 const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX],['v',0,75,OZ]];/* v0: the cut-through north from the z75 road (walkthrough request) */
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 /* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
@@ -57,7 +60,7 @@ const RESV=[[-174,-155,-44,-26],[-174,-155,20,33],[154,172,28,46],[154,176,48,78
 /* districts are merged into one mesh each (mergeStatic): drop the pieces standing in the riverbed first */
 {const _ms=mergeStatic;mergeStatic=function(grp){grp.updateMatrixWorld(true);const b=new THREE.Box3(),kill=[];grp.traverse(o=>{if(!o.isMesh||o.userData.rv)return;b.setFromObject(o);if(b.max.x-b.min.x>50||b.max.z-b.min.z>50)return;if(rvWet((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2))kill.push(o);});for(const o of kill)o.parent.remove(o);return _ms.apply(this,arguments);};}
 /* instanced scenery (trees, bushes, flowers, rocks) in the riverbed or on a cleared lot is hidden when the batches are built */
-{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&(rvClear(x,z)||(VEGK.test(k)&&(onSide(x,z,.3)||onPaved(x,z,.3)))))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
+{const _bi=buildInst;buildInst=function(){if(!RWK.c)rwLay();for(const k in INST){if(k.startsWith('rv_'))continue;const d=INST[k];if(d.im)continue;for(const e of d.list){const el=e.m.elements,x=el[12],y=el[13],z=el[14];if(Math.abs(x)<420&&Math.abs(z)<420&&y<12&&(rvClear(x,z)||onHwy(x,z,6)||(VEGK.test(k)&&(onSide(x,z,.3)||onPaved(x,z,.3)))))e.m=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4).setPosition(x,-60,z);}}return _bi.apply(this,arguments);};}
 /* rvMove(dx,dz,fn): run a block of town-building code, then shift everything it made (scene meshes, colliders, ledges,
    instanced bits, reserved ground) by dx,dz. Used for the buildings that moved out of the riverbed. */
 function rvMove(dx,dz,fn){const s0=scene.children.length,c0=CL.length,p0=PLAT.length,o0=OCC.length,oi=inst;
@@ -103,7 +106,8 @@ function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noSt
 
 // ground
 // ground: flat where people play, rolling hills past the edge of town; lawn colour varies in soft patches
-function hillH(x,z){const out=anxOut(x,z,14);if(out<=0)return knollH(x,z);if(z<-EDGE_N+4){const t=terrOut(x,z);if(t<12)return _hillH(x,z,out)*ss_(2,12,t);}return _hillH(x,z,out);}
+function hillH(x,z){const hf=Math.abs(x)>EDGE_X-30?ss_(9,34,Math.abs(z-HWY.z)):1;return hf*hillH0(x,z);}
+function hillH0(x,z){const out=anxOut(x,z,14);if(out<=0)return knollH(x,z);if(z<-EDGE_N+4){const t=terrOut(x,z);if(t<12)return _hillH(x,z,out)*ss_(2,12,t);}return _hillH(x,z,out);}
 function _hillH(x,z,out){
  const n=.5+.5*Math.sin(x*.021+Math.cos(z*.017)*1.7)*Math.cos(z*.024-x*.008),m=.5+.5*Math.sin(x*.055+z*.031)*Math.sin(z*.06-x*.02);
  return ((1-Math.exp(-out/38))*(9+26*n)+m*Math.min(out,40)*.08)*(.06+.94*ss_(18,75,Math.abs(z-rivZ(x))));}/* the river leaves town through a gap in the hills */

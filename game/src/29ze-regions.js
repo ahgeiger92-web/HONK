@@ -1,0 +1,373 @@
+/* ---------- the highways, East Haven and Calder City ----------
+   The north road (z -120) runs out of town both ways (HWY, 01). Drive or walk past |x| > HWY.x1 and a loading screen
+   takes you to the place at the end of it. Each place is its own space, far from town (like the prison and the interiors),
+   built the first time you go: East Haven at x +2600 (the rich rival town, east), Calder City at x -2600 (the big city, west).
+   Both keep the highway's z, so the road you came in on carries on. A car comes with you; the Westhaven police don't.
+   G.region is worked out from where the goose is ('east', 'west' or null); everything here keys off that.
+   Each place's people are switched off while you're somewhere else. */
+const RGDEF={
+ east:{id:'east',name:'EAST HAVEN',sub:'A private community. Est. 1891. Rivals of Westhaven since 1892.',ox:2600,oz:HWY.z,b:{x0:-120,x1:120,z0:-100,z1:100},ent:-1,
+  tips:['East Haven has a lake. It is four feet bigger than Lake Westhaven. They had it measured. Twice.','The Haven Cup sits on the country club terrace. East Haven has won it 41 years running.','Luxury cars in East Haven driveways. The chop shop back home pays more for those.','The gate guard waves everyone through. He has been asked to stop.','Haven Patrol is private security. They can’t arrest you. They can write you a very strongly worded letter.']},
+ west:{id:'west',name:'CALDER CITY',sub:'Population 2.4 million. None of them have heard of Westhaven.',ox:-2600,oz:HWY.z,b:{x0:-120,x1:120,z0:-110,z1:110},ent:1,
+  tips:['Calder City traffic stops for nobody. Except a goose. Apparently.','Sal sells hot dogs on the plaza. He has opinions about bread.','Nobody in Calder City has heard of Westhaven. Some of them have heard of geese.','The subway has been closed since 2009. There is a sign.','Calder Tower is the tallest building in the state. The doorman will tell you.']}};
+const RGN={going:false,built:{},ppl:{east:[],west:[]},maps:{},last:null,mats:[],traf:[],cup:null};
+function rgOf(x){return x>2000?'east':x<-2000?'west':null;}
+Object.defineProperty(G,'region',{get:()=>rgOf(goose.pos.x),configurable:true});
+SPEC.swan={c:0xf6f4ee,headC:0xf6f4ee,bill:0xe8742a,bird:true,s:1.15};
+/* ---------- the highway out of town (both directions) ---------- */
+{const bg=new THREE.Group();scene.add(bg);const z=HWY.z,y0=.03;
+ const line=M(0xf2f0e8,{roughness:.8}),yel=M(0xe8c040,{roughness:.8}),grav=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xa89c84),roughness:1}),postM=M(0x6a6a6a,{metalness:.4,roughness:.5});
+ const pl=(x0,x1,z0,z1,y,m,uvs)=>{const w=x1-x0,d=z1-z0,g=new THREE.PlaneGeometry(w,d);if(uvs)scaleUV(g,w/uvs,d/uvs);const p=mesh(g,m,(x0+x1)/2,y,(z0+z1)/2,bg,false);p.rotation.x=-Math.PI/2;return p;};
+ for(const s of [1,-1]){const a=OX+3.5,b=398,x0=s>0?a:-b,x1=s>0?b:-a;
+  pl(x0,x1,z-RW/2,z+RW/2,y0,asph,8);pl(x0,x1,z-RW/2-1.8,z-RW/2,y0-.005,grav,4);pl(x0,x1,z+RW/2,z+RW/2+1.8,y0-.005,grav,4);
+  pl(x0,x1,z-RW/2+.22,z-RW/2+.36,y0+.004,line);pl(x0,x1,z+RW/2-.36,z+RW/2-.22,y0+.004,line);
+  for(let x=EDGE_X+4;x<b;x+=9)pl(s*x-1.6,s*x+1.6,z-.07,z+.07,y0+.004,yel);
+  // guard rail posts on the outside of the shoulder, past the edge of town
+  for(let x=EDGE_X+6;x<b;x+=4)for(const sz of [-1,1])box(.1,.7,.1,postM,s*x,.35,z+sz*(RW/2+2.1),bg);
+  for(const sz of [-1,1]){const r=box(b-EDGE_X-6,.22,.06,M(0xb8bcc0,{metalness:.6,roughness:.4}),s*(EDGE_X+6+b)/2,.62,z+sz*(RW/2+2.16),bg);}}
+ // big green signs: one per direction, over the shoulder, facing the traffic leaving town
+ const green=(x,zz,face,l1,l2)=>{const g=new THREE.Group();g.position.set(x,0,zz);g.rotation.y=face;bg.add(g);for(const s of [-1,1])box(.18,4.6,.18,postM,s*2.2,2.3,0,g);
+  const t=ctex(512,192,(c,w,h)=>{c.fillStyle='#1f6b3a';c.fillRect(0,0,w,h);c.strokeStyle='#f2f2ee';c.lineWidth=6;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#f2f2ee';c.textAlign='center';c.font='bold 62px Inter, Arial';c.fillText(l1,w/2,84);c.font='bold 40px Inter, Arial';c.fillText(l2,w/2,150);},false);
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:.6});mesh(new THREE.PlaneGeometry(5.4,2),m,0,4.4,.1,g,false);const bk=mesh(new THREE.PlaneGeometry(5.4,2),M(0x6a6a6a),0,4.4,-.1,g,false);bk.rotation.y=Math.PI;};
+ green(EDGE_X+30,z+RW/2+3.2,-Math.PI/2,'EAST HAVEN','NEXT EXIT · 2 MI');green(-EDGE_X-30,z-RW/2-3.2,Math.PI/2,'CALDER CITY','ALL OF IT · 9 MI');
+ // town-line signs: leaving reads one way, coming home the other
+ PL.post(EDGE_X+12,z-RW/2-3,'LEAVING WESTHAVEN · COME BACK',3.4,'#f6efe0','#3a5a2a',Math.PI/2);
+ PL.post(-EDGE_X-12,z+RW/2+3,'LEAVING WESTHAVEN · COME BACK',3.4,'#f6efe0','#3a5a2a',Math.PI/2);
+ PL.post(HWY.x1-30,z-RW/2-3,'EAST HAVEN · NO GEESE BEYOND THIS POINT (ORD. 14-B)',4.2,'#1a2a4a','#f2e6c8',Math.PI/2);
+ PL.post(-HWY.x1+30,z+RW/2+3,'CALDER CITY LIMITS · CITY OF 2.4 MILLION',4.2,'#f6efe0','#2a3440',Math.PI/2);
+ // a billboard East Haven paid for, on Westhaven's side of the line
+ {const x=EDGE_X+70,zz=z-RW/2-9,g=new THREE.Group();g.position.set(x,0,zz);g.rotation.y=-Math.PI/2+.35;bg.add(g);for(const s of [-1,1])box(.3,6,.3,M(0x5a4a3a),s*3.6,3,0,g);
+  const t=ctex(512,224,(c,w,h)=>{c.fillStyle='#f4efe2';c.fillRect(0,0,w,h);c.fillStyle='#1a2a4a';c.fillRect(0,0,w,46);c.fillStyle='#d8b860';c.font='bold 26px Georgia, serif';c.textAlign='center';c.fillText('EAST HAVEN',w/2,32);c.fillStyle='#1a2a4a';c.font='italic bold 40px Georgia, serif';c.fillText('We’re not Westhaven.',w/2,112);c.font='24px Georgia, serif';c.fillText('You can tell by the lawns.',w/2,160);c.fillText('Exit 2 · Residents & staff only',w/2,198);},false);
+  mesh(new THREE.PlaneGeometry(8.2,3.6),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,5.4,.16,g,false);box(8.4,3.8,.25,M(0x3a3a3a),0,5.4,0,g);}
+ // and Calder's, on the west road
+ {const x=-EDGE_X-75,zz=z+RW/2+9,g=new THREE.Group();g.position.set(x,0,zz);g.rotation.y=Math.PI/2+.35;bg.add(g);for(const s of [-1,1])box(.3,6,.3,M(0x4a4a4a,{metalness:.5}),s*3.6,3,0,g);
+  const t=ctex(512,224,(c,w,h)=>{c.fillStyle='#14161a';c.fillRect(0,0,w,h);c.fillStyle='#f2c230';c.font='900 58px Inter, Arial';c.textAlign='center';c.fillText('CALDER CITY',w/2,92);c.fillStyle='#fff';c.font='bold 30px Inter, Arial';c.fillText('IT’S BIGGER.',w/2,146);c.font='20px Inter, Arial';c.fillStyle='#aab';c.fillText('Calder Tourism Board · 9 miles · bring a coat',w/2,196);},false);
+  mesh(new THREE.PlaneGeometry(8.2,3.6),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,5.4,.16,g,false);box(8.4,3.8,.25,M(0x2a2a2a),0,5.4,0,g);}
+ mergeStatic(bg);}
+/* the edge of town is a wall (02): cut a gap in it for the road, and clear the tree trunks out of the way */
+{const a=HWY.z-6.5,b=HWY.z+6.5;for(const c of CL.slice()){if(c.z1<a||c.z0>b||c.x1<EDGE_X-1&&c.x0>-EDGE_X+1)continue;
+  if(c.h>=80){if(c.z0<a&&c.z1>b){const z1=c.z1;c.z1=a;addCol(c.x0,c.x1,b,z1,c.h).noStand=true;}else if(c.z0>=a)c.z0=b;else c.z1=a;}
+  else if(onHwy((c.x0+c.x1)/2,(c.z0+c.z1)/2,3))c.h=-1;}CLG.dirty=true;}
+/* the highway on the minimap: a grey stub off each end of the north road */
+{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK,X=v=>o+v*k;g.fillStyle='#6b6f75';g.fillRect(X(OX),X(HWY.z-RW/2),(400-OX)*k,RW*k);g.fillRect(X(-400),X(HWY.z-RW/2),(400-OX)*k,RW*k);}
+
+/* ---------- building kit (local coordinates around the place's origin) ---------- */
+function rgKit(D,bg){const X=x=>D.ox+x,Z=z=>D.oz+z,MP=RGN.maps[D.id]={r:[],t:[],o:[]};
+ const K={D,X,Z,MP,bg,
+  pl:(x0,x1,z0,z1,y,m,uvs)=>{const w=x1-x0,d=z1-z0,g=new THREE.PlaneGeometry(w,d);if(uvs)scaleUV(g,w/uvs,d/uvs);const p=mesh(g,m,X((x0+x1)/2),y,Z((z0+z1)/2),bg,false);p.rotation.x=-Math.PI/2;return p;},
+  disc:(x,z,r,y,m,seg=40)=>{const p=mesh(new THREE.CircleGeometry(r,seg),m,X(x),y,Z(z),bg,false);p.rotation.x=-Math.PI/2;return p;},
+  bx:(w,h,d,m,x,y,z,p)=>box(w,h,d,m,X(x),y,Z(z),p||bg),
+  cy:(rt,rb,h,m,x,y,z,seg)=>cyl(rt,rb,h,m,X(x),y,Z(z),bg,seg),
+  sp:(r,m,x,y,z,sx=1,sy=1,sz=1)=>{const s=mesh(new THREE.SphereGeometry(r,14,10),m,X(x),y,Z(z),bg);s.scale.set(sx,sy,sz);return s;},
+  col:(x0,x1,z0,z1,h=6)=>addCol(X(x0),X(x1),Z(z0),Z(z1),h),
+  mr:(x0,z0,x1,z1,c)=>MP.r.push([x0,z0,x1,z1,c]),me:(x,z,rx,rz,c)=>MP.o.push([x,z,rx,rz,c]),ml:(x,z,t,c)=>MP.t.push([x,z,t,c||'#fff']),
+  grp:(x,z,rot)=>{const g=new THREE.Group();g.position.set(X(x),0,Z(z));g.rotation.y=rot||0;bg.add(g);return g;},
+  // a flat sign plane (both faces) in a group, centred at (0,y,0), facing +z
+  sign:(g,txt,w,h,bgc,fg,y,font,zf=.06)=>{const t=signTex(txt,bgc,fg,1024,Math.round(1024*h/w),font||`bold ${Math.min(Math.round(1024*h/w*.62),txt.length>24?50:txt.length>14?70:96)}px Inter, Arial`);const m=new THREE.MeshStandardMaterial({map:t,roughness:.6});
+   mesh(new THREE.PlaneGeometry(w,h),m,0,y,zf,g,false);const b=mesh(new THREE.PlaneGeometry(w,h),m,0,y,-zf,g,false);b.rotation.y=Math.PI;},
+  post:(x,z,rot,txt,w,bgc,fg)=>{const g=K.grp(x,z,rot);for(const s of [-1,1])box(.12,2.2,.12,M(0x2a2a2a),s*(w/2-.1),1.1,0,g);K.sign(g,txt,w,w*.2,bgc,fg,1.8);K.col(x-.3,x+.3,z-.3,z+.3,2.2);return g;}};
+ return K;}
+
+/* ---------- East Haven ---------- */
+function rgBuildEast(){const D=RGDEF.east,bg=new THREE.Group();scene.add(bg);const K=rgKit(D,bg),{X,Z,pl,disc,bx,cy,sp,col:cl,mr,me,ml,grp,sign,post}=K;
+ const lawn=new THREE.MeshStandardMaterial({map:TX.grass,color:col(0xd6f0b0),roughness:.95}),stripe=new THREE.MeshStandardMaterial({map:TX.grass,color:col(0xb8dc90),roughness:.95});
+ const stone=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xf4ecd8),roughness:.8}),pave=new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xe8d8c0),roughness:.85}),cream=wallMat(0xf2ead8,TX.concrete);
+ const white=M(0xf8f6f0,{roughness:.6}),navy=M(0x1a2a4a,{roughness:.6}),gold=M(0xd8b860,{metalness:.7,roughness:.3}),hedge=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0x9ac078),roughness:.9}),slate=M(0x4a5560,{roughness:.7}),glass=M(0x2a3a44,{roughness:.15,metalness:.4}),black=M(0x1a1a1a,{roughness:.5}),cop=M(0x5a9a8a,{roughness:.6,metalness:.3});
+ // ground: a big lawn, mowed in stripes inside the hedge
+ {const g=new THREE.PlaneGeometry(560,560);scaleUV(g,110,110);const m=mesh(g,lawn,X(0),0,Z(0),bg,false);m.rotation.x=-Math.PI/2;}
+ for(let x=-118;x<118;x+=12)pl(x,x+6,-98,98,.004,stripe,6);
+ // the hedge wall round it all, with a gap for the road in
+ const hw=(x0,x1,z0,z1)=>{bx(x1-x0,3.2,z1-z0,hedge,(x0+x1)/2,1.6,(z0+z1)/2);cl(x0,x1,z0,z1,3.2);};
+ hw(-122,122,-102,-99);hw(-122,122,99,102);hw(119,122,-99,99);hw(-122,-119,-99,-8);hw(-122,-119,8,99);
+ mr(-122,-102,122,102,'#6f9a4c');mr(-119,-99,119,99,'#86b25c');
+ // roads: the boulevard (in from the highway), the roundabout, Pembroke Lane north–south, Vanderhaven Row along the south
+ pl(-190,-6,-7,7,.02,asph,8);pl(16,110,-7,7,.02,asph,8);disc(0,0,17,.02,asph,48);pl(-5,5,-96,-14,.02,asph,8);pl(-5,5,14,96,.02,asph,8);pl(-112,112,59,69,.02,asph,8);
+ mr(-122,-7,-6,7,'#5f6268');mr(6,-7,110,7,'#5f6268');me(0,0,17,17,'#5f6268');mr(-5,-96,5,96,'#5f6268');mr(-112,59,112,69,'#5f6268');
+ // pale paving either side of the boulevard and the lane
+ for(const s of [-1,1]){pl(-112,-6,s>0?7:-10,s>0?10:-7,.025,pave,3);pl(17,110,s>0?7:-10,s>0?10:-7,.025,pave,3);pl(s>0?5:-8,s>0?8:-5,-96,-17,.025,pave,3);pl(s>0?5:-8,s>0?8:-5,17,96,.025,pave,3);}
+ // the median: clipped hedges and lollipop trees, lamp posts, all the way in
+ const trunk=M(0x6a5038,{roughness:.9}),ball=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0x8ab868),roughness:.9});
+ for(const [a,b] of [[-94,-22],[22,104]]){pl(a,b,-1.6,1.6,.03,lawn,4);bx(b-a,.7,1.2,hedge,(a+b)/2,.35,0);for(let x=a+6;x<b-2;x+=12){cy(.12,.16,2.4,trunk,x,1.2,0,6);sp(1.3,ball,x,3.1,0);}}
+ const lamp=(x,z)=>{cy(.07,.1,4,black,x,2,z,8);sp(.28,M(0xfff4d8,{emi:0xffe0a0,emissiveIntensity:.8}),x,4.2,z);cy(.2,.06,.25,black,x,4.5,z,8);};
+ for(let x=-104;x<=104;x+=16){if(Math.abs(x)<20)continue;lamp(x,-8.6);lamp(x,8.6);}
+ // the gatehouse: a booth on the median, two booms (up), a stone arch over the road
+ {const g=grp(-100,0);box(2.6,2.6,2.6,white,0,1.3,0,g);box(3.1,.3,3.1,cop,0,2.75,0,g);mesh(new THREE.ConeGeometry(2.1,1,4),cop,0,3.4,0,g).rotation.y=Math.PI/4;box(2.62,1,1.8,glass,0,1.6,0,g);
+  for(const s of [-1,1]){const p=box(.3,1.1,.3,M(0xd8d2c6),0,.55,s*2,g);const arm=box(.12,5,.12,M(0xe8433a),0,3.4,s*2,g);arm.rotation.x=s*-.12;}cl(-101.5,-98.5,-1.5,1.5,2.6);
+  for(const s of [-1,1]){bx(1.6,7,1.6,stone,-112,3.5,s*9);bx(2,.4,2,stone,-112,7.2,s*9);sp(.5,gold,-112,7.8,s*9);cl(-112.8,-111.2,s*9-.8,s*9+.8,7);}
+  const a=grp(-112,0,Math.PI/2);box(19.6,1.6,.6,stone,0,6.6,0,a);sign(a,'EAST HAVEN',10,1.2,'#1a2a4a','#d8b860',6.6,'bold 110px Georgia, serif',.32);
+  const a2=grp(-112.01,0,Math.PI/2);sign(a2,'A PRIVATE COMMUNITY · EST. 1891',7,.42,'#f4ecd8','#1a2a4a',5.55,'bold 64px Georgia, serif',.33);}
+ post(-150,-9.5,Math.PI/2,'RESIDENTS & STAFF ONLY',3.6,'#1a2a4a','#f2e6c8');post(-140,9.5,Math.PI/2,'SPEED LIMIT 15 · STRICTLY ENFORCED · BY US',4.4,'#f8f6f0','#1a1a1a');
+ ml(-112,-12,'GATE','#f2e6c8');
+ // the roundabout: a tiered fountain with a gilded swan on top. The Founder.
+ {disc(0,0,9,.035,lawn,40);cy(6,6.2,.8,stone,0,.4,0,32);disc(0,0,5.7,.82,waterM,32);cy(.7,1,2.6,stone,0,1.6,0,12);cy(3,2.6,.35,stone,0,2.9,0,24);disc(0,0,2.8,3.1,waterM,24);cy(.4,.55,1.4,stone,0,3.7,0,10);cy(1.4,1.2,.25,stone,0,4.45,0,18);
+  sp(.8,gold,0,5.3,0,1,.7,1.5);const nk=cy(.16,.22,1.4,gold,0,6.1,.75,8);nk.rotation.x=-.35;sp(.3,gold,0,6.85,1.1,1,1,1.3);cy(.02,.1,.4,gold,0,6.8,1.45,6).rotation.x=Math.PI/2;
+  for(const s of [-1,1]){const w=sp(.9,gold,s*.7,5.6,-.2,.25,.6,1.3);w.rotation.z=s*.5;}cl(-6.2,6.2,-6.2,6.2,.8);
+  const p=grp(0,-8.6,Math.PI);box(1.6,.9,.2,stone,0,.45,0,p);sign(p,'THE FOUNDER · A SWAN · 1891',1.5,.3,'#d8b860','#1a2a4a',.6,'bold 60px Georgia, serif',.11);
+  me(0,0,9,9,'#86b25c');me(0,0,6,6,'#7fb6c8');ml(0,0,'THE FOUNDER','#1a2a4a');}
+ // the rivalry banner, strung across the boulevard
+ {const z0=-9.6,z1=9.6,x=-52;for(const z of [z0,z1])cy(.12,.14,7,black,x,3.5,z,8);const g=grp(x,0,Math.PI/2);
+  const t=ctex(1024,160,(c,w,h)=>{c.fillStyle='#1a2a4a';c.fillRect(0,0,w,h);c.fillStyle='#d8b860';c.font='bold 70px Georgia, serif';c.textAlign='center';c.fillText('EAST HAVEN 41 · WESTHAVEN 0',w/2,78);c.font='italic 36px Georgia, serif';c.fillStyle='#f4ecd8';c.fillText('The Thanksgiving Classic · Since 1983 · Not Close',w/2,130);},false);
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide});mesh(new THREE.PlaneGeometry(14,2.2),m,0,5.6,0,g,false);}
+ // shopfronts: cream stone, gold letters, striped awnings (north side of the boulevard)
+ const shop=(x0,x1,z0,z1,face,name,aw,h=8.5)=>{const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;bx(w,h,d,cream,cx,h/2,cz);bx(w+.4,.5,d+.4,stone,cx,h+.25,cz);bx(w+.2,.35,d+.2,stone,cx,h*.52,cz);
+  const fz=face>0?z1:z0,s=face,g=grp(cx,fz+s*.02,s>0?0:Math.PI);
+  box(w-2,2.6,.1,glass,0,1.9,0,g);for(let i=-1;i<=1;i+=2)box(.25,3.2,.2,gold,i*(w/2-1),1.6,.06,g);box(1.6,2.6,.12,M(0x2a1a10),0,1.3,.04,g);
+  sign(g,name,w*.8,.9,'#1a2a4a','#d8b860',3.7,'bold 64px Georgia, serif',.12);
+  const am=new THREE.MeshStandardMaterial({map:ctex(64,64,(c,w2,h2)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?'#f4ecd8':aw;c.fillRect(i*8,0,8,h2);}},true),roughness:.85});
+  const a=box(w-1,.08,1.8,am,0,4.5,.9,g);a.rotation.x=.32;for(let i=0;i<2;i++)box(w*.36,1.4,.06,glass,(i?1:-1)*w*.24,6.3,.06,g);
+  cl(x0,x1,z0,z1,h);mr(x0,z0,x1,z1,'#efe6d2');};
+ shop(-98,-82,-26,-10,1,'MAISON OLIVIER','#1a2a4a');shop(-80,-64,-26,-10,1,'BRIOCHE & FILS','#c0392b');shop(-62,-46,-26,-10,1,'PEMBROKE FINE JEWELERS','#2a5a3a');shop(-44,-30,-26,-10,1,'THE GILDED PAW','#8a4ad0');shop(-28,-14,-24,-10,1,'SAILCLOTH & CO.','#2a6a9a',7.5);
+ post(-66.5,-8.4,0,'BREAD FROM $14',2.2,'#f4ecd8','#c0392b');
+ ml(-56,-18,'BOUTIQUES','#1a2a4a');
+ // Town Hall (columns, a pediment, a green dome) and the café, south side
+ {const x0=-98,x1=-64,z0=11,z1=28;bx(34,10,17,stone,-81,5,19.5);bx(35,.6,18,stone,-81,10.3,19.5);cy(4.5,4.5,3,cream,-81,12,22,24);const dm=mesh(new THREE.SphereGeometry(4.6,24,12,0,Math.PI*2,0,Math.PI/2),cop,X(-81),13.5,Z(22),bg);sp(.4,gold,-81,18.4,22);
+  for(let i=0;i<6;i++)cy(.45,.5,7.5,white,-92+i*4.4,4.35,10.6,14);bx(26,.6,3,white,-81,8.4,10.6);const pd=mesh(new THREE.CylinderGeometry(2.2,2.2,26,3),white,X(-81),9.4,Z(10.6),bg);pd.rotation.set(0,0,Math.PI/2);pd.scale.set(1,1,.5);
+  bx(28,.4,4,stone,-81,.2,9.3);const g=grp(-81,9.08,Math.PI);sign(g,'EAST HAVEN TOWN HALL',12,.5,'#f4ecd8','#1a2a4a',8.4,'bold 70px Georgia, serif',.03);cl(x0,x1,z0,z1,10);mr(x0,z0,x1,z1,'#f4ecd8');ml(-81,20,'TOWN HALL','#1a2a4a');}
+ {bx(18,6,12,cream,-50,3,22);bx(18.4,.4,12.4,stone,-50,6.2,22);const g=grp(-50,15.98,Math.PI);box(16,2.4,.1,glass,0,1.7,0,g);sign(g,'LE PETIT CAFÉ',9,.8,'#f4ecd8','#2a5a3a',4.4,'italic bold 80px Georgia, serif',.06);cl(-59,-41,16,28,6);mr(-59,16,-41,28,'#efe6d2');
+  for(const x of [-56,-50,-44]){cy(.5,.5,.06,white,x,.75,13,16);cy(.04,.04,.75,black,x,.38,13,6);cy(.03,.03,2.3,white,x,1.4,13,6);mesh(new THREE.ConeGeometry(1.4,.6,8),M(0x2a5a3a),X(x),2.5,Z(13),bg);for(const s of [-1,1])bx(.4,.9,.4,black,x+s*.8,.45,13);}}
+ {bx(14,9,14,stone,-21,4.5,19);for(let i=0;i<4;i++)cy(.35,.4,6,white,-26+i*3.4,3,11.8,12);const g=grp(-21,11.98,Math.PI);sign(g,'HAVEN TRUST · PRIVATE BANKING',8,.6,'#1a2a4a','#d8b860',6.8,'bold 58px Georgia, serif',.06);cl(-28,-14,12,26,9);mr(-28,12,-14,26,'#efe6d2');}
+ // Lake East Haven (four feet bigger than Lake Westhaven), a boathouse, a dock, a sailboat that never leaves
+ {const L={x:-60,z:-66,rx:44,rz:22};WATERS.push({x:X(L.x),z:Z(L.z),rx:L.rx,rz:L.rz});const w=disc(L.x,L.z,1,.04,waterM,64);w.scale.set(L.rx,L.rz,1);const r=mesh(new THREE.RingGeometry(.98,1.05,64),stone,X(L.x),.035,Z(L.z),bg,false);r.rotation.x=-Math.PI/2;r.scale.set(L.rx,L.rz,1);
+  me(L.x,L.z,L.rx,L.rz,'#7fb6c8');ml(L.x,L.z,'LAKE EAST HAVEN','#1a2a4a');
+  post(-60,-41,0,'LAKE EAST HAVEN · 4 FT LARGER THAN LAKE WESTHAVEN',5,'#1a2a4a','#f2e6c8');
+  bx(10,5,7,white,-98,2.5,-80);mesh(new THREE.ConeGeometry(7,2.6,4),slate,X(-98),6.3,Z(-80),bg).rotation.y=Math.PI/4;cl(-103,-93,-83.5,-76.5,5);mr(-103,-83.5,-93,-76.5,'#f4ecd8');
+  pl(-93,-80,-79,-77,.25,M(0x9a7a5a,{roughness:.9}),2);for(let x=-92;x<=-80;x+=3)for(const z of [-79,-77])cy(.1,.1,.6,M(0x6a5038),x,.1,z,6);
+  const b=grp(-48,-70,.6);box(1.6,.5,5,white,0,.3,0,b);box(1.55,.12,4.6,M(0x9a7a5a),0,.58,0,b);box(.1,7,.1,M(0xd8d2c6),0,3.9,.2,b);const sl=mesh(new THREE.ConeGeometry(1.6,6,3),M(0xf4f4ee,{side:THREE.DoubleSide}),0,3.8,1.2,b);sl.scale.set(.05,1,1);
+  for(const [x,z] of [[-70,-60],[-40,-76],[-58,-80]])wildActor({id:'amb',name:'Swan',sp:'swan',at:[X(x),Z(z)],r:6,amb:true,h2:.9});}
+ // the country club, its terrace, the green, a tennis court
+ {const x0=18,x1=82,z0=-48,z1=-22;bx(64,9,26,white,50,4.5,-35);bx(65,.6,27,stone,50,9.3,-35);const rf=mesh(new THREE.CylinderGeometry(.1,14,4,4),M(0x2a4a3a,{roughness:.7}),X(50),11.6,Z(-35),bg);rf.rotation.y=Math.PI/4;rf.scale.set(2.3,1,.95);
+  for(let i=0;i<8;i++)cy(.45,.5,8,white,30+i*5.7,4,-21.2,14);bx(44,.7,3,white,50,8.3,-21.2);
+  for(let i=0;i<10;i++){const x=22+i*6;bx(3,3.2,.1,glass,x,3,-21.95);bx(3,3,.1,glass,x,6.6,-21.95);}
+  const g=grp(50,-21.9);sign(g,'THE EAST HAVEN COUNTRY CLUB',16,1,'#1a2a4a','#d8b860',9.2,'bold 76px Georgia, serif',.95);
+  cl(x0,x1,z0,z1,9);mr(x0,z0,x1,z1,'#f8f6f0');ml(50,-35,'COUNTRY CLUB','#1a2a4a');
+  // terrace: flagstones, tables, the Haven Cup on its plinth
+  pl(28,72,-21,-12,.04,pave,3);for(const x of [32,40,60,68]){cy(.6,.6,.06,white,x,.78,-16,16);cy(.05,.05,.78,black,x,.39,-16,6);cy(.03,.03,2.2,white,x,1.3,-16,6);mesh(new THREE.ConeGeometry(1.5,.5,8),M(0xf4ecd8),X(x),2.4,Z(-16),bg);}
+  cy(.5,.6,1.1,stone,50,.55,-15,12);cl(49.4,50.6,-15.6,-14.4,1.1);
+  post(50,-11.2,0,'MEMBERS ONLY · NO GEESE (THIS MEANS YOU)',4.2,'#f8f6f0','#1a2a4a');
+  // the green: lighter, flatter, a flag, a bunker, a golf cart that is not for you
+  const gm=new THREE.MeshStandardMaterial({map:TX.grass,color:col(0xc8f098),roughness:.8});pl(16,116,-96,-56,.03,gm,3);const sd=disc(60,-78,1,.045,M(0xe8dcb0,{roughness:1}),24);sd.scale.set(6,3.5,1);
+  disc(92,-74,.11,.05,black,10);cy(.02,.02,2.4,white,92,1.2,-74,6);const fg=grp(92,-74);const fl=box(.9,.55,.02,M(0xc0392b,{side:THREE.DoubleSide}),.45,2.1,0,fg);
+  mr(16,-96,116,-56,'#a6d27a');me(60,-78,6,3.5,'#e8dcb0');ml(70,-62,'THE GREEN','#1a2a4a');
+  // tennis
+  pl(88,116,-50,-24,.035,M(0x3a7a5a,{roughness:.8}));for(const [a,b,c,d] of [[88,116,-50,-49.8],[88,116,-24.2,-24],[88,88.2,-50,-24],[115.8,116,-50,-24],[88,116,-37.1,-36.9]])pl(a,b,c,d,.04,white);bx(28,1,.05,M(0x222222),102,.5,-37);mr(88,-50,116,-24,'#3a7a5a');}
+ // mansions: columns, a pediment, wings, gate pillars, a hedge, a pool out back, a car you can't afford in the drive
+ const RN=['Pembroke','Vanderhaven','Ashcombe','Whitmore','Thistlewood','Carrington','Ellsworth','Fairbanks'];
+ const mansion=(cx,cz,face,i)=>{const fz=cz+face*11,bz=cz-face*2,tint=[0xf4ecd8,0xf8f6f0,0xe8dcc8,0xf2e2d0][i%4],wm=wallMat(tint,TX.concrete),roof=[slate,M(0x3a3a3a,{roughness:.7}),M(0x6a4a3a,{roughness:.8})][i%3];
+  bx(20,9,12,wm,cx,4.5,bz);for(const s of [-1,1]){bx(8,6.5,10,wm,cx+s*13,3.25,bz+face*.5);const r2=mesh(new THREE.CylinderGeometry(.1,6.2,2.4,4),roof,X(cx+s*13),7.7,Z(bz+face*.5),bg);r2.rotation.y=Math.PI/4;r2.scale.set(1,1,.82);}
+  const r=mesh(new THREE.CylinderGeometry(.1,12.5,3.6,4),roof,X(cx),10.8,Z(bz),bg);r.rotation.y=Math.PI/4;r.scale.set(1.15,1,.7);
+  for(let k=0;k<4;k++)cy(.32,.36,7,white,cx-4.5+k*3,3.5,bz+face*7.2,12);bx(11,.6,1.2,white,cx,7.3,bz+face*7.2);const pd=mesh(new THREE.CylinderGeometry(1.4,1.4,11,3),white,X(cx),8.1,Z(bz+face*7.2),bg);pd.rotation.set(0,0,Math.PI/2);pd.scale.set(1,1,.5);
+  const g=grp(cx,bz+face*6.02,face>0?0:Math.PI);box(1.8,3,.1,M(0x1a2a4a),0,1.5,0,g);
+  for(let k=-3;k<=3;k++){if(!k)continue;box(1.2,1.8,.08,glass,k*2.6,2.2,0,g);box(1.2,1.8,.08,glass,k*2.6,6.3,0,g);box(1.5,.15,.2,white,k*2.6,1.2,.05,g);}
+  cl(cx-17,cx+17,bz-6,bz+6,9);for(const s of [-1,1]){bx(1.2,1.6,1.2,stone,cx+s*3.4,.8,fz);sp(.4,stone,cx+s*3.4,1.9,fz);cl(cx+s*3.4-.6,cx+s*3.4+.6,fz-.6,fz+.6,1.6);}
+  for(const s of [-1,1]){bx(14,1.3,.9,hedge,cx+s*11,.65,fz);cl(cx+s*11-7,cx+s*11+7,fz-.45,fz+.45,1.3);}
+  pl(cx-1.6,cx+1.6,Math.min(fz,bz+face*6),Math.max(fz,bz+face*6),.03,pave,3);
+  // the pool, behind
+  const pz=bz-face*10;pl(cx-6,cx+6,pz-3,pz+3,.035,stone,3);pl(cx-5,cx+5,pz-2.2,pz+2.2,.045,M(0x5ac8e8,{roughness:.1,emi:0x0a3a4a,emissiveIntensity:.3}));
+  for(const s of [-1,1]){cy(.12,.16,2,trunk,cx+s*9,1,fz-face*2,6);mesh(new THREE.ConeGeometry(1,2.6,10),hedge,X(cx+s*9),3,Z(fz-face*2),bg);}
+  mr(cx-17,bz-6,cx+17,bz+6,'#efe6d2');mr(cx-6,pz-2.2,cx+6,pz+2.2,'#7fd0e8');ml(cx,bz+1,RN[i].toUpperCase(),'#1a2a4a');
+  const c=addParked(X(cx+6),Z(fz-face*3.2),face>0?Math.PI/2:-Math.PI/2,i%3===1?'limo':i%3===2?'suv':'sports',[0x1a1a1a,0xf2f2ee,0x7b1e1e,0x1e2a3a,0xc0c4c8,0x2a4a3a,0xd8b860,0x3a2a4a][i],{label:'the '+RN[i]+'s’ '+(i%3===1?'limousine':i%3===2?'Range Royce':'roadster'),lux:i%3===1?1400:i%3===2?1100:1250});RGN.cars=(RGN.cars||[]).concat(c);};
+ mansion(-80,44,1,0);mansion(-36,44,1,1);mansion(40,44,1,2);mansion(84,44,1,3);mansion(-80,84,-1,4);mansion(-36,84,-1,5);mansion(40,84,-1,6);mansion(84,84,-1,7);
+ ml(0,64,'VANDERHAVEN ROW','#f2e6c8');ml(0,-60,'PEMBROKE LANE','#f2e6c8');
+ // a Haven Patrol golf cart, parked
+ {const g=grp(12,-12,.4);box(1.3,.5,2.3,white,0,.55,0,g);box(1.25,.06,1.6,M(0x1a2a4a),0,1.85,-.1,g);for(const s of [-1,1])box(.05,1.1,.05,black,s*.6,1.3,.6,g);sign(g,'HAVEN PATROL',1.2,.22,'#1a2a4a','#d8b860',.62,'bold 60px Inter, Arial',1.17);for(const [a,b] of [[-.62,.75],[.62,.75],[-.62,-.75],[.62,-.75]]){const w=box(.12,.36,.36,black,a,.2,b,g);}}
+ mergeStatic(bg);
+ // the Haven Cup: on its plinth on the terrace. Bring it home to Westhaven.
+ if(!SAVE.havenCup){RGN.cup=addObj('trophy','The Haven Cup',X(50),1.12,Z(-15),'eh_chad',{val:400,rotY:0});RGN.cup.mesh.scale.setScalar(1.6);}
+ // loot that belongs to people who won't notice
+ addObj('jewelry','A tennis bracelet (diamond)',X(-56),.82,Z(13.2),'eh_bitsy',{val:180});addObj('vase','A Ming-ish vase',X(-33),.05,Z(50.6),'eh_chad',{val:120});addObj('painting','A small Monet (probably)',X(37),.05,Z(50.6),'eh_chad',{val:220});addObj('goldbar','A gold doorstop',X(87),.05,Z(50.6),'eh_chad',{val:150});
+ // the people
+ const L=[['eh_reggie','Reginald',{skin:0xc89a78,shirt:0x1a2a4a,pants:0x1a2a4a,hair:0x8a8a8a,hairStyle:'bald',mustache:0x8a8a8a,cap:0x1a2a4a},[[-100,2.2,1e9]]],
+  ['eh_chad','Chadwick Pembroke III',{skin:0xf0d0b0,shirt:0xf4c0c8,pants:0xe8dcb8,hair:0xd8b870,jacket:0x1a2a4a,shoes:0x6a3a1a},[[-90,9,6],[-30,9,5],[-12,-9,8],[-70,-9,6]]],
+  ['eh_bitsy','Bitsy Vanderhaven',{skin:0xf2d0b5,shirt:0xf8f8f8,pants:0xf8f8f8,shorts:true,hair:0xe8c880,hairStyle:'bob',sunglasses:true},[[96,-22,10],[108,-22,8],[60,-14,12]]],
+  ['eh_pierre','Pierre',{skin:0xe8c0a0,shirt:0xf8f8f8,pants:0x2a2a2a,hair:0x2a1a12,mustache:0x2a1a12,apron:0xf4f4f0},[[-72,-8.8,1e9,0]]],
+  ['eh_trent','Officer Trent · Haven Patrol',{skin:0xd8a880,shirt:0xf8f8f8,pants:0x1a2a4a,hair:0x6a4a2a,cap:0x1a2a4a,sunglasses:true},[[12,-9,8],[-100,9,6],[-6,57,7],[100,57,6],[10,9,5]]],
+  ['eh_sloane','Sloane',{skin:0xf2d0b5,shirt:0x2ad0b0,pants:0x1a1a1a,hair:0x2a1a12,hairStyle:'long',sunglasses:true},[[-110,61,1],[110,61,1],[110,67,1],[-110,67,1]]],
+  ['eh_thurston','Thurston',{skin:0xf0c8a8,shirt:0xf4e04a,pants:0xe8e0d0,hair:0xb8b8b8,cap:0xf8f8f8},[[88,-72,10],[60,-66,12],[40,-84,9]]],
+  ['eh_greta','Greta',{skin:0xe8c4a8,shirt:0x6a7a8a,pants:0x3a3a3a,hair:0x8a6a4a,bun:true},[[-30,-40,9],[-82,-40,10],[-60,-36,8]]]];
+ for(const [id,name,look,r] of L){addNPC(id,name,'neighbor',look,r,{speed:id==='eh_sloane'?2.6:1.05,run:3.6,tol:id==='eh_trent'?4:7,h2:1.85});const n=NPCS[NPCS.length-1];n.extra=true;n.rgn='east';n.h.g.position.copy(n.pos);RGN.ppl.east.push(n);}
+ Object.assign(CHAT,{
+  eh_reggie:{t:'Reginald · East Haven gate',first:`Name?|*You honk.*|I don’t see a “Honk” on the list.|*He waves you through anyway.*|I wave everyone through. I’ve been asked to stop. I haven’t.`,
+   amb:[`East Haven, est. 1891. Westhaven, est. 1892. They copied us. They copied the name.`,`I’ve worked this gate thirty years. I’ve stopped one car. It was mine. I was late.`,`If anyone asks, I checked your papers. You had lovely papers.`,`They pay me to look stern. I’m looking stern now. Can you tell.`],lines:{near:[`Lovely day for it.`,`Welcome to East Haven. Please don’t.`]}},
+  eh_chad:{t:'Chadwick Pembroke III · HOA President',first:`Oh. Oh, no.|Is that a Westhaven goose? On the boulevard?|I’m the president of the Homeowners’ Association. I’ve read about you. In the minutes.|Ordinance 14-B. No geese. It passed unanimously. You were the reason.`,
+   amb:[`Westhaven’s water tower is visible from my tennis court. I’ve asked them to move it.`,`We’ve won the Thanksgiving Classic forty-one years running. Their kicker is a dentist.`,`Our lake is four feet bigger than theirs. We had a man measure it. Then a second man.`,`The Haven Cup has never left East Haven. It never will. Why are you looking at it like that.`,`My great-grandfather founded East Haven. His swan is on the fountain. The swan is also named Chadwick.`],lines:{near:[`Shoo. Shoo, I said.`,`I’m writing this down.`],stolen:[`That belongs to the Association!`,`TRENT. TRENT, IT’S TAKING THINGS.`]}},
+  eh_bitsy:{t:'Bitsy Vanderhaven',first:`Oh my god, a goose.|Is it a rescue? Is it a breed? Is it hypoallergenic?|I’ll take two.`,
+   amb:[`I lost a tennis bracelet at the café. I bought another one. It’s fine.`,`I drove through Westhaven once. On purpose. For a dare.`,`Our pro used to coach in Westhaven. He doesn’t talk about it.`,`The club does a bread service. Fourteen dollars a slice. It’s a sourdough. It has a name. The name is Gerard.`],lines:{near:[`Hi, goose!`,`Don’t touch my racquet. It’s a whole thing.`]}},
+  eh_pierre:{t:'Pierre · Brioche & Fils',first:`Bonjour.|You are looking at my bread.|Everyone in East Haven looks at my bread. Nobody in East Haven eats bread.|They buy it for the bag.`,
+   amb:[`A baguette is fourteen dollars. The bag is free. People pay for the bag.`,`In Westhaven, I hear, they throw bread to ducks. To DUCKS. Mon dieu.`,`I am not French. I am from Calder City. Don’t tell them.`,`The croissant is laminated eighty-one times. I counted. I had time.`],lines:{near:[`Not the window. Please.`,`Bonjour, goose.`]}},
+  eh_trent:{t:'Officer Trent · Haven Patrol',first:`Haven Patrol. Private security.|I can’t arrest you. I want to be clear about that up front. It’s a liability thing.|What I can do is write you a very strongly worded letter.|I’ve written four this morning. Two to Westhaven.`,
+   amb:[`The Westhaven police can’t come in here. Jurisdiction. They tried once. We had them towed.`,`I applied to the real police. In Westhaven. They said I was overqualified. I think they were being nice.`,`My golf cart goes eleven miles an hour. Downhill.`,`If you take the Haven Cup, I will be very, very disappointed.`],lines:{near:[`Move along. Please. If you want.`,`I’m watching you. Professionally.`],stolen:[`Sir. Ma’am. Goose. Put it down.`,`That’s going in the letter.`]}},
+  eh_sloane:{t:'Sloane',first:`*Sloane jogs in place.*|Can’t stop. Heart rate.|*She jogs off. She comes back.*|Are you from Westhaven? You have a Westhaven look. It’s the posture.`,
+   amb:[`Twelve laps of Vanderhaven Row is a 5K. I do eighteen. Nobody asked me to.`,`I’ve never been to Westhaven. I’ve seen it from the highway. It was fine. It looked fine.`],lines:{near:[`On your left!`,`Can’t stop!`]}},
+  eh_thurston:{t:'Thurston',first:`Shh. I’m putting.|*He misses.*|That’s your fault. You honked in my backswing. You honked in my soul.`,
+   amb:[`I’ve been a member for fifty years. I have never once made par. It’s about the walk.`,`Westhaven has a mini golf. Mini. They think it counts.`,`The fourteenth hole has a goose problem. Had. We had a goose problem. Some of us still do.`],lines:{near:[`Fore. That means you.`,`Off the green, please.`]}},
+  eh_greta:{t:'Greta · a nanny',first:`I look after the Ashcombe twins. They’re at polo. They’re four.|*She sits back.*|This is my one hour. Don’t ruin it.`,
+   amb:[`I live in Westhaven. Don’t tell anyone here. They think I live in the gatehouse.`,`The swans here have a nicer pond than I have an apartment.`,`If you’re going to take something, take the cup. They’ll lose their minds. I’d love that.`],lines:{near:[`Hello, goose from home.`,`Shh. My hour.`]}}});
+ for(const n of RGN.ppl.east){const C=CHAT[n.id];n.lines=n.lines||{};for(const k in C.lines)n.lines[k]=(n.lines[k]||[]).concat(C.lines[k]);if(!n.lines.first)n.lines.first=[C.first.split('|')[0]];}}
+
+/* ---------- Calder City ---------- */
+function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);const K=rgKit(D,bg),{X,Z,pl,disc,bx,cy,sp,col:cl,mr,me,ml,grp,sign,post}=K;
+ const conc=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xc8c4bc),roughness:.95}),walk=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8d4cc),roughness:.9}),black=M(0x1a1a1a,{roughness:.5}),white=M(0xf2f2ee),yel=M(0xe8c040),glass=M(0x2a3a44,{roughness:.15,metalness:.4});
+ {const g=new THREE.PlaneGeometry(560,560);scaleUV(g,140,140);const m=mesh(g,conc,X(0),0,Z(0),bg,false);m.rotation.x=-Math.PI/2;}
+ mr(-125,-115,125,115,'#8a8a8a');
+ // the grid: five streets each way, 12 m of road, 4 m of sidewalk
+ const S=[-90,-45,0,45,90];
+ for(const c of S){pl(-120,c===0?190:120,c-6,c+6,.02,asph,8);pl(c-6,c+6,-110,110,.021,asph,8);mr(-120,c-6,120,c+6,'#4a4c50');mr(c-6,-110,c+6,110,'#4a4c50');
+  for(let t=-116;t<116;t+=6){pl(t,t+3,c-.06,c+.06,.026,yel);pl(c-.06,c+.06,t,t+3,.026,yel);}}
+ pl(120,190,-7.5,-6,.022,conc);pl(120,190,6,7.5,.022,conc);
+ // crosswalks
+ for(const a of S)for(const b of S)for(let i=-5;i<=5;i+=1.4){pl(a+7,a+9.5,b+i-.3,b+i+.3,.03,white);pl(a+i-.3,a+i+.3,b+7,b+9.5,.03,white);}
+ // blocks: sidewalk slab, then towers. Window material glows at night.
+ const tints=[0xd0d8e0,0xb8c0c8,0xe0d8c8,0x9aa8b8,0xc8b8a8];
+ /* a facade and its night lights drawn on the same grid: about half the windows are lit after dark */
+ const lit=[];const fac=ctex(256,512,(c,w,h)=>{c.fillStyle='#8a929c';c.fillRect(0,0,w,h);for(let y=6;y<h;y+=32)for(let x=5;x<w;x+=32){const v=40+Math.random()*40|0;c.fillStyle=`rgb(${v},${v+10},${v+22})`;c.fillRect(x,y,22,22);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(x,y,22,3);lit.push([x,y,Math.random()<.5]);}});
+ const facN=ctex(256,512,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);for(const [x,y,on] of lit)if(on){c.fillStyle=['#ffe0a0','#fff0c8','#d8e8ff'][x*y%3];c.fillRect(x,y,22,22);}});
+ const tmat=tints.map(t=>{const m=new THREE.MeshStandardMaterial({map:fac,color:col(t),roughness:.5,metalness:.2,emissiveMap:facN,emissive:col(0xffffff),emissiveIntensity:0});RGN.mats.push(m);return m;});
+ const SHOPS=['DELI','PIZZA $1','NAILS','BAGELS','PHARMACY','DRY CLEANING','PHONES','COFFEE','BODEGA','DUMPLINGS','SHOES','LAUNDROMAT','BANK','HOT YOGA','KEYS CUT','CASH 4 GOLD'];let si=0;
+ const tower=(x0,x1,z0,z1,h,mi)=>{const w=x1-x0,d=z1-z0,g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w/10,h/20);mesh(g,tmat[mi%tmat.length],X((x0+x1)/2),h/2,Z((z0+z1)/2),bg);bx(w+.3,.6,d+.3,M(0x5a5e64),(x0+x1)/2,h+.3,(z0+z1)/2);
+  if(h>40){bx(w*.3,4,d*.3,M(0x6a6e74),(x0+x1)/2,h+2,(z0+z1)/2);}cl(x0,x1,z0,z1,h);mr(x0,z0,x1,z1,'#b8b4ac');};
+ const store=(x,z,face,w)=>{const g=grp(x,z,face);box(w,2.8,.12,glass,0,1.6,0,g);const n=SHOPS[si++%SHOPS.length];sign(g,n,w*.9,.7,['#c0392b','#1a1a1a','#2a5a9a','#2a6a3a','#e8a33a'][si%5],'#fff',3.4,'bold 90px Inter, Arial',.08);};
+ for(let i=0;i<S.length+1;i++)for(let j=0;j<S.length+1;j++){const ax=i?S[i-1]+10:-118,bx2=i<S.length?S[i]-10:118,az=j?S[j-1]+10:-108,bz=j<S.length?S[j]-10:108;if(bx2-ax<6||bz-az<6)continue;
+  const cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax-4,bx2+4,az-4,bz+4,.035,walk,3);
+  if(i===2&&j===2){continue;}/* Calder Plaza */
+  if(i===1&&j===3){continue;}/* Mercer Park */
+  if(i===3&&j===2){continue;}/* Calder Tower */
+  const edge=i===0||j===0||i===S.length||j===S.length,seed=(i*7+j*13)%11;
+  if((bx2-ax)>18&&(bz-az)>18&&!edge&&seed%3===0){tower(ax,bx2,az,bz,30+seed*6,i+j);}
+  else{const mx=(ax+bx2)/2,mz=(az+bz)/2;const hs=[[ax,mx-.5,az,mz-.5],[mx+.5,bx2,az,mz-.5],[ax,mx-.5,mz+.5,bz],[mx+.5,bx2,mz+.5,bz]];hs.forEach((r,k)=>{const h=edge?48+((seed+k*5)%7)*9:16+((seed*3+k*7)%9)*8;tower(r[0],r[1],r[2],r[3],h,i*3+j+k);});}
+  // shopfronts on the street sides
+  if(!edge){store(cx,bz+.02,0,Math.min(10,bx2-ax-2));store(cx,az-.02,Math.PI,Math.min(10,bx2-ax-2));}}
+ // Calder Plaza: paving, a fountain, benches, a giant screen, Sal’s cart, pigeons
+ {const ax=S[1]+10,bx2=S[2]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax,bx2,az,bz,.04,new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xc8b8a8),roughness:.9}),3);mr(ax,az,bx2,bz,'#c8b8a8');ml(cx,cz+7,'PLAZA','#222');
+  cy(4,4.2,.7,conc,cx,.35,cz,28);disc(cx,cz,3.7,.72,waterM,28);cy(.4,.6,2.4,conc,cx,1.5,cz,10);sp(.6,M(0xc8d8e8,{roughness:.2,metalness:.5}),cx,3,cz);cl(cx-4,cx+4,cz-4,cz+4,.7);me(cx,cz,4,4,'#7fb6c8');
+  for(const [x,z,r] of [[cx-8,cz,Math.PI/2],[cx+8,cz,-Math.PI/2],[cx,cz-8,0],[cx,cz+8,Math.PI]]){const g=grp(x,z,r);box(2.2,.1,.6,M(0x6a4a30),0,.5,0,g);box(2.2,.5,.08,M(0x6a4a30),0,.85,-.3,g);for(const s of [-1,1])box(.08,.5,.5,black,s*1,.25,0,g);}
+  // the cart
+  {const g=grp(cx+5,cz+5,.3);box(1.8,1,1,M(0xc8ccd0,{metalness:.6,roughness:.3}),0,.9,0,g);cy(.04,.04,1.6,M(0x888888),X(cx+5),2.2,Z(cz+5),6);const u=mesh(new THREE.ConeGeometry(1.4,.6,8),M(0xe8433a),X(cx+5),3.1,Z(cz+5),bg);
+   for(const s of [-1,1]){const w=cy(.3,.3,.1,black,cx+5+s*.6,.3,cz+5.5,12);w.rotation.x=Math.PI/2;}sign(g,'SAL’S DOGS · $4',1.7,.32,'#f2c230','#c0392b',1.2,'bold 80px Inter, Arial',.52);cl(cx+4,cx+6,cz+4.4,cz+5.6,1.2);}
+  for(let k=0;k<6;k++)wildActor({id:'amb',name:'Pigeon',sp:'pigeon',at:[X(cx+rand(-9,9)),Z(cz+rand(-9,9))],r:5,amb:true,h2:.6});
+  // the screen on the tower across the street
+  {const g=grp(S[1]+14,cz,Math.PI/2);const t=ctex(512,288,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1a1040');gr.addColorStop(1,'#8a1a6a');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='900 52px Inter, Arial';c.textAlign='center';c.fillText('WESTHAVEN?',w/2,110);c.font='bold 34px Inter, Arial';c.fillText('NEVER HEARD OF IT.',w/2,160);c.font='20px Inter, Arial';c.fillStyle='#f2c230';c.fillText('— Calder Tourism Board',w/2,220);},false);
+   mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:col(0xffffff),emissiveIntensity:.9}),0,16,-4.2,g,false).rotation.y=Math.PI;}}
+ // Mercer Park: grass, trees, a path, a statue of a man nobody can name
+ {const ax=S[0]+10,bx2=S[1]-10,az=S[2]+10,bz=S[3]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax,bx2,az,bz,.04,new THREE.MeshStandardMaterial({map:TX.grass,roughness:.95}),6);mr(ax,az,bx2,bz,'#6f9a4c');ml(cx,cz,'MERCER PARK','#fff');
+  pl(cx-1.2,cx+1.2,az,bz,.05,walk,3);for(const [x,z] of [[ax+5,az+5],[bx2-5,az+5],[ax+5,bz-5],[bx2-5,bz-5],[ax+5,cz],[bx2-5,cz]]){cy(.18,.25,3,M(0x5a4030),x,1.5,z,6);sp(2.2,new THREE.MeshStandardMaterial({map:TX.leaves,roughness:.9}),x,4.2,z);cl(x-.3,x+.3,z-.3,z+.3,3);}
+  bx(2,2,2,conc,cx,1,cz);cy(.35,.45,2.2,M(0x5a7a6a,{metalness:.5,roughness:.5}),cx,3.1,cz,10);sp(.35,M(0x5a7a6a,{metalness:.5,roughness:.5}),cx,4.5,cz);cl(cx-1,cx+1,cz-1,cz+1,2);
+  const g=grp(cx,cz+1.02);sign(g,'A MAN · 1904 · WE THINK',1.6,.3,'#3a3a3a','#e8dcc0',1.2,'bold 70px Georgia, serif',.01);}
+ // Calder Tower: the tallest building in the state, with a light on top that blinks for planes
+ {const ax=S[2]+10,bx2=S[3]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;const g=new THREE.BoxGeometry(bx2-ax,130,bz-az);scaleUV(g,(bx2-ax)/10,130/20);mesh(g,tmat[3],X(cx),65,Z(cz),bg);bx(bx2-ax-6,12,bz-az-6,M(0x6a6e74),cx,136,cz);cy(.3,.5,26,M(0x9a9a9a,{metalness:.7}),cx,155,cz,8);
+  RGN.blink=sp(.6,M(0xff2a1a,{emi:0xff2a1a,emissiveIntensity:2}),cx,168.5,cz);cl(ax,bx2,az,bz,130);mr(ax,az,bx2,bz,'#9aa8b8');ml(cx,cz-6,'CALDER TOWER','#222');
+  const e=grp(cx,az-.05,Math.PI);box(8,4,.1,glass,0,2,0,e);sign(e,'CALDER TOWER · 2 CALDER PLAZA',8,.7,'#1a1a1a','#d8b860',4.6,'bold 60px Inter, Arial',.06);}
+ // the subway: stairs down to a gate that has been shut since 2009
+ {const x=S[2]+12,z=S[3]-14;const g=grp(x,z);for(const s of [-1,1])box(.08,1,3.4,M(0x2a5a3a),s*1,1,0,g);box(2.1,.1,3.4,M(0x2a2a2a),0,.06,0,g);for(const s of [-1,1])sp(.18,M(0x3aa05a,{emi:0x2a8a4a,emissiveIntensity:1}),s*1,1.8,1.6);
+  box(2,1.6,.08,M(0x3a3a3a,{metalness:.6}),0,.8,-1.6,g);sign(g,'SUBWAY · SERVICE SUSPENDED SINCE 2009',2.4,.3,'#1a1a1a','#fff',2.2,'bold 50px Inter, Arial',1.75);cl(x-1.1,x+1.1,z-1.8,z+1.8,1.2);}
+ // the theatre marquee
+ {const x=S[3]+18,z=S[1]-10.1;const g=grp(x,z,Math.PI);box(10,1.6,2.4,M(0x2a1a1a),0,5,1.2,g);const t=ctex(512,96,(c,w,h)=>{c.fillStyle='#f8f0d8';c.fillRect(0,0,w,h);c.fillStyle='#1a1a1a';c.font='bold 30px Inter, Arial';c.textAlign='center';c.fillText('THE GRAND · NOW PLAYING: GEESE (2026)',w/2,40);c.fillStyle='#c0392b';c.fillText('SOLD OUT · NO REFUNDS · NO GEESE',w/2,80);},false);
+  mesh(new THREE.PlaneGeometry(9.6,1.3),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:col(0xffffff),emissiveIntensity:.6}),0,5,2.42,g,false);for(let k=-4;k<=4;k++)sp(.1,M(0xfff0b0,{emi:0xffd870,emissiveIntensity:1.5}),x-k*1.1,4.15,z-2.4);}
+ // the way in: the expressway becomes Broad Street. A sign, and Calder’s idea of a welcome.
+ post(150,-8.5,-Math.PI/2,'WELCOME TO CALDER CITY · KEEP MOVING',4,'#2a3440','#fff');post(140,8.5,-Math.PI/2,'NO HONKING · $350 FINE',2.8,'#fff','#c0392b');
+ ml(160,-12,'EXPRESSWAY','#ddd');ml(0,-3,'BROAD ST','#ddd');
+ // streetlights (cobra-head) along Broad Street
+ for(let x=-110;x<=110;x+=22)for(const s of [-1,1]){cy(.1,.14,7,M(0x6a6e74,{metalness:.5}),x,3.5,s*10.5,8);const a=bx(.2,.2,2.4,M(0x6a6e74,{metalness:.5}),x,7,s*9.4);bx(.5,.18,.8,M(0xfff0c0,{emi:0xffe0a0,emissiveIntensity:.6}),x,6.85,s*8.4);}
+ mergeStatic(bg);
+ // traffic: cabs and cars on loops down Broad Street and the avenues. They stop for a goose and lean on the horn.
+ const C=[0xf2c230,0xf2c230,0xf2c230,0x1a1a1a,0x8d99a6,0x7b1e1e,0xe3e3df,0x23402e,0xf2c230,0x2a4a8a];
+ const lanes=[];for(const c of S){lanes.push({ax:'x',c:c+3,dir:1},{ax:'x',c:c-3,dir:-1},{ax:'z',c:c-3,dir:1},{ax:'z',c:c+3,dir:-1});}
+ for(let i=0;i<14;i++){const L=lanes[(i*7)%lanes.length],c=makeCar(i%3===2?'suv':'sedan',C[i%C.length]);c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(c.g);
+  RGN.traf.push({g:c.g,L,t:rand(-110,110),v:0,vmax:rand(9,13),honk:0});}
+ // the people
+ const P=[['cc_sal','Sal',{skin:0xd8a880,shirt:0xf8f8f8,pants:0x3a3a3a,hair:0x2a2a2a,hairStyle:'bald',mustache:0x2a2a2a,apron:0xf4f4f0,cap:0xc0392b},[[S[1]+10+12.5+5.6,S[1]+10+12.5+3.6,1e9,Math.PI]]],
+  ['cc_preston','Preston',{skin:0xf0d0b0,shirt:0xe8e8f0,pants:0x2a2a3a,hair:0x3a2a1a,jacket:0x2a2a3a,tie:0x8a1a2a},[[-100,-38,1],[100,-38,1],[100,-52,1],[-100,-52,1]]],
+  ['cc_gail','Gail',{skin:0xf2d0b5,shirt:0xe8a33a,pants:0x4a6a8a,hair:0xc8a070,hairStyle:'curly',glasses:0x333333,cap:0x2a6a9a},[[S[1]+16,S[1]+16,10],[S[2]-14,S[2]-16,12],[28,-8.5,9]]],
+  ['cc_marcus','Marcus',{skin:0x6a4a30,shirt:0x3a3a3a,pants:0x2a2a2a,hair:0x1a1a1a,cap:0x1a1a1a},[[S[2]-16,S[2]-10.5,1e9,0]]],
+  ['cc_delgado','Officer Delgado',{skin:0xc89a70,shirt:0x2a3a5a,pants:0x1a2a4a,hair:0x1a1a1a,cap:0x1a2a4a,mustache:0x1a1a1a},[[-10,-9,6],[10,9,6],[60,9,8],[60,-9,5]]],
+  ['cc_fitz','Fitz',{skin:0xe8c0a0,shirt:0x7a1a2a,pants:0x1a1a1a,hair:0x9a9a9a,hat:0x7a1a2a,jacket:0x7a1a2a},[[S[2]+10+12.5,S[1]+9,1e9,Math.PI]]],
+  ['cc_kenzie','Kenzie',{skin:0xf2d0b5,shirt:0xf0a0c8,pants:0xe8e8e8,hair:0xf2e0b0,hairStyle:'long',sunglasses:true},[[S[1]+14,S[2]-14,8],[S[1]+28,S[2]-12,8],[S[2]-14,S[2]-30,8]]],
+  ['cc_ruth','Ruth',{skin:0xe8c4a8,shirt:0x8a6a9a,pants:0x4a4a4a,hair:0xd8d8d8,bun:true,glasses:0x444444},[[S[1]+10+12.5,S[1]+10+12.5-8,1e9,0,'sit',.5]]],
+  ['cc_mime','A mime',{skin:0xf8f8f8,shirt:0xf8f8f8,pants:0x1a1a1a,hair:0x1a1a1a,cap:0x1a1a1a},[[S[2]-12,S[1]+12,1e9]]]];
+ for(const [id,name,look,r] of P){const seat=r[0][4]==='sit';addNPC(id,name,'neighbor',look,r,{speed:id==='cc_preston'?1.9:1.2,run:3.8,tol:7,h2:1.85,sit:seat,sitRot:seat?r[0][3]:0});const n=NPCS[NPCS.length-1];n.extra=true;n.rgn='west';n.h.g.position.copy(n.pos);RGN.ppl.west.push(n);}
+ Object.assign(CHAT,{
+  cc_sal:{t:'Sal · Sal’s Dogs',first:`Dog? Four bucks.|*You honk.*|No bread. I don’t do bread. A hot dog bun is not bread. It’s a bun. Big difference. Legally.|You want one or not.`,
+   amb:[`Thirty-one years on this corner. I seen everything. I seen a goose before. It was you? No. It was bigger.`,`Westhaven? Is that the one with the lake? Everybody’s got a lake.`,`The mime owes me eleven dollars. He says nothing about it. Obviously.`],lines:{near:[`Dogs! Four bucks!`,`Hey, no feathers in the relish.`]}},
+  cc_preston:{t:'Preston',first:`—no, SELL. Sell it. I don’t care what it is.|*He looks at you.*|I’m going to have to call you back. There’s a goose.|*He doesn’t call them back.*`,
+   amb:[`I’ve been on this call since 2019.`,`Time is money. I don’t have time to explain why.`,`Westhaven? We bought it. Or we sold it. One of those.`],lines:{near:[`Out of the way!`,`I’m on a call!`]}},
+  cc_gail:{t:'Gail · visiting',first:`Oh thank god. Do you know where Calder Tower is?|*You point with your whole head.*|That way? You’re a doll.|I’m from Westhaven! Oh my gosh. Are YOU from Westhaven? You have a Westhaven look.`,
+   amb:[`Everyone here walks so fast. I said “good morning” to a man and he said “no.”`,`I’ve been looking for the Tower for two days. I can see it. I can’t get to it.`,`Back home I know everybody. Here I know you. That’s nice.`],lines:{near:[`Is this the way to the Tower?`,`Hi, sweetie!`]}},
+  cc_marcus:{t:'Marcus · busker',first:`*Marcus plays something on the saxophone that sounds like rain on a car.*|Thanks for listening. Most people don’t.|You want a request? I know one song. It’s this one.`,
+   amb:[`Played in a band once. We opened for a band that opened for a band you’ve heard of.`,`City’s loud. You learn to play louder or play better. I play louder.`],lines:{near:[`Tips appreciated. Bread accepted.`,`This one’s for the goose.`]}},
+  cc_delgado:{t:'Officer Delgado · CCPD',first:`I don’t do geese.|Geese are Parks Department.|I do theft, traffic, and that guy. *He points at the mime.*|Unless you’re a theft. Are you a theft.`,
+   amb:[`I heard Westhaven has one cop and a guy with a net.`,`Eleven million calls a year. Nine of them are about pigeons. The pigeons are fine.`,`Don’t honk. There’s a fine. I don’t enforce it. But there’s a fine.`],lines:{near:[`Move along.`,`I see you.`]}},
+  cc_fitz:{t:'Fitz · doorman, Calder Tower',first:`Good afternoon. Calder Tower. Tallest building in the state.|*You start to go in.*|Residents only. And their guests. And their guests’ guests, on Tuesdays.|Today is not Tuesday.`,
+   amb:[`One hundred and thirty metres. Plus the antenna. Plus the light. I count the light.`,`I hold the door four thousand times a day. Nobody has ever held it for me.`,`East Haven? Old money. Here it’s new money. You can tell by the noise.`],lines:{near:[`Good afternoon.`,`Not Tuesday.`]}},
+  cc_kenzie:{t:'Kenzie · content creator',first:`Oh my god. Oh my GOD. A goose in Calder Plaza?|Okay okay okay. Don’t move. Just — be yourself.|*You honk at the phone.*|That’s content. That’s so content.`,
+   amb:[`I have 2.4 million followers. That’s the whole city. I think it’s the whole city.`,`Can you do a sad face? Geese don’t have sad faces. Okay. Do the other face.`],lines:{near:[`Wait, do that again!`,`Hi, guys, it’s me and a goose!`]}},
+  cc_ruth:{t:'Ruth',first:`*Ruth throws a crumb to a pigeon.*|You’re a big pigeon.|*She throws you a crumb.*|There. Now we’re friends. I have forty-three friends. They’re all pigeons.`,
+   amb:[`I’ve sat on this bench since 1979. They moved the bench twice. I moved with it.`,`Sal gives me the ends of the buns. Don’t tell him I told you. He thinks it’s a secret. Everybody knows.`],lines:{near:[`There you are, big pigeon.`,`Come have a crumb.`]}},
+  cc_mime:{t:'A mime',first:`*The mime is trapped in a box.*|*You honk.*|*The mime is now trapped in a smaller box.*`,
+   amb:[`*The mime pretends to walk against the wind. There is wind. It isn’t pretending.*`,`*The mime holds up a sign. It says “SAL, I’LL PAY YOU FRIDAY.”*`],lines:{near:[`…`,`*a silent scream*`]}}});
+ for(const n of RGN.ppl.west){const C=CHAT[n.id];n.lines=n.lines||{};for(const k in C.lines)n.lines[k]=(n.lines[k]||[]).concat(C.lines[k]);if(!n.lines.first)n.lines.first=[C.first.split('|')[0]];}}
+
+/* addNPC takes route points in world space: the builders above give local ones, so this wraps addNPC while a place is being built */
+function rgBuild(id){if(RGN.built[id])return;RGN.built[id]=true;const D=RGDEF[id];const _a=addNPC;
+ addNPC=function(nid,name,role,look,route,o){return _a.call(this,nid,name,role,look,route.map(p=>{const q=p.slice();q[0]=D.ox+p[0];q[1]=D.oz+p[1];return q;}),o);};
+ try{id==='east'?rgBuildEast():rgBuildWest();}finally{addNPC=_a;}
+ for(const n of RGN.ppl[id]){n.active=false;n.h.g.visible=false;}}
+
+/* ---------- going and coming back ---------- */
+function rgGo(id,back){if(RGN.going||G.prison||INSIDE)return;RGN.going=true;G.cut=Math.max(G.cut,1.2);const D=RGDEF[id];
+ showLoader(back?'WESTHAVEN':D.name,back?'Population 2,140. Give or take a goose.':D.sub,()=>{try{if(!back)rgBuild(id);rgMove(id,back);}finally{RGN.going=false;}});
+ $('ltip').textContent=back?pick(['Welcome home. Nobody noticed you were gone.','The Westhaven police can see you again.','The nest is where you left it.']):pick(D.tips);}
+function rgMove(id,back){const D=RGDEF[id],c=DRV.car,p=c?c.pos:goose.pos,dz=clamp(p.z-(back?D.oz:HWY.z),-5,5);
+ /* lanes: the highway's are 1.75 m off the middle, East Haven's boulevard 3.5 (a median and a gatehouse in between), Broad Street 3 */
+ const lane=back?1.75:id==='east'?3.5:3,lz=Math.abs(dz)<.6?0:Math.sign(dz)*lane;
+ const tx=back?(id==='east'?HWY.x1-8:-HWY.x1+8):D.ox+(id==='east'?-150:150),tz=(back?HWY.z:D.oz)+lz;const ox=tx-p.x,oz=tz-p.z;
+ if(c){c.pos.x+=ox;c.pos.z+=oz;c.g.position.copy(c.pos);}goose.pos.x+=ox;goose.pos.z+=oz;
+ cam.pos.x+=ox;cam.pos.z+=oz;camera.position.x+=ox;camera.position.z+=oz;
+ if(!back){for(const r of RESP)if(r.kind==='police'||r.kind==='fed')r.state='leave';HELI.on=false;HELI.g.visible=false;HELI.spot.intensity=0;HELI.cone.visible=false;
+  if(DALE.active){DALE.active=false;DALE.h.g.visible=false;DALE.cmode='leave';}for(const f of FRIENDS)f.follow=false;for(const n of NPCS)if(['chase','film','escort','follow'].includes(n.state))toRoute(n);
+  banner('NOW ENTERING',D.name,D.sub);if(G.level>=3)setTimeout(()=>toast('<em>The Westhaven police stop at the county line.</em>They have a sign about it. Your wanted level is waiting for you back home.'),2600);
+  if(id==='east'&&!SAVE.rgSeen_e){SAVE.rgSeen_e=1;post('East Haven HOA','A goose has been sighted on the boulevard. Residents are asked to remain calm and keep their lawns where they are.');}
+  if(id==='west'&&!SAVE.rgSeen_w){SAVE.rgSeen_w=1;post('Calder Tourism Board','A goose from somewhere called “Westhaven” has entered the city. We have not heard of it. Welcome!');}}
+ else{banner('WELCOME BACK','WESTHAVEN','Population 2,140. Give or take a goose.');rgCupHome();}}
+/* the Haven Cup comes home */
+function rgCupHome(){const o=RGN.cup;if(!o||SAVE.havenCup||(goose.holding!==o&&!(RGN.cupCar&&RGN.cupCar===DRV.car)))return;SAVE.havenCup='home';persist();
+ setTimeout(()=>{banner('THE HAVEN CUP','Comes home','For the first time since 1983.');sFanfare();addBread(60,'The Haven Cup comes home');addCash(250,'Westhaven Booster Club');
+  post('Channel 5 News','The Haven Cup has been sighted in Westhaven for the first time since 1983. The Westhaven Booster Club is “not asking questions.” East Haven has issued a statement. The statement is a scream.');
+  post('East Haven HOA','The Haven Cup has been taken. We know who did it. We are writing a letter.');},2200);}
+
+/* ---------- each frame: the trigger at the end of the road, people on and off, traffic, the lights ---------- */
+DET.tick.push(dt=>{if(!G.started||G.cut>0&&!DRV.car||RGN.going)return;const p=DRV.car?DRV.car.pos:goose.pos,R=rgOf(p.x);
+ if(!R&&!G.prison&&!INSIDE&&Math.abs(p.z-HWY.z)<7){if(p.x>HWY.x1)rgGo('east');else if(p.x<-HWY.x1)rgGo('west');}
+ else if(R==='east'&&p.x<RGDEF.east.ox-168)rgGo('east',true);
+ else if(R==='west'&&p.x>RGDEF.west.ox+168)rgGo('west',true);});
+DET.tick.push(dt=>{const R=G.region;if(R!==RGN.last){for(const k in RGN.ppl)for(const n of RGN.ppl[k]){const on=k===R;n.active=on;n.h.g.visible=on;if(!on&&n.bub)n.bubbleT=0;}RGN.last=R;}
+ if(R==='west'){const nk=G.time<5.5||G.time>20.5?1:G.time<7?(7-G.time)/1.5:G.time>19?(G.time-19)/1.5:0;for(const m of RGN.mats)m.emissiveIntensity=nk*.9;if(RGN.blink)RGN.blink.visible=Math.sin(G.t*3)>0;
+  const D=RGDEF.west,gp=DRV.car?DRV.car.pos:goose.pos;
+  for(const c of RGN.traf){const L=c.L,ahead=L.ax==='x'?(gp.x-D.ox-c.t)*L.dir:(gp.z-D.oz-c.t)*L.dir,lat=L.ax==='x'?Math.abs(gp.z-D.oz-L.c):Math.abs(gp.x-D.ox-L.c);
+   let want=c.vmax;if(ahead>0&&ahead<9&&lat<2.6){want=0;if(c.v<1&&c.honk<=0){c.honk=rand(1.5,3);sTone(c.g.position,330,330,.35,'square',.12);if(Math.random()<.3)toast('<em>HOOONK.</em>Calder City honks back.');}}
+   for(const o of RGN.traf){if(o===c||o.L!==L)continue;const d=(o.t-c.t)*L.dir;if(d>0&&d<8)want=Math.min(want,o.v*.8);}
+   c.honk-=dt;c.v=lerp(c.v,want,1-Math.exp(-(want<c.v?5:1.2)*dt));c.t+=c.v*L.dir*dt;if(c.t>116)c.t=-116;if(c.t<-116)c.t=116;
+   if(L.ax==='x'){c.g.position.set(D.ox+c.t,0,D.oz+L.c);c.g.rotation.y=L.dir>0?Math.PI/2:-Math.PI/2;}else{c.g.position.set(D.ox+L.c,0,D.oz+c.t);c.g.rotation.y=L.dir>0?0:Math.PI;}}}});
+/* bounds: each place keeps you inside its edge, except down the road you came in on */
+{const _c=collide;collide=function(p,r,y,car){_c.apply(this,arguments);const id=rgOf(p.x);if(!id)return;const D=RGDEF[id],B=D.b,lx=p.x-D.ox,lz=p.z-D.oz;
+  const out=id==='east'?lx<B.x0+1:lx>B.x1-1;if(out&&Math.abs(lz)<6.5){p.z=clamp(p.z,D.oz-6,D.oz+6);p.x=clamp(p.x,D.ox-190,D.ox+190);return;}
+  p.x=clamp(p.x,D.ox+B.x0+1,D.ox+B.x1-1);p.z=clamp(p.z,D.oz+B.z0+1,D.oz+B.z1-1);};}
+/* the Westhaven police don't come out here */
+{const _s=spawnResp;spawnResp=function(kind){if(G.region&&(kind==='police'||kind==='fed'))return null;return _s.apply(this,arguments);};}
+/* saving out here puts you back at the nest; the save card says where you were */
+{const _s=svSafe;svSafe=function(){return G.region?false:_s.apply(this,arguments);};const _w=svWhere;svWhere=function(){const R=G.region;return R?(R==='east'?'East Haven':'Calder City'):_w.apply(this,arguments);};}
+/* the map out here: drawn from the shapes the builders recorded */
+function rgMap(){const R=G.region,MP=RGN.maps[R],D=RGDEF[R];if(!MP)return;const W=380,c=W/2,big=G.bigMap,k=big?1.45:3.2;mg.clearRect(0,0,W,W);mg.save();mg.beginPath();mg.arc(c,c,c,0,7);mg.clip();
+ const cx=big?D.ox:goose.pos.x,cz=big?D.oz:goose.pos.z,P=(x,z)=>[c+(D.ox+x-cx)*k,c+(D.oz+z-cz)*k];mg.fillStyle=R==='east'?'#5f8a42':'#6a6a6a';mg.fillRect(0,0,W,W);
+ for(const [x0,z0,x1,z1,cl] of MP.r){const [a,b]=P(x0,z0);mg.fillStyle=cl;mg.fillRect(a,b,(x1-x0)*k,(z1-z0)*k);}
+ for(const [x,z,rx,rz,cl] of MP.o){const [a,b]=P(x,z);mg.fillStyle=cl;mg.beginPath();mg.ellipse(a,b,rx*k,rz*k,0,0,7);mg.fill();}
+ if(R==='west')for(const t of RGN.traf){const [a,b]=P(t.g.position.x-D.ox,t.g.position.z-D.oz);mg.fillStyle='#f2c230';mg.fillRect(a-2,b-2,4,4);}
+ mg.font=`bold ${big?9:11}px Inter, Arial`;mg.textAlign='center';for(const [x,z,t,cl] of MP.t){const [a,b]=P(x,z);mg.fillStyle='rgba(0,0,0,.35)';mg.fillText(t,a+1,b+1);mg.fillStyle=cl;mg.fillText(t,a,b);}
+ for(const n of RGN.ppl[R]){const [a,b]=P(n.pos.x-D.ox,n.pos.z-D.oz);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,big?2.6:3.4,0,7);mg.fill();}
+ if(R==='east'&&RGN.cup&&!RGN.cup.gone&&!SAVE.havenCup&&goose.holding!==RGN.cup){const [a,b]=P(RGN.cup.pos.x-D.ox,RGN.cup.pos.z-D.oz);mapBadge(a,b,'★','#d8b860');}
+ const [ex,ez]=P(R==='east'?-150:150,0);mapBadge(ex,ez,'W','#2f9e5a');
+ const [gx,gz]=P(goose.pos.x-D.ox,goose.pos.z-D.oz);mg.save();mg.translate(gx,gz);mg.rotate(-goose.h+Math.PI);mg.fillStyle='#ff8a1f';mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,6);mg.lineTo(-6,6);mg.fill();mg.restore();mg.restore();}
+{const _d=drawMap;drawMap=function(){if(G.region){if(typeof FM!=='undefined'&&FM.on){fmSet(false);if(G.bigMap)$('mapwrap').classList.add('big');}mapResize();rgMap();return;}return _d.apply(this,arguments);};}
+/* the Haven Cup rides along if you get in a car holding it, and comes back out with you */
+{const _e=enterCar;enterCar=function(c){const o=goose.holding;const r=_e.apply(this,arguments);if(o&&o===RGN.cup&&DRV.car===c){o.mesh.visible=false;o.gone=true;RGN.cupCar=c;toast('<em>The Haven Cup rides shotgun.</em>Seatbelt on. It’s an heirloom.');}return r;};
+ const _x=exitCar;exitCar=function(){const c=DRV.car;const r=_x.apply(this,arguments);const o=RGN.cup;if(o&&c&&RGN.cupCar===c){RGN.cupCar=null;o.gone=false;o.mesh.visible=true;o.pos.set(goose.pos.x+1.2,.3,goose.pos.z);o.vel.set(0,0,0);o.rest=false;o.mesh.position.copy(o.pos);}return r;};}
+/* the helicopter doesn't cross the county line either */
+DET.tick.push(()=>{if(G.region&&HELI.on){HELI.on=false;HELI.g.visible=false;HELI.spot.intensity=0;HELI.cone.visible=false;}});
