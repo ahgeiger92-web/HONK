@@ -8,7 +8,7 @@ function scrNames(){const s=new Set();for(const a of scrActors())s.add(scrFullNa
 function scrE(sid){return SCR.ed[sid]||(SCR.ed[sid]={e:{},add:[]});}
 const scrH=t=>esc(String(t??''));
 const SCRKIND={say:'bubble',dlg:'dialog',toast:'notice',post:'feed'};
-function scrOpen(){if(!SCR.ui)scrBuild();SCR.ui.style.display='flex';SCRU.wasPaused=G.paused;G.paused=true;DEV.open=true;unlockPointer();for(const k in keys)keys[k]=false;scrDraw();}
+function scrOpen(){if(!SCR.ui)scrBuild();SCR.ui.style.display='flex';SCRU.wasPaused=G.paused;G.paused=true;DEV.open=true;DEV.ov=SCR.ui;unlockPointer();for(const k in keys)keys[k]=false;scrDraw();}
 function scrClose(){if(!SCR.ui)return;SCR.ui.style.display='none';DEV.open=false;G.paused=SCRU.wasPaused;if(SCR.dirty.size){clearTimeout(SCR.saveT);scrFlush();}canvas.focus();}
 function scrBuild(){const o=document.createElement('div');o.id='scrui';SCR.ui=o;document.body.appendChild(o);
  const st=document.createElement('style');st.textContent=`
@@ -168,5 +168,5 @@ function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:rela
   else{SCRU.sel=SCRU.sel===D.n?null:D.n;SCRU.edge=null;}draw();};
  requestAnimationFrame(draw);}
 /* open it */
-addEventListener('keydown',e=>{if(e.code!=='F7'||!S.dev||!G.started)return;e.preventDefault();e.stopImmediatePropagation();if(SCR.ui&&SCR.ui.style.display==='flex')scrClose();else if(!DEV.open)scrOpen();},true);
+addEventListener('keydown',e=>{if(e.code!=='F7'||!S.dev||!G.started)return;e.preventDefault();e.stopImmediatePropagation();if(SCR.ui&&SCR.ui.style.display==='flex')scrClose();else if(!devBusy())scrOpen();},true);
 {const _b=devBadge;devBadge=function(){_b();if(!DEV.el)return;let t=DEV.scr;if(!t){t=DEV.scr=document.createElement('div');t.textContent='SCRIPT (F7)';t.title='Open the script editor';t.style.cssText='position:fixed;left:8px;bottom:84px;font:700 11px Inter,Arial;color:#9fe0ff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';t.onclick=()=>{if(!DEV.open)scrOpen();};document.body.appendChild(t);}t.style.display=DEV.el.style.display;};}

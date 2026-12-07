@@ -17,15 +17,16 @@ function devBadge(){if(!DEV.el){DEV.el=document.createElement('div');DEV.el.styl
 {const _f=lifeSpeedMul;lifeSpeedMul=function(){return _f()*(S.dev&&DEV.turbo?4:1);};}
 {const _f=wpSet;wpSet=function(x,z,label){_f(x,z,label);if(S.dev&&label==='Map waypoint'&&!INSIDE&&!DRV.car&&!G.prison)devTp(x,z);};}
 function devTp(x,z){const p={x,z};collide(p,.32,0);goose.pos.set(p.x,surfaceY(p.x,p.z,40),p.z);goose.speed=0;goose.vy=0;goose.air=false;goose.swim=false;goose.sit=false;goose.sleep=false;goose.push.set(0,0,0);if(G.bigMap)toggleBigMap();toast(`<em>Dev</em>Teleported to ${Math.round(p.x)}, ${Math.round(p.z)}.`);}
-addEventListener('keydown',e=>{if(!S.dev||!G.started||DEV.open)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+addEventListener('keydown',e=>{if(!S.dev||!G.started||devBusy())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
  if(e.code==='F2'){DEV.turbo=!DEV.turbo;toast(`<em>Dev</em>Turbo ${DEV.turbo?'on (4x walk)':'off'}.`);}
  else if(e.code==='F4'){G.time=(G.time+1)%24;toast(`<em>Dev</em>+1 hour.`);}
  else if(e.code==='F8')devShot();
  else if(e.code==='F9'){LF.hunger=100;LF.energy=100;LF.hyg=100;goose.stam=100;goose.tired=false;G.menace=0;toast('<em>Dev</em>Needs full, menace cleared.');}
  else return;e.preventDefault();e.stopImmediatePropagation();devBadge();},true);
 DET.slow.push(()=>devBadge());
-/* the mouse's forward button files a report too (08's mTrans already stops it from navigating the page) */
-addEventListener('mousedown',e=>{if(e.button!==4||!S.dev||!G.started||DEV.open)return;e.preventDefault();devShot();},true);
+/* the mouse's forward button files a report too: 08's mTrans calls devShot() before any key binding gets it */
+/* a report window that went away without closing (a reload of the HUD, a teleport) must not block the next one */
+function devBusy(){if(DEV.open&&!(DEV.ov&&DEV.ov.isConnected&&DEV.ov.style.display!=='none')){DEV.open=false;G.paused=!!DEV.wasPaused;}return DEV.open;}
 function devCtx(){const tx=id=>{const el=$(id);return el&&!el.classList.contains('hidden')?(el.innerText||'').trim().slice(0,600):'';};
  const h=Math.floor(G.time),m=Math.floor((G.time-h)*60);
  return {pos:[+goose.pos.x.toFixed(1),+goose.pos.y.toFixed(1),+goose.pos.z.toFixed(1)],heading:+goose.h.toFixed(2),cam:[+camera.position.x.toFixed(1),+camera.position.y.toFixed(1),+camera.position.z.toFixed(1)],
@@ -33,11 +34,11 @@ function devCtx(){const tx=id=>{const el=$(id);return el&&!el.classList.contains
   gfx:S.gfx,cel:!!S.cel,event:typeof REV!=='undefined'&&REV.cur?REV.cur:null,prompt:tx('prompt'),feed:tx('feed'),screen:innerWidth+'x'+innerHeight};}
 /* data: URL to Blob without fetch() (the hosted page's CSP blocks fetching data: URLs) */
 function devBlob(u){const i=u.indexOf(',');const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return new Blob([a],{type:u.slice(5,u.indexOf(';'))});}
-function devShot(){if(DEV.open)return;inkRender(scene,camera);let img;try{img=canvas.toDataURL('image/jpeg',.88);}catch(e){img=null;}
+function devShot(){if(devBusy()||!S.dev||!G.started)return;inkRender(scene,camera);let img;try{img=canvas.toDataURL('image/jpeg',.88);}catch(e){img=null;}
  const ctx=devCtx();DEV.open=true;DEV.wasPaused=G.paused;G.paused=true;unlockPointer();for(const k in keys)keys[k]=false;
  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font:14px Inter,Arial;color:#eee';
  o.innerHTML=`<div style="background:#1e2228;border:1px solid #444;border-radius:12px;padding:16px;width:min(560px,92vw);box-shadow:0 10px 40px #000a"><div style="font-weight:800;color:#ffd84d;margin-bottom:8px">BUG REPORT</div><img style="width:100%;border-radius:6px;display:block;background:#000"><div class="dc" style="font-size:11px;opacity:.7;margin:6px 0"></div><textarea rows="4" placeholder="What looks wrong or broken?" style="width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #555;border-radius:6px;padding:8px;font:14px Inter,Arial;resize:vertical"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><span class="st" style="margin-right:auto;align-self:center;font-size:12px;opacity:.8"></span><button class="btn" data-x>Cancel</button><button class="btn primary" data-s>Save report</button></div></div>`;
- document.body.appendChild(o);const ta=o.querySelector('textarea'),st=o.querySelector('.st');if(img)o.querySelector('img').src=img;else o.querySelector('img').remove();
+ document.body.appendChild(o);DEV.ov=o;const ta=o.querySelector('textarea'),st=o.querySelector('.st');if(img)o.querySelector('img').src=img;else o.querySelector('img').remove();
  o.querySelector('.dc').textContent=`Day ${ctx.day} ${ctx.time} · at ${ctx.pos[0]}, ${ctx.pos[2]}${ctx.inside?' · inside '+ctx.inside:''}${ctx.car?' · in '+ctx.car:''}`;
  for(const ev of ['keydown','keyup','keypress'])ta.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Escape')close();if(ev==='keydown'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey))save();});
  setTimeout(()=>ta.focus(),30);

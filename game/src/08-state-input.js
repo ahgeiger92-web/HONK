@@ -150,6 +150,7 @@ function keyName(c){if(!c)return '—';if(c.startsWith('Mouse'))return {Mouse1:'
 function keyLogical(c){if(KEYREV[c])return KEYREV[c];if(c==='ShiftRight')return KEYB.ShiftLeft==='ShiftLeft'?'ShiftRight':null;if(c==='Backquote'&&KEYB.KeyM==='KeyM')return c;if(KEYDEF[c])return null;return c;}
 const KEYREB={on:null};
 function kTrans(e){if(e._honk)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+ if(e.code==='F8'&&S.dev&&!KEYREB.on)return;// Dev Mode's bug report, whatever F8 is bound to
  if(!KEYREB.on&&e.code==='Escape'&&!$('keysp').classList.contains('hidden')){e.stopImmediatePropagation();if(e.type==='keydown')$('keysp').classList.add('hidden');return;}
  if(KEYREB.on){if(e.type==='keydown'){e.preventDefault();e.stopImmediatePropagation();keyAssign(e.code);}else e.stopImmediatePropagation();return;}
  const L=keyLogical(e.code);if(L===e.code)return;e.stopImmediatePropagation();e.preventDefault();if(!L)return;
@@ -158,6 +159,8 @@ addEventListener('keydown',kTrans,true);addEventListener('keyup',kTrans,true);
 /* extra mouse buttons (middle, back, forward…) can be bound like keys. Left and right stay peck and aim. */
 const MBTN=b=>b===1||b>=3;
 function mTrans(e){if(!MBTN(e.button))return;const code='Mouse'+e.button;
+ /* Dev Mode: the forward button always files a bug report, whatever it is bound to */
+ if(e.button===4&&S.dev&&G.started&&!KEYREB.on){e.preventDefault();e.stopImmediatePropagation();if(e.type==='mousedown')devShot();return;}
  if(KEYREB.on){e.preventDefault();e.stopImmediatePropagation();if(e.type==='mousedown')keyAssign(code);return;}
  const L=KEYREV[code];if(e.button>=3||L)e.preventDefault();// don't let back/forward leave the page, or middle-click autoscroll
  if(!L||!G.started)return;e.stopImmediatePropagation();const ne=new KeyboardEvent(e.type==='mousedown'?'keydown':'keyup',{code:L,key:'',bubbles:true,cancelable:true});ne._honk=true;window.dispatchEvent(ne);}
