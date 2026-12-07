@@ -12,7 +12,7 @@ const STEPS=[
  {id:'moves',n:'2 · Moves',lane:1,cat:'move',tip:'Pick who. Walk them to where they start (WASD), then ● Record and play it out: WASD walks, Shift runs, drag to look around. Press + on the number pad wherever something should happen. Space stops. Then give each spot a walk and a feeling. Do the goose first; the others record while it plays along.'},
  {id:'acts',n:'3 · Lines',lane:1,cat:'act',tip:'Lines, honks, gestures, looks and anyone bothering the camera, at the playhead or at a spot. Drag blocks to time them.'},
  {id:'cams',n:'4 · Cameras',tip:'Put the cameras down on the map of the set, then look through each one and record a take. While filming: the mouse looks, the wheel snaps the zoom, click someone to follow them, Space starts and stops.'},
- {id:'cut',n:'5 · Cut',tip:'Which camera is on when. Cut live with the number keys while it plays, or cut at the playhead.'},
+ {id:'cut',n:'5 · Cut',tip:'The big picture is what the audience sees. Every camera is on the right: click one to cut to it. Press ▶ and click as it plays; that is the edit.'},
  {id:'look',n:'6 · Look',tip:'The lens and the grade.'},
  {id:'out',n:'7 · Export',tip:'Send the cutscenes to the game.'}];
 /* what a + spot can say, per kind of actor (the game reads these: 29z6 CSEMOW, CSEMOC, CSAMO) */
@@ -58,7 +58,8 @@ function push(...f){if(!GC)return;const c=gameCut(),o={};for(const k of f)o[k]=c
 function viewKey(){if(K.cast.some(c=>c.key===who))return who;return (K.cast.find(c=>c.key==='goose')||K.cast[0]||{}).key||null;}
 // the set, the moves and the lines happen in a gameplay view behind one of the cast; the cut and after watch through the cameras
 function applyStep(){if(!GC)return;if(step!=='cams'||!live){GC.liveOff();live=null;}
- const ch=['set','moves','acts','cams'].includes(step)&&!live&&!watching&&!cutLive;GC.scout(false);GC.chase(ch?viewKey():null);GC.walk(step==='moves');if(!marking)GC.place(null);}
+ const ch=['set','moves','acts','cams'].includes(step)&&!live&&!watching&&!cutLive;GC.scout(false);GC.chase(ch?viewKey():null);GC.walk(step==='moves');if(!marking)GC.place(null);
+ el.classList.toggle('cutting',step==='cut');q('.vw .aud').hidden=!['cut','look','out'].includes(step);if(step!=='cut')GC.tiles([]);}
 
 /* ---------- the room ---------- */
 const css=`.cr{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;color:var(--ink);font:13px/1.4 Inter,system-ui,sans-serif}
@@ -107,11 +108,19 @@ body.cr-on{overflow:hidden}.cr [hidden]{display:none!important}body.cr-on .modal
 .cr .mk-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center}.cr .mk-row b{font-size:13px}
 .cr .cmap{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#222;touch-action:none}.cr .cmap img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
 .cr .cmap svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.cr .cmap svg [data-b]{cursor:move}.cr .cmap svg [data-h]{cursor:grab}
-.cr .mdl>div.wide{width:min(980px,96vw);max-height:94vh;overflow:auto}`;
+.cr .mdl>div.wide{width:min(980px,96vw);max-height:94vh;overflow:auto}
+.cr.cutting aside{width:min(44vw,560px)}.cr .tiles{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);gap:8px}
+.cr .tile{position:relative;padding:0;border:3px solid #2a2f35;border-radius:10px;background:#000;overflow:hidden;cursor:pointer;display:block;text-align:left}
+.cr .tile:hover{border-color:var(--c)}.cr .tile.air{border-color:#ff3030;box-shadow:0 0 0 2px #ff303055}
+.cr .tile canvas{display:block;width:100%;aspect-ratio:16/9;background:#111}
+.cr .tile span{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:linear-gradient(transparent,#000c);font-size:12px;font-weight:600;color:#fff}
+.cr .tile span b{display:inline-block;min-width:18px;padding:0 4px;border-radius:4px;background:var(--c);color:#111;text-align:center;margin-right:4px}
+.cr .tile i{position:absolute;left:8px;top:6px;font:800 10px Inter;letter-spacing:.14em;color:#fff;background:#ff3030;border-radius:4px;padding:2px 6px;display:none;font-style:normal}.cr .tile.air i{display:block}
+.cr .vw .aud{position:absolute;left:10px;top:10px;font:800 11px Inter;letter-spacing:.16em;color:#fff;background:#000a;border-radius:6px;padding:4px 8px;pointer-events:none}`;
 function build(){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
  el=document.createElement('div');el.className='cr';el.hidden=true;
  el.innerHTML=`<header><button class="b" data-a="close">← Story</button><input class="nm" data-f="name" type="text" aria-label="Cutscene name"><select class="pick" aria-label="Open another cutscene"></select><nav>${STEPS.map(s=>`<button data-step="${s.id}">${s.n}</button>`).join('')}</nav></header>
- <div class="mid"><div class="vw"><iframe title="The town" allow="autoplay"></iframe><div class="wait">Loading the town…</div><div class="hint"></div><div class="ban" hidden></div></div><aside></aside></div>
+ <div class="mid"><div class="vw"><iframe title="The town" allow="autoplay"></iframe><div class="wait">Loading the town…</div><div class="hint"></div><div class="aud" hidden>AUDIENCE VIEW</div><div class="ban" hidden></div></div><aside></aside></div>
  <div class="tp"><button class="b" data-a="rew" title="Back to the start">⏮</button><button class="b p" data-a="play" title="Play / pause (Space)">▶</button><span class="tm">0:00.0 / 0:00.0</span>
   <select data-f="spd" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select><span class="tip" style="color:var(--dim);font-size:12px;margin-left:auto">Click the ruler to move the playhead · drag blocks to time them · Delete removes the selected one</span></div>
  <div class="tl"></div>`;
@@ -131,16 +140,17 @@ function unboot(){if(GC)try{GC.end();}catch(e){}GC=null;if(fr){fr.src='about:bla
 function onFrame(s){st=s;t=s.t;if(s.len)len=Math.max(s.len,6);const ph=q('.tl .ph');if(ph)ph.style.left=`calc(140px + ${t*pxs()}px)`;
  q('.tp .tm').textContent=fmt(t)+' / '+fmt(len);const pb=q('.tp [data-a=play]');const ic=s.play?'⏸':'▶';if(pb.textContent!==ic)pb.textContent=ic;
  if(cutLive&&!s.play){cutLive=false;save();banner();side();}
+ if(step==='cut')airTile();
  if(watching&&!s.play&&t>=len-.05){}}
 function onTake(spot,take){if(!K)return;const L=K.takes[spot]=K.takes[spot]||[];L.push(take);K.keep[spot]=take.id;
  while(L.length>MAXTAKES){const i=L.findIndex(x=>x.id!==K.keep[spot]);if(i<0)break;L.splice(i,1);}
  lastStop=performance.now();save();push('takes','keep');banner();side();}
 function onGameKey(k){if(k==='mark'){banner();return;}if(k==='space'){if(performance.now()-lastStop<200)return;if(live){banner();return;}togglePlay();return;}
- const m=/^Digit([1-9])$/.exec(k);if(m&&step==='cut')cutTo(+m[1]-1);}
+ const m=/^Digit([1-9])$/.exec(k);if(m&&step==='cut'){cutTo(+m[1]-1);cutList();airTile();}}
 function onKeyDoc(e){if(!el||el.hidden)return;if(e.target.closest&&e.target.closest('input,textarea,select'))return;
  if((e.code==='NumpadAdd'||e.key==='+'||e.code==='Equal')&&GC&&GC.acting()){e.preventDefault();GC.mark();return;}
  if(e.code==='Space'){e.preventDefault();if(GC&&GC.acting()){GC.actStop();return;}if(live){if(st.rec)GC.stop();else GC.rec(live);banner();return;}togglePlay();}
- else if(/^Digit[1-9]$/.test(e.code)&&step==='cut'){cutTo(+e.code.slice(5)-1);}
+ else if(/^(Digit|Numpad)[1-9]$/.test(e.code)&&step==='cut'){cutTo(+e.code.slice(-1)-1);cutList();airTile();}
  else if(e.code==='Delete'||e.code==='Backspace'){if(sel){delBeat(sel);e.preventDefault();}else if(selCut>=0){K.edit.splice(selCut,1);selCut=-1;push('edit');save();side();e.preventDefault();}}
  else if(e.code==='Escape'){if(marking){marking=false;GC&&GC.place(null);side();}else if(live||watching)backToSet();}}
 function togglePlay(){if(!GC)return;if(st.play)GC.pause();else{if(t>=len-.05)t=0;GC.play(t);}}
@@ -155,7 +165,7 @@ function banner(){const b=q('.vw .ban');let h='';
  else if(cutLive)h=`<i></i>Cutting live · press ${K.spots.map((s,i)=>i+1).slice(0,9).join(' ')} to cut`;
  else if(step==='moves'&&laneKey()&&K.cast.some(c=>c.key===laneKey()))h=`${esc(castName(laneKey()))}: walk to where they start (WASD), then <button class="b rec" data-a="act">● Record</button>`;
  else if(marking)h=`Click the ground to add a mark for ${esc(castName(laneKey()))} · Esc stops <button class="b" data-a="mark">Done</button>`;
- b.innerHTML=h;b.hidden=!h;q('.vw .hint').hidden=!!(live||watching||cutLive||(GC&&GC.acting()));}
+ b.innerHTML=h;b.hidden=!h;q('.vw .hint').hidden=!!(live||watching||cutLive||step==='cut'||(GC&&GC.acting()));}
 function backToSet(){if(!GC)return;GC.liveOff();live=null;if(watching){watching=false;push('keep','edit');}GC.pause();applyStep();banner();side();}
 
 /* ---------- timeline ---------- */
@@ -285,7 +295,10 @@ function lookThrough(id){if(!GC)return;watching=false;GC.chase(null);GC.scout(fa
 function keepFraming(){const c=GC&&GC.cam(),S=K.spots.find(s=>s.id===live);if(!c||!S)return;Object.assign(S,{x:c.x,y:c.y,z:c.z,yaw:c.yaw,pitch:c.pitch,fov:c.fov});save();push('spots');GC.live(live);HT.status('Framing kept');}
 function record(id){if(!GC)return;if(live!==id)lookThrough(id);GC.rec(id);focusGame();banner();}
 function watchTake(spot,tk){if(!GC)return;GC.liveOff();live=null;watching=true;GC.chase(null);GC.scout(false);GC.setCut({keep:Object.assign({},K.keep,{[spot]:tk}),edit:[{t:0,spot}]});GC.play(0);banner();side();}
-function cutTo(i){const S=K.spots[i];if(!S)return;K.edit=K.edit.filter(e=>Math.abs(e.t-t)>.08);K.edit.push({t:r2(t),spot:S.id});K.edit.sort((a,b)=>a.t-b.t);push('edit');if(!cutLive)save();}
+function onAir(){const E=K.edit.slice().sort((a,b)=>a.t-b.t);let id=(K.spots[0]||{}).id;for(const e of E)if(e.t<=t+1e-6)id=e.spot;return id;}
+function airTile(){const id=onAir();if(id===airTile.last&&el.querySelector('.tile.air'))return;airTile.last=id;el.querySelectorAll('.cr .tile').forEach(x=>x.classList.toggle('air',x.dataset.s===id));}
+function cutList(){const c=q('aside .cuts');if(!c)return;c.innerHTML=K.edit.length?K.edit.slice().sort((a,b)=>a.t-b.t).map(e=>{const i=K.edit.indexOf(e),si=K.spots.findIndex(s=>s.id===e.spot);return `<div class="tk"><span style="width:52px">${fmt(e.t)}</span><b style="color:${SPC[si%SPC.length]}">${si+1}</b><select data-f="e.spot:${i}">${opts(K.spots.map(s=>[s.id,s.name]),e.spot)}</select><button data-a="cjump" data-k="${i}">Go</button><button data-a="uncut" data-k="${i}">✕</button></div>`;}).join(''):'<div class="tip">No cuts yet: it stays on camera 1.</div>';}
+function cutTo(i){const S=K.spots[i];if(!S)return;K.edit=K.edit.filter(e=>Math.abs(e.t-t)>(st.play?.25:.08));K.edit.push({t:r2(t),spot:S.id});K.edit.sort((a,b)=>a.t-b.t);push('edit');if(!cutLive)save();}
 function cutLiveStart(){if(!GC||!K.spots.length)return;K.edit=[{t:0,spot:K.spots[0].id}];push('edit');cutLive=true;GC.chase(null);GC.scout(false);GC.play(0);focusGame();banner();}
 
 /* ---------- export ---------- */
@@ -360,9 +373,10 @@ function side(){const a=q('aside');if(!K){a.innerHTML='';return;}if(!GC){a.inner
     <div class="row"><button class="b" data-a="look" data-k="${esc(s.id)}">👁 Look through</button><button class="b p" data-a="rec" data-k="${esc(s.id)}">● Record a take</button></div>
     ${L.map((tk,j)=>`<div class="tk"><span class="k">${K.keep[s.id]===tk.id?'★':'☆'}</span><span>Take ${j+1} · ${(+tk.len||0).toFixed(1)}s</span><button data-a="keep" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">Keep</button><button data-a="watch" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">▶ Watch</button><button data-a="untake" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">✕</button></div>`).join('')||'<div class="tip">No takes yet. Until there is one, an automatic operator follows whoever talks.</div>'}</div>`;});
   if(K.spots.length)h+=`<div class="tip">Keeps the last ${MAXTAKES} takes per camera; the starred one is used.</div>`;}
- else if(step==='cut'){if(!K.spots.length)h+=`<div class="tip">Put cameras down first (step 5). Until then an automatic camera follows whoever is talking.</div>`;
-  else{h+=`<div class="row"><button class="b p" data-a="cutlive"${cutLive?' disabled':''}>✂ Cut live from the start</button></div><h3>Cut to, at the playhead</h3><div class="chips">${K.spots.map((s,i)=>`<button data-a="cutto" data-k="${i}"><b>${i+1}</b> ${esc(s.name)}</button>`).join('')}</div>
-   <h3>Cuts</h3>${K.edit.length?K.edit.map((e,i)=>`<div class="tk"><span style="width:52px">${fmt(e.t)}</span><select data-f="e.spot:${i}">${opts(K.spots.map(s=>[s.id,s.name]),e.spot)}</select><button data-a="cjump" data-k="${i}">Go</button><button data-a="uncut" data-k="${i}">✕</button></div>`).join(''):'<div class="tip">No cuts: it stays on the first camera.</div>'}`;}}
+ else if(step==='cut'){if(!K.spots.length)h+=`<div class="tip">Put cameras down first (step 4). Until then an automatic camera follows whoever is talking.</div>`;
+  else{h=`<div class="row"><button class="b p" data-a="cplay">▶ Play from the top</button><button class="b" data-a="cclear">Clear the cut</button><span class="tip">Keys 1–${Math.min(9,K.spots.length)} cut too.</span></div>
+   <div class="tiles" style="--cols:${K.spots.length>4?2:1}">${K.spots.map((s,i)=>`<button class="tile" data-a="cutto" data-k="${i}" data-s="${esc(s.id)}" style="--c:${SPC[i%SPC.length]}"><canvas width="320" height="180"></canvas><i>ON AIR</i><span><b>${i+1}</b>${esc(s.name)}${(K.takes[s.id]||[]).length?'':' · no take yet, still frame'}</span></button>`).join('')}</div>
+   <h3>Cuts</h3><div class="cuts"></div>`;}}
  else if(step==='look'){const P=Object.assign({},POST0,K.post);
   h+=`<label><input type="checkbox" data-f="post.off"${P.off?' checked':''}> Plain (no lens, no grade)</label><h3>Lens</h3><label><input type="checkbox" data-f="post.dof"${P.dof?' checked':''}> Depth of field</label>
    <div class="f"><span>Aperture</span><select data-f="post.fstop">${opts([1.4,2,2.8,4,5.6,8,11].map(v=>[v,'f/'+v]),P.fstop)}</select></div>
@@ -374,7 +388,8 @@ function side(){const a=q('aside');if(!K){a.innerHTML='';return;}if(!GC){a.inner
    <h3>What goes</h3>${L.map(c=>{const nb=(c.beats||[]).length,ns=(c.spots||[]).length,nt=(c.spots||[]).filter(s=>((c.takes||{})[s.id]||[]).length).length;
     return `<div class="tk"><span>${nb?'✔':'—'}</span><span>${esc(c.name||'Cutscene')}: ${nb} beats, ${ns} cameras${ns?`, ${nt} filmed`:''}</span></div>`;}).join('')}
    <div class="tip">In the game: Dev Mode, then Ctrl+Shift+C plays any of them.</div>`;}
- a.innerHTML=h;}
+ a.innerHTML=h;
+ if(step==='cut'&&GC&&K.spots.length){GC.tiles([...a.querySelectorAll('.tile')].map(x=>({spot:x.dataset.s,cv:x.querySelector('canvas')})));cutList();airTile.last=null;airTile();}}
 
 /* ---------- clicks and fields ---------- */
 function onClick(e){const st_=e.target.closest('[data-step]');if(st_){setStep(st_.dataset.step);return;}const b=e.target.closest('[data-a]');if(!b||!el.contains(b))return;const a=b.dataset.a,k=b.dataset.k;
@@ -409,8 +424,10 @@ function onClick(e){const st_=e.target.closest('[data-step]');if(st_){setStep(st
  case 'keep':K.keep[k]=b.dataset.t;save();push('keep');side();break;
  case 'watch':watchTake(k,b.dataset.t);break;
  case 'untake':K.takes[k]=(K.takes[k]||[]).filter(x=>x.id!==b.dataset.t);if(K.keep[k]===b.dataset.t){const L=K.takes[k];if(L.length)K.keep[k]=L[L.length-1].id;else delete K.keep[k];}save();push('takes','keep');side();break;
- case 'cutlive':cutLiveStart();break;case 'cutto':cutTo(+k);side();break;
- case 'cjump':seek(K.edit[+k].t);break;case 'uncut':K.edit.splice(+k,1);selCut=-1;push('edit');save();side();break;
+ case 'cutlive':cutLiveStart();break;case 'cutto':cutTo(+k);if(step==='cut'){cutList();airTile();}else side();break;
+ case 'cplay':seek(0);GC.play(0);break;
+ case 'cclear':if(K.edit.length&&confirm('Clear every cut? It goes back to camera 1 the whole way.')){K.edit=[];push('edit');save();cutList();airTile();}break;
+ case 'cjump':seek(K.edit[+k].t);break;case 'uncut':K.edit.splice(+k,1);selCut=-1;push('edit');save();if(step==='cut'){cutList();airTile();}else side();break;
  case 'lookreset':K.post={};push('post');save();side();break;
  case 'export':exportAll();break;}}
 function onField(e,done){const f=e.target.dataset&&e.target.dataset.f;if(!f||!K&&f!=='spd')return;const el_=e.target;const v=el_.type==='checkbox'?el_.checked:(el_.type==='number'||el_.type==='range')?(el_.value===''?null:+el_.value):el_.value;

@@ -10832,6 +10832,18 @@ function csStop(silent){if(!CSN.on&&!CSN.cut)return;const C=CSN.cut;if(CSN.on){c
   const S=CSN.save||{};if(S.gp&&(CSN.mode!=='play'||!CSN.acts.goose)){goose.pos.copy(S.gp);goose.h=S.gh;}goose.speed=0;if(S.time!=null&&C&&C.hour!=null&&C.hour!==''){G.time=S.time;try{timeUpdate(0);}catch(e){}}
   camera.fov=S.fov||camera.fov;camera.updateProjectionMatrix();if(CSN.mode==='play')G.paused=!!S.paused&&false;}
  CSN.on=false;CSN.play=false;CSN.rec=null;CSN.live=null;if(!silent&&CSN.end){const f=CSN.end;CSN.end=null;f();}}
+/* ---------- the cut room's tiles: every camera's view at the playhead, small, into canvases the Story Tree hands over.
+   Two a frame, in turn. Each is drawn into a corner of the game's own canvas (so it keeps the colour and tone mapping)
+   and copied out before the real frame is drawn over it. ---------- */
+function csTilesDraw(){const L=CSN.tiles,C=CSN.cut;if(!L||!L.length||!C)return;const W=320,H=180,pr=renderer.getPixelRatio(),dom=renderer.domElement;
+ if(!CSN.tcam){CSN.tcam=new THREE.PerspectiveCamera(40,W/H,.1,1500);CSN.tci=0;}const cam=CSN.tcam,sz=new THREE.Vector2();renderer.getSize(sz);if(sz.x<W||sz.y<H)return;
+ renderer.setScissorTest(true);renderer.setViewport(0,0,W,H);renderer.setScissor(0,0,W,H);
+ for(let k=0;k<Math.min(L.length,2);k++){const T=L[CSN.tci++%L.length],S=C.spots.find(s=>s.id===T.spot);if(!S||!T.cv||!T.cv.isConnected)continue;
+  const fr=(csFrameAt(csTake(S),CSN.t)||[S.x,S.y,S.z,S.yaw||0,S.pitch||0,0,S.fov||40,6]).slice();csBotherFX(CSN.t,S.id,fr);
+  cam.position.set(fr[0],fr[1],fr[2]);const d=new THREE.Vector3(Math.sin(fr[3])*Math.cos(fr[4]),Math.sin(fr[4]),Math.cos(fr[3])*Math.cos(fr[4]));cam.up.set(0,1,0);cam.lookAt(cam.position.clone().add(d));cam.rotateZ(fr[5]);
+  if(Math.abs(cam.fov-fr[6])>.01){cam.fov=fr[6];cam.updateProjectionMatrix();}sky.position.copy(cam.position);
+  try{renderer.render(scene,cam);const x=T.cv.getContext('2d');x.drawImage(dom,0,dom.height-H*pr,W*pr,H*pr,0,0,T.cv.width,T.cv.height);}catch(e){}}
+ renderer.setScissorTest(false);renderer.setViewport(0,0,sz.x,sz.y);sky.position.copy(camera.position);}
 function csCamApply(fr){camera.position.set(fr[0],fr[1],fr[2]);const d=new THREE.Vector3(Math.sin(fr[3])*Math.cos(fr[4]),Math.sin(fr[4]),Math.cos(fr[3])*Math.cos(fr[4]));
  camera.up.set(0,1,0);camera.lookAt(camera.position.clone().add(d));camera.rotateZ(fr[5]);if(Math.abs(camera.fov-fr[6])>.01){camera.fov=fr[6];camera.updateProjectionMatrix();}CSN.focus=fr[7];}
 /* ---------- the Story Tree's scout view: a crane over the set to block it from. Right-drag turns it,
@@ -10908,7 +10920,7 @@ function csFrame(dt){const C=CSN.cut;if(!C)return;const live=CSN.live;
  fr=fr.slice();CSN.fx.hand=sc||ch?0:csBotherFX(t,S.id,fr);csOpsPose(t,CSN.play?dt:0,sc||ch?null:S.id);
  if(ch&&chv){camera.position.set(...chv.pos);camera.up.set(0,1,0);camera.lookAt(...chv.look);if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix();}CSN.focus=CSN.chase.dist;}
  else if(sc){camera.position.set(fr[0],fr[1],fr[2]);const s=CSN.scout;camera.up.set(0,1,0);camera.lookAt(s.x,groundY(s.x,s.z)+1,s.z);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}CSN.focus=s.dist;}else csCamApply(fr);CSN.cam=camera;CSN.fr=fr;
- csSubAt(t);
+ csSubAt(t);if(CSN.tiles&&CSN.tiles.length&&!live)csTilesDraw();
  for(const k in CSN.acts){const a=CSN.acts[k];if(a.kind==='person'){}}
  if(CSN.film)csHud();if(CSN.cb)try{CSN.cb({t,len,play:CSN.play,rec:!!CSN.rec,act:!!CSN.act,spot:S.id,fov:fr[6],track:live&&live.o.track})}catch(e){}}
 /* subtitles, documentary style */
@@ -10988,7 +11000,7 @@ window.HONK_CUT={
  rec:spot=>csRec(spot),stop:()=>csRecStop(),
  cam:()=>{const fr=CSN.fr||[];return fr.length?{x:+fr[0].toFixed(2),y:+fr[1].toFixed(2),z:+fr[2].toFixed(2),yaw:+fr[3].toFixed(3),pitch:+fr[4].toFixed(3),fov:+fr[6].toFixed(1)}:null;},
  setCut:patch=>{if(!CSN.cut)return;Object.assign(CSN.cut,JSON.parse(JSON.stringify(patch)));if(patch.cast)CSN.pre=null;if(patch.spots||patch.op||patch.cast||patch.beats){CSN.auto={};CSN.cut._auto=null;CSN.tl=csCompile(CSN.cut);csPathLines();}},
- speed:v=>{CSN.spd=v;},on:f=>{CSN.cb=f;},onTake:f=>{CSN.onTake=f;},onKey:f=>{CSN.onKey=f;},
+ speed:v=>{CSN.spd=v;},tiles:L=>{CSN.tiles=(L||[]).map(x=>({spot:x.spot,cv:x.cv}));CSN.tci=0;},on:f=>{CSN.cb=f;},onTake:f=>{CSN.onTake=f;},onKey:f=>{CSN.onKey=f;},
  scout:on=>{CSN.scoutOn=!!on;if(on&&!CSN.scout&&CSN.cut)csScoutInit();if(on)csLiveOff();},scoutTo:(x,z,d)=>{if(!CSN.cut)return;if(!CSN.scout)csScoutInit();CSN.scout.x=x;CSN.scout.z=z;if(d)CSN.scout.dist=d;},
  act:(key,cb)=>csActStart(key,cb),actStop:()=>csActStop(),acting:()=>!!CSN.act,mark:()=>csActMark(),
  chase:key=>{if(!CSN.on&&CSN.cut)csBegin(null,'film');csChaseSet(key);if(key){CSN.scoutOn=false;csLiveOff();}},walk:on=>{CSN.walk=!!on;if(!on)CSN.pre=null;},
