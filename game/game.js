@@ -10665,7 +10665,7 @@ function csCompile(C){const T={beats:[],paths:{},len:0};const pos={};
  for(const k in pos)T.paths[k]=[{t0:0,t1:0,x0:pos[k].x,z0:pos[k].z,x1:pos[k].x,z1:pos[k].z,face:pos[k].rot}];
  let cur=0,last=0;const B=C.beats||[],lanes=B.length&&B.every(b=>b.t!=null);
  for(const b of lanes?B.slice().sort((a,b)=>a.t-b.t):B){const st=lanes?Math.max(0,+b.t):b.with?last:cur;let d=.5;const P=pos[b.who];
-  if(b.k==='line')d=csLineDur(b);else if(b.k==='pause')d=b.dur>0?+b.dur:1;else if(b.k==='honk')d=b.dur>0?+b.dur:.7;else if(b.k==='face')d=b.dur>0?+b.dur:.5;
+  if(b.k==='line')d=csLineDur(b);else if(b.k==='pause')d=b.dur>0?+b.dur:1;else if(b.k==='honk')d=b.dur>0?+b.dur:.7;else if(b.k==='face')d=b.dur>0?+b.dur:.5;else if(b.k==='mark')d=.01;
   else if(b.k==='anim'){const c=csPersonClip(b.anim),A=csAnim(b.anim);d=b.dur>0?+b.dur:c?csClipLen(c):A?A.len||1.5:1.5;}
   else if(b.k==='walk'&&P&&b.to){const D=Math.hypot(b.to.x-P.x,b.to.z-P.z);let v=b.run?3.4:(b.who==='goose'?1.6:1.35);d=Math.max(.4,D/v);if(b.dur>0){d=+b.dur;v=D/d;}
    const f=D>.05?Math.atan2(b.to.x-P.x,b.to.z-P.z):P.rot;T.paths[b.who].push({t0:st,t1:st+d,x0:P.x,z0:P.z,x1:b.to.x,z1:b.to.z,face:f,v,lin:!!b.lin});P.x=b.to.x;P.z=b.to.z;P.rot=f;}
@@ -10685,13 +10685,21 @@ function csSpotOf(b,t){const C=CSN.cut;if(b.spot){const s=C.spots.find(x=>x.id==
 function csAutoSpot(){const C=CSN.cut;if(C._auto)return C._auto;let x=0,z=0,n=0;for(const c of C.cast||[]){x+=+c.x||0;z+=+c.z||0;n++;}if(!n&&C.loc){x=C.loc.x;z=C.loc.z;n=1;}x/=n||1;z/=n||1;
  const sx=x+5,sz=z+5;return C._auto={id:'_auto',name:'Hidden camera',x:sx,y:groundY(sx,sz)+1.55,z:sz,yaw:Math.atan2(x-sx,z-sz),pitch:-.06,fov:38};}
 // where an actor is at t: position, heading, speed
-function csPathAt(key,t){const P=CSN.tl.paths[key];if(!P)return null;let x=P[0].x0,z=P[0].z0,f=P[0].face,v=0;
+function csPathAt(key,t){const R=CSN.pre;if(R&&R.key===key&&!CSN.play)return R;const P=CSN.tl.paths[key];if(!P)return null;let x=P[0].x0,z=P[0].z0,f=P[0].face,v=0;
  for(const s of P){if(t<s.t0)break;const u=s.t1>s.t0?clamp((t-s.t0)/(s.t1-s.t0),0,1):1;const e=u*u*(3-2*u)*.25+u*.75;
   const w=s.lin?u:e;x=lerp(s.x0,s.x1,w);z=lerp(s.z0,s.z1,w);if(s.v>0&&u<1){v=s.lin?s.v:s.v*(u<.08?u/.08:u>.92?(1-u)/.08:1);}
   const turn=s.v>0?1:clamp((t-s.t0)/.4,0,1);f=f+csAng(s.face-f)*turn;}
  return {x,z,f,v};}
 function csAng(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
 function csBeatsAt(t){return CSN.tl.beats.filter(x=>t>=x.t0&&t<x.t1);}
+/* + marks (k:'mark'): dropped while acting a take. Each one says how they walk from there (style) and a feeling (emo):
+   people walk it (CSEMOW) and show it once (CSEMOC), animals take it as their mood, the goose hisses, honks, flaps or pecks. */
+const CSEMOW={happy:'happy',sad:'sad',angry:'angry',annoyed:'annoyed',scared:'scared',nervous:'nervous',proud:'proud',excited:'bouncy',friendly:'calm'};
+const CSEMOC={happy:'laugh',sad:'sigh',angry:'fist',annoyed:'facepalm',scared:'cower',surprised:'startle',confused:'shrug',excited:'cheer',proud:'fistpump',friendly:'wave',nervous:'lookaround'};
+const CSAMO={happy:'happy',excited:'happy',angry:'angry',annoyed:'angry',scared:'scared',surprised:'scared',nervous:'scared',curious:'curious',confused:'curious',sad:'sad',calm:'calm'};
+function csMarkAt(key,t){let m=null;for(const x of CSN.tl.beats)if(x.b.k==='mark'&&x.b.who===key&&x.t0<=t+1e-6&&(!m||x.t0>=m.t0))m=x;return m;}
+// true once, as the playhead passes a mark (not when it is scrubbed back over it)
+function csMarkFire(a,mk,t){const id=mk?mk.b.id||String(mk.t0):null;if(id===a._mk)return false;a._mk=id;return !!(mk&&CSN.play&&t-mk.t0<.25);}
 
 /* ---------- actors ---------- */
 function csActor(c){const k=c.key;let a={key:k,name:c.name||k};
@@ -10706,21 +10714,31 @@ function csPose(a,t,dt){const P=csPathAt(a.key,t);if(!P)return;const y=groundY(P
  const act=csBeatsAt(t).filter(x=>x.b.who===a.key);
  if(a.kind==='goose'){goose.pos.set(P.x,y,P.z);goose.h=P.f;goose.speed=P.v;goose.honkT=Math.max(0,(goose.honkT||0)-dt);
   for(const x of act)if(x.b.k==='honk'&&!x._h){x._h=1;goose.honkT=.32;try{if(!CSN.film||CSN.play)sHonk(.3,.5);}catch(e){}}
+  for(const k of ['hissT','flapT','peckT'])goose[k]=Math.max(0,(goose[k]||0)-dt);
+  const mk=csMarkAt(a.key,t),ms=mk&&mk.b.style;goose.crouch=ms==='sneak';if(ms==='strut'||(mk&&mk.b.emo==='smug'))G.proudT=G.t+.4;
+  if(csMarkFire(a,mk,t)){const e=mk.b.emo,snd=!CSN.film||CSN.play;
+   if(e==='angry'){goose.hissT=1.1;if(snd)try{sNoise(goose.pos,{len:.9,type:'highpass',f:3200,vol:.3});}catch(x){}}
+   else if(e==='happy'){goose.honkT=.32;goose.flapT=.5;if(snd)try{sHonk(.3,.5);}catch(x){}}
+   else if(e==='excited'){goose.honkT=.32;goose.flapT=1.2;if(snd)try{sHonk(.25,.5);setTimeout(()=>sHonk(.25,.5),300);}catch(x){}}
+   else if(e==='scared'){goose.flapT=.7;goose.idle='shake';}
+   else if(e==='curious'){goose.peckT=.3;}}
   goose.sit=false;goose.swim=false;goose.air=false;gooseAnim(dt);detPostAnim(dt);
   const an=act.find(x=>x.b.k==='anim'&&csAnim(x.b.anim));if(an){const A=csAnim(an.b.anim),p=csPoseAt(A,t-an.t0);for(const id in p.b){const e=p.b[id];ganRot(id,1,0,0,e[0]*CS_D);ganRot(id,0,1,0,e[1]*CS_D);ganRot(id,0,0,1,e[2]*CS_D);}ganEnd();
    GZ.g.position.y+=p.lift;GZ.g.position.x+=Math.sin(P.f)*p.fwd;GZ.g.position.z+=Math.cos(P.f)*p.fwd;}
   return;}
  if(a.kind==='person'){const h=a.h;h.g.visible=true;h.g.position.set(P.x,y,P.z);h.g.rotation.y=P.f;
-  const st=act.find(x=>x.b.k==='walk'&&x.b.style);h.mood=st?st.b.style:(a.mood||null);
+  const st=act.find(x=>x.b.k==='walk'&&x.b.style),mk=csMarkAt(a.key,t);h.mood=st?st.b.style:mk&&mk.b.style?mk.b.style:mk&&CSEMOW[mk.b.emo]?CSEMOW[mk.b.emo]:(a.mood||null);csMarkFire(a,mk,t);
   for(const x of act)if(x.b.k==='walk'&&x.b.mood)a.mood=x.b.mood;
   const an=act.find(x=>(x.b.k==='anim'||x.b.k==='line'||x.b.k==='bother')&&csBotherClip(x));
-  if(an){const nm=csBotherClip(an),c=csPersonClip(nm),lt=t-an.t0-(an.b.k==='bother'?Math.max(0,(an.b._contact||an.t0)-an.t0):0);if(c&&lt>=0&&lt<csClipLen(c))h.react={n:nm,c,t:Math.max(0,lt-dt),len:csClipLen(c)};else h.react=null;}else h.react=null;
+  if(an){const nm=csBotherClip(an),c=csPersonClip(nm),lt=t-an.t0-(an.b.k==='bother'?Math.max(0,(an.b._contact||an.t0)-an.t0):0);if(c&&lt>=0&&lt<csClipLen(c))h.react={n:nm,c,t:Math.max(0,lt-dt),len:csClipLen(c)};else h.react=null;}
+  else{const nm=mk&&CSEMOC[mk.b.emo],c=nm&&HCLIPS[nm],lt=mk?t-mk.t0:0;if(c&&lt>=0&&lt<csClipLen(c))h.react={n:nm,c,t:Math.max(0,lt-dt),len:csClipLen(c)};else h.react=null;}
   const stare=act.find(x=>x.b.k==='bother');if(stare&&CSN.cam){const hp=csHeadPos(a);h.lookAt=CSN.cam.position.clone();void hp;}
   animHuman(h,Math.max(dt,1e-4),P.v>.1?'walk':'idle',P.v,t);
   if(stare){const q=h.head;q.rotation.x+=-.12;}
   return;}
  // animals
  const m=a.m;m.g.visible=true;m.g.position.set(P.x,y,P.z);m.g.rotation.y=P.f;const md=act.find(x=>x.b.mood);if(md)a.mood=md.b.mood;
+ {const mk=csMarkAt(a.key,t);if(mk&&mk.b.emo)a.mood=CSAMO[mk.b.emo]||a.mood;if(csMarkFire(a,mk,t)){const r={angry:'angry',happy:'happy',excited:'happy',scared:'startle',surprised:'startle'}[mk.b.emo];if(r)try{critterReact(m,r);}catch(x){}}}
  for(const x of act)if(x.b.k==='anim'&&['startle','happy','angry'].includes(x.b.anim)&&!x._r){x._r=1;critterReact(m,x.b.anim);}
  critterAnim(m,Math.max(dt,1e-4),P.v,{mood:a.mood||'calm'});
  const an=act.find(x=>x.b.k==='anim'&&csAnim(x.b.anim));
@@ -10827,17 +10845,43 @@ function csScoutFr(dt){const s=CSN.scout;const a=CSN.act&&CSN.acts[CSN.act.key];
  return [px,Math.max(py,groundY(px,pz)+.6),pz,s.yaw,-s.pitch,0,50,s.dist];}
 function csScoutInit(){const C=CSN.cut;let x=0,z=0,n=0;for(const c of C.cast||[]){x+=+c.x||0;z+=+c.z||0;n++;}if(!n&&C.loc){x=+C.loc.x;z=+C.loc.z;n=1;}
  CSN.scout={x:x/(n||1),z:z/(n||1),dist:16,yaw:Math.PI*.8,pitch:.75};}
-function csActStep(dt){const A=CSN.act,K=CSN.keys,P=CSN.tl.paths[A.key];if(!P)return;const s=CSN.scout;
- const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),r=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),run=!!(K.ShiftLeft||K.ShiftRight);
- let mx=Math.sin(s.yaw)*f-Math.cos(s.yaw)*r,mz=Math.cos(s.yaw)*f+Math.sin(s.yaw)*r;const m=Math.hypot(mx,mz);const vt=m?(run?3.4:A.key==='goose'?1.6:1.35):0;
- A.v+=(vt-A.v)*Math.min(1,dt*8);if(m){mx/=m;mz/=m;const fa=Math.atan2(mx,mz);A.f+=csAng(fa-A.f)*Math.min(1,dt*10);}
+function csMoveYaw(){return CSN.chase?CSN.chase.yaw:CSN.scout?CSN.scout.yaw:0;}
+// WASD relative to the camera, Shift runs: turns A (x,z,f,v) and returns its speed this frame
+function csSteer(A,dt){const K=CSN.keys,y=csMoveYaw(),f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),r=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),run=!!(K.ShiftLeft||K.ShiftRight);
+ let mx=Math.sin(y)*f-Math.cos(y)*r,mz=Math.cos(y)*f+Math.sin(y)*r;const m=Math.hypot(mx,mz);const vt=m?(run?3.4:A.key==='goose'?1.6:1.35):0;
+ A.v+=(vt-A.v)*Math.min(1,dt*8);if(m){mx/=m;mz/=m;const fa=Math.atan2(mx,mz);A.f+=csAng(fa-A.f)*Math.min(1,dt*10);}return run;}
+// before a take: walk them to where they start (the position stands in for their path until play, a seek or the take)
+function csPreStep(dt){const c=CSN.chase;if(!c)return;const K=CSN.keys,mv=K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.ArrowDown||K.ArrowLeft||K.ArrowRight;
+ if(!CSN.pre){if(!mv)return;const P=csPathAt(c.key,CSN.t);if(!P)return;CSN.pre={key:c.key,x:P.x,z:P.z,f:P.f,v:0};}
+ const R=CSN.pre;csSteer(R,dt);R.x+=Math.sin(R.f)*R.v*dt;R.z+=Math.cos(R.f)*R.v*dt;}
+function csActMark(){const A=CSN.act;if(!A)return false;A.marks.push({t:+CSN.t.toFixed(2),x:+A.x.toFixed(2),z:+A.z.toFixed(2)});CSN.flash={n:A.marks.length,until:performance.now()+900};
+ if(CSN.pl){const ring=new THREE.Mesh(new THREE.RingGeometry(.25,.42,20),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(A.x,groundY(A.x,A.z)+.07,A.z);ring.renderOrder=6;CSN.pl.add(ring);}
+ try{sTone(null,880,1320,.08,'sine',.12);}catch(e){}return true;}
+function csActStep(dt){const A=CSN.act,P=CSN.tl.paths[A.key];if(!P)return;const run=csSteer(A,dt);
  const st=dt*CSN.spd,x1=A.x+Math.sin(A.f)*A.v*st,z1=A.z+Math.cos(A.f)*A.v*st,t0=CSN.t-st;
  P.push({t0,t1:CSN.t,x0:A.x,z0:A.z,x1,z1,face:A.f,v:A.v>.15?A.v:0,lin:true});A.x=x1;A.z=z1;
  if(CSN.t-A.lt>=.1){A.pts.push({t:+CSN.t.toFixed(2),x:+x1.toFixed(2),z:+z1.toFixed(2),r:run?1:0});A.lt=CSN.t;}}
-function csActStart(key,cb){if(!CSN.cut||!CSN.acts[key])return false;if(!CSN.on)csBegin(null,'film');csLiveOff();if(!CSN.scout)csScoutInit();CSN.scoutOn=true;
- const t=CSN.t,P=CSN.tl.paths[key],at=csPathAt(key,t);CSN.tl.paths[key]=P.filter((s,i)=>i===0||s.t0<t);
- CSN.act={key,cb,x:at.x,z:at.z,f:at.f,v:0,lt:t,t0:t,pts:[{t:+t.toFixed(2),x:+at.x.toFixed(2),z:+at.z.toFixed(2)}]};CSN.play=true;return true;}
-function csActStop(){const A=CSN.act;if(!A)return null;CSN.act=null;CSN.play=false;A.pts.push({t:+CSN.t.toFixed(2),x:+A.x.toFixed(2),z:+A.z.toFixed(2)});const r={key:A.key,t0:A.t0,pts:A.pts};if(A.cb)try{A.cb(r);}catch(e){}return r;}
+function csActStart(key,cb){if(!CSN.cut||!CSN.acts[key])return false;if(!CSN.on)csBegin(null,'film');csLiveOff();if(!CSN.scout)csScoutInit();CSN.scoutOn=!CSN.chase;
+ const t=CSN.t,P=CSN.tl.paths[key],at=csPathAt(key,t);CSN.pre=null;CSN.tl.paths[key]=P.filter((s,i)=>i===0||s.t0<t);
+ if(t<=.01)CSN.tl.paths[key]=[{t0:0,t1:0,x0:at.x,z0:at.z,x1:at.x,z1:at.z,face:at.f}];
+ for(const x of CSN.tl.beats){x._h=0;x._r=0;}for(const k in CSN.acts)CSN.acts[k]._mk=undefined;
+ CSN.act={key,cb,x:at.x,z:at.z,f:at.f,v:0,lt:t,t0:t,marks:[],start:{x:+at.x.toFixed(2),z:+at.z.toFixed(2),rot:+(at.f/CS_D).toFixed(1)},pts:[{t:+t.toFixed(2),x:+at.x.toFixed(2),z:+at.z.toFixed(2)}]};CSN.play=true;document.body.classList.add('csfilm');return true;}
+function csActStop(){const A=CSN.act;if(!A)return null;CSN.act=null;CSN.play=false;if(!CSN.live)document.body.classList.remove('csfilm');A.pts.push({t:+CSN.t.toFixed(2),x:+A.x.toFixed(2),z:+A.z.toFixed(2)});const r={key:A.key,t0:A.t0,pts:A.pts,marks:A.marks,start:A.start};if(A.cb)try{A.cb(r);}catch(e){}return r;}
+/* ---------- the gameplay view: the camera rides behind one of the cast the way the game's camera rides behind
+   the goose, and swings round to follow where they head. Left- or right-drag looks around, the wheel brings it in. ---------- */
+function csChaseSet(key){if(!key){CSN.chase=null;CSN.pre=null;return;}if(CSN.chase&&CSN.chase.key===key)return;CSN.pre=null;const P=CSN.tl&&csPathAt(key,CSN.t);
+ CSN.chase={key,yaw:P?P.f:0,pitch:.3,dist:key==='goose'?5.5:7,free:0};}
+function csChaseFr(dt){const c=CSN.chase,A=CSN.act,P=A&&A.key===c.key?A:csPathAt(c.key,CSN.t);if(!P)return null;c.free=Math.max(0,c.free-dt);
+ if(P.v>.3&&c.free<=0)c.yaw+=csAng(P.f-c.yaw)*Math.min(1,dt*1.8);
+ const a=CSN.acts[c.key],h=a&&a.kind==='person'?1.45:a&&a.kind==='goose'?.75:.55,gy=groundY(P.x,P.z);
+ const cp=Math.cos(c.pitch),px=P.x-Math.sin(c.yaw)*cp*c.dist,pz=P.z-Math.cos(c.yaw)*cp*c.dist,py=Math.max(gy+h+Math.sin(c.pitch)*c.dist,groundY(px,pz)+.5);
+ return {pos:[px,py,pz],look:[P.x,gy+h,P.z]};}
+// a top-down picture of the set for placing cameras: {url, x0,x1,z0,z1} (x right, z down)
+function csTopShot(x,z,half){const w=renderer.domElement.width,hh=renderer.domElement.height,asp=w/hh,hw=half*Math.max(1,asp),hz=hw/asp;
+ const o=new THREE.OrthographicCamera(-hw,hw,hz,-hz,1,600);o.position.set(x,250,z);o.up.set(0,0,-1);o.lookAt(x,0,z);o.updateProjectionMatrix();o.updateMatrixWorld();
+ const fog=scene.fog,plv=CSN.pl&&CSN.pl.visible;scene.fog=null;const cams=[];if(CSN.pl){CSN.pl.visible=true;CSN.pl.traverse(o=>{if(o.userData.cam&&o.visible){o.visible=false;cams.push(o);}});}let url=null;
+ try{renderer.render(scene,o);url=renderer.domElement.toDataURL('image/jpeg',.85);}catch(e){}scene.fog=fog;for(const o of cams)o.visible=true;if(CSN.pl)CSN.pl.visible=plv;
+ return {url,x0:x-hw,x1:x+hw,z0:z-hz,z1:z+hz};}
 const CSPC=[0xf2c230,0x5ab0ff,0xff6b8a,0x6ee7a0,0xc084fc,0xff9f43,0x9ae6ff,0xe5e7eb];
 function csPathLines(){if(CSN.pl){scene.remove(CSN.pl);CSN.pl.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});CSN.pl=null;}
  const C=CSN.cut;if(!C||!CSN.tl||!CSN.on)return;const g=new THREE.Group();let i=0;
@@ -10846,21 +10890,24 @@ function csPathLines(){if(CSN.pl){scene.remove(CSN.pl);CSN.pl.traverse(o=>{if(o.
   const mat=new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.9});if(pts.length>1)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),mat));
   const ring=new THREE.Mesh(new THREE.RingGeometry(.35,.5,24),new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.85,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.copy(pts[0]);ring.renderOrder=5;g.add(ring);
   if(pts.length>1){const e=new THREE.Mesh(ring.geometry.clone(),new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true,opacity:.4,side:THREE.DoubleSide}));e.rotation.x=-Math.PI/2;e.position.copy(pts[pts.length-1]);g.add(e);}}
- for(const S of C.spots){const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.6,4),new THREE.MeshBasicMaterial({color:0xe2456b,depthTest:false,transparent:true,opacity:.9}));m.geometry.rotateX(Math.PI/2);m.position.set(S.x,S.y,S.z);m.rotation.y=S.yaw||0;g.add(m);}
+ for(const x of CSN.tl.beats){if(x.b.k!=='mark'||x.t0<.02)continue;const P=csPathAt(x.b.who,x.t0);if(!P)continue;const d=new THREE.Mesh(new THREE.OctahedronGeometry(.22),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.85}));d.position.set(P.x,groundY(P.x,P.z)+.45,P.z);g.add(d);}
+ for(const S of C.spots){const m=new THREE.Mesh(new THREE.ConeGeometry(.3,.6,4),new THREE.MeshBasicMaterial({color:0xe2456b,depthTest:false,transparent:true,opacity:.9}));m.geometry.rotateX(Math.PI/2);m.position.set(S.x,S.y,S.z);m.rotation.y=S.yaw||0;m.userData.cam=1;g.add(m);}
  g.traverse(o=>{o.renderOrder=5;});scene.add(g);CSN.pl=g;g.visible=!!CSN.scoutOn;}
 function csFrame(dt){const C=CSN.cut;if(!C)return;const live=CSN.live;
- if(CSN.play){CSN.t+=dt*CSN.spd;}
+ if(CSN.play){CSN.t+=dt*CSN.spd;CSN.pre=null;}else if(CSN.walk&&!CSN.act&&!live)csPreStep(dt);
  if(CSN.act&&CSN.play)csActStep(dt);
  let len=CSN.tl.len;if(CSN.act)len=CSN.tl.len=Math.max(len,CSN.t+2);if(CSN.t>=len){if(CSN.rec)csRecStop();if(CSN.mode==='play'){csStop();return;}CSN.t=len;CSN.play=false;}
  const t=CSN.t;G.t+=CSN.play?dt:0;
- csPoseAll(t,CSN.play?dt:0);
- const S=live?C.spots.find(s=>s.id===live.spot)||csAutoSpot():(C.spots.length?csSpotAt(t):csAutoSpot());let fr;const sc=CSN.scoutOn&&!live;if(CSN.pl)CSN.pl.visible=sc;
- if(sc){if(!CSN.scout)csScoutInit();fr=csScoutFr(dt);}
+ csPoseAll(t,CSN.play||CSN.pre?dt:0);
+ const S=live?C.spots.find(s=>s.id===live.spot)||csAutoSpot():(C.spots.length?csSpotAt(t):csAutoSpot());let fr;const ch=!live&&!!CSN.chase,sc=CSN.scoutOn&&!live&&!ch;if(CSN.pl)CSN.pl.visible=sc||ch;let chv=null;
+ if(ch){chv=csChaseFr(dt);fr=chv?[chv.pos[0],chv.pos[1],chv.pos[2],0,0,0,55,CSN.chase.dist]:[S.x,S.y,S.z,S.yaw,S.pitch,0,S.fov||40,6];}
+ else if(sc){if(!CSN.scout)csScoutInit();fr=csScoutFr(dt);}
  else if(live){const m=CSN.mouse,inp={mx:m.in?m.x:0,my:m.in?m.y:0,wx:(CSN.keys.KeyD?1:0)-(CSN.keys.KeyA?1:0),wz:(CSN.keys.KeyW?1:0)-(CSN.keys.KeyS?1:0)};
   fr=csOpStep(live.o,dt,inp,C);live.last=fr;if(CSN.rec&&CSN.play){while(CSN.rec.n<=t*CS_FPS){CSN.rec.frames.push(...fr.map(v=>+v.toFixed(4)));CSN.rec.n++;}}}
  else fr=csFrameAt(csTake(S),t)||[S.x,S.y,S.z,S.yaw,S.pitch,0,S.fov||40,6];
- fr=fr.slice();CSN.fx.hand=sc?0:csBotherFX(t,S.id,fr);csOpsPose(t,CSN.play?dt:0,sc?null:S.id);
- if(sc){camera.position.set(fr[0],fr[1],fr[2]);const s=CSN.scout;camera.up.set(0,1,0);camera.lookAt(s.x,groundY(s.x,s.z)+1,s.z);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}CSN.focus=s.dist;}else csCamApply(fr);CSN.cam=camera;CSN.fr=fr;
+ fr=fr.slice();CSN.fx.hand=sc||ch?0:csBotherFX(t,S.id,fr);csOpsPose(t,CSN.play?dt:0,sc||ch?null:S.id);
+ if(ch&&chv){camera.position.set(...chv.pos);camera.up.set(0,1,0);camera.lookAt(...chv.look);if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix();}CSN.focus=CSN.chase.dist;}
+ else if(sc){camera.position.set(fr[0],fr[1],fr[2]);const s=CSN.scout;camera.up.set(0,1,0);camera.lookAt(s.x,groundY(s.x,s.z)+1,s.z);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}CSN.focus=s.dist;}else csCamApply(fr);CSN.cam=camera;CSN.fr=fr;
  csSubAt(t);
  for(const k in CSN.acts){const a=CSN.acts[k];if(a.kind==='person'){}}
  if(CSN.film)csHud();if(CSN.cb)try{CSN.cb({t,len,play:CSN.play,rec:!!CSN.rec,act:!!CSN.act,spot:S.id,fov:fr[6],track:live&&live.o.track})}catch(e){}}
@@ -10873,9 +10920,10 @@ function csSubAt(t){const L=csBeatsAt(t).find(x=>x.b.k==='line');csSub(L?Object.
  +'body.csn #hud,body.csn #bubbles,body.csn #dlgbars,body.csn #feed{opacity:0!important;pointer-events:none}#cshud{position:fixed;inset:0;pointer-events:none;z-index:17;display:none;font:700 12px/1.3 Inter,Arial;color:#fff;text-shadow:0 1px 3px #000}body.csn.csfilm #cshud{display:block}'
  +'#cshud .rec{position:absolute;left:18px;top:14px;letter-spacing:.12em}#cshud .rec i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3030;margin-right:7px;vertical-align:-1px;animation:csb 1s steps(2) infinite}@keyframes csb{50%{opacity:.15}}'
  +'#cshud .mm{position:absolute;right:18px;top:14px;text-align:right}#cshud .ret{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:1.5px solid rgba(255,255,255,.55);border-radius:50%}#cshud .dz{position:absolute;left:50%;top:50%;width:32vw;height:32vh;transform:translate(-50%,-50%);border:1px dashed rgba(255,255,255,.18);border-radius:12px}'
- +'#cshud .trk{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);color:#f2c230}';document.head.appendChild(st);}
+ +'#cshud .trk{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);color:#f2c230}#cshud .flash{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:26px;color:#fff;background:#0008;border-radius:10px;padding:6px 16px}';document.head.appendChild(st);}
 function csHud(){const el=$('cshud');if(!el)return;const fr=CSN.fr||[],mm=fr[6]?Math.round(12/Math.tan(fr[6]*CS_D/2)):0,L=CSN.live;
- const s=`${CSN.rec?'<div class="rec"><i></i>REC '+CSN.t.toFixed(1)+'s</div>':''}${L?'<div class="dz"></div><div class="ret"></div>':''}<div class="mm">${mm} mm · focus ${(fr[7]||0).toFixed(1)} m</div>${L&&L.o.track?'<div class="trk">Following '+esc((CSN.acts[L.o.track]||{}).name||'')+' · click again to let go</div>':''}`;
+ const A=CSN.act,fl=CSN.flash&&performance.now()<CSN.flash.until?CSN.flash.n:0;
+ const s=`${CSN.rec?'<div class="rec"><i></i>REC '+CSN.t.toFixed(1)+'s</div>':''}${A?'<div class="rec"><i></i>REC '+esc((CSN.acts[A.key]||{}).name||'')+' · '+CSN.t.toFixed(1)+'s · + marks a spot ('+A.marks.length+') · Space stops</div>':''}${fl?'<div class="flash">+ Spot '+fl+'</div>':''}${L?'<div class="dz"></div><div class="ret"></div>':''}${A?'':`<div class="mm">${mm} mm · focus ${(fr[7]||0).toFixed(1)} m</div>`}${L&&L.o.track?'<div class="trk">Following '+esc((CSN.acts[L.o.track]||{}).name||'')+' · click again to let go</div>':''}`;
  if(el._s!==s){el._s=s;el.innerHTML=s;}}
 
 /* ---------- filming: the operator is you ---------- */
@@ -10886,18 +10934,24 @@ function csRec(spotId){if(!CSN.cut)return false;if(!CSN.on)csBegin(null,'film');
 function csRecStop(){const r=CSN.rec;if(!r)return null;CSN.rec=null;CSN.play=false;const C=CSN.cut;const take={id:'tk'+Date.now().toString(36),at:Date.now(),frames:r.frames,len:+(r.n/CS_FPS).toFixed(2)};
  (C.takes[r.spot]=C.takes[r.spot]||[]).push(take);C.keep[r.spot]=take.id;if(CSN.onTake)try{CSN.onTake(r.spot,take)}catch(e){}return {spot:r.spot,take};}
 function csPick(cx,cy){let best=null,bd=1e9;for(const k in CSN.acts){const p=csHeadPos(CSN.acts[k]).project(camera);if(p.z>1)continue;const sx=(p.x+1)/2*innerWidth,sy=(1-p.y)/2*innerHeight,d=Math.hypot(sx-cx,sy-cy);if(d<bd&&d<110){bd=d;best=k;}}return best;}
-addEventListener('mousemove',e=>{if(!CSN.on)return;const D=CSN.drag,s=CSN.scout;if(D&&s){const dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;
+addEventListener('mousemove',e=>{if(!CSN.on)return;const D=CSN.drag,s=CSN.scout;
+ if(D&&D.ch&&CSN.chase){const c=CSN.chase,dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;c.yaw-=dx*.006;c.pitch=clamp(c.pitch+dy*.004,-.1,1.3);c.free=2.5;}
+ else if(D&&s){const dx=e.clientX-D.x,dy=e.clientY-D.y;D.x=e.clientX;D.y=e.clientY;
   if(D.pan){const k=s.dist*.0016;s.x+=(Math.cos(s.yaw)*dx+Math.sin(s.yaw)*dy)*k;s.z+=(-Math.sin(s.yaw)*dx+Math.cos(s.yaw)*dy)*k;}else{s.yaw-=dx*.006;s.pitch=clamp(s.pitch+dy*.005,.05,1.45);}}CSN.mouse.x=clamp(e.clientX/innerWidth*2-1,-1,1);CSN.mouse.y=clamp(e.clientY/innerHeight*2-1,-1,1);CSN.mouse.in=true;},true);
 addEventListener('mouseup',()=>{CSN.drag=null;},true);addEventListener('mouseleave',()=>{CSN.mouse.in=false;});document.addEventListener('mouseleave',()=>{CSN.mouse.in=false;});
 for(const ev of ['mousedown','mouseup','click','auxclick','contextmenu','wheel','keyup','keydown'])addEventListener(ev,e=>{if(!CSN.on)return;
  if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,button'))return;
  if(ev==='keydown'||ev==='keyup'){CSN.keys[e.code]=ev==='keydown';
   if(ev==='keydown'&&CSN.mode==='play'&&(e.code==='Escape'||e.code==='Enter'||e.code==='Space')){csSkip();}
+  if(ev==='keydown'&&CSN.film&&CSN.act&&!e.repeat&&(e.code==='NumpadAdd'||e.key==='+'||e.code==='Equal')){csActMark();if(CSN.onKey)CSN.onKey('mark');}
   if(ev==='keydown'&&CSN.film&&e.code==='Space'&&!e.repeat&&CSN.act){csActStop();if(CSN.onKey)CSN.onKey('space');}
   else if(ev==='keydown'&&CSN.film&&e.code==='Space'&&!e.repeat){if(CSN.rec)csRecStop();else if(CSN.live)csRec(CSN.live.spot);if(CSN.onKey)CSN.onKey('space');}
   if(ev==='keydown'&&CSN.film&&/^Digit[1-9]$/.test(e.code)&&CSN.onKey)CSN.onKey(e.code);}
  if(ev==='mousedown'&&CSN.placeCb&&e.button===0){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1)),camera);const h=r.intersectObjects(scene.children,true).find(x=>x.object.isMesh&&x.object.visible&&!x.object.isSkinnedMesh);const f=CSN.placeCb;CSN.placeCb=null;document.body.classList.remove('csplace');if(h)try{f({x:+h.point.x.toFixed(2),y:+h.point.y.toFixed(2),z:+h.point.z.toFixed(2)});}catch(x){}e.stopImmediatePropagation();e.preventDefault();return;}
- if(CSN.scoutOn&&!CSN.live&&CSN.scout){const s=CSN.scout;
+ if(CSN.chase&&!CSN.live){const c=CSN.chase;
+  if(ev==='mousedown'&&!CSN.placeCb)CSN.drag={x:e.clientX,y:e.clientY,ch:true};
+  if(ev==='wheel')c.dist=clamp(c.dist*(e.deltaY<0?1/1.12:1.12),2.5,30);}
+ else if(CSN.scoutOn&&!CSN.live&&CSN.scout){const s=CSN.scout;
   if(ev==='mousedown'&&(e.button===2||e.button===1||(e.button===0&&!CSN.placeCb)))CSN.drag={x:e.clientX,y:e.clientY,pan:e.button===1||e.shiftKey};
   if(ev==='wheel')s.dist=clamp(s.dist*(e.deltaY<0?1/1.15:1.15),3,90);}
  if(ev==='mousedown'&&CSN.live&&e.button===0){const k=csPick(e.clientX,e.clientY);const o=CSN.live.o;if(!k||k===o.track)o.track=null;else{o.track=k;o.jolt=.6;}}
@@ -10928,15 +10982,18 @@ window.HONK_CUT={
  load:C=>csLoad(JSON.parse(JSON.stringify(C))),
  begin:()=>csBegin(null,'film'),end:()=>{csLiveOff();csStop(true);},
  play:t=>{if(!CSN.on)csBegin(null,'film');if(t!=null)CSN.t=t;for(const x of CSN.tl.beats){x._h=0;x._r=0;}CSN.play=true;},pause:()=>{CSN.play=false;if(CSN.rec)return csRecStop();return null;},
- seek:t=>{if(!CSN.on)csBegin(null,'film');CSN.t=clamp(t,0,CSN.tl.len);CSN.play=false;},
+ seek:t=>{if(!CSN.on)csBegin(null,'film');CSN.t=clamp(t,0,CSN.tl.len);CSN.play=false;CSN.pre=null;},
  time:()=>CSN.t,len:()=>CSN.tl?CSN.tl.len:0,timeline:()=>CSN.tl?CSN.tl.beats.map(x=>({id:x.b.id,k:x.b.k,who:x.b.who,t0:x.t0,t1:x.t1})):[],
  live:spot=>{if(!CSN.on)csBegin(null,'film');return csLive(spot);},liveOff:csLiveOff,
  rec:spot=>csRec(spot),stop:()=>csRecStop(),
  cam:()=>{const fr=CSN.fr||[];return fr.length?{x:+fr[0].toFixed(2),y:+fr[1].toFixed(2),z:+fr[2].toFixed(2),yaw:+fr[3].toFixed(3),pitch:+fr[4].toFixed(3),fov:+fr[6].toFixed(1)}:null;},
- setCut:patch=>{if(!CSN.cut)return;Object.assign(CSN.cut,JSON.parse(JSON.stringify(patch)));if(patch.spots||patch.op||patch.cast||patch.beats){CSN.auto={};CSN.cut._auto=null;CSN.tl=csCompile(CSN.cut);csPathLines();}},
+ setCut:patch=>{if(!CSN.cut)return;Object.assign(CSN.cut,JSON.parse(JSON.stringify(patch)));if(patch.cast)CSN.pre=null;if(patch.spots||patch.op||patch.cast||patch.beats){CSN.auto={};CSN.cut._auto=null;CSN.tl=csCompile(CSN.cut);csPathLines();}},
  speed:v=>{CSN.spd=v;},on:f=>{CSN.cb=f;},onTake:f=>{CSN.onTake=f;},onKey:f=>{CSN.onKey=f;},
  scout:on=>{CSN.scoutOn=!!on;if(on&&!CSN.scout&&CSN.cut)csScoutInit();if(on)csLiveOff();},scoutTo:(x,z,d)=>{if(!CSN.cut)return;if(!CSN.scout)csScoutInit();CSN.scout.x=x;CSN.scout.z=z;if(d)CSN.scout.dist=d;},
- act:(key,cb)=>csActStart(key,cb),actStop:()=>csActStop(),acting:()=>!!CSN.act,
+ act:(key,cb)=>csActStart(key,cb),actStop:()=>csActStop(),acting:()=>!!CSN.act,mark:()=>csActMark(),
+ chase:key=>{if(!CSN.on&&CSN.cut)csBegin(null,'film');csChaseSet(key);if(key){CSN.scoutOn=false;csLiveOff();}},walk:on=>{CSN.walk=!!on;if(!on)CSN.pre=null;},
+ pre:()=>CSN.pre?{x:+CSN.pre.x.toFixed(2),z:+CSN.pre.z.toFixed(2),rot:+(CSN.pre.f/CS_D).toFixed(1)}:null,
+ top:(x,z,half)=>csTopShot(x,z,half),
  at:(key,t)=>{const P=CSN.tl&&csPathAt(key,t);return P?{x:+P.x.toFixed(2),z:+P.z.toFixed(2),rot:+(P.f/CS_D).toFixed(1)}:null;},
  ground:(x,z)=>groundY(x,z),place:cb=>{CSN.placeCb=cb;document.body.classList.toggle('csplace',!!cb);},goose:()=>({x:+goose.pos.x.toFixed(2),z:+goose.pos.z.toFixed(2)}),
  shot:()=>{try{renderer.render(scene,camera);return renderer.domElement.toDataURL('image/jpeg',.8);}catch(e){return null;}}};

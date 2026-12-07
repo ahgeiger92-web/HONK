@@ -489,3 +489,10 @@ Also fixed alongside this: `applyHumanModel` now updates the body's world matric
 - **"Dam wall"** was the bridge parapet: bridges are now `RW/2+2.4` wide, and `sideCellOk` no longer excludes them, so the sidewalk crosses.
 - **Pool fences**: back fence lines at z ±55.6, past the pools.
 - **Stor-Mor Self Storage** (`29z8-storage.js`): the east knoll (178,−94) is gone; the lot (x 156.5–178, z −108.6…−82.4) is claimed with `occupy` in 02 so trees skip it. 18 units (A1–C6). Peck a padlock 4× (`ssuPeck`, hooked into `peck()`; prompt `ssuPrompt` in `townPrompt`): door rolls up, `chaos(14)`, a weighted roll from `SSUBOX` (cash, objects, or just a sentence). `SAVE.ssu={day,open[]}`; units relock the next day.
+
+### Cutscene room, v2 (12-07 feedback)
+- Steps: 1 Place (map pick; the goose is put there, and moving the place moves the whole set) · 2 Moves · 3 Lines · 4 Cameras · 5 Cut · 6 Look · 7 Export.
+- Moves is a gameplay view: `HONK_CUT.chase(key)` rides behind that actor (`csChaseFr`, drag to look, wheel to zoom). With `walk(true)`, WASD walks them to a start before a take (`CSN.pre`, which stands in for the path while paused). ● Record replays everyone from 0:00 and replaces that actor's walks and spots. Numpad + (or =) drops a spot (`csActMark`).
+- Spots are beats `{k:'mark',who,t,style,emo}`. The game plays them back: people walk `style` or the feeling's walk (`CSEMOW`) and show the feeling once (`CSEMOC` clip); animals take it as mood (`CSAMO`); the goose sneaks/struts and hisses/honks/flaps/pecks.
+- Cameras go down on a top-down picture of the set (`HONK_CUT.top(x,z,half)`, an ortho render with everyone's paths). Click to add, drag to move, drag the white dot to aim.
+- The location picker's `.modal` sat under the room (z 50 vs 55). Fixed: `body.cr-on .modal{z-index:70}`.

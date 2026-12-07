@@ -2,36 +2,41 @@
    A cutscene lives in the Story Tree's database as proj/<id>: {id, cut:true, scene, node, ...} plus the
    game's own format (game/src/29z6-cutscene.js). Here every beat has its own start time t, so each actor is
    a lane on the timeline. The game runs in a frame (game/index.html?film), driven through window.HONK_CUT.
-   The work goes in the order a shoot does: set, block the goose, its business, block the cast, theirs,
-   cameras and takes, the cut, the look, then export to game/cutscenes.js. */
+   The work goes in the order a shoot does: pick the place on the map (the goose goes there), record each of the cast
+   walking it in a gameplay view with + spots for walks and feelings, lines, cameras placed on a map of the set and
+   their takes, the cut, the look, then export to game/cutscenes.js. */
 (function(){
 const HT=window.HT,esc=HT.esc;
 const STEPS=[
- {id:'set',n:'Set',tip:'Where it happens, when, and who is in it. Place each of them where they start.'},
- {id:'gmove',n:'1 · Goose moves',lane:'goose',cat:'move',tip:'Block the goose. Act it out from the playhead (WASD walks, Shift runs, Space stops), or drop marks and it walks between them.'},
- {id:'gact',n:'2 · Goose acts',lane:'goose',cat:'act',tip:'Honks, looks and studio animations on the goose’s lane. Drag them to time them; drag the right edge to stretch.'},
- {id:'cmove',n:'3 · Cast moves',lane:'cast',cat:'move',tip:'Block everyone else the same way. The goose does its part while you work.'},
- {id:'cact',n:'4 · Cast acts',lane:'cast',cat:'act',tip:'Lines, gestures, looks, and anyone bothering the camera.'},
- {id:'cams',n:'5 · Cameras',tip:'Put cameras down and record a take on each. While filming: the mouse looks, the wheel snaps the zoom, click someone to follow them, Space starts and stops.'},
- {id:'cut',n:'6 · Cut',tip:'Which camera is on when. Cut live with the number keys while it plays, or cut at the playhead.'},
- {id:'look',n:'7 · Look',tip:'The lens and the grade.'},
- {id:'out',n:'8 · Export',tip:'Send the cutscenes to the game.'}];
-const KC={walk:'#5ab0ff',line:'#f2c230',anim:'#c084fc',honk:'#ff9f43',face:'#6ee7a0',bother:'#e2456b',pause:'#6b7280'};
-const KN={walk:'Walk',line:'Line',anim:'Animation',honk:'Honk',face:'Look',bother:'Bothers the camera',pause:'Pause'};
+ {id:'set',n:'1 · Place',tip:'Pick where it happens on the map. The goose goes there. Then the time of day and who else is in it.'},
+ {id:'moves',n:'2 · Moves',lane:1,cat:'move',tip:'Pick who. Walk them to where they start (WASD), then ● Record and play it out: WASD walks, Shift runs, drag to look around. Press + on the number pad wherever something should happen. Space stops. Then give each spot a walk and a feeling. Do the goose first; the others record while it plays along.'},
+ {id:'acts',n:'3 · Lines',lane:1,cat:'act',tip:'Lines, honks, gestures, looks and anyone bothering the camera, at the playhead or at a spot. Drag blocks to time them.'},
+ {id:'cams',n:'4 · Cameras',tip:'Put the cameras down on the map of the set, then look through each one and record a take. While filming: the mouse looks, the wheel snaps the zoom, click someone to follow them, Space starts and stops.'},
+ {id:'cut',n:'5 · Cut',tip:'Which camera is on when. Cut live with the number keys while it plays, or cut at the playhead.'},
+ {id:'look',n:'6 · Look',tip:'The lens and the grade.'},
+ {id:'out',n:'7 · Export',tip:'Send the cutscenes to the game.'}];
+/* what a + spot can say, per kind of actor (the game reads these: 29z6 CSEMOW, CSEMOC, CSAMO) */
+const WALKS={goose:[['','Waddle'],['sneak','Sneak'],['strut','Strut']],person:[['','Their own'],['stroll','Stroll'],['calm','Calm'],['brisk','Brisk'],['heavy','Heavy'],['bouncy','Bouncy'],['slouch','Slouch'],['old','Old'],['prim','Prim'],['swagger','Swagger'],['proud','Proud'],['nervous','Nervous'],['sneaky','Sneaky']],animal:[]};
+const FEELS={goose:[['','Calm'],['happy','Happy (honk)'],['angry','Angry (hiss)'],['excited','Excited (flap)'],['scared','Scared'],['curious','Curious (peck)'],['smug','Smug']],
+ person:[['','Calm'],['happy','Happy'],['sad','Sad'],['angry','Angry'],['annoyed','Annoyed'],['scared','Scared'],['surprised','Surprised'],['confused','Confused'],['excited','Excited'],['proud','Proud'],['friendly','Friendly'],['nervous','Nervous']],
+ animal:[['','Calm'],['happy','Happy'],['angry','Angry'],['scared','Scared'],['curious','Curious'],['sad','Sad']]};
+const KC={mark:'#ffffff',walk:'#5ab0ff',line:'#f2c230',anim:'#c084fc',honk:'#ff9f43',face:'#6ee7a0',bother:'#e2456b',pause:'#6b7280'};
+const KN={mark:'Spot',walk:'Walk',line:'Line',anim:'Animation',honk:'Honk',face:'Look',bother:'Bothers the camera',pause:'Pause'};
 const SPC=['#e2456b','#5ab0ff','#f2c230','#6ee7a0','#c084fc','#ff9f43','#9ae6ff','#e5e7eb','#f472b6'];
 const BOTHER=[['stare','Stares into the lens'],['approach','Walks up to it'],['hand','Hand over the lens'],['shove','Shoves the operator'],['chase','Chases him off'],['knock','Knocks the camera over']];
 const GRADES=[['neutral','Neutral'],['warm','Warm'],['golden','Golden hour'],['cool','Cool'],['faded','Faded'],['bleach','Bleach bypass'],['night','Night']];
 const POST0={dof:true,fstop:2.8,grade:'warm',contrast:1.06,sat:.96,warmth:0,vignette:.35,grain:.18,letterbox:true};
 const MAXTAKES=4;
 let el=null,fr=null,GC=null,cat=null,K=null,step='set',who=null,sel=null,selCut=-1,TL=[],len=10,t=0,st={},
- marking=false,run=false,live=null,watching=false,lastStop=0,cutLive=false,bootT=0;
+ marking=false,run=false,live=null,watching=false,lastStop=0,cutLive=false,bootT=0,autoPicked=null;
 const q=s=>el.querySelector(s);
 const uid=p=>HT.uid(p);
 const fmt=s=>{s=Math.max(0,s);const m=Math.floor(s/60);return m+':'+(s%60).toFixed(1).padStart(4,'0');};
 const r2=v=>Math.round(v*100)/100;
 function save(){HT.commit(K.id);}
 function stepOf(){return STEPS.find(s=>s.id===step);}
-function laneKey(){const S=stepOf();if(!S.lane)return null;return S.lane==='goose'?'goose':who;}
+function laneKey(){const S=stepOf();if(!S.lane)return null;return who;}
+function marksOf(k){return K.beats.filter(b=>b.k==='mark'&&b.who===k).sort((a,b)=>a.t-b.t);}
 function castName(k){const c=K.cast.find(c=>c.key===k);return c?c.name:k==='goose'?'The goose':k;}
 function rigOf(k){return k==='goose'?'goose':/^[aw]:/.test(k)?'animal':'person';}
 function spOf(k){if(k.startsWith('a:'))return k.slice(2);if(k.startsWith('w:')){const w=((cat&&cat.wild)||[]).find(w=>w.id===k.slice(2));return w&&w.sp;}return null;}
@@ -46,11 +51,14 @@ function normalize(){K.cast=K.cast||[];K.beats=K.beats||[];K.spots=K.spots||[];K
 function readTL(){TL=GC?GC.timeline():[];len=Math.max(GC?GC.len():0,6);}
 function loadCut(keepT){if(!GC||!K)return;normalize();GC.load(gameCut());GC.begin();readTL();
  let mig=false;for(const b of K.beats)if(b.t==null){const x=TL.find(x=>x.id===b.id);b.t=x?r2(x.t0):0;mig=true;}if(mig){GC.setCut({beats:gameCut().beats});readTL();}
- if(!keepT)t=0;GC.seek(Math.min(t,len));live=null;watching=false;applyStep();draw();}
+ if(!keepT)t=0;GC.seek(Math.min(t,len));live=null;watching=false;applyStep();draw();
+ if(!K.loc&&step==='set'&&autoPicked!==K.id){autoPicked=K.id;setTimeout(pickLoc,250);}}
 function sync(){if(!GC)return;const c=gameCut();GC.setCut({beats:c.beats,anims:c.anims});readTL();draw();}
 function push(...f){if(!GC)return;const c=gameCut(),o={};for(const k of f)o[k]=c[k];GC.setCut(o);readTL();drawTL();}
-function applyStep(){if(!GC)return;if(!['cams'].includes(step)||!live){GC.liveOff();live=null;}
- GC.scout(['set','gmove','gact','cmove','cact','cams'].includes(step)&&!live&&!watching);if(!marking)GC.place(null);}
+function viewKey(){if(K.cast.some(c=>c.key===who))return who;return (K.cast.find(c=>c.key==='goose')||K.cast[0]||{}).key||null;}
+// the set, the moves and the lines happen in a gameplay view behind one of the cast; the cut and after watch through the cameras
+function applyStep(){if(!GC)return;if(step!=='cams'||!live){GC.liveOff();live=null;}
+ const ch=['set','moves','acts','cams'].includes(step)&&!live&&!watching&&!cutLive;GC.scout(false);GC.chase(ch?viewKey():null);GC.walk(step==='moves');if(!marking)GC.place(null);}
 
 /* ---------- the room ---------- */
 const css=`.cr{position:fixed;inset:0;z-index:55;background:var(--bg);display:flex;flex-direction:column;color:var(--ink);font:13px/1.4 Inter,system-ui,sans-serif}
@@ -92,7 +100,14 @@ const css=`.cr{position:fixed;inset:0;z-index:55;background:var(--bg);display:fl
 .cr .pk{max-width:520px;margin:30px auto;display:flex;flex-direction:column;gap:8px}
 .cr .pk button.it{display:flex;justify-content:space-between;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#1f2328}.cr .pk button.it:hover{border-color:var(--cut)}
 .cr .mdl{position:absolute;inset:0;background:#0009;display:grid;place-items:center;z-index:9}.cr .mdl>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(640px,92vw);display:flex;flex-direction:column;gap:10px}.cr .mdl textarea{min-height:240px;font:11px ui-monospace,monospace}
-body.cr-on{overflow:hidden}.cr [hidden]{display:none!important}`;
+body.cr-on{overflow:hidden}.cr [hidden]{display:none!important}body.cr-on .modal{z-index:70}
+.cr .b.rec{background:#b3122e;border-color:#ff3b5c;color:#fff;font-size:14px;padding:8px 14px}.cr .b.rec:hover{background:#d0163a}
+.cr .tl .mk{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#fff;border:1px solid #111;cursor:pointer;z-index:2}.cr .tl .mk.dim{opacity:.3}
+.cr .tl .mk b{position:absolute;left:12px;top:-3px;transform:rotate(-45deg);font:700 9px Inter;color:#fff;white-space:nowrap;pointer-events:none}
+.cr .mk-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center}.cr .mk-row b{font-size:13px}
+.cr .cmap{position:relative;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#222;touch-action:none}.cr .cmap img{display:block;width:100%;user-select:none;-webkit-user-drag:none}
+.cr .cmap svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.cr .cmap svg [data-b]{cursor:move}.cr .cmap svg [data-h]{cursor:grab}
+.cr .mdl>div.wide{width:min(980px,96vw);max-height:94vh;overflow:auto}`;
 function build(){const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
  el=document.createElement('div');el.className='cr';el.hidden=true;
  el.innerHTML=`<header><button class="b" data-a="close">← Story</button><input class="nm" data-f="name" type="text" aria-label="Cutscene name"><select class="pick" aria-label="Open another cutscene"></select><nav>${STEPS.map(s=>`<button data-step="${s.id}">${s.n}</button>`).join('')}</nav></header>
@@ -120,9 +135,10 @@ function onFrame(s){st=s;t=s.t;if(s.len)len=Math.max(s.len,6);const ph=q('.tl .p
 function onTake(spot,take){if(!K)return;const L=K.takes[spot]=K.takes[spot]||[];L.push(take);K.keep[spot]=take.id;
  while(L.length>MAXTAKES){const i=L.findIndex(x=>x.id!==K.keep[spot]);if(i<0)break;L.splice(i,1);}
  lastStop=performance.now();save();push('takes','keep');banner();side();}
-function onGameKey(k){if(k==='space'){if(performance.now()-lastStop<200)return;if(live){banner();return;}togglePlay();return;}
+function onGameKey(k){if(k==='mark'){banner();return;}if(k==='space'){if(performance.now()-lastStop<200)return;if(live){banner();return;}togglePlay();return;}
  const m=/^Digit([1-9])$/.exec(k);if(m&&step==='cut')cutTo(+m[1]-1);}
 function onKeyDoc(e){if(!el||el.hidden)return;if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+ if((e.code==='NumpadAdd'||e.key==='+'||e.code==='Equal')&&GC&&GC.acting()){e.preventDefault();GC.mark();return;}
  if(e.code==='Space'){e.preventDefault();if(GC&&GC.acting()){GC.actStop();return;}if(live){if(st.rec)GC.stop();else GC.rec(live);banner();return;}togglePlay();}
  else if(/^Digit[1-9]$/.test(e.code)&&step==='cut'){cutTo(+e.code.slice(5)-1);}
  else if(e.code==='Delete'||e.code==='Backspace'){if(sel){delBeat(sel);e.preventDefault();}else if(selCut>=0){K.edit.splice(selCut,1);selCut=-1;push('edit');save();side();e.preventDefault();}}
@@ -133,10 +149,11 @@ function focusGame(){try{fr.focus();fr.contentWindow.focus();}catch(e){}}
 
 /* ---------- banner over the view (acting, filming, cutting) ---------- */
 function banner(){const b=q('.vw .ban');let h='';
- if(GC&&GC.acting())h=`<i></i>Acting ${esc(castName(laneKey()))} · WASD walks · Shift runs · Space stops`;
+ if(GC&&GC.acting())h=`<i></i>Recording ${esc(castName(laneKey()))} · WASD walks · Shift runs · + marks a spot · Space stops <button class="b" data-a="actstop">■ Stop</button>`;
  else if(live){const S=K.spots.find(s=>s.id===live);h=st.rec?`<i></i>Recording ${esc(S?S.name:'')} · Space stops`:`Looking through ${esc(S?S.name:'')} · Space records a take <button class="b" data-a="frame">Keep this framing</button><button class="b" data-a="back">Done</button>`;}
  else if(watching)h=`Watching a take <button class="b" data-a="back">Done</button>`;
  else if(cutLive)h=`<i></i>Cutting live · press ${K.spots.map((s,i)=>i+1).slice(0,9).join(' ')} to cut`;
+ else if(step==='moves'&&laneKey()&&K.cast.some(c=>c.key===laneKey()))h=`${esc(castName(laneKey()))}: walk to where they start (WASD), then <button class="b rec" data-a="act">● Record</button>`;
  else if(marking)h=`Click the ground to add a mark for ${esc(castName(laneKey()))} · Esc stops <button class="b" data-a="mark">Done</button>`;
  b.innerHTML=h;b.hidden=!h;q('.vw .hint').hidden=!!(live||watching||cutLive||(GC&&GC.acting()));}
 function backToSet(){if(!GC)return;GC.liveOff();live=null;if(watching){watching=false;push('keep','edit');}GC.pause();applyStep();banner();side();}
@@ -153,7 +170,9 @@ function drawTL(){const tl=q('.tl');if(!K){tl.innerHTML='';return;}const p=pxs()
  let tick=1;while(tick*p<46)tick=tick<1?tick*2:tick===1?2:tick===2?5:tick*2;
  let h=`<div class="r ru"><b></b><div class="tr" data-ru style="--s:${tick*p}px">${Array.from({length:Math.ceil(len/tick)+1},(_,i)=>`<span style="left:${i*tick*p}px">${fmt(i*tick).replace(/\.0$/,'')}</span>`).join('')}</div></div>`;
  for(const c of rows()){const on=lk===c.key;h+=`<div class="r${on?' on':''}" data-who="${esc(c.key)}"><b title="${esc(c.name)}">${c.key==='goose'?'🪿 ':''}${esc(c.name)}</b><div class="tr">`;
-  for(const x of TL.filter(x=>x.who===c.key)){const b=byId[x.id];if(!b)continue;const mv=b.k==='walk';
+  {let n=0;for(const b of marksOf(c.key)){const dim=S.lane?!(on&&S.cat==='move'):false;const lab=b.t<.02?'start':'+'+(++n);
+   h+=`<div class="mk${dim?' dim':''}" data-mk="${esc(b.id)}" style="left:${b.t*p}px" title="${esc(castName(c.key))}: ${lab} at ${fmt(b.t)}"><b>${lab}</b></div>`;}}
+  for(const x of TL.filter(x=>x.who===c.key)){const b=byId[x.id];if(!b||b.k==='mark')continue;const mv=b.k==='walk';
    const dim=S.lane?!(on&&(S.cat==='move'?mv:!mv)):false;const lab=b.k==='line'?(b.text||'…'):b.k==='anim'?animName(b.anim):b.k==='bother'?(BOTHER.find(k=>k[0]===(b.kind||'stare'))||[])[1]:KN[b.k]+(b.run?' (run)':'');
    h+=`<div class="bk ${mv?'mv':'ac'}${dim?' dim':''}${sel===b.id?' sel':''}" data-id="${esc(b.id)}" style="left:${x.t0*p}px;width:${Math.max(6,(x.t1-x.t0)*p)}px;background:${KC[b.k]||'#888'}" title="${esc(KN[b.k]+': '+lab)}">${esc(lab)}<span class="h"></span></div>`;}
   h+='</div></div>';}
@@ -168,6 +187,7 @@ let drag=null;
 function onTLDown(e){if(!K||!GC)return;const p=pxs();
  if(e.target.closest('[data-ru]')){const r=e.target.closest('[data-ru]').getBoundingClientRect();const mv=ev=>seek((ev.clientX-r.left)/p);mv(e);
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);};addEventListener('pointermove',mv);addEventListener('pointerup',up);return;}
+ const mk=e.target.closest('.mk');if(mk){const b=K.beats.find(b=>b.id===mk.dataset.mk);if(b)seek(b.t);return;}
  const bk=e.target.closest('.bk');
  if(bk&&bk.dataset.id){const b=K.beats.find(b=>b.id===bk.dataset.id);if(!b)return;sel=b.id;selCut=-1;el.querySelectorAll('.tl .bk.sel').forEach(x=>x.classList.remove('sel'));bk.classList.add('sel');side();
   const x=TL.find(x=>x.id===b.id),rs=e.target.classList.contains('h');drag={b,x0:e.clientX,t0:b.t,d0:x?x.t1-x.t0:1,rs,moved:false};
@@ -178,7 +198,8 @@ function onTLDown(e){if(!K||!GC)return;const p=pxs();
  if(bk&&bk.dataset.cut!=null){const i=+bk.dataset.cut,c=K.edit[i];selCut=i;sel=null;drawTL();side();const x0=e.clientX,t0=c.t;let moved=false;
   const mv=ev=>{if(Math.abs(ev.clientX-x0)>2)moved=true;if(moved){c.t=Math.max(0,Math.min(len,Math.round((t0+(ev.clientX-x0)/p)*20)/20));push('edit');}};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved)save();};addEventListener('pointermove',mv);addEventListener('pointerup',up);return;}
- const r=e.target.closest('.r[data-who]');if(r&&e.target.closest('b')){const k=r.dataset.who;if(k!=='goose'&&(step==='cmove'||step==='cact')){who=k;drawTL();side();}else if(k==='goose'&&(step==='cmove'||step==='cact')){setStep('gmove');}else if(k!=='goose'&&(step==='gmove'||step==='gact')){who=k;setStep('cmove');}}}
+ const r=e.target.closest('.r[data-who]');if(r&&e.target.closest('b')){setWho(r.dataset.who);}}
+function setWho(k){if(GC&&GC.acting())return;who=k;sel=null;if(!stepOf().lane)step='moves';applyStep();draw();}
 
 /* ---------- beats ---------- */
 function addBeat(b){b.id=uid('b');if(b.t==null)b.t=r2(t);K.beats.push(b);sel=b.id;sync();save();return b;}
@@ -195,14 +216,33 @@ function actToBeats(r){const P=r.pts,out=[],mv=[];for(let j=1;j<P.length;j++){co
  let j=0;while(j<mv.length){if(!mv[j]){j++;continue;}let k=j;while(k<mv.length&&mv[k])k++;const s=dp(P.slice(j,k+1),.18);
   for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i];if(b.t-a.t<.05)continue;out.push({id:uid('b'),k:'walk',who:r.key,t:r2(a.t),dur:r2(b.t-a.t),to:{x:b.x,z:b.z},run:!!b.r,lin:true});}j=k;}
  return out;}
-function actOut(){const k=laneKey();if(!GC||!k)return;marking=false;GC.place(null);cutMovesFrom(k,t);sync();
- GC.act(k,r=>{lastStop=performance.now();K.beats.push(...actToBeats(r));sync();save();banner();side();});focusGame();banner();}
+function actOut(){const k=laneKey(),c=K.cast.find(c=>c.key===k);if(!GC||!k||!c||GC.acting())return;marking=false;GC.place(null);
+ const pre=GC.pre();if(pre){c.x=pre.x;c.z=pre.z;c.rot=pre.rot;}
+ const old=marksOf(k);K.beats=K.beats.filter(b=>!(b.who===k&&(b.k==='walk'||b.k==='mark')));t=0;
+ GC.setCut({cast:K.cast,beats:gameCut().beats});readTL();GC.seek(0);
+ GC.act(k,r=>{lastStop=performance.now();if(r.start){c.x=r.start.x;c.z=r.start.z;c.rot=r.start.rot;}
+  K.beats.push(...actToBeats(r));const keep=old.find(b=>b.t<.02)||{};K.beats.push({id:uid('b'),k:'mark',who:k,t:0,style:keep.style,emo:keep.emo});
+  for(const m of r.marks||[])if(m.t>.05)K.beats.push({id:uid('b'),k:'mark',who:k,t:m.t});
+  for(const b of K.beats)if(b.k==='mark'){if(!b.style)delete b.style;if(!b.emo)delete b.emo;}
+  GC.setCut({cast:K.cast});sync();save();banner();side();HT.status(`${castName(k)}: ${(r.marks||[]).length} spot${(r.marks||[]).length===1?'':'s'} marked`);});
+ focusGame();banner();side();}
+
+/* ---------- the place: the goose goes there, and if the set moves everything on it moves with it ---------- */
+function pickLoc(){if(!K)return;HT.pickLocation(K.loc,'Where does it happen?',l=>{if(l)setLoc(l);});}
+function setLoc(l){const o=K.loc,lx=+l.x,lz=+l.z;
+ if(o&&o.x!=null&&K.cast.length){const dx=lx-o.x,dz=lz-o.z,tk=K.spots.some(s=>(K.takes[s.id]||[]).length);
+  if(tk&&!confirm('Moving the set throws away the camera takes (they were filmed at the old place). Move it?'))return;
+  for(const c of K.cast){c.x=r2(c.x+dx);c.z=r2(c.z+dz);}for(const b of K.beats)if(b.to){b.to={x:r2(b.to.x+dx),z:r2(b.to.z+dz)};}
+  for(const s of K.spots){s.x=r2(s.x+dx);s.z=r2(s.z+dz);if(GC)s.y=r2(GC.ground(s.x,s.z)+1.55);}K.takes={};K.keep={};}
+ K.loc=l;let g=K.cast.find(c=>c.key==='goose');if(!g){g={key:'goose',name:'The goose',x:r2(lx),z:r2(lz),rot:0};K.cast.unshift(g);}else if(!o){g.x=r2(lx);g.z=r2(lz);}
+ if(!o)K.cast.forEach((c,i)=>{if(c.key==='goose')return;const a=i*2.1;c.x=r2(lx+Math.sin(a)*2.5);c.z=r2(lz+Math.cos(a)*2.5);});
+ if(!who||!K.cast.some(c=>c.key===who))who='goose';save();loadCut(true);side();}
 
 /* ---------- cast ---------- */
 function addCast(key){if(!key||K.cast.some(c=>c.key===key))return;let name=key==='goose'?'The goose':key;
  if(key.startsWith('a:'))name=key.slice(2).replace(/^\w/,m=>m.toUpperCase());else if(key.startsWith('w:')){const w=cat.wild.find(w=>w.id===key.slice(2));name=w?w.name:name;}else if(key!=='goose'){const n=cat.npcs.find(n=>n.id===key);name=n?n.name:name;}
  let cx,cz;if(K.loc){cx=+K.loc.x;cz=+K.loc.z;}else{const g=GC.goose();cx=g.x;cz=g.z;if(!K.loc)K.loc={x:r2(cx),z:r2(cz)};}
- const i=K.cast.length,a=i*2.1;K.cast.push({key,name,x:r2(cx+Math.sin(a)*(i?2.5:0)),z:r2(cz+Math.cos(a)*(i?2.5:0)),rot:0});if(key!=='goose'&&!who)who=key;save();loadCut(true);}
+ const i=K.cast.length,a=i*2.1;K.cast.push({key,name,x:r2(cx+Math.sin(a)*(i?2.5:0)),z:r2(cz+Math.cos(a)*(i?2.5:0)),rot:0});if(!who||!K.cast.some(c=>c.key===who)||stepOf().lane)who=key;save();loadCut(true);}
 function placeCast(key){if(!GC)return;GC.place(p=>{const c=K.cast.find(c=>c.key===key);if(!c)return;c.x=p.x;c.z=p.z;save();loadCut(true);});banner();
  q('.vw .ban').innerHTML=`Click where ${esc(castName(key))} starts`;q('.vw .ban').hidden=false;}
 
@@ -211,12 +251,42 @@ function centroid(){let x=0,z=0,n=0;for(const c of K.cast){x+=c.x;z+=c.z;n++;}if
 function addSpot(){if(!GC)return;GC.place(p=>{const c=centroid(),id=uid('sp');const y=GC.ground(p.x,p.z)+1.55;
   K.spots.push({id,name:'Cam '+(K.spots.length+1),x:r2(p.x),y:r2(y),z:r2(p.z),yaw:+Math.atan2(c.x-p.x,c.z-p.z).toFixed(3),pitch:-.05,fov:38});save();push('spots');banner();side();});
  q('.vw .ban').innerHTML='Click where the camera stands';q('.vw .ban').hidden=false;}
-function lookThrough(id){if(!GC)return;watching=false;GC.scout(false);GC.live(id);live=id;GC.seek(t);focusGame();banner();side();}
+/* the cameras go down on a map of the set: a picture of it from straight above, with everyone's path on it.
+   Click to put one down, drag it to move it, drag the dot in front of it to aim it. */
+function camMap(){if(!GC)return;const P=[];for(const c of K.cast){for(let u=0;u<=len+.01;u+=Math.max(.25,len/60)){const a=GC.at(c.key,u);if(a)P.push(a);}}
+ if(!P.length&&K.loc)P.push({x:+K.loc.x,z:+K.loc.z});if(!P.length)return;
+ let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const a of P){x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);z0=Math.min(z0,a.z);z1=Math.max(z1,a.z);}for(const s of K.spots){x0=Math.min(x0,s.x);x1=Math.max(x1,s.x);z0=Math.min(z0,s.z);z1=Math.max(z1,s.z);}
+ const cx=(x0+x1)/2,cz=(z0+z1)/2,half=Math.max(14,Math.min(70,Math.max(x1-x0,z1-z0)/2+9));const aim={x:P.reduce((m,a)=>m+a.x,0)/P.length,z:P.reduce((m,a)=>m+a.z,0)/P.length};
+ const T=GC.top(cx,cz,half);if(!T||!T.url){HT.status('The map of the set did not draw. Try again.');return;}
+ const W=T.x1-T.x0,H=T.z1-T.z0,u=Math.max(W,H)/100;let selS=null;
+ const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div class="wide"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Cameras on the set</h3><button class="b p" data-x>Done</button></div>
+  <div class="tip" style="color:var(--dim)">Click to put a camera down. Drag a camera to move it; drag the dot in front of it to aim it. The coloured lines are everyone’s paths, the diamonds their spots.</div>
+  <div class="cmap"><img alt="The set from above" draggable="false"><svg viewBox="${T.x0} ${T.z0} ${W} ${H}" preserveAspectRatio="none"></svg></div><div class="cl row"></div></div>`;
+ m.querySelector('img').src=T.url;const svg=m.querySelector('svg'),cl=m.querySelector('.cl');
+ const hf=s=>{const v=(s.fov||38)*Math.PI/180;return Math.atan(Math.tan(v/2)*16/9);};
+ const draw=()=>{let h='';K.spots.forEach((s,i)=>{const c=SPC[i%SPC.length],y=s.yaw||0,a=hf(s),R=u*14,on=selS===s.id;
+   const p1=[s.x+Math.sin(y-a)*R,s.z+Math.cos(y-a)*R],p2=[s.x+Math.sin(y+a)*R,s.z+Math.cos(y+a)*R],hx=s.x+Math.sin(y)*u*7,hz=s.z+Math.cos(y)*u*7;
+   h+=`<path d="M${s.x} ${s.z}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}Z" fill="${c}" fill-opacity="${on?.32:.2}" stroke="${c}" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <line x1="${s.x}" y1="${s.z}" x2="${hx}" y2="${hz}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>
+    <circle data-h="${esc(s.id)}" cx="${hx}" cy="${hz}" r="${u*1.3}" fill="#fff" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <g data-b="${esc(s.id)}"><circle cx="${s.x}" cy="${s.z}" r="${u*2.4}" fill="${c}" stroke="${on?'#fff':'#111'}" stroke-width="${on?3:1.5}" vector-effect="non-scaling-stroke"/><text x="${s.x}" y="${s.z+u*1}" font-size="${u*2.8}" text-anchor="middle" fill="#111" font-weight="800" font-family="Inter,Arial" pointer-events="none">${i+1}</text></g>`;});
+  svg.innerHTML=h;cl.innerHTML=K.spots.map((s,i)=>`<span class="tk"><b style="color:${SPC[i%SPC.length]}">${i+1}</b> ${esc(s.name)} <button data-del="${esc(s.id)}" title="Remove this camera">✕</button></span>`).join('')||'<span class="tip">No cameras yet.</span>';};
+ const W2=e=>{const r=svg.getBoundingClientRect();return {x:T.x0+(e.clientX-r.left)/r.width*W,z:T.z0+(e.clientY-r.top)/r.height*H};};
+ svg.addEventListener('pointerdown',e=>{const p=W2(e),hd=e.target.closest('[data-h]'),bd=e.target.closest('[data-b]');let S=null,mode=null;
+  if(hd){S=K.spots.find(s=>s.id===hd.dataset.h);mode='aim';}else if(bd){S=K.spots.find(s=>s.id===bd.dataset.b);mode='move';}
+  else{const id=uid('sp');S={id,name:'Cam '+(K.spots.length+1),x:r2(p.x),y:r2(GC.ground(p.x,p.z)+1.55),z:r2(p.z),yaw:+Math.atan2(aim.x-p.x,aim.z-p.z).toFixed(3),pitch:-.05,fov:38};K.spots.push(S);mode='move';}
+  if(!S)return;selS=S.id;draw();svg.setPointerCapture(e.pointerId);
+  const mv=ev=>{const q2=W2(ev);if(mode==='move'){S.x=r2(q2.x);S.z=r2(q2.z);S.y=r2(GC.ground(S.x,S.z)+1.55);}else S.yaw=+Math.atan2(q2.x-S.x,q2.z-S.z).toFixed(3);draw();};
+  const up=()=>{svg.removeEventListener('pointermove',mv);svg.removeEventListener('pointerup',up);save();push('spots');};svg.addEventListener('pointermove',mv);svg.addEventListener('pointerup',up);e.preventDefault();});
+ m.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const k=d.dataset.del;K.spots=K.spots.filter(s=>s.id!==k);delete K.takes[k];delete K.keep[k];K.edit=K.edit.filter(x=>x.spot!==k);save();push('spots','takes','keep','edit');draw();return;}
+  if(e.target.closest('[data-x]')||e.target===m){m.remove();side();drawTL();}});
+ el.appendChild(m);draw();}
+function lookThrough(id){if(!GC)return;watching=false;GC.chase(null);GC.scout(false);GC.live(id);live=id;GC.seek(t);focusGame();banner();side();}
 function keepFraming(){const c=GC&&GC.cam(),S=K.spots.find(s=>s.id===live);if(!c||!S)return;Object.assign(S,{x:c.x,y:c.y,z:c.z,yaw:c.yaw,pitch:c.pitch,fov:c.fov});save();push('spots');GC.live(live);HT.status('Framing kept');}
 function record(id){if(!GC)return;if(live!==id)lookThrough(id);GC.rec(id);focusGame();banner();}
-function watchTake(spot,tk){if(!GC)return;GC.liveOff();live=null;watching=true;GC.scout(false);GC.setCut({keep:Object.assign({},K.keep,{[spot]:tk}),edit:[{t:0,spot}]});GC.play(0);banner();side();}
+function watchTake(spot,tk){if(!GC)return;GC.liveOff();live=null;watching=true;GC.chase(null);GC.scout(false);GC.setCut({keep:Object.assign({},K.keep,{[spot]:tk}),edit:[{t:0,spot}]});GC.play(0);banner();side();}
 function cutTo(i){const S=K.spots[i];if(!S)return;K.edit=K.edit.filter(e=>Math.abs(e.t-t)>.08);K.edit.push({t:r2(t),spot:S.id});K.edit.sort((a,b)=>a.t-b.t);push('edit');if(!cutLive)save();}
-function cutLiveStart(){if(!GC||!K.spots.length)return;K.edit=[{t:0,spot:K.spots[0].id}];push('edit');cutLive=true;GC.scout(false);GC.play(0);focusGame();banner();}
+function cutLiveStart(){if(!GC||!K.spots.length)return;K.edit=[{t:0,spot:K.spots[0].id}];push('edit');cutLive=true;GC.chase(null);GC.scout(false);GC.play(0);focusGame();banner();}
 
 /* ---------- export ---------- */
 function forGame(C){const c=embed(JSON.parse(JSON.stringify(C)));delete c.cut;delete c.scene;delete c.node;const T={};
@@ -231,8 +301,17 @@ async function exportAll(){const L=Object.values(HT.P.cuts||{}).filter(c=>c.beat
 /* ---------- the side panel ---------- */
 function opts(L,v){return L.map(([k,n])=>`<option value="${esc(k)}"${String(v)===String(k)?' selected':''}>${esc(n)}</option>`).join('');}
 function rng(f,v,a,b,s){return `<input type="range" data-f="${f}" min="${a}" max="${b}" step="${s}" value="${v}">`;}
-function whoChips(){const L=K.cast.filter(c=>c.key!=='goose');if(!L.length)return `<div class="tip">Nobody but the goose yet. Add the cast in Set.</div>`;if(!who||!L.some(c=>c.key===who))who=L[0].key;
- return `<div class="chips">${L.map(c=>`<button data-a="who" data-k="${esc(c.key)}" class="${c.key===who?'on':''}">${esc(c.name)}</button>`).join('')}</div>`;}
+function whoChips(){const L=K.cast;if(!L.length)return `<div class="tip">Nobody in it yet. Pick the place in step 1 and the goose turns up.</div>`;if(!who||!L.some(c=>c.key===who))who=L[0].key;
+ return `<div class="chips">${L.map(c=>`<button data-a="who" data-k="${esc(c.key)}" class="${c.key===who?'on':''}">${c.key==='goose'?'🪿 ':''}${esc(c.name)}${marksOf(c.key).length||K.beats.some(b=>b.who===c.key&&b.k==='walk')?' ✓':''}</button>`).join('')}</div>`;}
+function addCastSel(){const inCast=new Set(K.cast.map(c=>c.key));
+ return `<select data-f="addcast"><option value="">＋ Add someone…</option>${inCast.has('goose')?'':'<option value="goose">The goose</option>'}
+    <optgroup label="Townsfolk">${opts(cat.npcs.filter(n=>!inCast.has(n.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(n=>[n.id,n.name]),'')}</optgroup>
+    <optgroup label="Named animals">${opts(cat.wild.filter(w=>!inCast.has('w:'+w.id)).map(w=>['w:'+w.id,w.name+' ('+w.sp+')']),'')}</optgroup>
+    <optgroup label="Any animal">${opts(cat.species.filter(s=>!inCast.has('a:'+s)).map(s=>['a:'+s,s]),'')}</optgroup></select>`;}
+function spotsPanel(k){const L=marksOf(k),r=rigOf(k),Wk=WALKS[r]||[],Fe=FEELS[r]||[];if(!L.length)return `<div class="tip">No spots yet. While recording, press + on the number pad wherever something should happen.</div>`;let n=0;
+ return L.map(b=>{const lab=b.t<.02?'Start':'Spot '+(++n);return `<div class="cc"><div class="mk-row"><b>${lab}</b><span class="tip">${fmt(b.t)}</span><button class="b" data-a="mjump" data-k="${esc(b.id)}" title="Playhead here">Go</button>${b.t<.02?'<span></span>':`<button class="b" data-a="mdel" data-k="${esc(b.id)}" title="Remove this spot">✕</button>`}</div>
+  <div class="f">${Wk.length?`<span>Walk</span><select data-f="m.style:${esc(b.id)}">${opts(Wk,b.style||'')}</select>`:''}<span>Feeling</span><select data-f="m.emo:${esc(b.id)}">${opts(Fe,b.emo||'')}</select></div>
+  <div class="row">${r==='goose'?`<button class="b" data-a="mat" data-k="${esc(b.id)}" data-kk="honk">Honk here</button>`:r==='person'?`<button class="b" data-a="mat" data-k="${esc(b.id)}" data-kk="line">Line here</button>`:''}<button class="b" data-a="mat" data-k="${esc(b.id)}" data-kk="anim">${r==='person'?'Gesture':'Animation'} here</button></div></div>`;}).join('');}
 function inspector(){const b=K.beats.find(b=>b.id===sel);if(!b)return `<div class="tip">Select a block on the timeline to change it.</div>`;const x=TL.find(x=>x.id===b.id)||{t0:b.t,t1:b.t};
  const lanes=K.cast.filter(c=>c.key!==b.who).map(c=>[c.key,c.name]);let f=`<div class="f"><span>Starts</span><input type="number" step=".05" min="0" data-f="b.t" value="${b.t}">`;
  if(b.k==='walk')f+=`<span>Takes</span><input type="number" step=".05" min="0" data-f="b.dur" value="${b.dur||''}" placeholder="${(x.t1-x.t0).toFixed(2)} (its pace)"><span></span><label><input type="checkbox" data-f="b.run"${b.run?' checked':''}> Runs</label>`
@@ -252,35 +331,33 @@ function animOpts(k,v){const rig=rigOf(k),S=studioAnims(k).map(a=>[a.id,'Studio:
  const L=[...base,...S];if(!L.length)return '<option value="">(make one in the Studio)</option>';return opts(L,v);}
 function side(){const a=q('aside');if(!K){a.innerHTML='';return;}if(!GC){a.innerHTML=`<div class="tip">${esc(stepOf().tip)}</div><div class="tip">Waiting for the town…</div>`;return;}
  const S=stepOf();let h=`<div class="tip">${esc(S.tip)}</div>`;
- if(step==='set'){const inCast=new Set(K.cast.map(c=>c.key));
-  const add=[['goose','The goose']].filter(x=>!inCast.has(x[0]));
-  h+=`<h3>Where and when</h3><div class="f"><span>Place</span><button class="b" data-a="loc">${K.loc?esc(K.loc.name||`${Math.round(K.loc.x)}, ${Math.round(K.loc.z)}`):'Pick on the map'}</button>
+ if(step==='set'){
+  h+=`<h3>Where and when</h3><div class="f"><span>Place</span><button class="b${K.loc?'':' p'}" data-a="loc">🗺 ${K.loc?esc(K.loc.name||`${Math.round(K.loc.x)}, ${Math.round(K.loc.z)}`):'Pick on the map'}</button>
    <span>Time of day</span><div class="row"><label><input type="checkbox" data-f="hourAny"${K.hour==null||K.hour===''?' checked':''}> Whenever</label>${K.hour==null||K.hour===''?'':`<input type="number" min="0" max="23.9" step=".5" style="width:70px" data-f="hour" value="${K.hour}">`}</div></div>
    <h3>Cast</h3>${K.cast.map(c=>`<div class="cc"><div class="row" style="justify-content:space-between"><b>${c.key==='goose'?'🪿 ':''}${esc(c.name)}</b><span><button class="b" data-a="place" data-k="${esc(c.key)}">Place</button> <button class="b" data-a="uncast" data-k="${esc(c.key)}" title="Take them out of the scene">✕</button></span></div>
     <div class="f"><span>Faces</span>${rng('c.rot:'+c.key,c.rot||0,-180,180,5)}</div></div>`).join('')||'<div class="tip">Nobody yet.</div>'}
-   <select data-f="addcast"><option value="">＋ Add to the cast…</option>${add.length?`<option value="goose">The goose</option>`:''}
-    <optgroup label="Townsfolk">${opts(cat.npcs.filter(n=>!inCast.has(n.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(n=>[n.id,n.name]),'')}</optgroup>
-    <optgroup label="Named animals">${opts(cat.wild.filter(w=>!inCast.has('w:'+w.id)).map(w=>['w:'+w.id,w.name+' ('+w.sp+')']),'')}</optgroup>
-    <optgroup label="Any animal">${opts(cat.species.filter(s=>!inCast.has('a:'+s)).map(s=>['a:'+s,s]),'')}</optgroup></select>
+   ${addCastSel()}${K.loc&&K.cast.length?`<div class="row"><button class="b p" data-step="moves">Next: their moves →</button></div>`:''}
    <h3>When it plays in the game</h3><div class="f"><span>Starts</span><select data-f="trig.type">${opts([['manual','Only from a quest or Dev Mode'],['enter','When the goose walks in'],['line','After someone says a line']],K.trigger.type)}</select>
    ${K.trigger.type==='enter'?`<span>Within</span><input type="number" min="1" max="40" step="1" data-f="trig.r" value="${K.trigger.r||6}">`:''}
    ${K.trigger.type==='line'?`<span>The line</span><input type="text" data-f="trig.text" value="${esc(K.trigger.text||'')}" placeholder="Words from that line">`:''}
    <span></span><label><input type="checkbox" data-f="once"${K.once!==false?' checked':''}> Only the first time</label></div>`;}
- else if(S.lane){const k=laneKey();
-  if(S.lane==='cast')h+=whoChips();
-  if(!k||!K.cast.some(c=>c.key===k))h+=S.lane==='goose'?`<div class="tip">The goose isn't in this one. Add it in Set.</div>`:'';
-  else if(S.cat==='move'){h+=`<div class="row"><button class="b p" data-a="act">🎭 Act it out from the playhead</button></div>
-    <div class="row"><button class="b${marking?' on':''}" data-a="mark">📍 ${marking?'Adding marks…':'Add marks'}</button><label><input type="checkbox" data-f="run"${run?' checked':''}> Running</label></div>
-    <div class="row"><button class="b" data-a="clearmoves">Clear moves after the playhead</button></div>`;}
+ else if(S.lane){h+=`<h3>Who</h3>${whoChips()}${K.cast.length?addCastSel():''}`;const k=laneKey();
+  if(!k||!K.cast.some(c=>c.key===k)){}
+  else if(S.cat==='move'){const acting=GC.acting();
+   h+=acting?`<div class="row"><button class="b rec" data-a="actstop">■ Stop</button><span class="tip">Recording ${esc(castName(k))}. Press + for a spot.</span></div>`
+    :`<div class="row"><button class="b rec" data-a="act">● Record ${esc(castName(k))}</button><button class="b" data-a="playall" title="Play everyone from the start">▶ Watch it</button></div><div class="tip">Walk them to where they start first (WASD in the view). A take starts at 0:00 and replaces their last one; everyone already recorded plays along.</div>`;
+   h+=`<h3>Spots</h3>${spotsPanel(k)}`;
+   if(!acting&&marksOf(k).length&&K.cast.some(c=>c.key!==k&&!marksOf(c.key).length))h+=`<div class="tip">Next: pick someone else above and record them.</div>`;
+   if(!acting&&K.cast.every(c=>marksOf(c.key).length))h+=`<div class="row"><button class="b p" data-step="acts">Next: lines →</button><button class="b" data-step="cams">Skip to cameras →</button></div>`;}
   else{const r=rigOf(k);h+=`<h3>Add at the playhead</h3><div class="chips">`+(r==='goose'?`<button data-a="add" data-k="honk">Honk</button>`:'')+(r==='person'?`<button data-a="add" data-k="line">Line</button>`:'')
     +`<button data-a="add" data-k="anim">${r==='person'?'Gesture':'Animation'}</button><button data-a="add" data-k="face">Look</button><button data-a="add" data-k="bother">Bother the camera</button><button data-a="add" data-k="pause">Hold</button></div>`;
    if(K.beats.some(b=>b.k==='bother')&&!K.op.seen)h+=`<div class="tip">Someone bothers the camera, so the operator is in the scene (step 5).</div>`;}
-  if(k)h+=`<h3>Selected</h3>${inspector()}`;}
+  if(k&&S.cat!=='move')h+=`<h3>Selected</h3>${inspector()}<div class="row"><button class="b p" data-step="cams">Next: cameras →</button></div>`;}
  else if(step==='cams'){h+=`<h3>The operator</h3><label><input type="checkbox" data-f="op.seen"${K.op.seen?' checked':''}> The cast can see him (and bother him)</label>
    <div class="f"><span>Shaky hands</span>${rng('op.shake',K.op.shake??.5,0,1,.05)}<span>Reflexes</span>${rng('op.react',K.op.react??.5,0,1,.05)}</div>
-   <h3>Cameras</h3><div class="row"><button class="b p" data-a="spot">＋ Put a camera down</button></div>`;
+   <h3>Cameras</h3><div class="row"><button class="b p" data-a="cmap">🗺 Place cameras on the map</button></div>`;
   K.spots.forEach((s,i)=>{const L=K.takes[s.id]||[];h+=`<div class="cc${live===s.id?' cur':''}"><div class="row" style="justify-content:space-between"><input type="text" data-f="spot.name:${esc(s.id)}" value="${esc(s.name)}" style="width:120px"><span class="tip">key ${i+1}</span><button class="b" data-a="unspot" data-k="${esc(s.id)}" title="Remove this camera">✕</button></div>
-    <div class="row"><button class="b" data-a="look" data-k="${esc(s.id)}">👁 Look through</button><button class="b p" data-a="rec" data-k="${esc(s.id)}">● Record a take</button><button class="b" data-a="movespot" data-k="${esc(s.id)}">Move</button></div>
+    <div class="row"><button class="b" data-a="look" data-k="${esc(s.id)}">👁 Look through</button><button class="b p" data-a="rec" data-k="${esc(s.id)}">● Record a take</button></div>
     ${L.map((tk,j)=>`<div class="tk"><span class="k">${K.keep[s.id]===tk.id?'★':'☆'}</span><span>Take ${j+1} · ${(+tk.len||0).toFixed(1)}s</span><button data-a="keep" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">Keep</button><button data-a="watch" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">▶ Watch</button><button data-a="untake" data-k="${esc(s.id)}" data-t="${esc(tk.id)}">✕</button></div>`).join('')||'<div class="tip">No takes yet. Until there is one, an automatic operator follows whoever talks.</div>'}</div>`;});
   if(K.spots.length)h+=`<div class="tip">Keeps the last ${MAXTAKES} takes per camera; the starred one is used.</div>`;}
  else if(step==='cut'){if(!K.spots.length)h+=`<div class="tip">Put cameras down first (step 5). Until then an automatic camera follows whoever is talking.</div>`;
@@ -307,10 +384,17 @@ function onClick(e){const st_=e.target.closest('[data-step]');if(st_){setStep(st
  switch(a){
  case 'pick':openCut(k);break;case 'new':newCut();break;
  case 'play':togglePlay();break;case 'rew':seek(0);break;
- case 'loc':HT.pickLocation(K.loc,'Where does it happen?',l=>{if(!l)return;K.loc=l;save();loadCut(true);GC.scoutTo(+l.x,+l.z);side();});break;
+ case 'loc':pickLoc();break;
+ case 'actstop':if(GC.acting())GC.actStop();break;
+ case 'playall':GC.seek(0);t=0;GC.play(0);break;
+ case 'cmap':camMap();break;
+ case 'mjump':{const m=K.beats.find(x=>x.id===k);if(m)seek(m.t);break;}
+ case 'mdel':K.beats=K.beats.filter(x=>x.id!==k);sync();save();break;
+ case 'mat':{const m=K.beats.find(x=>x.id===k);if(!m)break;const kk=b.dataset.kk,nb={k:kk,who:m.who,t:r2(m.t)};if(kk==='honk')nb.dur=.7;if(kk==='line')nb.text='';if(kk==='anim'){const o=animOpts(m.who,'').match(/value="([^"]*)"/);nb.anim=o?o[1]:'';}
+  addBeat(nb);seek(m.t);step='acts';applyStep();draw();break;}
  case 'place':placeCast(k);break;
  case 'uncast':K.cast=K.cast.filter(c=>c.key!==k);K.beats=K.beats.filter(b=>b.who!==k);if(who===k)who=null;save();loadCut(true);break;
- case 'who':who=k;sel=null;drawTL();side();banner();break;
+ case 'who':setWho(k);break;
  case 'act':actOut();break;
  case 'mark':marking=!marking;GC.place(marking?addMark:null);banner();side();break;
  case 'clearmoves':{const lk=laneKey();cutMovesFrom(lk,t);sync();save();break;}
@@ -343,6 +427,7 @@ function onField(e,done){const f=e.target.dataset&&e.target.dataset.f;if(!f||!K&
  if(f.startsWith('post.')){K.post[f.slice(5)]=f==='post.fstop'?+v:v;push('post');if(done)save();return;}
  if(f.startsWith('spot.name:')){if(!done)return;const s=K.spots.find(s=>s.id===f.slice(10));if(s){s.name=v||s.name;save();push('spots');}return;}
  if(f.startsWith('e.spot:')){if(!done)return;const x=K.edit[+f.slice(7)];if(x){x.spot=v;save();push('edit');}return;}
+ if(f.startsWith('m.style:')||f.startsWith('m.emo:')){if(!done)return;const i=f.indexOf(':'),key=f.slice(2,i),m=K.beats.find(b=>b.id===f.slice(i+1));if(!m)return;if(v)m[key]=v;else delete m[key];sync();save();if(GC&&!GC.acting()){GC.seek(Math.max(0,m.t-.05));GC.play(Math.max(0,m.t-.05));}return;}
  if(f.startsWith('b.')){const b=K.beats.find(b=>b.id===sel);if(!b)return;const k=f.slice(2);
   if(!done&&e.target.tagName!=='TEXTAREA'&&e.target.type!=='text')return;
   if(k==='t'){b.t=Math.max(0,v||0);}else if(k==='dur'){if(v>0)b.dur=v;else delete b.dur;if(b.lin&&!(v>0))delete b.lin;}
@@ -356,8 +441,8 @@ function picker(){const a=q('aside'),L=Object.values(HT.P.cuts||{});q('header .n
  a.innerHTML=`<div class="pk"><h3>Cutscenes</h3>${L.map(c=>{const S=c.scene&&HT.P.scenes[c.scene];return `<button class="it" data-a="pick" data-k="${esc(c.id)}"><b>${esc(c.name||'Cutscene')}</b><span class="tip">${S?esc(S.name||S.title||'In a scene'):'On its own'}</span></button>`;}).join('')||'<div class="tip">None yet. Add one with + Cutscene under a line in a scene, or start one here.</div>'}<button class="b p" data-a="new">＋ New cutscene</button></div>`;}
 function newCut(){const id=uid('cs');HT.P.cuts=HT.P.cuts||{};HT.P.cuts[id]={id,cut:true,name:'Cutscene',loc:null,cast:[],beats:[],spots:[],takes:{},keep:{},edit:[],op:{seen:false,shake:.5,react:.5},post:{},trigger:{type:'manual',r:6},once:true};HT.commit(id);openCut(id);}
 function openCut(id){if(!id){newCut();return;}const C=(HT.P.cuts||{})[id];if(!C)return;if(GC&&GC.acting())GC.actStop();K=C;normalize();sel=null;selCut=-1;live=null;watching=false;cutLive=false;marking=false;
- who=(K.cast.find(c=>c.key!=='goose')||{}).key||null;step=K.cast.length?(K.beats.length?(K.spots.length?'cams':'gmove'):'gmove'):'set';t=0;
- if(GC){loadCut();if(K.loc)GC.scoutTo(+K.loc.x,+K.loc.z);}draw();}
+ who=(K.cast.find(c=>c.key==='goose')||K.cast[0]||{}).key||null;step=!K.loc||!K.cast.length?'set':K.spots.length?'cams':'moves';t=0;
+ if(GC)loadCut();draw();}
 function open(id){if(!el)build();el.hidden=false;document.body.classList.add('cr-on');boot();
  if(id)openCut(id);else if(K&&HT.P.cuts&&HT.P.cuts[K.id])openCut(K.id);else{K=null;picker();}}
 function close(){if(GC&&GC.acting())GC.actStop();el.hidden=true;document.body.classList.remove('cr-on');unboot();if(HT.onClose)HT.onClose();}
