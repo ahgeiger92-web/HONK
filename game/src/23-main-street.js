@@ -22,7 +22,7 @@ function wallSign(I,text,bg,fg,x,z,w=4,y=2.5,rot=0){const t=signTex(text,bg,fg,1
 
 // ===== the six strip-mall shops (exteriors were built with the south block) =====
 const MALL=[];
-function mallShop(id,name,x,hours,hello,face){const I=interior(id,{name,kind:'biz',hours,door:{x:x+5.6,z:70.4},out:{x:x+5.6,z:71.3,h:0},face,hello});MALL.push(I);return I;}
+function mallShop(id,name,x,hours,hello,face){const I=interior(id,{name,kind:'biz',hours,door:{x:x+5.6,z:68.4},out:{x:x+5.6,z:70.3,h:0},face,hello});MALL.push(I);return I;}
 const BAKERY=mallShop('bakery','Rise & Shine Bakery',12,[6,18],'Warm. Smells like bread. Bernadette is behind the counter (T).',1);
 const DONUT=mallShop('donut','Holy Donut',20,[5,22],'Two police officers look up from their crullers. They look back down. Donna is at the counter (T).',2.2);
 const PHARM=mallShop('pharmacy','Quack’s Pharmacy',28,[8,21],'Fluorescent lights and a faint hum. Dr. Quack is at the pharmacy counter (T).',1);
@@ -75,7 +75,7 @@ const TAVERN=interior('tavern',{name:'Murphy’s Tavern',kind:'biz',hours:[11,2]
 const MURPHY=bizOwner('murphy','Murphy','Murphy · Murphy’s Tavern',{skin:0xf0c0a0,shirt:0x2f4a35,pants:0x2b2b2b,hair:0xb84a2a,beard:true,belly:.6},TAVERN,0,-4.05,0);
 
 // ===== The Lucky Duck =====
-const CASINO=interior('casino',{name:'The Lucky Duck',kind:'biz',hours:[10,4],door:{x:-36.4,z:69.4},out:{x:-36.4,z:71.2,h:0},face:1,hello:'Carpet that hides everything. Slots on the left (T). Lucky Lou deals blackjack at the table (T).'});
+const CASINO=interior('casino',{name:'The Lucky Duck',kind:'biz',hours:[10,4],door:{x:-36.4,z:67.4},out:{x:-36.4,z:70.2,h:0},face:1,hello:'Carpet that hides everything. Slots on the left (T). Lucky Lou deals blackjack at the table (T).'});
 {const I=bizRoom(CASINO,16,12,0x3a1f4a,0x6a1a2a);
  CASINO.slots=[];for(let i=0;i<4;i++){const z=-3.6+i*2;box(.8,1.6,.7,M(0xc9a03a,{metalness:.6,roughness:.35}),I.X(-7.3),.8,I.Z(z),I.bg);const sc=new THREE.MeshStandardMaterial({color:col(0x2a2a2a),emissive:col(pick([0xff4fa8,0x4fd0ff,0xf2c230])),emissiveIntensity:.7});box(.04,.45,.5,sc,I.X(-6.88),1.15,I.Z(z),I.bg);CASINO.slots.push({x:I.X(-6.4),z:I.Z(z)});}addCol(I.X(-7.75),I.X(-6.9),I.Z(-4.1),I.Z(2.9),1.7);
  box(3.2,.12,1.6,M(0x1e6b3a,{roughness:.9}),I.X(1.5),.92,I.Z(-1.5),I.bg);box(3,.86,1.4,M(0x4a2a1a),I.X(1.5),.43,I.Z(-1.5),I.bg);addCol(I.X(-.1),I.X(3.1),I.Z(-2.3),I.Z(-.7),1);
@@ -85,8 +85,8 @@ const CASINO=interior('casino',{name:'The Lucky Duck',kind:'biz',hours:[10,4],do
 const LOU=bizOwner('luckylou','Lucky Lou','Lucky Lou · The Lucky Duck',{skin:0xe0b18f,shirt:0xf4f1ea,jacket:0x7a1a2a,pants:0x111111,hair:0x3a2a1e,mustache:0x3a2a1e,hairStyle:'bald'},CASINO,1.5,-2.75,0);
 
 // ===== Feather & Torque Customs (outdoor bay) =====
-const MODB={x0:65,x1:83,z0:62.8,z1:71.2,in:false,cool:0};
-const RHONDA=bizOwner('rhonda','Rhonda','Rhonda · Feather & Torque Customs',{skin:0x8d5a3b,shirt:0x3a4a5a,pants:0x3a4a5a,hair:0x111111,cap:0xff8a1f},null,82.4,63.6,-Math.PI/2,{door:{x:74,z:66}});
+const MODB={x0:65,x1:83,z0:60.8,z1:69.2,in:false,cool:0};
+const RHONDA=bizOwner('rhonda','Rhonda','Rhonda · Feather & Torque Customs',{skin:0x8d5a3b,shirt:0x3a4a5a,pants:0x3a4a5a,hair:0x111111,cap:0xff8a1f},null,82.4,61.6,-Math.PI/2,{door:{x:74,z:64}});
 
 // ===== food carts =====
 function cartMesh(hex,umb){const g=new THREE.Group();scene.add(g);box(1.5,.85,.8,M(hex,{roughness:.5}),0,.75,0,g);box(1.56,.06,.86,M(0xd8d8d8,{metalness:.5}),0,1.2,0,g);for(const s of [-1,1])for(const t of [-1,1]){const w=cyl(.18,.18,.08,M(0x1a1a1a),s*.55,.18,t*.42,g,10);w.rotation.x=Math.PI/2;}

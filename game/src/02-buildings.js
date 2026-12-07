@@ -134,7 +134,7 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
  if(o.windows){const rows=Math.floor((h-2)/3.2),hd=off?'flat':['keystone','pediment','arch','cornice','flat'][Math.floor(R2(32)*5)];
   for(let r=0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
  // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
- const fasc=o.sign&&!o.signY&&h<8;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
+ const fasc=o.sign&&!o.signY&&h<8;/* a sign set high (signY) that reaches the cornice: no dentils or corbels, or they stick through the name */const sTop=o.sign&&o.signY?o.signY+Math.min(along*.9,o.sign.length*1.2+3)*170/1024/2:0,crowd=sTop>h-1.05;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc&&!crowd)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&!crowd&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
  if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3),sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
  return b;}
@@ -269,15 +269,15 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  BIG.push({x:41,z:99,name:'TRAILER PARK'});
  // strip mall (was self storage): six shops, doors at x+5.6 on the south road
  {const nb=BIG.length;const SH=[['RISE & SHINE','#b5651d','#fff4dc',0xf3e3c3,0xb5651d],['HOLY DONUT','#e84393','#ffffff',0xf7c6d9,0xe84393],["QUACK'S RX",'#2e8b57','#ffffff',0xe8f0ea,0x2e8b57],['SUDS CITY','#2c5fa8','#ffffff',0xcfe3f0,0x2c5fa8],['PLUME & INK','#9b59b6','#ffffff',0x4a4a52,0x9b59b6],['THE HONK HOLE','#111111','#ff4fa8',0x4a3434,0x111111]];
-  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,58,70,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});}
+  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,57,68,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});}
  // The Lucky Duck casino
- bldg(bg,-54,-32,56,69,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO'});
- for(let i=0;i<9;i++){const b=sph(.09,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(i%2?0xf2c230:0xff4fa8),emissiveIntensity:1.2}),-52+i*2.4,5.6,69.2,bg,6,4);b.castShadow=false;}
+ bldg(bg,-54,-32,56,67,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO'});
+ for(let i=0;i<9;i++){const b=sph(.09,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(i%2?0xf2c230:0xff4fa8),emissiveIntensity:1.2}),-52+i*2.4,5.6,67.2,bg,6,4);b.castShadow=false;}
  // Feather & Torque Customs: shop building with an open service bay in front
- bldg(bg,64,84,56,62.5,5,0x5a5f66,{map:TX.concrete,shop:false,sign:'FEATHER & TORQUE CUSTOMS',signBg:'#111111',signFg:'#ff8a1f',label:'MOD SHOP',signY:4.2});
- for(const x of [68.5,79.5])box(6,3.4,.1,M(0x9aa0a6,{metalness:.5,roughness:.5}),x,1.7,62.56,bg);box(19,.06,8.4,M(0x3a3c3e,{roughness:.95}),74,.04,66.9,bg,false);
- for(const x of [66.5,81.5])box(.12,.02,8,M(0xf2c230),x,.08,66.9,bg,false);for(const x of [72,76]){box(.25,1.6,.25,M(0xf2c230,{metalness:.3}),x,.8,63.3,bg);}box(4.3,.12,.5,M(0xf2c230,{metalness:.3}),74,1.55,63.3,bg);
- occupy(63,85,62,71.5);
+ bldg(bg,64,84,54,60.5,5,0x5a5f66,{map:TX.concrete,shop:false,sign:'FEATHER & TORQUE CUSTOMS',signBg:'#111111',signFg:'#ff8a1f',label:'MOD SHOP',signY:4.2});
+ for(const x of [68.5,79.5])box(6,3.4,.1,M(0x9aa0a6,{metalness:.5,roughness:.5}),x,1.7,60.56,bg);box(19,.06,8.4,M(0x3a3c3e,{roughness:.95}),74,.04,64.9,bg,false);
+ for(const x of [66.5,81.5])box(.12,.02,8,M(0xf2c230),x,.08,64.9,bg,false);for(const x of [72,76]){box(.25,1.6,.25,M(0xf2c230,{metalness:.3}),x,.8,61.3,bg);}box(4.3,.12,.5,M(0xf2c230,{metalness:.3}),74,1.55,61.3,bg);
+ occupy(63,85,60,69.4);
  // Murphy's side door (east wall), open 11 AM - 2 AM
  box(.1,2.2,1.2,M(0x2f4a35),-2.95,1.1,41.5,bg);{const t=signTex("MURPHY'S · 11 AM – 2 AM",'#1f3a2a','#f2d27a',1024,120,'900 64px Georgia, serif');const m=mesh(new THREE.PlaneGeometry(2.2,.26),new THREE.MeshStandardMaterial({map:t,emissive:col(0x3a2a10),emissiveIntensity:.4}),-2.93,2.5,41.5,bg,false);m.rotation.y=Math.PI/2;}
  BLDR.push([-13,-3,37.5,45.5,0x8a5a4a]);
@@ -292,6 +292,8 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  /* the shipping warehouse moved to the east edge, out of the river */
  bldg(bg,156,174,-72,-32,9,0x8a8f94,{map:TX.concrete,rep:6,shop:false,sign:'WESTHAVEN SHIPPING CO.',signBg:'#2b3a4a',front:'w',signY:7,label:'WAREHOUSE'});
  for(let i=0;i<3;i++)box(.12,5,4.4,M(0x6b7178),155.9,2.5,-64+i*12,bg);
+ /* Stor-Mor Self Storage (dev report 12-07): the lot south of the Shady Acres lane, where the knoll was. Claimed here so trees skip it; built in 29z8 */
+ occupy(156,179,-109,-82);BIG.push({x:167,z:-95,name:'SELF STORAGE'});
  bldg(bg,100,126,22,48,8,0x9c8a72,{map:TX.concrete,rep:6,shop:false,front:'w',sign:'COLD STORAGE',signBg:'#1d3b5a',signY:6.5,label:'COLD STORAGE'});
  // junkyard
  const jm=[0x7a3b2b,0x4a5a6a,0x6a6a3a,0x5a4a5a,0x8a6a3a];for(let i=0;i<14;i++){const x=rand(130,144),z=rand(24,68),n=1+Math.floor(Math.random()*3);if(z>32&&z<56&&x<142)continue;for(let j=0;j<n;j++){const b=box(1.8,.9,4,M(pick(jm),{roughness:.8,metalness:.3}),x+rand(-.3,.3),.45+j*.92,z+rand(-.3,.3),bg);b.rotation.y=rand(-.4,.4);}addCol(x-1.1,x+1.1,z-2.1,z+2.1,n*.92);}

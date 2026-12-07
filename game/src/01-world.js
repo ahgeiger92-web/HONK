@@ -32,7 +32,7 @@ function WL(x){return x<DAMX?RV_UP:RV_DN;}
 const ss_=(a,b,x)=>{let t=(x-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
 function rvChan(x,z){const w=WL(x),dr=Math.abs(z-rivZ(x));if(dr>=15.5)return 0;return Math.min(0,w-2+(2-w)*ss_(11,15.5,dr));}
 const BRIDGES=[];const PAVEC=[];
-{const vr=[];for(const s of RSEG)if(s[0]==='v')vr.push({c:s[1],z0:s[2]-RW/2,z1:s[3]+RW/2,w:RW/2+.9,ring:false});
+{const vr=[];for(const s of RSEG)if(s[0]==='v')vr.push({c:s[1],z0:s[2]-RW/2,z1:s[3]+RW/2,w:RW/2+2.4,ring:false});/* wide enough for the street's sidewalks, parapets outside them */
  for(const c of [-RX,RX])vr.push({c,z0:-RZ+RW/2,z1:RZ-RW/2,w:RW/2+2.4,ring:true});
  for(const r of vr){const zc=rivZ(r.c),b0=Math.max(r.z0,zc-16.5),b1=Math.min(r.z1,zc+16.5);if(b1>b0+1)BRIDGES.push({x0:r.c-r.w,x1:r.c+r.w,z0:b0,z1:b1,c:r.c,ring:r.ring});}
  const cut=(x0,x1,z0,z1)=>{for(const b of BRIDGES){if(x1<=b.x0||x0>=b.x1||z1<=b.z0||z0>=b.z1)continue;if(z0<b.z0)cut(x0,x1,z0,b.z0);if(z1>b.z1)cut(x0,x1,b.z1,z1);return;}PAVEC.push({x0,x1,z0,z1});};
@@ -83,18 +83,20 @@ function onRoad(x,z){return onRing(x,z)||onNewRoad(x,z);}
 /* sidewalks along the outer streets (RSEG): 2 m wide, right at the curb, both sides, where people walk (29l puts them 4.6 m off the
    centre line). SIDEW is the cell list (built in 02); onSide is a cheap rect test used to clear grass and trees off them. */
 const SIDEW=[];{const o=RW/2;for(const s of RSEG){for(const sd of [-1,1]){if(s[0]==='h')SIDEW.push({x0:s[2]-o,x1:s[3]+o,z0:sd<0?s[1]-o-2:s[1]+o,z1:sd<0?s[1]-o:s[1]+o+2,h:true,e:s[1]+sd*o,sd});else SIDEW.push({x0:sd<0?s[1]-o-2:s[1]+o,x1:sd<0?s[1]-o:s[1]+o+2,z0:s[2]-o,z1:s[3]+o,h:false,e:s[1]+sd*o,sd});}}}
-function sideCellOk(x,z){return !onRoad(x,z)&&!inBridge(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
+function sideCellOk(x,z){return !onRoad(x,z)&&!rvWet(x,z)&&!inRect(x,z,RX+RW/2+2.2,RZ+RW/2+2.2)&&!(typeof inAnx==='function'&&inAnx(x,z));}
 function onSide(x,z,m=0){for(const r of SIDEW)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return sideCellOk(x,z);return false;}
 function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/2,RZ+RW/2))||(inRect(x,z,RX-RW/2,RZ-RW/2)&&!inRect(x,z,RX-RW/2-2,RZ-RW/2-2));}
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
 /* knolls: gentle grassy mounds on open ground inside town (sites picked where nothing is built). They are part of the
    ground mesh and of groundY; 29z4 lifts ground clutter onto them and fences NPCs and cars off them with sloped colliders. */
-const KNOLLS=[[-48,-157,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1],[178,-94,9,1.5]];
+const KNOLLS=[[-48,-157,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1]];/* the east knoll (178,-94) became the storage lot */
 /* Terrace Row (29z4) is cut into the hills past the north edge: rows [front z, level] climb north from the town edge to `back` */
 const TERR={x0:72,x1:98,rows:[[-197,1],[-210,2],[-223,3]],back:-236,stairX:94.5,hx:81};
 const terrOut=(x,z)=>Math.hypot(Math.max(TERR.x0-x,x-TERR.x1,0),Math.max(TERR.back-z,0));
 function knollH(x,z){let h=0;for(const k of KNOLLS){const dx=x-k[0],dz=z-k[1];if(dx>k[2]||dx<-k[2]||dz>k[2]||dz<-k[2])continue;const d=Math.sqrt(dx*dx+dz*dz)/k[2];if(d<1){const c=Math.cos(d*Math.PI/2);h+=k[3]*c*c;}}return h;}
-function groundY(x,z){const kh=knollH(x,z);if(kh>0)return kh+(onWalk(x,z)?.1:0);if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onWalk(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onWalk(x,z))return .1;return 0;}
+/* sidewalks are 0.1 m slabs: the ring's (onWalk) and the outer streets' (onSide; cells left out under porches and walls are rare) */
+function onPave(x,z){return onWalk(x,z)||onSide(x,z);}
+function groundY(x,z){const kh=knollH(x,z);if(kh>0)return kh+(onPave(x,z)?.1:0);if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onPave(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onPave(x,z))return .1;return 0;}
 const HEDGES=[];const PLAT=[];
 function colTop(c,x,z){return c.top?c.top(x,z):c.h;}
 function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noStand)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1){const t=colTop(c,x,z);if(y>=t-.4&&t>g)g=t;}}for(const p of PLAT){if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1&&y>=p.y-.4&&p.y>g)g=p.y;}return g;}
@@ -265,9 +267,10 @@ function fenceLine(x0,z0,x1,z1,h=1){const len=Math.hypot(x1-x0,z1-z0),n=Math.flo
  for(let k=0;k<ns;k++){const ta=k/ns,tb=(k+1)/ns,tm=(ta+tb)/2;o.position.set(lerp(x0,x1,tm),h*.7,lerp(z0,z1,tm));o.rotation.set(0,ang,0);o.scale.set(1,1,len/ns);o.updateMatrix();rim.setMatrixAt(k,o.matrix);segs[k].push({d:R,i:k});
   const ax=lerp(x0,x1,ta),az=lerp(z0,z1,ta),bx=lerp(x0,x1,tb),bz=lerp(z0,z1,tb);addKnock(addCol(Math.min(ax,bx)-.08,Math.max(ax,bx)+.08,Math.min(az,bz)-.08,Math.max(az,bz)+.08,h),{x:lerp(x0,x1,tm),z:lerp(z0,z1,tm),inst:segs[k],what:'a picket fence',spread:true});}
  scene.add(rim);}
-fenceLine(-46,-47,30,-47);fenceLine(-46,47,-1,47);
-for(const x of [-32,-16,0,16])fenceLine(x,-46.9,x,-38);
-for(const x of [-32,-16])fenceLine(x,46.9,x,38);
+/* back-yard fences: far enough back to take in the pools (03 puts them 10.5 m behind the house), with room to walk round them */
+fenceLine(-46,-56,30,-56);fenceLine(-46,55.6,-1,55.6);
+for(const x of [-32,-16,0,16])fenceLine(x,-55.9,x,-38);
+for(const x of [-32,-16])fenceLine(x,55.5,x,38);
 const leafM=new THREE.MeshStandardMaterial({map:TX.leaves,roughness:.95,color:col(0xffffff)});
 function hedge(x0,x1,z0,z1){const w=x1-x0,d=z1-z0;const g=new THREE.BoxGeometry(w,1.05,d);scaleUV(g,w/1.5,1);const m=mesh(g,leafM,(x0+x1)/2,.52,(z0+z1)/2);
  for(let i=0;i<Math.max(2,(w*d)/1.2);i++){const r=rand(.35,.55);inst('hb',GEO.ico,leafM,rand(x0+.3,x1-.3),rand(.8,1.05),rand(z0+.2,z1-.2),rand(0,3),rand(0,3),0,r,r,r);}
