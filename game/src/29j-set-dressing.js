@@ -14,7 +14,7 @@ function sdFree(S,x0,x1,z0,z1,y0,y1){if(x0<-S.w/2-1e-3||x1>S.w/2+1e-3||z0<-S.d/2
 function sdScan(I){const w=I.w,d=I.d,nx=Math.round(w/SDC),nz=Math.round(d/SDC);const S={I,w,d,nx,nz,B:new Uint16Array(nx*nz),T:new Float32Array(nx*nz),surf:[]};
  const ox=I.X(0),oz=I.Z(0),v=new THREE.Vector3();I.bg.updateMatrixWorld(true);
  // the shell's own faces lie exactly on the room's edge, so sdRange drops them; floor (<.09) and ceiling things (>2.35) are skipped
- I.bg.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count,m=o.matrixWorld;
+ for(const m of I.mv||[])m.g.updateMatrixWorld(true);for(const root of [I.bg,...(I.mv||[]).map(m=>m.g)])root.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count,m=o.matrixWorld;
   for(let t=0;t+2<n;t+=3){let y0=99,y1=-99,x0=99,x1=-99,z0=99,z1=-99;
    for(let k=0;k<3;k++){v.fromBufferAttribute(p,ix?ix.getX(t+k):t+k).applyMatrix4(m);const x=v.x-ox,z=v.z-oz;if(v.y<y0)y0=v.y;if(v.y>y1)y1=v.y;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}
    if(y1<.09||y0>2.35)continue;sdMark(S,x0,x1,z0,z1,y0,Math.min(y1,3.2),true);}});

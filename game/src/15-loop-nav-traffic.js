@@ -117,23 +117,23 @@ function pIn(z){return inZ(z,goose.pos.x-PX,goose.pos.z-PZ);}
    A small rig: g → body (the torso; tail, wings hang off it) and g → neck → head (ears hang off the head). Each leg is a hip
    group (legs[i]; callers may still swing its rotation.x) with a lower leg group (leg.userData.lo) at the knee. critterAnim
    (15b) walks, breathes and emotes it. Parts are merged per group, so it stays a handful of draw calls. */
-function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind;
+function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind,sn=null,mk=null,bl=null;
  const grp=(par,x,y,z)=>{const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o;};
  // a leg: hip at (x,y,z), upper part u long, lower part to the ground; the paw/foot is on the lower group
  const leg=(x,y,z,r,u,mat,foot)=>{const l=grp(g,x,y,z);cyl(r,r*.92,u+.02,mat,0,-u/2,0,l,6);const lo=grp(l,0,-u,0);const d=y-u;cyl(r*.92,r*.8,d,mat,0,-d/2,0,lo,6);if(foot)foot(lo,d);l.userData.lo=lo;l.userData.len=y;legs.push(l);return l;};
- if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
-  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
+ if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);if(sp.jail){const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;}
+  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);bl=bill;if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
   const bm=M(sp.bill||0xf2b134);for(const x of [-.08,.08])leg(x,.24,0,.018,.1,bm,(lo,d)=>box(.08,.02,.1,bm,0,-d,.04,lo));
   for(const x of [-1,1]){const w=grp(body,x*.17,.06,.05);const m=sph(.15,fur,x*.03,-.02,-.08,w,10,8);m.scale.set(.35,.7,1.2);w.userData.s=x;wings.push(w);}
   tail=grp(body,0,.02,-.26);const tm=cone(.09,.16,fur,0,0,-.06,tail,6);tm.rotation.x=-Math.PI/2-.3;tm.scale.set(1,.35,1);}
- else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.02,0,body,16);rim.scale.z=1.2;
+ else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,M(0x4a5230,{roughness:.8}),0,.02,0,body,16);rim.scale.z=1.2;
   neck=grp(g,0,.24,.42);cyl(.07,.08,.2,fur,0,0,.02,neck,8).rotation.x=Math.PI/2;head=grp(neck,0,.04,.13);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
   for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]])leg(x,.16,z,.07,.07,fur);
   tail=grp(body,0,.02,-.5);cone(.04,.12,fur,0,0,-.04,tail,5).rotation.x=-Math.PI/2;}
- else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
+ else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);if(sp.jail){const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;}
   const be=sph(.15,bel,0,-.06,.05,body,10,8);be.scale.set(.9,.6,1.3*L);
-  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
-  if(sp.mask){box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
+  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
+  if(sp.mask){mk=box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
   for(const x of [-1,1]){const eg=grp(head,x*(sp.floppy?.13:.09),sp.floppy?.04:.1,-.02);const e=sp.floppy?box(.07,.14,.04,dk,0,-.06,0,eg):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,0,(sp.ear||.1)/2-.02,0,eg,6);eg.rotation.z=sp.floppy?x*.3:-.25*x;eg.userData.s=x;eg.userData.z0=eg.rotation.z;ears.push(eg);}
   const lc=sp.legC?M(sp.legC):fur,paw=(lo,d)=>{const p=sph(.045,lc,0,-d+.02,.02,lo,6,5);p.scale.set(1,.55,1.3);};
   for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]])leg(x,.24,z,.04,.12,lc,paw);
@@ -143,10 +143,54 @@ function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95})
   else if(sp.tail==='thin'){const t=cyl(.02,.016,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.08,tail,5);t.rotation.x=1.3;const u=cyl(.016,.012,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.06,t2,5);u.rotation.x=1.3;}
   else if(sp.tail==='curly'){mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.06,-.03,tail);}
   else if(sp.tail==='stub'){sph(.05,fur,0,.04,0,tail,6,6);}}
+ const spn0=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
+ critterDetail(spn0,sp,{g,body,head,neck,tail,legs,ears,wings,fur,bel,dk,sn,mk,bl,kind});
  for(const o of [body,head,tail,tail&&tail.userData.t2,...ears,...wings,neck,...legs,...legs.map(l=>l.userData.lo)])if(o)mergeKids(o);
  const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
  const spn=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
  const m={g,legs,head,band,body,neck,tail,ears,wings,kind,sp,spn,ph:Math.random()*6,seed:Math.random()};m.rest={neck:neck.position.clone(),body:body.position.clone()};CRITS.add(m);return m;}
+/* what makes each animal look like its animal, on top of the shared rig (one body, one head, four legs or two):
+   horns, patches, snouts that aren't cones, stripes where a mask was wrong, tails that are paddles, faces that are discs */
+function critterDetail(nm,sp,R){const {body,head,neck,tail,legs,ears,fur,bel,dk,sn,mk,bl}=R,t2=tail&&tail.userData.t2,L=sp.long||1;
+ const mat=c=>M(c,{roughness:.85}),cream=mat(0xe8dcc0),pink=mat(0xf0a8a8),white=mat(0xf6f4ee),black=mat(0x151515),red=mat(0xc8302a);
+ const drop=o=>{if(o&&o.parent)o.parent.remove(o);};const flat=(r,m,x,y,z,par,sx,sy,sz)=>{const o=sph(r,m,x,y,z,par,10,8);o.scale.set(sx,sy,sz);return o;};
+ const horn=(x,c,len,out,back)=>{const h=cone(.03,len,mat(c),x,.12,-.01,head,6);h.rotation.set(-back,0,-Math.sign(x)*out);h.position.y+=len/2*.8;return h;};
+ switch(nm){
+  case 'cow':{drop(mk);drop(sn);box(.2,.12,.1,pink,0,-.05,.17,head);for(const x of [-.04,.04])sph(.014,black,x,-.04,.225,head,5,4);
+   horn(-.09,0xe8dcc0,.09,.9,.1);horn(.09,0xe8dcc0,.09,.9,.1);
+   for(const [x,y,z,r] of [[.16,.06,.1,.09],[-.17,.02,-.12,.1],[.12,.12,-.2,.08],[-.1,.14,.16,.07],[.05,-.02,-.3,.07]])flat(r,black,x,y,z*L,body,.45,.9,1.2);
+   flat(.08,pink,0,-.17,-.16*L,body,1,.7,1);for(const [x,z] of [[-.03,-.13],[.03,-.13],[-.03,-.19],[.03,-.19]])cyl(.011,.011,.05,pink,x,-.22,z*L,body,5);
+   flat(.06,black,0,.06,.05,head,1.4,.9,1);break;}
+  case 'deer':{flat(.05,white,0,.05,-.02,tail,1,1.2,.8);const ant=mat(0x8a7454);for(const x of [-1,1]){const a=cyl(.012,.016,.18,ant,x*.06,.2,-.02,head,5);a.rotation.z=-x*.35;
+    const b=cyl(.01,.012,.1,ant,x*.13,.3,.0,head,5);b.rotation.set(.5,0,-x*.9);const c=cyl(.01,.012,.09,ant,x*.1,.29,-.04,head,5);c.rotation.set(-.4,0,x*.2);}
+   flat(.06,white,0,-.08,.05,head,1,.6,1.3);break;}
+  case 'goat':{horn(-.06,0x9a8a70,.13,.25,.9);horn(.06,0x9a8a70,.13,.25,.9);const bd=cone(.03,.1,mat(0xd8d2c4),0,-.13,.15,head,6);bd.rotation.x=Math.PI;break;}
+  case 'pig':{drop(sn);const d=cyl(.07,.075,.07,pink,0,-.03,.17,head,12);d.rotation.x=Math.PI/2;for(const x of [-.025,.025])sph(.014,mat(0x8a4a4a),x,-.03,.205,head,5,4);break;}
+  case 'bulldog':{for(const x of [-1,1])flat(.06,fur,x*.06,-.08,.13,head,1,1,.9);for(const x of [-.03,.03])box(.015,.03,.01,white,x,-.06,.19,head);
+   const c=mesh(new THREE.TorusGeometry(.11,.02,5,14),red,0,-.02,.02,neck,false);c.rotation.x=Math.PI/2+.4;sph(.022,mat(0xf2c230),0,-.07,.12,neck,6,5);break;}
+  case 'cat':{for(const x of [-1,1])for(const a of [-.15,0,.15]){const w=box(.12,.004,.004,mat(0xf4f4f0),x*.09,-.04+a*.15,.16,head);w.rotation.z=x*a;}sph(.018,pink,0,-.01,.2,head,6,5);break;}
+  case 'fox':{if(t2)flat(.07,white,0,.34,-.08,t2,1,1.3,1);flat(.08,white,0,-.07,.08,head,1.2,.6,1.2);for(const e of ears)sph(.03,black,0,.1,0,e,6,5);break;}
+  case 'rabbit':{drop(sn);sph(.02,pink,0,-.01,.15,head,6,5);if(tail)flat(.07,white,0,.05,-.02,tail,1,1,1);for(const x of [-.02,.02])box(.016,.035,.008,white,x,-.06,.13,head);break;}
+  case 'skunk':{drop(mk);box(.07,.02,.62*L,white,0,.2,-.02,body);box(.05,.02,.2,white,0,.12,.02,head).rotation.x=-.5;if(t2)flat(.05,white,0,.18,0,t2,.6,1.7,.6);break;}
+  case 'beaver':{if(tail){tail.clear();const p=box(.17,.035,.3,mat(0x3a2a1e),0,-.12,-.12,tail);p.rotation.x=.35;}for(const x of [-.018,.018])box(.03,.05,.01,mat(0xf0e0a0),x,-.09,.2,head);
+   for(const e of ears)e.scale.set(1,.5,1);break;}
+  case 'frog':{for(const e of ears)e.visible=false;if(tail)tail.visible=false;drop(sn);
+   for(const x of [-1,1]){sph(.06,fur,x*.08,.1,.06,head,10,8);sph(.035,mat(0xf2e070),x*.09,.12,.1,head,8,6);sph(.022,black,x*.095,.125,.125,head,6,5);}
+   box(.2,.006,.01,mat(0x2a4a20),0,-.04,.14,head);flat(.15,bel,0,-.05,.04,head,1.15,.5,1);break;}
+  case 'raccoon':{for(const x of [-1,1])flat(.035,white,x*.06,.08,.12,head,1.3,.6,.6);break;}
+  case 'rat':case 'possum':{for(const e of ears)e.scale.set(1.3,.7,1.3);break;}
+  case 'duck':{if(bl){bl.scale.set(1.5,.55,1.1);bl.position.y=-.035;}const r=mesh(new THREE.TorusGeometry(.065,.014,5,12),white,0,0,0,neck,false);r.rotation.x=Math.PI/2;r.position.y=.02;
+   flat(.17,mat(0x7a4a2a),0,.0,.17,body,.95,.85,.7);const c=cone(.04,.09,mat(0x1a1a1a),0,.1,-.08,tail,6);c.rotation.x=-.4;break;}
+  case 'chicken':{for(let i=0;i<3;i++)sph(.03,red,0,.1+(i===1?.02:0),.02-i*.035,head,6,5);flat(.03,red,0,-.08,.1,head,.6,1.3,.6);
+   for(let i=0;i<4;i++){const f=cone(.05,.2,fur,0,.06+i*.02,-.06,tail,5);f.rotation.x=-.6-i*.25;}break;}
+  case 'owl':{if(bl){bl.scale.set(.6,.9,.45);bl.position.z=.12;}const d=mesh(new THREE.CircleGeometry(.11,16),mat(0xd8c8a8),0,.01,.105,head,false);
+   for(const x of [-1,1]){mesh(new THREE.CircleGeometry(.045,14),mat(0xf2c230),x*.05,.03,.112,head,false);mesh(new THREE.CircleGeometry(.024,10),black,x*.05,.03,.114,head,false);const tuft=cone(.03,.09,fur,x*.08,.13,-.01,head,5);tuft.rotation.z=-x*.3;}
+   head.scale.set(1.25,1.15,1.1);break;}
+  case 'penguin':{flat(.2,white,0,-.02,.08,body,.75,.9,.6);mesh(new THREE.CircleGeometry(.06,12),white,.0,-.0,.12,head,false);break;}
+  case 'pigeon':{const r=mesh(new THREE.TorusGeometry(.075,.025,6,12),mat(0x4a8a7a),0,0,0,neck,false);r.rotation.x=Math.PI/2;r.position.y=.0;break;}
+  case 'bat':{if(bl)bl.scale.set(.5,.6,.4);for(const x of [-1,1]){const e=cone(.035,.12,fur,x*.06,.13,0,head,5);e.rotation.z=-x*.25;}for(const x of [-.02,.02])box(.008,.025,.008,white,x,-.06,.12,head);break;}
+  case 'parrot':{for(let i=0;i<3;i++){const f=box(.05,.012,.34,i===1?mat(sp.headC||0xe74c3c):fur,(i-1)*.035,-.02-i*.01,-.18,tail);f.rotation.x=.55;}break;}
+ }}
 function mergeKids(grp){const by=new Map();const kids=grp.children.filter(o=>o.isMesh);for(const o of kids){o.updateMatrix();let g=o.geometry.clone();g.applyMatrix4(o.matrix);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[]});by.get(k).geos.push(g);grp.remove(o);}
  for(const {mat,geos} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}

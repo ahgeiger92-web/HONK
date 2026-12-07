@@ -68,7 +68,8 @@ function furnRaw(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.G
   case 'perch':{cyl(.04,.04,1.4,M(0x6a4a3a),0,.7,0,g,6);box(.6,.05,.05,M(0x6a4a3a),0,1.4,0,g);cw=.2;cd=.2;ch=1.4;break;}
   case 'cases':{box(2.6,.9,.7,M(0x4a3a2a),0,.45,0,g);box(2.6,.3,.7,new THREE.MeshStandardMaterial({color:col(0xbfd9e6),transparent:true,opacity:.35,roughness:.05}),0,1.05,0,g);for(let i=0;i<5;i++)sph(.06,M(pick([0xd4a62a,0xc0c0c0,0xc0392b])),-1+i*.5,.95,0,g,8,6);cw=2.6;cd=.7;ch=1.2;break;}
   case 'safe':{box(.9,1,.8,M(0x3a4048,{metalness:.7,roughness:.4}),0,.5,0,g);cyl(.12,.12,.04,M(0xc0c0c0,{metalness:.9}),0,.6,.42,g,16).rotation.x=Math.PI/2;cw=.9;cd=.8;ch=1;break;}}
- if(ch>.2){const c=Math.cos(rot),s=Math.sin(rot);const hw=Math.abs(cw/2*c)+Math.abs(cd/2*s),hd=Math.abs(cw/2*s)+Math.abs(cd/2*c);addCol(X(x)-hw,X(x)+hw,Z(z)-hd,Z(z)+hd,ch);}return g;}
+ let fcol=null;if(ch>.2){const c=Math.cos(rot),s=Math.sin(rot);const hw=Math.abs(cw/2*c)+Math.abs(cd/2*s),hd=Math.abs(cw/2*s)+Math.abs(cd/2*c);fcol=addCol(X(x)-hw,X(x)+hw,Z(z)-hd,Z(z)+hd,ch);}
+ if(I.mvOn){g.userData.mv=true;(I.mv=I.mv||[]).push({g,kind,col:fcol,x,z,rot});}/* a home's own furniture stays a separate piece, so you can move it (29zd) */return g;}
 function loot(I,kind,name,x,y,z){const o=addObj(kind,name,I.X(x),y,I.Z(z),'none',{loot:true});I.objs.push(o);return o;}
 // --- the stores ---
 const PAWN=interior('pawn',{name:'Pawn & Loan',kind:'shop',door:{x:60,z:-30.4},out:{x:60,z:-28.6,h:0}});
@@ -147,7 +148,7 @@ const REI={};
 for(const L of LISTINGS){const door=L.door||{x:L.cx+L.face*1,z:L.cz+L.face*4.05};const out=L.out||{x:L.cx+L.face*1,z:L.cz+L.face*5.6,h:L.face>0?0:Math.PI};
  const I=interior('home_'+L.id,{name:L.name,kind:'home',door,out,listing:L,face:L.face||1});REI[L.id]=I;
  const parts=L.id==='fixer'?[[2,2.3,-5.5,1.2]]:L.id==='cottage'?[[2.4,2.7,-6,0],[4,7.5,2.6,2.9]]:L.id==='colonial'?[[2.8,3.1,-7,-.6],[2.8,3.1,1.6,7],[4.6,9.5,3.4,3.7],[-9.5,-5.6,-3,-2.7]]:L.id==='loft'?[[7.2,9,.3,.6]]:L.id==='penthouse'?[[10,12,-.6,-.3],[4.5,4.8,-8,-3.6]]:[];
- buildRoom(I,L.w,L.d,L.wall,L.fl,parts);homeFurn(I,L);
+ buildRoom(I,L.w,L.d,L.wall,L.fl,parts);I.mvOn=true;homeFurn(I,L);I.mvOn=false;
  // the living room is where catalog furniture lands: its layout spans x −8.3…0, z −3.6…4.3 around FO
  I.fo={x:I.X(L.id==='penthouse'?0:L.id==='colonial'?1.2:L.id==='loft'?.8:.9),z:I.Z(L.id==='penthouse'?.8:.2)};
  mergeStatic(I.bg);

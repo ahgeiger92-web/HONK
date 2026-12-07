@@ -5,7 +5,7 @@ const POND={x:-6,z:-.6,rx:10,rz:6.5};/* the old town pond is gone: POND now name
 const LAKE={x:-100,z:-166,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
 const TRAIL=[[-38,-124.5],[-42,-131],[-50,-137],[-62,-142],[-79.5,-147]];{const a0=Math.atan2((-147+166)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-166+Math.sin(a)*22]);}}
 function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
-const PLX=[[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
+const PLX=[[-175,-145,-194,-136],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
 const NEST={x:-25,z:16.5};/* on the south bank inside the ring, clear of the river */
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];

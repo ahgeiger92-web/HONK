@@ -209,7 +209,7 @@ const POND={x:-6,z:-.6,rx:10,rz:6.5};/* the old town pond is gone: POND now name
 const LAKE={x:-100,z:-166,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
 const TRAIL=[[-38,-124.5],[-42,-131],[-50,-137],[-62,-142],[-79.5,-147]];{const a0=Math.atan2((-147+166)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-166+Math.sin(a)*22]);}}
 function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
-const PLX=[[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
+const PLX=[[-175,-145,-194,-136],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-178,-160]];
 const NEST={x:-25,z:16.5};/* on the south bank inside the ring, clear of the river */
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];
@@ -685,13 +685,14 @@ box(1,.05,.5,M(0x8b5a2b),-36.4,.78,33.6);for(const s of [-1,1])box(.05,.78,.45,M
  const ht=signTex('HOA MEETING · 7 PM','#ffffff','#1b3a5c',1024,150,'800 70px Inter, Arial');const hs=mesh(new THREE.PlaneGeometry(1.6,.24),new THREE.MeshStandardMaterial({map:ht,roughness:.6}),-4,.62,-19.19,scene,false);
 }
 /* ---------- greater Westhaven: districts ---------- */
-function mergeStatic(grp){grp.updateMatrixWorld(true);const by=new Map();
- grp.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv){g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
+function mergeStatic(grp){grp.updateMatrixWorld(true);const by=new Map();const keep=[];grp.traverse(o=>{if(o.userData&&o.userData.mv)keep.push(o);});const kept=o=>{for(let p=o;p&&p!==grp;p=p.parent)if(p.userData&&p.userData.mv)return true;return false;};
+ grp.traverse(o=>{if(!o.isMesh||keep.length&&kept(o))return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv){g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
   const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[],cast:o.castShadow});by.get(k).geos.push(g);});
  const out=[];for(const {mat,geos,cast} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
   for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
   const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);out.push(m);}
+ for(const o of keep)scene.attach(o);/* movable pieces (a home's own furniture) stay whole, in the scene */
  grp.parent&&grp.parent.remove(grp);return out;}
 const proxyM=new THREE.MeshBasicMaterial({visible:false});
 function proxy(x0,x1,z0,z1,h){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,h,z1-z0),proxyM);m.position.set((x0+x1)/2,h/2,(z0+z1)/2);m.updateMatrixWorld();scene.add(m);blockers.push(m);return m;}
@@ -3811,23 +3812,23 @@ function pIn(z){return inZ(z,goose.pos.x-PX,goose.pos.z-PZ);}
    A small rig: g → body (the torso; tail, wings hang off it) and g → neck → head (ears hang off the head). Each leg is a hip
    group (legs[i]; callers may still swing its rotation.x) with a lower leg group (leg.userData.lo) at the knee. critterAnim
    (15b) walks, breathes and emotes it. Parts are merged per group, so it stays a handful of draw calls. */
-function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind;
+function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95}),bel=M(sp.belly||sp.c,{roughness:.95}),dk=M(sp.dark||0x1a1a1a,{roughness:.9}),or=M(0xf07a1a,{roughness:.8});const s=sp.s||1;const legs=[],ears=[],wings=[];let head,body,neck,tail=null,kind,sn=null,mk=null,bl=null;
  const grp=(par,x,y,z)=>{const o=new THREE.Group();o.position.set(x,y,z);par.add(o);return o;};
  // a leg: hip at (x,y,z), upper part u long, lower part to the ground; the paw/foot is on the lower group
  const leg=(x,y,z,r,u,mat,foot)=>{const l=grp(g,x,y,z);cyl(r,r*.92,u+.02,mat,0,-u/2,0,l,6);const lo=grp(l,0,-u,0);const d=y-u;cyl(r*.92,r*.8,d,mat,0,-d/2,0,lo,6);if(foot)foot(lo,d);l.userData.lo=lo;l.userData.len=y;legs.push(l);return l;};
- if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;
-  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
+ if(sp.bird){kind='bird';body=grp(g,0,.42,0);const b=sph(.24,fur,0,0,0,body,14,10);b.scale.set(.85,.8,1.25);if(sp.jail){const jb=cyl(.235,.235,.14,or,0,0,0,body,14);jb.scale.set(.9,1,1.3);jb.rotation.x=Math.PI/2;}
+  neck=grp(g,0,.62,.14);head=grp(neck,0,.16,.04);cyl(.06,.08,.3,fur,0,-.14,-.02,head,8);sph(.12,sp.headC?M(sp.headC,{roughness:.6}):fur,0,0,0,head,12,10);const bill=box(.09,.05,.17,M(sp.bill||0xf2b134),0,-.02,.13,head);bl=bill;if(sp.hook){bill.scale.set(1,1.6,.8);}sph(.02,dk,.07,.03,.06,head,6,6);sph(.02,dk,-.07,.03,.06,head,6,6);
   const bm=M(sp.bill||0xf2b134);for(const x of [-.08,.08])leg(x,.24,0,.018,.1,bm,(lo,d)=>box(.08,.02,.1,bm,0,-d,.04,lo));
   for(const x of [-1,1]){const w=grp(body,x*.17,.06,.05);const m=sph(.15,fur,x*.03,-.02,-.08,w,10,8);m.scale.set(.35,.7,1.2);w.userData.s=x;wings.push(w);}
   tail=grp(body,0,.02,-.26);const tm=cone(.09,.16,fur,0,0,-.06,tail,6);tm.rotation.x=-Math.PI/2-.3;tm.scale.set(1,.35,1);}
- else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,or,0,.02,0,body,16);rim.scale.z=1.2;
+ else if(sp.shell){kind='shell';body=grp(g,0,.18,0);const sh=mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),M(0x5a6b3a,{roughness:.7}),0,0,0,body);sh.scale.set(1,.75,1.2);const rim=cyl(.43,.43,.08,M(0x4a5230,{roughness:.8}),0,.02,0,body,16);rim.scale.z=1.2;
   neck=grp(g,0,.24,.42);cyl(.07,.08,.2,fur,0,0,.02,neck,8).rotation.x=Math.PI/2;head=grp(neck,0,.04,.13);sph(.12,fur,0,0,0,head,10,8);sph(.02,dk,.06,.04,.09,head,6,6);sph(.02,dk,-.06,.04,.09,head,6,6);
   for(const [x,z] of [[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]])leg(x,.16,z,.07,.07,fur);
   tail=grp(body,0,.02,-.5);cone(.04,.12,fur,0,0,-.04,tail,5).rotation.x=-Math.PI/2;}
- else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;
+ else{kind='quad';const L=sp.long||1;body=grp(g,0,.36,0);const b=sph(.22,fur,0,0,0,body,14,10);b.scale.set(sp.wide||.9,.85,1.35*L);if(sp.jail){const jb=cyl(.2,.2,.2*L,or,0,0,-.02,body,14);jb.scale.set((sp.wide||.9)*1.05,1,.95);jb.rotation.x=Math.PI/2;}
   const be=sph(.15,bel,0,-.06,.05,body,10,8);be.scale.set(.9,.6,1.3*L);
-  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);const sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
-  if(sp.mask){box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
+  neck=grp(g,0,.42,.3*L-.04);head=grp(neck,0,.08,.1);sph(.15,fur,0,0,0,head,12,10);sn=cone(.08,sp.snout||.16,M(sp.snoutC||sp.c),0,-.03,.15,head,8);sn.rotation.x=Math.PI/2;sph(.025,dk,0,-.03,.15+(sp.snout||.16)/2,head,6,6);
+  if(sp.mask){mk=box(.27,.07,.05,M(sp.mask),0,.03,.12,head);}for(const x of [-.06,.06])sph(.022,M(0x0d0d0d),x,.04,.13,head,6,6);
   for(const x of [-1,1]){const eg=grp(head,x*(sp.floppy?.13:.09),sp.floppy?.04:.1,-.02);const e=sp.floppy?box(.07,.14,.04,dk,0,-.06,0,eg):cone(.05,sp.ear||.1,sp.earC?M(sp.earC):fur,0,(sp.ear||.1)/2-.02,0,eg,6);eg.rotation.z=sp.floppy?x*.3:-.25*x;eg.userData.s=x;eg.userData.z0=eg.rotation.z;ears.push(eg);}
   const lc=sp.legC?M(sp.legC):fur,paw=(lo,d)=>{const p=sph(.045,lc,0,-d+.02,.02,lo,6,5);p.scale.set(1,.55,1.3);};
   for(const [x,z] of [[-.12,.18*L],[.12,.18*L],[-.12,-.18*L],[.12,-.18*L]])leg(x,.24,z,.04,.12,lc,paw);
@@ -3837,10 +3838,54 @@ function critter(sp){const g=new THREE.Group();const fur=M(sp.c,{roughness:.95})
   else if(sp.tail==='thin'){const t=cyl(.02,.016,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.08,tail,5);t.rotation.x=1.3;const u=cyl(.016,.012,.2,M(sp.tailC||0xe8b0b0),0,-.02,-.06,t2,5);u.rotation.x=1.3;}
   else if(sp.tail==='curly'){mesh(new THREE.TorusGeometry(.05,.015,5,10,4.5),fur,0,.06,-.03,tail);}
   else if(sp.tail==='stub'){sph(.05,fur,0,.04,0,tail,6,6);}}
+ const spn0=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
+ critterDetail(spn0,sp,{g,body,head,neck,tail,legs,ears,wings,fur,bel,dk,sn,mk,bl,kind});
  for(const o of [body,head,tail,tail&&tail.userData.t2,...ears,...wings,neck,...legs,...legs.map(l=>l.userData.lo)])if(o)mergeKids(o);
  const band=new THREE.Group();head.add(band);band.visible=false;g.scale.setScalar(s);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
  const spn=sp.name||Object.keys(SPEC).find(k=>SPEC[k]===sp)||Object.keys(SPEC).find(k=>SPEC[k].c===sp.c&&!!SPEC[k].bird===!!sp.bird)||'';
  const m={g,legs,head,band,body,neck,tail,ears,wings,kind,sp,spn,ph:Math.random()*6,seed:Math.random()};m.rest={neck:neck.position.clone(),body:body.position.clone()};CRITS.add(m);return m;}
+/* what makes each animal look like its animal, on top of the shared rig (one body, one head, four legs or two):
+   horns, patches, snouts that aren't cones, stripes where a mask was wrong, tails that are paddles, faces that are discs */
+function critterDetail(nm,sp,R){const {body,head,neck,tail,legs,ears,fur,bel,dk,sn,mk,bl}=R,t2=tail&&tail.userData.t2,L=sp.long||1;
+ const mat=c=>M(c,{roughness:.85}),cream=mat(0xe8dcc0),pink=mat(0xf0a8a8),white=mat(0xf6f4ee),black=mat(0x151515),red=mat(0xc8302a);
+ const drop=o=>{if(o&&o.parent)o.parent.remove(o);};const flat=(r,m,x,y,z,par,sx,sy,sz)=>{const o=sph(r,m,x,y,z,par,10,8);o.scale.set(sx,sy,sz);return o;};
+ const horn=(x,c,len,out,back)=>{const h=cone(.03,len,mat(c),x,.12,-.01,head,6);h.rotation.set(-back,0,-Math.sign(x)*out);h.position.y+=len/2*.8;return h;};
+ switch(nm){
+  case 'cow':{drop(mk);drop(sn);box(.2,.12,.1,pink,0,-.05,.17,head);for(const x of [-.04,.04])sph(.014,black,x,-.04,.225,head,5,4);
+   horn(-.09,0xe8dcc0,.09,.9,.1);horn(.09,0xe8dcc0,.09,.9,.1);
+   for(const [x,y,z,r] of [[.16,.06,.1,.09],[-.17,.02,-.12,.1],[.12,.12,-.2,.08],[-.1,.14,.16,.07],[.05,-.02,-.3,.07]])flat(r,black,x,y,z*L,body,.45,.9,1.2);
+   flat(.08,pink,0,-.17,-.16*L,body,1,.7,1);for(const [x,z] of [[-.03,-.13],[.03,-.13],[-.03,-.19],[.03,-.19]])cyl(.011,.011,.05,pink,x,-.22,z*L,body,5);
+   flat(.06,black,0,.06,.05,head,1.4,.9,1);break;}
+  case 'deer':{flat(.05,white,0,.05,-.02,tail,1,1.2,.8);const ant=mat(0x8a7454);for(const x of [-1,1]){const a=cyl(.012,.016,.18,ant,x*.06,.2,-.02,head,5);a.rotation.z=-x*.35;
+    const b=cyl(.01,.012,.1,ant,x*.13,.3,.0,head,5);b.rotation.set(.5,0,-x*.9);const c=cyl(.01,.012,.09,ant,x*.1,.29,-.04,head,5);c.rotation.set(-.4,0,x*.2);}
+   flat(.06,white,0,-.08,.05,head,1,.6,1.3);break;}
+  case 'goat':{horn(-.06,0x9a8a70,.13,.25,.9);horn(.06,0x9a8a70,.13,.25,.9);const bd=cone(.03,.1,mat(0xd8d2c4),0,-.13,.15,head,6);bd.rotation.x=Math.PI;break;}
+  case 'pig':{drop(sn);const d=cyl(.07,.075,.07,pink,0,-.03,.17,head,12);d.rotation.x=Math.PI/2;for(const x of [-.025,.025])sph(.014,mat(0x8a4a4a),x,-.03,.205,head,5,4);break;}
+  case 'bulldog':{for(const x of [-1,1])flat(.06,fur,x*.06,-.08,.13,head,1,1,.9);for(const x of [-.03,.03])box(.015,.03,.01,white,x,-.06,.19,head);
+   const c=mesh(new THREE.TorusGeometry(.11,.02,5,14),red,0,-.02,.02,neck,false);c.rotation.x=Math.PI/2+.4;sph(.022,mat(0xf2c230),0,-.07,.12,neck,6,5);break;}
+  case 'cat':{for(const x of [-1,1])for(const a of [-.15,0,.15]){const w=box(.12,.004,.004,mat(0xf4f4f0),x*.09,-.04+a*.15,.16,head);w.rotation.z=x*a;}sph(.018,pink,0,-.01,.2,head,6,5);break;}
+  case 'fox':{if(t2)flat(.07,white,0,.34,-.08,t2,1,1.3,1);flat(.08,white,0,-.07,.08,head,1.2,.6,1.2);for(const e of ears)sph(.03,black,0,.1,0,e,6,5);break;}
+  case 'rabbit':{drop(sn);sph(.02,pink,0,-.01,.15,head,6,5);if(tail)flat(.07,white,0,.05,-.02,tail,1,1,1);for(const x of [-.02,.02])box(.016,.035,.008,white,x,-.06,.13,head);break;}
+  case 'skunk':{drop(mk);box(.07,.02,.62*L,white,0,.2,-.02,body);box(.05,.02,.2,white,0,.12,.02,head).rotation.x=-.5;if(t2)flat(.05,white,0,.18,0,t2,.6,1.7,.6);break;}
+  case 'beaver':{if(tail){tail.clear();const p=box(.17,.035,.3,mat(0x3a2a1e),0,-.12,-.12,tail);p.rotation.x=.35;}for(const x of [-.018,.018])box(.03,.05,.01,mat(0xf0e0a0),x,-.09,.2,head);
+   for(const e of ears)e.scale.set(1,.5,1);break;}
+  case 'frog':{for(const e of ears)e.visible=false;if(tail)tail.visible=false;drop(sn);
+   for(const x of [-1,1]){sph(.06,fur,x*.08,.1,.06,head,10,8);sph(.035,mat(0xf2e070),x*.09,.12,.1,head,8,6);sph(.022,black,x*.095,.125,.125,head,6,5);}
+   box(.2,.006,.01,mat(0x2a4a20),0,-.04,.14,head);flat(.15,bel,0,-.05,.04,head,1.15,.5,1);break;}
+  case 'raccoon':{for(const x of [-1,1])flat(.035,white,x*.06,.08,.12,head,1.3,.6,.6);break;}
+  case 'rat':case 'possum':{for(const e of ears)e.scale.set(1.3,.7,1.3);break;}
+  case 'duck':{if(bl){bl.scale.set(1.5,.55,1.1);bl.position.y=-.035;}const r=mesh(new THREE.TorusGeometry(.065,.014,5,12),white,0,0,0,neck,false);r.rotation.x=Math.PI/2;r.position.y=.02;
+   flat(.17,mat(0x7a4a2a),0,.0,.17,body,.95,.85,.7);const c=cone(.04,.09,mat(0x1a1a1a),0,.1,-.08,tail,6);c.rotation.x=-.4;break;}
+  case 'chicken':{for(let i=0;i<3;i++)sph(.03,red,0,.1+(i===1?.02:0),.02-i*.035,head,6,5);flat(.03,red,0,-.08,.1,head,.6,1.3,.6);
+   for(let i=0;i<4;i++){const f=cone(.05,.2,fur,0,.06+i*.02,-.06,tail,5);f.rotation.x=-.6-i*.25;}break;}
+  case 'owl':{if(bl){bl.scale.set(.6,.9,.45);bl.position.z=.12;}const d=mesh(new THREE.CircleGeometry(.11,16),mat(0xd8c8a8),0,.01,.105,head,false);
+   for(const x of [-1,1]){mesh(new THREE.CircleGeometry(.045,14),mat(0xf2c230),x*.05,.03,.112,head,false);mesh(new THREE.CircleGeometry(.024,10),black,x*.05,.03,.114,head,false);const tuft=cone(.03,.09,fur,x*.08,.13,-.01,head,5);tuft.rotation.z=-x*.3;}
+   head.scale.set(1.25,1.15,1.1);break;}
+  case 'penguin':{flat(.2,white,0,-.02,.08,body,.75,.9,.6);mesh(new THREE.CircleGeometry(.06,12),white,.0,-.0,.12,head,false);break;}
+  case 'pigeon':{const r=mesh(new THREE.TorusGeometry(.075,.025,6,12),mat(0x4a8a7a),0,0,0,neck,false);r.rotation.x=Math.PI/2;r.position.y=.0;break;}
+  case 'bat':{if(bl)bl.scale.set(.5,.6,.4);for(const x of [-1,1]){const e=cone(.035,.12,fur,x*.06,.13,0,head,5);e.rotation.z=-x*.25;}for(const x of [-.02,.02])box(.008,.025,.008,white,x,-.06,.12,head);break;}
+  case 'parrot':{for(let i=0;i<3;i++){const f=box(.05,.012,.34,i===1?mat(sp.headC||0xe74c3c):fur,(i-1)*.035,-.02-i*.01,-.18,tail);f.rotation.x=.55;}break;}
+ }}
 function mergeKids(grp){const by=new Map();const kids=grp.children.filter(o=>o.isMesh);for(const o of kids){o.updateMatrix();let g=o.geometry.clone();g.applyMatrix4(o.matrix);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[]});by.get(k).geos.push(g);grp.remove(o);}
  for(const {mat,geos} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;grp.add(m);}}
@@ -4020,7 +4065,7 @@ const PMARK={};function pMark(a,ch,colr){const t=ctex(64,64,(g)=>{g.fillStyle=co
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(.42,.42,1);s.renderOrder=5;scene.add(s);PMARK[a.id]={s,a};}
 function pMarkUpdate(){for(const k in PMARK){const m=PMARK[k],a=m.a;const d=dist(a.pos,goose.pos);m.s.visible=!!G.prison&&d<40;if(m.s.visible){m.s.position.set(a.pos.x,(a.mesh?a.mesh.g.scale.y:1)*1.25+.25+Math.sin(G.t*2.5)*.04,a.pos.z);const k2=clamp(d/14,.8,2.2);m.s.scale.set(.42*k2,.42*k2,1);}}}
 function pActor(o){const a=Object.assign({pos:pp(o.at[0],o.at[1]),rot:rand(0,6),spd:0,sayCD:0,bubbleT:0,h2:o.guard?1.9:1.1,path:[],wait:0,state:'idle',t:0},o);
- if(o.guard){a.h=makeHuman(o.look);a.h.g.position.copy(a.pos);}else{a.mesh=critter(o.role?SPEC[o.sp]:specVary(SPEC[o.sp],o.sp));scene.add(a.mesh.g);a.mesh.g.position.copy(a.pos);if(o.gang)setBandana(a,GANGS[o.gang].col);if(!o.role&&!o.leader)inmateAcc(a,o.sp);a.pace=o.role?1:rand(.75,1.3);
+ if(o.guard){a.h=makeHuman(o.look);a.h.g.position.copy(a.pos);}else{a.mesh=critter(Object.assign({},o.role?SPEC[o.sp]:specVary(SPEC[o.sp],o.sp),{jail:true,name:o.sp}));/* the orange jumpsuit is a prison thing */scene.add(a.mesh.g);a.mesh.g.position.copy(a.pos);if(o.gang)setBandana(a,GANGS[o.gang].col);if(!o.role&&!o.leader)inmateAcc(a,o.sp);a.pace=o.role?1:rand(.75,1.3);
   a.fav={rec:[rand(2,36),rand(2,36)],free:[rand(-50,-18),rand(-37,-17)]};}
  a.vkey=o.vkey||(o.guard?'grunt_m':null);a.vrate=o.vrate||1;a.voice=o.voice||(o.guard?120:260);PR.actors.push(a);(o.guard?PR.guards:PR.inmates).push(a);return a;}
 function buildPrisonCast(){const C=i=>[CELLS[i].x,CELLS[i].z];
@@ -4435,7 +4480,8 @@ function furnRaw(I,kind,x,z,rot=0){const bg=I.bg,X=I.X,Z=I.Z;const g=new THREE.G
   case 'perch':{cyl(.04,.04,1.4,M(0x6a4a3a),0,.7,0,g,6);box(.6,.05,.05,M(0x6a4a3a),0,1.4,0,g);cw=.2;cd=.2;ch=1.4;break;}
   case 'cases':{box(2.6,.9,.7,M(0x4a3a2a),0,.45,0,g);box(2.6,.3,.7,new THREE.MeshStandardMaterial({color:col(0xbfd9e6),transparent:true,opacity:.35,roughness:.05}),0,1.05,0,g);for(let i=0;i<5;i++)sph(.06,M(pick([0xd4a62a,0xc0c0c0,0xc0392b])),-1+i*.5,.95,0,g,8,6);cw=2.6;cd=.7;ch=1.2;break;}
   case 'safe':{box(.9,1,.8,M(0x3a4048,{metalness:.7,roughness:.4}),0,.5,0,g);cyl(.12,.12,.04,M(0xc0c0c0,{metalness:.9}),0,.6,.42,g,16).rotation.x=Math.PI/2;cw=.9;cd=.8;ch=1;break;}}
- if(ch>.2){const c=Math.cos(rot),s=Math.sin(rot);const hw=Math.abs(cw/2*c)+Math.abs(cd/2*s),hd=Math.abs(cw/2*s)+Math.abs(cd/2*c);addCol(X(x)-hw,X(x)+hw,Z(z)-hd,Z(z)+hd,ch);}return g;}
+ let fcol=null;if(ch>.2){const c=Math.cos(rot),s=Math.sin(rot);const hw=Math.abs(cw/2*c)+Math.abs(cd/2*s),hd=Math.abs(cw/2*s)+Math.abs(cd/2*c);fcol=addCol(X(x)-hw,X(x)+hw,Z(z)-hd,Z(z)+hd,ch);}
+ if(I.mvOn){g.userData.mv=true;(I.mv=I.mv||[]).push({g,kind,col:fcol,x,z,rot});}/* a home's own furniture stays a separate piece, so you can move it (29zd) */return g;}
 function loot(I,kind,name,x,y,z){const o=addObj(kind,name,I.X(x),y,I.Z(z),'none',{loot:true});I.objs.push(o);return o;}
 // --- the stores ---
 const PAWN=interior('pawn',{name:'Pawn & Loan',kind:'shop',door:{x:60,z:-30.4},out:{x:60,z:-28.6,h:0}});
@@ -4514,7 +4560,7 @@ const REI={};
 for(const L of LISTINGS){const door=L.door||{x:L.cx+L.face*1,z:L.cz+L.face*4.05};const out=L.out||{x:L.cx+L.face*1,z:L.cz+L.face*5.6,h:L.face>0?0:Math.PI};
  const I=interior('home_'+L.id,{name:L.name,kind:'home',door,out,listing:L,face:L.face||1});REI[L.id]=I;
  const parts=L.id==='fixer'?[[2,2.3,-5.5,1.2]]:L.id==='cottage'?[[2.4,2.7,-6,0],[4,7.5,2.6,2.9]]:L.id==='colonial'?[[2.8,3.1,-7,-.6],[2.8,3.1,1.6,7],[4.6,9.5,3.4,3.7],[-9.5,-5.6,-3,-2.7]]:L.id==='loft'?[[7.2,9,.3,.6]]:L.id==='penthouse'?[[10,12,-.6,-.3],[4.5,4.8,-8,-3.6]]:[];
- buildRoom(I,L.w,L.d,L.wall,L.fl,parts);homeFurn(I,L);
+ buildRoom(I,L.w,L.d,L.wall,L.fl,parts);I.mvOn=true;homeFurn(I,L);I.mvOn=false;
  // the living room is where catalog furniture lands: its layout spans x −8.3…0, z −3.6…4.3 around FO
  I.fo={x:I.X(L.id==='penthouse'?0:L.id==='colonial'?1.2:L.id==='loft'?.8:.9),z:I.Z(L.id==='penthouse'?.8:.2)};
  mergeStatic(I.bg);
@@ -8868,7 +8914,7 @@ function sdFree(S,x0,x1,z0,z1,y0,y1){if(x0<-S.w/2-1e-3||x1>S.w/2+1e-3||z0<-S.d/2
 function sdScan(I){const w=I.w,d=I.d,nx=Math.round(w/SDC),nz=Math.round(d/SDC);const S={I,w,d,nx,nz,B:new Uint16Array(nx*nz),T:new Float32Array(nx*nz),surf:[]};
  const ox=I.X(0),oz=I.Z(0),v=new THREE.Vector3();I.bg.updateMatrixWorld(true);
  // the shell's own faces lie exactly on the room's edge, so sdRange drops them; floor (<.09) and ceiling things (>2.35) are skipped
- I.bg.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count,m=o.matrixWorld;
+ for(const m of I.mv||[])m.g.updateMatrixWorld(true);for(const root of [I.bg,...(I.mv||[]).map(m=>m.g)])root.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count,m=o.matrixWorld;
   for(let t=0;t+2<n;t+=3){let y0=99,y1=-99,x0=99,x1=-99,z0=99,z1=-99;
    for(let k=0;k<3;k++){v.fromBufferAttribute(p,ix?ix.getX(t+k):t+k).applyMatrix4(m);const x=v.x-ox,z=v.z-oz;if(v.y<y0)y0=v.y;if(v.y>y1)y1=v.y;if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}
    if(y1<.09||y0>2.35)continue;sdMark(S,x0,x1,z0,z1,y0,Math.min(y1,3.2),true);}});
@@ -10618,7 +10664,9 @@ const terrHouseAt=(x,z)=>TERR.rows.some(([zf])=>x>TERR.hx-6&&x<TERR.hx+6&&z<zf-2
    Moods crossfade. The wander track pauses where it was and resumes after a chase. Chase music hangs on for
    6 seconds after the last cop gives up, so it doesn't flicker. The car radio (or mall muzak) replaces the
    wander music while it plays. Volume: Settings > Music, times the master volume. Quieter in the pause menu. */
-const MUSX={wander:['bent-note-blues','lopsided-bounce','lopsided-bounce-2'],chase:['nimble-chase'],jail:['uneasy-toy-groove']};
+const MUSX={wander:['bent-note-blues','lopsided-bounce','lopsided-bounce-2','waddle-shuffle','breadcrumb-rag','pond-scum-swing','honk-tonk-stroll'],chase:['nimble-chase','wing-it'],jail:['uneasy-toy-groove']};
+/* waddle-shuffle, breadcrumb-rag, pond-scum-swing, honk-tonk-stroll and wing-it are written by tools/music-gen.py (swung bass,
+   piano, brushes and a clarinet / muted trumpet / vibes / bassoon lead), to sit with the others. Chases alternate their two. */
 const MUZ={el:{},vol:{},cur:'wander',order:[],oi:0,chaseT:-99,lastChase:-99,ok:false,blocked:false};
 if(S.mus===undefined)S.mus=.55;
 function musEl(k){if(MUZ.el[k])return MUZ.el[k];const a=new Audio();a.preload=k==='wander'?'auto':'none';a.volume=0;MUZ.vol[k]=0;
@@ -10630,7 +10678,7 @@ function musMood(){if(G.prison)return 'jail';
  const cops=RESP.some(r=>(r.kind==='police'||r.kind==='fed')&&r.car&&r.car.g.visible&&r.state!=='leave')||(typeof TCOP!=='undefined'&&TCOP.st==='pursue');
  if(cops)MUZ.lastChase=G.t;return G.t-MUZ.lastChase<6&&MUZ.lastChase>0?'chase':'wander';}
 function musTick(dt){if(!MUZ.ok)return;const mood=musMood();
- if(mood!==MUZ.cur){if(mood==='chase'&&G.t-MUZ.chaseT>40){const c=musEl('chase');try{c.currentTime=0;}catch(e){}}MUZ.cur=mood;}
+ if(mood!==MUZ.cur){if(mood==='chase'&&G.t-MUZ.chaseT>40){const c=musEl('chase');if(MUZ.el.chase&&MUZ.chaseN!==undefined){MUZ.chaseN=(MUZ.chaseN+1)%MUSX.chase.length;c.src='music/'+MUSX.chase[MUZ.chaseN]+'.mp3';}MUZ.chaseN=MUZ.chaseN||0;try{c.currentTime=0;}catch(e){}}MUZ.cur=mood;}
  if(mood==='chase')MUZ.chaseT=G.t;
  const radio=(DRV.car||(typeof mallMusic==='function'&&mallMusic()))&&!G.prison&&RADIO.st>0;
  const base=(S.vol??.8)*(S.mus??.55)*(G.paused?.35:1)*(document.hidden?0:1);
@@ -11225,6 +11273,119 @@ HCLIPS.bodyhit=[[0,{}],[.08,{Chest:[32,0,0],Head:[14,0,0],ArmL:[-40,0,15],ArmR:[
   if(n.role!=='kid'&&(hard>=7||head&&hard>=4.5)&&!n.sit)blastNPC(n,o.pos.x-v.x*.2,o.pos.z-v.z*.2,Math.min(9,hard*.9),`Knocked ${n.name} flat with ${o.name.replace(/^(.*?)'s /,'')}`);};}
 {const _u=npcUpdate;npcUpdate=function(n,dt){_u.apply(this,arguments);const k=n.knock;if(!k)return;if(n.rag||n.active===false||n.sit){n.knock=null;return;}
   const f=Math.max(0,k.t/.45);n.pos.x+=k.x*k.v*f*2*dt;n.pos.z+=k.z*k.v*f*2*dt;collide(n.pos,.3,0);k.t-=dt;if(k.t<=0)n.knock=null;};}
+/* ---------- Sunfield Commune (west of Lake Westhaven) ----------
+   In the woods off the north road, inside PLX so the scenery leaves it alone. A geodesic dome, two teepees, a yurt,
+   a bus that is not a vehicle (it is a feeling), a fire that has been going since 1983, a vegetable garden with
+   sunflowers, a clothesline of tie-dye, prayer flags, an outhouse. Four people live here. T at the fire to sit. */
+const CMN={x:-160,z:-164,fire:{x:-160,z:-163}};
+function tieTex(){return ctex(128,128,(g,w,h)=>{const C=['#e8433a','#f39c2a','#f2d53c','#4fbf5a','#3a8ae0','#8a4ad0'];for(let r=90;r>0;r-=6){g.fillStyle=C[(r/6|0)%6];g.beginPath();for(let a=0;a<=6.3;a+=.15){const rr=r+Math.sin(a*5+r*.2)*6;g.lineTo(64+Math.cos(a)*rr,64+Math.sin(a)*rr);}g.fill();}});}
+{const bg=new THREE.Group();scene.add(bg);const X=CMN.x,Z=CMN.z;
+ const dirt=M(0x8a7556,{roughness:1}),wood=M(0x7a5a3a,{roughness:.85}),dark=M(0x4a3524,{roughness:.9}),canvas=M(0xe8dcc0,{roughness:.95}),felt=M(0xb89a6a,{roughness:1});
+ // the path in from the north road, and a bare-earth yard
+ {const p=mesh(new THREE.PlaneGeometry(2.4,30),dirt,X,.016,-150,bg,false);p.rotation.x=-Math.PI/2;const y=mesh(new THREE.CircleGeometry(9,28),dirt,X,.017,CMN.fire.z,bg,false);y.rotation.x=-Math.PI/2;}
+ PL.post(X+2.6,-137,'SUNFIELD COMMUNE · EST. 1971 · ALL BEINGS WELCOME',3.8,'#4a2a10','#f2c84a');
+ PL.post(X-2.6,-137.4,'GEESE: STILL BEING DISCUSSED',2.4,'#2b2b2b','#e8dcb8');
+ // the geodesic dome: an icosphere, half in the ground, flat-shaded so the panels show; a round door
+ {const d=mesh(new THREE.IcosahedronGeometry(4.2,2),new THREE.MeshStandardMaterial({color:col(0xe6e2d4),roughness:.7,flatShading:true}),-168,0,-178,bg);
+  const st=new THREE.Mesh(new THREE.IcosahedronGeometry(4.24,2),new THREE.MeshBasicMaterial({color:col(0x6a6458),wireframe:true}));st.position.set(-168,0,-178);bg.add(st);
+  box(1.3,2,.3,dark,-168,1,-173.9,bg);mesh(new THREE.CircleGeometry(.65,16,0,Math.PI),dark,-168,2,-173.74,bg,false);addCol(-171,-165,-181,-175,3.5);}
+ // two teepees: canvas cones, a painted band, poles crossing out the top
+ const teepee=(x,z,r,h,band)=>{const c=mesh(new THREE.ConeGeometry(r,h,12,1,true),canvas,x,h/2,z,bg);c.material.side=THREE.DoubleSide;
+  const b=mesh(new THREE.CylinderGeometry(r*.62,r*.72,h*.1,12,1,true),M(band,{roughness:.9}),x,h*.32,z,bg,false);b.material.side=THREE.DoubleSide;
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,p=cyl(.04,.05,h*1.25,wood,x+Math.cos(a)*r*.42,h*.62,z+Math.sin(a)*r*.42,bg,5);p.rotation.set(Math.sin(a)*-.36,0,Math.cos(a)*.36);}
+  const fl=mesh(new THREE.PlaneGeometry(.9,1.3),dark,x,.65,z+r*.84,bg,false);fl.rotation.x=-.4;addCol(x-r*.7,x+r*.7,z-r*.7,z+r*.7,h*.6);};
+ teepee(-150,-171,2.3,5.2,0xc0392b);teepee(-152.5,-182,2,4.6,0x2a6a8a);
+ // the yurt
+ {const x=-170,z=-155;cyl(3,3,2.2,felt,x,1.1,z,bg,18);const r=mesh(new THREE.ConeGeometry(3.4,1.5,18),M(0x8a4a3a,{roughness:.9}),x,2.95,z,bg);cyl(.35,.35,.3,wood,x,3.75,z,bg,8);
+  box(1,1.8,.2,M(0x2a5a8a),x+3.02,.9,z,bg).rotation.y=Math.PI/2;addCol(x-2.6,x+2.6,z-2.6,z+2.6,2.4);}
+ // the bus: two-tone, painted flowers, a flat tire, and a sign in the window
+ {const g=new THREE.Group();g.position.set(-150,0,-151);g.rotation.y=-.35;bg.add(g);const lo=M(0xe8a33a,{roughness:.6}),hi=M(0xf2ead8,{roughness:.6}),gl=M(0x2a3438,{roughness:.2,metalness:.3});
+  box(2.1,1.1,4.8,lo,0,.95,0,g);box(2.1,1,4.8,hi,0,2,0,g);box(2.14,.55,4.2,gl,0,2.05,-.1,g);box(1.9,.55,.06,gl,0,2.05,2.41,g);
+  const pM=new THREE.MeshStandardMaterial({map:ctex(128,128,(c,w,h)=>{c.fillStyle='#f2ead8';c.fillRect(0,0,w,h);c.strokeStyle='#c0392b';c.lineWidth=10;c.beginPath();c.arc(64,64,44,0,6.3);c.moveTo(64,20);c.lineTo(64,108);c.moveTo(64,64);c.lineTo(33,95);c.moveTo(64,64);c.lineTo(95,95);c.stroke();},false)});
+  mesh(new THREE.CircleGeometry(.42,20),pM,0,1.15,2.41,g,false);
+  const FC=[0xe8433a,0x3a8ae0,0xf2d53c,0x8a4ad0,0x4fbf5a];for(let i=0;i<9;i++){const s=i%2?1:-1,f=mesh(new THREE.CircleGeometry(rand(.18,.3),5),M(FC[i%5]),s*1.06,rand(.6,1.3),rand(-2,2),g,false);f.rotation.y=s*Math.PI/2;}
+  for(const [sx,sz] of [[-1,1.5],[1,1.5],[-1,-1.6],[1,-1.6]]){const w=cyl(.4,.4,.3,M(0x1a1a1a),sx*1.02,sx<0&&sz<0?.3:.4,sz,g,12);w.rotation.z=Math.PI/2;if(sx<0&&sz<0)w.scale.set(1,1,.75);}
+  {const t=signTex('NOT A VEHICLE','#f2ead8','#3a2a1a',512,128,'900 60px Inter, Arial');const s=mesh(new THREE.PlaneGeometry(.9,.22),new THREE.MeshStandardMaterial({map:t}),1.08,2.05,0,g,false);s.rotation.y=Math.PI/2;}
+  g.updateMatrixWorld();const cs=Math.cos(.35),sn=Math.sin(.35);addCol(-150-1.8,-150+1.8,-151-2.6,-151+2.6,2.5);}
+ // the fire: a ring of stones, logs, a flame that flickers, four log benches round it
+ {const {x,z}=CMN.fire,rk=M(0x7a7870,{roughness:.9});for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const s=mesh(new THREE.DodecahedronGeometry(.22,0),rk,x+Math.cos(a)*.8,.12,z+Math.sin(a)*.8,bg);s.scale.y=.7;}
+  for(let i=0;i<3;i++){const l=cyl(.08,.08,.9,dark,x,.12,z,bg,6);l.rotation.set(Math.PI/2,i*1.05,0);}
+  const fm=new THREE.MeshStandardMaterial({color:col(0xffa030),emissive:col(0xff6a10),emissiveIntensity:2,transparent:true,opacity:.9});
+  CMN.flame=[mesh(new THREE.ConeGeometry(.35,.9,7),fm,x,.55,z,scene,false),mesh(new THREE.ConeGeometry(.2,.6,6),fm,x+.15,.45,z-.1,scene,false)];
+  CMN.seats=[];for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4,bx=x+Math.cos(a)*2.7,bz=z+Math.sin(a)*2.7;const b=cyl(.24,.24,1.6,wood,bx,.24,bz,bg,8);b.rotation.set(0,0,Math.PI/2);b.rotation.y=-a+Math.PI/2;b.rotation.order='YXZ';b.rotation.set(0,-a,Math.PI/2);CMN.seats.push({x:bx,z:bz,rot:Math.atan2(x-bx,z-bz)});}}
+ // the garden: soil rows, cabbages, a scarecrow wearing a tie-dye shirt, sunflowers along the back
+ {const soil=M(0x4a3626,{roughness:1}),leaf=M(0x4f8a3a,{roughness:.8});for(let i=0;i<5;i++){const z=-187.5-i*1.1;box(14,.18,.6,soil,-156,.09,z,bg,false);for(let x=-162;x<=-150;x+=1.3)mesh(new THREE.IcosahedronGeometry(.22,0),leaf,x+rand(-.2,.2),.28,z,bg,false);}
+  const stem=M(0x5a8a3a),pet=M(0xf2c43a,{roughness:.7}),ctr=M(0x4a2a14);for(let x=-163;x<=-149;x+=1.4){const h=rand(2,2.8);cyl(.035,.045,h,stem,x,h/2,-193.2,bg,5);mesh(new THREE.CircleGeometry(.34,12),pet,x,h,-193.05,bg,false);mesh(new THREE.CircleGeometry(.15,10),ctr,x,h,-193.0,bg,false);}
+  cyl(.05,.05,2.2,wood,-163.5,1.1,-185,bg,5);box(1.4,.06,.06,wood,-163.5,1.6,-185,bg);box(.6,.7,.25,new THREE.MeshStandardMaterial({map:tieTex()}),-163.5,1.45,-185,bg);mesh(new THREE.SphereGeometry(.2,8,6),M(0xd8c08a),-163.5,2,-185,bg);cyl(.32,.32,.05,M(0xc8a860),-163.5,2.14,-185,bg,10);}
+ // clothesline of tie-dye
+ {const t=new THREE.MeshStandardMaterial({map:tieTex(),side:THREE.DoubleSide,roughness:.9});for(const z of [-159,-169])cyl(.05,.05,2.2,wood,-174,1.1,z,bg,5);
+  const ln=cyl(.01,.01,10,M(0xdddddd),-174,2.1,-164,bg,4);ln.rotation.x=Math.PI/2;for(let z=-167.5;z<=-160.5;z+=1.75){const s=mesh(new THREE.PlaneGeometry(.75,.85),t,-174,1.62,z,bg,false);s.rotation.y=Math.PI/2+rand(-.15,.15);}}
+ // prayer flags between the dome and the near teepee
+ {const FC=[0x3a6ad0,0xf2f2ee,0xd0392b,0x3aa05a,0xf2c43a];const A=[-165,3.4,-175],B=[-151,4.4,-170];for(let i=1;i<14;i++){const f=i/14,x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f-1.2*4*f*(1-f),z=A[2]+(B[2]-A[2])*f;const fl=mesh(new THREE.PlaneGeometry(.34,.42),M(FC[i%5],{side:THREE.DoubleSide}),x,y-.22,z,bg,false);fl.rotation.y=Math.atan2(B[2]-A[2],B[0]-A[0])*-1;}
+  spanSeg(A[0],A[1],A[2],(A[0]+B[0])/2,(A[1]+B[1])/2-1.2,(A[2]+B[2])/2,.008,M(0x888888));spanSeg((A[0]+B[0])/2,(A[1]+B[1])/2-1.2,(A[2]+B[2])/2,B[0],B[1],B[2],.008,M(0x888888));}
+ // the outhouse
+ {const x=-172.5,z=-189;box(1.3,2.3,1.3,wood,x,1.15,z,bg);box(1.5,.1,1.5,dark,x,2.35,z,bg);mesh(new THREE.CircleGeometry(.12,12,0,Math.PI),M(0x1a1a1a),x+.66,1.85,z,bg,false).rotation.y=Math.PI/2;addCol(x-.65,x+.65,z-.65,z+.65,2.3);}
+ mergeStatic(bg);}
+/* the people */
+{const tie=tieTex(),L=[['cm_moon','Moonbeam',{skin:0xe8c4a8,shirtMap:tie,pants:0x6a4a8a,hair:0xd0ccc4,hairStyle:'long'},0],
+  ['cm_rainer','Rainer',{skin:0xd8a880,shirt:0x8a6a3a,pants:0x4a5a7a,hair:0x6a5a4a,hairStyle:'long',beard:true,sunglasses:true},1],
+  ['cm_saffron','Saffron',{skin:0x9a6a48,shirtMap:tie,pants:0xc8a060,hair:0x2a1a12,hairStyle:'curly'},null],
+  ['cm_doug','Doug',{skin:0xe8b898,shirt:0xe8e8e0,pants:0x3a4a6a,hair:0x9a9a9a,mustache:0x9a9a9a,cap:0x2a4a2a},null]];
+ CMN.people=[];
+ for(const [id,name,look,seat] of L){let r;if(seat!==null){const s=CMN.seats[seat];r=[[s.x,s.z,1e9,s.rot,'sit',0]];}
+  else if(id==='cm_saffron')r=[[-161,-186,8],[-152,-186.4,10],[-156,-185.8,6],[-163,-183,5]];else r=[[-152,-155,9],[-166,-172,6],[-158,-160,12],[-170,-160,5]];
+  addNPC(id,name,'neighbor',look,r,{speed:.9,run:3.2,tol:9,h2:1.85,sit:seat!==null,sitRot:seat!==null?r[0][3]:0});const n=NPCS[NPCS.length-1];n.extra=true;n.h.g.position.copy(n.pos);CMN.people.push(n);}
+ Object.assign(CHAT,{
+  cm_moon:{t:'Moonbeam · Sunfield Commune',first:`Oh. A goose.|We’ve been expecting you. We haven’t, but it felt nice to say.|Sit by the fire if you like. Nobody owns the fire.|Rainer thinks he owns the fire.`,
+   amb:[`We grow everything ourselves. Except the coffee. And the bread. And most of the vegetables.`,`The town keeps sending letters about the bus. The bus is not a vehicle. The bus is a feeling.`,`I was at a very important concert in 1969. I don’t remember which one.`,`You have a lot of energy. Most of it is bad. That’s okay.`],
+   lines:{near:[`Peace, little goose.`,`Mind the sunflowers. They’re listening.`],stolen:[`Nobody owns anything. But please put that back.`]}},
+  cm_rainer:{t:'Rainer · Sunfield Commune',first:`*Rainer nods slowly for a long time.*|Man.|*You honk.*|Yeah. Exactly. That’s what I’ve been saying.`,
+   amb:[`I play the drum. Not a drum. The drum. It’s the same drum.`,`The fire’s been going since 1983. Doug thinks it went out in ’96. Doug’s wrong.`,`Money is a construct. Can you lend me eleven dollars.`,`The geese were here first, you know. Before the HOA. Before all of it.`],
+   lines:{near:[`Hey. Goose.`,`Stay a while. Or don’t. Time isn’t real.`]}},
+  cm_saffron:{t:'Saffron · Sunfield Commune',first:`Hi! Don’t step on the kale.|I moved here from the city three years ago. I threw my phone in the lake. That lake.|Best decision I ever made. I still go and look at the spot sometimes.`,
+   amb:[`These are heirloom tomatoes. The heir is me. I’m leaving them to me.`,`We compost everything. If you stand still long enough, I’ll compost you.`,`Do you know if the mall still sells phone chargers? Asking for nobody.`],
+   lines:{near:[`Not the kale!`,`Hi, goose! Bye, goose.`]}},
+  cm_doug:{t:'Doug · Sunfield Commune',first:`I’ve lived here since 1974.|I came for a weekend.|*You honk.*|That’s what I said. Nobody listened then either.`,
+   amb:[`I’m the one who fixes things. Nobody else here believes in tools. They believe in vibes. Vibes don’t fix a pump.`,`The bus hasn’t run since 1981. Every spring they say this is the year. It is never the year.`,`I voted for the HOA once. Don’t tell them.`,`If you’re here for the drum circle, it starts at sundown and it does not end.`],
+   lines:{near:[`Wipe your feet. We don’t have floors, but still.`,`Another one.`]}}});
+ for(const n of CMN.people){const C=CHAT[n.id];n.lines=n.lines||{};for(const k in C.lines)n.lines[k]=(n.lines[k]||[]).concat(C.lines[k]);if(!n.lines.first)n.lines.first=[C.first.split('|')[0]];}}
+/* the fire flickers; T at it to sit with them */
+function cmnAtFire(){return !INSIDE&&!G.prison&&!DRV.car&&Math.hypot(goose.pos.x-CMN.fire.x,goose.pos.z-CMN.fire.z)<2.4;}
+DET.tick.push(dt=>{if(INSIDE||G.prison||Math.abs(goose.pos.x-CMN.x)>60||Math.abs(goose.pos.z-CMN.z)>60)return;const k=1+Math.sin(G.t*13)*.12+Math.sin(G.t*7.3)*.08;CMN.flame[0].scale.set(1,k,1);CMN.flame[1].scale.set(1,2-k,1);});
+{const _lt=lifeTalk;lifeTalk=function(){if(cmnAtFire()&&!npcFacing(2.4)){showDlg('The fire · Sunfield Commune','It has been going since 1983, give or take 1996. It is warm. Nobody asks you anything.',[
+   ['Sit by the fire',()=>{toast('<em>Sat by the fire.</em>Moonbeam hums something. Rainer agrees with it. You feel briefly, suspiciously, at peace.');buff('zen',300,true);}],
+   ['Join the drum circle',()=>{toast('<em>Drum circle.</em>You honk on the off-beat. Rainer says that’s valid. Doug leaves.');sTone(goose.pos,140,70,.12,'square',.3);buff('zen',180,true);}],['Leave',()=>{}]]);return true;}return _lt.apply(this,arguments);};
+ const _lp=lifePrompt;lifePrompt=function(){const r=_lp.apply(this,arguments);if(r)return r;return cmnAtFire()&&!npcFacing(2.4)?'<span class="kbd">T</span> Sit by the fire':null;};}
+/* the minimap */
+{const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK,X=v=>o+v*k;g.fillStyle='#7a6a4e';g.beginPath();g.arc(X(-160),X(-166),11*k,0,6.3);g.fill();g.fillStyle='#e6e2d4';g.beginPath();g.arc(X(-168),X(-178),4*k,0,6.3);g.fill();
+ g.fillStyle='#e8a33a';g.fillRect(X(-151),X(-153.5),2*k,5*k);g.fillStyle='#4a3626';g.fillRect(X(-163),X(-192),14*k,6*k);g.fillStyle='#fff';g.font=`bold ${3*k}px Arial`;g.textAlign='center';g.fillText('COMMUNE',X(-160),X(-145));}
+/* ---------- moving the furniture that came with the house ----------
+   homeFurn's furn() pieces (bed, armchairs, dressers, counters, fridges, sofas, tables) are kept whole (18 tags them,
+   02's mergeStatic leaves them out of the merge). In the home you own they join build mode (B) as ids hf0, hf1, … next to
+   anything you bought: same keys, same save (SAVE.flay), so they stay where you put them. Inside a home, a piece just has
+   to stay in the room and off the other pieces (the lot-radius rule is for the nest). Plumbing stays where it is. */
+const HFN={bed:'Bed',armchair:'Armchair',dresser:'Dresser',counter:'Kitchen counter',fridge:'Fridge',sofa:'Sofa',table:'Table',desk:'Desk',bookcase:'Bookcase',chair:'Chair',stool:'Stool',tv:'TV',nightstand:'Nightstand',piano:'Piano',hottub:'Hot tub'};
+const HF={I:null,ids:[]};
+function hfUnregister(){for(const id of HF.ids){delete FURN[id];delete FCOL[id];delete FCOL0[id];}HF.ids=[];HF.I=null;}
+function hfRegister(){hfUnregister();const I=HOME.own?REI[HOME.own]:null;if(!I||!I.mv)return;HF.I=I;
+ I.mv.forEach((m,i)=>{const id='hf'+i,g=m.g;FURN[id]=g;g.userData.c0=g.userData.c0||{x:g.position.x,z:g.position.z};g.userData.r0=g.userData.r0??g.rotation.y;g.userData.hf=m;
+  FCOL[id]=m.col?[m.col]:[];FCOL0[id]=FCOL[id].map(c=>({x0:c.x0,x1:c.x1,z0:c.z0,z1:c.z1}));FNAME[id]=(HFN[m.kind]||m.kind[0].toUpperCase()+m.kind.slice(1))+' (came with the place)';HF.ids.push(id);
+  if(SAVE.flay&&SAVE.flay[id])furnApply(id);});}
+/* a house piece keeps its built-in turn on top of the quarter turns; the bed you sleep in is wherever the bed is */
+{const _fa=furnApply;furnApply=function(id){_fa.apply(this,arguments);const g=FURN[id];if(!g||!g.userData.hf)return;g.rotation.y+=g.userData.r0;
+  const m=g.userData.hf,I=HF.I;if(I&&m.kind==='bed'){I.bed={x:g.position.x-I.X(0),z:g.position.z-I.Z(0)};}};}
+{const _fi=fbItems;fbItems=function(){const a=_fi();return reHomeInside()?a.concat(HF.ids.filter(id=>FURN[id])):a;};}
+{const _fv=fbValid;fbValid=function(id){if(!reHomeInside())return _fv(id);const I=INSIDE,hw=I.w/2-.15,hd=I.d/2-.15,cx=I.X(0),cz=I.Z(0);
+  const g=FURN[id];if(!g)return true;const L=furnLay(id);if(!L||Math.abs(L.x-cx)>hw||Math.abs(L.z-cz)>hd)return false;
+  for(const c of FCOL[id]||[]){if(c.x0<cx-hw||c.x1>cx+hw||c.z0<cz-hd||c.z1>cz+hd)return false;
+   for(const other of FB.list){if(other===id)continue;for(const d of FCOL[other]||[])if(c.x0<d.x1-.02&&c.x1>d.x0+.02&&c.z0<d.z1-.02&&c.z1>d.z0+.02)return false;}}return true;};}
+/* in a home, clicking the floor moves the piece anywhere in the room, not just near the middle */
+{const _fc=fbClick;fbClick=function(e){if(!FB.on||e.button!==0||!reHomeInside())return _fc.apply(this,arguments);const ray=fbRay(e);const hit=ray.intersectObjects(FB.list.map(id=>FURN[id]).filter(Boolean),true)[0];
+  if(hit){let o=hit.object;while(o&&!FB.list.some(id=>FURN[id]===o))o=o.parent;const id=FB.list.find(id=>FURN[id]===o);if(id&&id!==FB.sel){FB.sel=id;fbUI();sTone(null,700,700,.04,'triangle',.05);return true;}}
+  const p=new THREE.Vector3(),I=INSIDE;if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)&&Math.abs(p.x-I.X(0))<I.w/2&&Math.abs(p.z-I.Z(0))<I.d/2)fbMoveTo(p.x,p.z);return true;};}
+/* moving house: the old home's pieces stay where they were left; the new home's join */
+{const _fr=furnRehome;furnRehome=function(){hfUnregister();_fr.apply(this,arguments);hfRegister();};}
+hfRegister();
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

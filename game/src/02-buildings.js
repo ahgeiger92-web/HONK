@@ -100,13 +100,14 @@ box(1,.05,.5,M(0x8b5a2b),-36.4,.78,33.6);for(const s of [-1,1])box(.05,.78,.45,M
  const ht=signTex('HOA MEETING · 7 PM','#ffffff','#1b3a5c',1024,150,'800 70px Inter, Arial');const hs=mesh(new THREE.PlaneGeometry(1.6,.24),new THREE.MeshStandardMaterial({map:ht,roughness:.6}),-4,.62,-19.19,scene,false);
 }
 /* ---------- greater Westhaven: districts ---------- */
-function mergeStatic(grp){grp.updateMatrixWorld(true);const by=new Map();
- grp.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv){g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
+function mergeStatic(grp){grp.updateMatrixWorld(true);const by=new Map();const keep=[];grp.traverse(o=>{if(o.userData&&o.userData.mv)keep.push(o);});const kept=o=>{for(let p=o;p&&p!==grp;p=p.parent)if(p.userData&&p.userData.mv)return true;return false;};
+ grp.traverse(o=>{if(!o.isMesh||keep.length&&kept(o))return;let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(g.index)g=g.toNonIndexed();if(!g.attributes.uv){g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
   const k=o.material.uuid;if(!by.has(k))by.set(k,{mat:o.material,geos:[],cast:o.castShadow});by.get(k).geos.push(g);});
  const out=[];for(const {mat,geos,cast} of by.values()){let n=0;for(const g of geos)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
   for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose();}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
   const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);out.push(m);}
+ for(const o of keep)scene.attach(o);/* movable pieces (a home's own furniture) stay whole, in the scene */
  grp.parent&&grp.parent.remove(grp);return out;}
 const proxyM=new THREE.MeshBasicMaterial({visible:false});
 function proxy(x0,x1,z0,z1,h){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,h,z1-z0),proxyM);m.position.set((x0+x1)/2,h/2,(z0+z1)/2);m.updateMatrixWorld();scene.add(m);blockers.push(m);return m;}

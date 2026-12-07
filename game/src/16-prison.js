@@ -111,7 +111,7 @@ const PMARK={};function pMark(a,ch,colr){const t=ctex(64,64,(g)=>{g.fillStyle=co
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(.42,.42,1);s.renderOrder=5;scene.add(s);PMARK[a.id]={s,a};}
 function pMarkUpdate(){for(const k in PMARK){const m=PMARK[k],a=m.a;const d=dist(a.pos,goose.pos);m.s.visible=!!G.prison&&d<40;if(m.s.visible){m.s.position.set(a.pos.x,(a.mesh?a.mesh.g.scale.y:1)*1.25+.25+Math.sin(G.t*2.5)*.04,a.pos.z);const k2=clamp(d/14,.8,2.2);m.s.scale.set(.42*k2,.42*k2,1);}}}
 function pActor(o){const a=Object.assign({pos:pp(o.at[0],o.at[1]),rot:rand(0,6),spd:0,sayCD:0,bubbleT:0,h2:o.guard?1.9:1.1,path:[],wait:0,state:'idle',t:0},o);
- if(o.guard){a.h=makeHuman(o.look);a.h.g.position.copy(a.pos);}else{a.mesh=critter(o.role?SPEC[o.sp]:specVary(SPEC[o.sp],o.sp));scene.add(a.mesh.g);a.mesh.g.position.copy(a.pos);if(o.gang)setBandana(a,GANGS[o.gang].col);if(!o.role&&!o.leader)inmateAcc(a,o.sp);a.pace=o.role?1:rand(.75,1.3);
+ if(o.guard){a.h=makeHuman(o.look);a.h.g.position.copy(a.pos);}else{a.mesh=critter(Object.assign({},o.role?SPEC[o.sp]:specVary(SPEC[o.sp],o.sp),{jail:true,name:o.sp}));/* the orange jumpsuit is a prison thing */scene.add(a.mesh.g);a.mesh.g.position.copy(a.pos);if(o.gang)setBandana(a,GANGS[o.gang].col);if(!o.role&&!o.leader)inmateAcc(a,o.sp);a.pace=o.role?1:rand(.75,1.3);
   a.fav={rec:[rand(2,36),rand(2,36)],free:[rand(-50,-18),rand(-37,-17)]};}
  a.vkey=o.vkey||(o.guard?'grunt_m':null);a.vrate=o.vrate||1;a.voice=o.voice||(o.guard?120:260);PR.actors.push(a);(o.guard?PR.guards:PR.inmates).push(a);return a;}
 function buildPrisonCast(){const C=i=>[CELLS[i].x,CELLS[i].z];
