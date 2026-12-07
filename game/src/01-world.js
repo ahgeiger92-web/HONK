@@ -282,12 +282,15 @@ const canopyMs=[0x3f6d2c,0x4c7a33,0x355f26,0x5a8a3c].map(c=>new THREE.MeshStanda
 // tree species: leafy (most), pine, birch, and the odd early-autumn one. y0 lifts trees onto the hills.
 const pineM=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0x3e6b46),roughness:.95,flatShading:true}),birchM=M(0xe9e5dc,{roughness:.8}),birchLeafM=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0xb8d878),roughness:.95});
 const autumnMs=[0xd9a441,0xc4682e].map(c=>new THREE.MeshStandardMaterial({map:TX.leaves,color:col(c),roughness:.95}));
-function tree(x,z,s=1,collide=true,y0=0){const r=Math.random();
- if(r<.24){inst('ptrunk',GEO.trunk,trunkM,x,y0+1.1*s,z,0,0,0,s*.7,s*.85,s*.7);const tiers=3+(Math.random()<.4?1:0);for(let i=0;i<tiers;i++){const k=(1.15-i*.22)*s;inst('pine',GEO.pine,pineM,x,y0+(2.1+i*1.05)*s,z,0,rand(0,3),0,k*1.5,k*1.25,k*1.5);}}
- else if(r<.36){inst('btrunk',GEO.trunk,birchM,x,y0+1.5*s,z,0,0,0,s*.6,s*1.15,s*.6);for(let i=0;i<3;i++){const q=rand(.9,1.25)*s;inst(y0?'bcanH':'bcan',y0?GEO.ico:GEO.canopy,birchLeafM,x+rand(-.5,.5)*s,y0+(3.3+rand(0,1.2))*s,z+rand(-.5,.5)*s,rand(0,3),rand(0,3),0,q*.85,q*1.1,q*.85);}}
- else{inst('trunk',GEO.trunk,trunkM,x,y0+1.3*s,z,0,0,0,s,s,s);const au=Math.random()<.07,ci=Math.floor(Math.random()*canopyMs.length);
-  for(let i=0;i<3;i++){const q=rand(1.25,1.75)*s;inst((au?'au'+(ci%2):'can'+ci)+(y0?'H':''),y0?GEO.ico:GEO.canopy,au?autumnMs[ci%2]:canopyMs[ci],x+rand(-.7,.7)*s,y0+(2.9+rand(0,1.4))*s,z+rand(-.7,.7)*s,rand(0,3),rand(0,3),0,q,q*rand(.8,1),q);}}
- if(collide||(Math.abs(x)<EDGE_X+7&&Math.abs(z)<EDGE_Z+7)){const c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4+y0);c.noStand=true;}}
+const ITREES=[];
+function tree(x,z,s=1,collide=true,y0=0){const r=Math.random(),H=[],I=(...a)=>H.push(inst(...a));
+ if(r<.24){I('ptrunk',GEO.trunk,trunkM,x,y0+1.1*s,z,0,0,0,s*.7,s*.85,s*.7);const tiers=3+(Math.random()<.4?1:0);for(let i=0;i<tiers;i++){const k=(1.15-i*.22)*s;I('pine',GEO.pine,pineM,x,y0+(2.1+i*1.05)*s,z,0,rand(0,3),0,k*1.5,k*1.25,k*1.5);}}
+ else if(r<.36){I('btrunk',GEO.trunk,birchM,x,y0+1.5*s,z,0,0,0,s*.6,s*1.15,s*.6);for(let i=0;i<3;i++){const q=rand(.9,1.25)*s;I(y0?'bcanH':'bcan',y0?GEO.ico:GEO.canopy,birchLeafM,x+rand(-.5,.5)*s,y0+(3.3+rand(0,1.2))*s,z+rand(-.5,.5)*s,rand(0,3),rand(0,3),0,q*.85,q*1.1,q*.85);}}
+ else{I('trunk',GEO.trunk,trunkM,x,y0+1.3*s,z,0,0,0,s,s,s);const au=Math.random()<.07,ci=Math.floor(Math.random()*canopyMs.length);
+  for(let i=0;i<3;i++){const q=rand(1.25,1.75)*s;I((au?'au'+(ci%2):'can'+ci)+(y0?'H':''),y0?GEO.ico:GEO.canopy,au?autumnMs[ci%2]:canopyMs[ci],x+rand(-.7,.7)*s,y0+(2.9+rand(0,1.4))*s,z+rand(-.7,.7)*s,rand(0,3),rand(0,3),0,q,q*rand(.8,1),q);}}
+ let c=null;if(collide||(Math.abs(x)<EDGE_X+7&&Math.abs(z)<EDGE_Z+7)){c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4+y0);c.noStand=true;}
+ /* instanced, but still a tree: the chainsaw turns it into a real one when it starts cutting (itreeLive, 09) */
+ ITREES.push({x,z,s,y0,h:H,c,inst:true,state:'up'});}
 function ctree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const tr=mesh(GEO.trunk,trunkM,0,1.3*s,0,g);tr.scale.setScalar(s);
  const cm=pick(canopyMs);for(let i=0;i<4;i++){const r=rand(1.1,1.6)*s;const m=mesh(GEO.canopy,cm,rand(-.7,.7)*s,(2.9+rand(0,1.4))*s,rand(-.7,.7)*s,g);m.scale.set(r,r*rand(.8,1),r);m.rotation.set(rand(0,3),rand(0,3),0);}
  const c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4);c.noStand=true;PLAT.push({x0:x-1,x1:x+1,z0:z-1,z1:z+1,y:4.8*s,tree:c});const stump=cyl(.24*s,.27*s,.4*s,trunkM,x,.2*s,z);stump.visible=false;

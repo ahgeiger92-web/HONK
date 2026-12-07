@@ -1,0 +1,582 @@
+{
+ "givers": {
+  "gloria": {
+   "name": "Gloria",
+   "title": "Pigeon · Downtown’s biggest gossip."
+  },
+  "pistachio": {
+   "name": "Pistachio",
+   "title": "Squirrel · Has had eleven espressos."
+  },
+  "bev": {
+   "name": "Bev",
+   "title": "Beaver · Contractor."
+  },
+  "whiskers": {
+   "name": "Mr. Whiskers",
+   "title": "Cat · Cynical."
+  },
+  "bessie": {
+   "name": "Bessie",
+   "title": "Cow · Philosophical."
+  },
+  "ribbington": {
+   "name": "Lord Ribbington",
+   "title": "Frog"
+  },
+  "corvus": {
+   "name": "Corvus",
+   "title": "Crow"
+  },
+  "gustavo": {
+   "name": "Gustavo",
+   "title": "Rat"
+  },
+  "doreen": {
+   "name": "Doreen",
+   "title": "Deer"
+  },
+  "henrietta": {
+   "name": "Henrietta",
+   "title": "Chicken"
+  },
+  "vincent": {
+   "name": "Vincent",
+   "title": "Fox"
+  },
+  "fernando": {
+   "name": "Fernando",
+   "title": "Skunk"
+  },
+  "lenny": {
+   "name": "Cousin Lenny",
+   "title": "Raccoon"
+  },
+  "waddles": {
+   "name": "Admiral Waddles",
+   "title": "Penguin"
+  },
+  "lazarus": {
+   "name": "Lazarus",
+   "title": "Possum"
+  },
+  "flapula": {
+   "name": "Count Flapula",
+   "title": "Bat"
+  },
+  "gerald": {
+   "name": "Gerald",
+   "title": "Parrot · the pawn shop"
+  },
+  "bern": {
+   "name": "Bernadette",
+   "title": "Rise & Shine Bakery"
+  },
+  "donna": {
+   "name": "Donna",
+   "title": "Holy Donut"
+  },
+  "murphy": {
+   "name": "Murphy",
+   "title": "Murphy’s Tavern"
+  },
+  "rhonda": {
+   "name": "Rhonda",
+   "title": "Feather & Torque Customs"
+  },
+  "luckylou": {
+   "name": "Lucky Lou",
+   "title": "The Lucky Duck"
+  },
+  "quack": {
+   "name": "Dr. Quack",
+   "title": "Pharmacist"
+  },
+  "park": {
+   "name": "Mr. Park",
+   "title": "Suds City"
+  },
+  "jade": {
+   "name": "Jade",
+   "title": "Plume & Ink"
+  },
+  "esteban": {
+   "name": "Esteban",
+   "title": "Taco Cart"
+  },
+  "ruthie": {
+   "name": "Ruthie",
+   "title": "Famous Dogs"
+  },
+  "marty": {
+   "name": "Marty",
+   "title": "The Honk Hole"
+  },
+  "turtle": {
+   "name": "Sheldon",
+   "title": "Turtle · the pond"
+  },
+  "raccoon": {
+   "name": "Rocco",
+   "title": "Raccoon · behind the market"
+  },
+  "duck": {
+   "name": "Duncan",
+   "title": "Duck · the pond"
+  },
+  "biscuit": {
+   "name": "Biscuit",
+   "title": "Dog"
+  },
+  "gus": {
+   "name": "Gus",
+   "title": "Cook at the diner"
+  },
+  "linda": {
+   "name": "Deb",
+   "title": "Runs the market"
+  },
+  "hank": {
+   "name": "Dennis",
+   "title": "Hardware store"
+  },
+  "dottie": {
+   "name": "Dottie",
+   "title": "Gas station attendant"
+  },
+  "rosa": {
+   "name": "Rosa",
+   "title": "Mail carrier"
+  },
+  "patrick": {
+   "name": "Father Patrick",
+   "title": "Priest"
+  },
+  "frank": {
+   "name": "Frank",
+   "title": "Janitor"
+  },
+  "bixby": {
+   "name": "Kevin",
+   "title": "IT guy"
+  },
+  "marcus": {
+   "name": "Marcus",
+   "title": "Security guard"
+  },
+  "sal": {
+   "name": "Sal",
+   "title": "Firefighter"
+  },
+  "ms_k": {
+   "name": "Ms. Kowalski",
+   "title": "Teacher"
+  },
+  "joe": {
+   "name": "Farmer Joe",
+   "title": "Farmer"
+  },
+  "randy": {
+   "name": "Randy",
+   "title": "Lives in the trailer park"
+  },
+  "todd": {
+   "name": "T-Bone",
+   "title": "Local celebrity"
+  },
+  "tyler": {
+   "name": "Britt",
+   "title": "Teenager, films everything"
+  },
+  "tim": {
+   "name": "Timmy",
+   "title": "Kid"
+  },
+  "mia": {
+   "name": "Mia",
+   "title": "Kid"
+  },
+  "kevin": {
+   "name": "Brad",
+   "title": "Jogger"
+  },
+  "jojo": {
+   "name": "Jo",
+   "title": "Jogger"
+  },
+  "priya": {
+   "name": "Priya",
+   "title": "Dog walker"
+  },
+  "nan": {
+   "name": "Nan",
+   "title": "Dog walker"
+  },
+  "margo": {
+   "name": "Margo",
+   "title": "Shopper"
+  },
+  "otis": {
+   "name": "Otis",
+   "title": "Shopper"
+  },
+  "dre": {
+   "name": "Dre",
+   "title": "Plays basketball"
+  },
+  "vic": {
+   "name": "Vic",
+   "title": "Pawn & Loan"
+  },
+  "paulette": {
+   "name": "Paulette",
+   "title": "Feathers & Threads"
+  },
+  "gwendolyn": {
+   "name": "Gwendolyn",
+   "title": "Bank teller"
+  },
+  "lionel": {
+   "name": "Lionel Pemberton, Esq.",
+   "title": "Lawyer (by phone)"
+  },
+  "featherstone": {
+   "name": "Dr. Featherstone",
+   "title": "Owl · Therapist."
+  }
+ },
+ "cast": [
+  {
+   "name": "Gary",
+   "title": "Neighborhood watch"
+  },
+  {
+   "name": "Linda",
+   "title": "HOA president"
+  },
+  {
+   "name": "T-Bone",
+   "title": "Local celebrity"
+  },
+  {
+   "name": "Dennis",
+   "title": "Hardware store"
+  },
+  {
+   "name": "Britt",
+   "title": "Teenager, films everything"
+  },
+  {
+   "name": "Frank",
+   "title": "Janitor"
+  },
+  {
+   "name": "Kevin",
+   "title": "IT guy"
+  },
+  {
+   "name": "Marlene",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Earl",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Father Patrick",
+   "title": "Priest"
+  },
+  {
+   "name": "Ed",
+   "title": "Sits on the bench by the river"
+  },
+  {
+   "name": "Priya",
+   "title": "Dog walker"
+  },
+  {
+   "name": "Marcus",
+   "title": "Security guard"
+  },
+  {
+   "name": "Deb",
+   "title": "Runs the market"
+  },
+  {
+   "name": "Rosa",
+   "title": "Mail carrier"
+  },
+  {
+   "name": "Brad",
+   "title": "Jogger"
+  },
+  {
+   "name": "Mia",
+   "title": "Kid"
+  },
+  {
+   "name": "Officer Dan",
+   "title": "Police officer"
+  },
+  {
+   "name": "Jo",
+   "title": "Jogger"
+  },
+  {
+   "name": "Margo",
+   "title": "Shopper"
+  },
+  {
+   "name": "Otis",
+   "title": "Shopper"
+  },
+  {
+   "name": "Officer Reyes",
+   "title": "Police officer"
+  },
+  {
+   "name": "Sal",
+   "title": "Firefighter"
+  },
+  {
+   "name": "Dottie",
+   "title": "Gas station attendant"
+  },
+  {
+   "name": "Farmer Joe",
+   "title": "Farmer"
+  },
+  {
+   "name": "Ms. Kowalski",
+   "title": "Teacher"
+  },
+  {
+   "name": "Timmy",
+   "title": "Kid"
+  },
+  {
+   "name": "Randy",
+   "title": "Lives in the trailer park"
+  },
+  {
+   "name": "Brenda",
+   "title": "Animal control"
+  },
+  {
+   "name": "Gus",
+   "title": "Cook at the diner"
+  },
+  {
+   "name": "Dre",
+   "title": "Plays basketball"
+  },
+  {
+   "name": "Nan",
+   "title": "Dog walker"
+  },
+  {
+   "name": "Lou",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Wendell",
+   "title": "Security guard"
+  },
+  {
+   "name": "Raymond",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Priti",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Tanner",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Jade",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Earlene",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Big Lou",
+   "title": "Neighbor"
+  },
+  {
+   "name": "Sheldon",
+   "title": "Turtle · the pond"
+  },
+  {
+   "name": "Rocco",
+   "title": "Raccoon · behind the market"
+  },
+  {
+   "name": "Duncan",
+   "title": "Duck · the pond"
+  },
+  {
+   "name": "Trudy Bellweather",
+   "title": "Folds at Suds City"
+  },
+  {
+   "name": "Phil Okafor",
+   "title": "Works at Westhaven Mall"
+  },
+  {
+   "name": "Marisol Pruitt",
+   "title": "Works at Kowalski Hardware"
+  },
+  {
+   "name": "Ken Haskins",
+   "title": "Deals cards at The Lucky Duck, nights"
+  },
+  {
+   "name": "Raj Delgado",
+   "title": "Runs bingo at Westhaven Community Center"
+  },
+  {
+   "name": "Kayden Ferraro",
+   "title": "Goes to Westhaven Elementary"
+  },
+  {
+   "name": "Bev Lindqvist",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Hector Mbeki",
+   "title": "Does something with spreadsheets at the office building"
+  },
+  {
+   "name": "Lorna Sorensen",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Stu Tamura",
+   "title": "Folds sweaters at Feathers & Threads"
+  },
+  {
+   "name": "Ingrid Kowalczyk",
+   "title": "Does something with spreadsheets at the office building"
+  },
+  {
+   "name": "Marv Abernathy",
+   "title": "Bakes at Rise & Shine Bakery"
+  },
+  {
+   "name": "Paula Nguyen",
+   "title": "Is a teller at Westhaven Savings & Loan"
+  },
+  {
+   "name": "Cliff Rasmussen",
+   "title": "Pours at Murphy’s Tavern, nights"
+  },
+  {
+   "name": "Yolanda Pembrook",
+   "title": "Works the counter at Holy Donut"
+  },
+  {
+   "name": "Gord Castellano",
+   "title": "Sells houses at Sterling Realty"
+  },
+  {
+   "name": "Bettina Whitlock",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Luis Dunmore",
+   "title": "Counts pills at Quack’s Pharmacy"
+  },
+  {
+   "name": "Fran Halvorsen",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Norm Ozturk",
+   "title": "Stocks shelves at Westhaven Market"
+  },
+  {
+   "name": "Agnes Bristow",
+   "title": "Folds at Suds City"
+  },
+  {
+   "name": "Dot Achebe",
+   "title": "Works at Westhaven Mall"
+  },
+  {
+   "name": "Vern Fairweather",
+   "title": "Works at Kowalski Hardware"
+  },
+  {
+   "name": "Shirley Mulroney",
+   "title": "Pours at Murphy’s Tavern, nights"
+  },
+  {
+   "name": "Ollie Szabo",
+   "title": "Goes to Westhaven Elementary"
+  },
+  {
+   "name": "Rudy Quintero",
+   "title": "Pours at Murphy’s Tavern"
+  },
+  {
+   "name": "Connie Ashby",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Walt Vance",
+   "title": "Does something with spreadsheets at the office building"
+  },
+  {
+   "name": "Imelda Oyelaran",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Barry Bellweather",
+   "title": "Folds sweaters at Feathers & Threads"
+  },
+  {
+   "name": "June Okafor",
+   "title": "Does something with spreadsheets at the office building"
+  },
+  {
+   "name": "Bea Bellweather",
+   "title": "Goes to Westhaven Elementary"
+  },
+  {
+   "name": "Otto Okafor",
+   "title": "Is a teller at Westhaven Savings & Loan"
+  },
+  {
+   "name": "Pam Pruitt",
+   "title": "Deals cards at The Lucky Duck, nights"
+  },
+  {
+   "name": "Dwight Haskins",
+   "title": "Works the counter at Holy Donut"
+  },
+  {
+   "name": "Gloria Delgado",
+   "title": "Sells houses at Sterling Realty"
+  },
+  {
+   "name": "Sid Ferraro",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Rhonda Lindqvist",
+   "title": "Counts pills at Quack’s Pharmacy"
+  },
+  {
+   "name": "Mo Mbeki",
+   "title": "Retired. Very."
+  },
+  {
+   "name": "Edna Sorensen",
+   "title": "Stocks shelves at Westhaven Market"
+  }
+ ]
+}

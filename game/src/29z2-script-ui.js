@@ -2,7 +2,7 @@
    Scenes: a screenplay view, every line under the name of who says it. Click a name to recast it, edit the words
    in place, cut a line, add one after it, or add alternatives to a pool of random lines. ▶ Play reads the scene
    out as dialog. Ambient: short exchanges two characters play when they are near each other and in view.
-   Relationships: click one character, then another, and pick (or type) what they are to each other. */
+   Relationships: made in the Story Tree (👥 Connections → game/relationships.js); this tab lists them with a ▶ Test. */
 const SCRU={tab:'scenes',sid:null,q:'',area:'',edited:false,sel:null,drag:null,edge:null,list:null};
 function scrNames(){const s=new Set();for(const a of scrActors())s.add(scrFullName(a));return [...s].sort();}
 function scrE(sid){return SCR.ed[sid]||(SCR.ed[sid]={e:{},add:[]});}
@@ -130,47 +130,10 @@ function scrAmb(B){const ids=Object.keys(SCR.amb).sort((a,b)=>(SCR.amb[b].t||0)-
   else if(a==='test'){const x=scrActor(A.a);let y=A.b==='(anyone nearby)'?NPCS.find(n=>n!==x&&n.role!=='animal'&&x&&dist(n.pos,x.pos)<12):scrActor(A.b);if(!x){toast(`<em>Can’t find “${esc(A.a||'?')}”.</em>Pick a name from the list.`);return;}scrClose();devTp(x.pos.x+3,x.pos.z+3);if(y)scrHold(x,y,A.lines.length*2.8+1.5);scrPlayLines(A.lines.filter(l=>l.t).map(l=>[l.w==='b'?y:x,l.t]));return;}
   else return;scrAmb(B);};}
 /* ---------- relationship web ---------- */
-/* the town's own couples (29s), not yet in the web: [nameA, nameB, kind] */
-function scrTownPairs(){const out=[];if(typeof LV==='undefined'||!LV.c)return out;const has=(a,b)=>SCR.web.edges.some(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);
- for(const k in LV.c){const [i,j]=k.split('-').map(Number),A=lvR(i),B=lvR(j),c=LV.c[k];if(!A||!B||!c)continue;if(!has(A.full,B.full))out.push([A.full,B.full,c.s==='married'?'married':'dating']);}return out;}
-function scrWebNodes(){const s=new Set(Object.keys(SCR.web.pos));for(const e of SCR.web.edges){s.add(e.a);s.add(e.b);}return [...s];}
-function scrWebPos(n){let p=SCR.web.pos[n];if(!p){const k=scrWebNodes().indexOf(n),N=Math.max(6,scrWebNodes().length);p=SCR.web.pos[n]=[.5+.36*Math.cos(k/N*6.283),.5+.36*Math.sin(k/N*6.283)];}return p;}
-function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:relative"><canvas id="webc"></canvas><div class="hint" style="position:absolute;left:16px;bottom:12px;pointer-events:none">Click a person, then another, to connect them. Drag to move. Click a line’s label to change or remove it.</div></div><div class="side" style="border-right:0;border-left:1px solid #2a2f36;width:340px"><div class="f"><input id="webq" placeholder="Add someone to the web…" list="scrnames"><button class="btn" id="webadd">Add</button></div><div id="webside" style="padding:12px;overflow:auto;flex:1"></div></div>`;
- const cv=B.querySelector('#webc');const ctx=cv.getContext('2d');const side=B.querySelector('#webside');
- const add=()=>{const v=B.querySelector('#webq').value.trim();if(!v)return;const a=scrActor(v);const n=a?scrFullName(a):v;if(!SCR.web.pos[n]){SCR.web.pos[n]=[.3+Math.random()*.4,.3+Math.random()*.4];scrSave('web');}B.querySelector('#webq').value='';draw();};
- B.querySelector('#webadd').onclick=add;B.querySelector('#webq').onkeydown=e=>{if(e.key==='Enter')add();};
- const R=()=>cv.getBoundingClientRect();const P=n=>{const p=scrWebPos(n),r=R();return [p[0]*r.width,p[1]*r.height];};
- const mids=()=>SCR.web.edges.map((e,i)=>{const [ax,ay]=P(e.a),[bx,by]=P(e.b);return {i,x:(ax+bx)/2,y:(ay+by)/2};});
- function draw(){const r=R(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);
-  ctx.font='700 12px Inter, Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-  SCR.web.edges.forEach((e,i)=>{const K=RELKIND[e.kind]||RELKIND[relKindOf(e.label)];const [ax,ay]=P(e.a),[bx,by]=P(e.b);ctx.strokeStyle=K?K.c:'#9aa3ad';ctx.lineWidth=SCRU.edge===i?5:3;ctx.globalAlpha=e.off?.35:1;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-   const t=e.label||(K&&K.lab)||e.kind,mx=(ax+bx)/2,my=(ay+by)/2,w=ctx.measureText(t).width+16;ctx.fillStyle=K?K.c:'#9aa3ad';ctx.beginPath();ctx.roundRect?ctx.roundRect(mx-w/2,my-11,w,22,11):ctx.rect(mx-w/2,my-11,w,22);ctx.fill();ctx.fillStyle='#111';ctx.fillText(t,mx,my+1);ctx.globalAlpha=1;});
-  for(const n of scrWebNodes()){const [x,y]=P(n);const on=SCRU.sel===n,found=!!scrActor(n);ctx.fillStyle=on?'#f2c230':found?'#2a3038':'#3a2a2a';ctx.strokeStyle=on?'#fff':'#5a6470';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
-   ctx.fillStyle=on?'#111':'#fff';ctx.font='900 15px Inter, Arial';ctx.fillText(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),x,y+1);ctx.font='700 12px Inter, Arial';ctx.fillStyle='#e9e6df';ctx.fillText(n+(found?'':' (not in town)'),x,y+38);}
-  sideDraw();}
- function sideDraw(){const i=SCRU.edge,e=i!=null&&SCR.web.edges[i];
-  if(!e){side.innerHTML=SCRU.sel?`<b>${scrH(SCRU.sel)}</b><p class="hint">Now click someone else to connect them.</p><button class="btn" data-a="rmnode">Remove ${scrH(SCRU.sel)} from the web</button>`:`<p class="hint">${SCR.web.edges.length} connection${SCR.web.edges.length===1?'':'s'}. When two connected people come within a few steps of each other, and you can see them, they stop and act it out. Then they don’t again for a while.</p>${scrTownPairs().length?`<button class="btn" data-a="seed" style="width:100%">Add the town’s couples (${scrTownPairs().length})</button><p class="hint">The married and dating residents, as the town has them right now. They go in as ordinary connections you can change.</p>`:''}`;return;}
-  side.innerHTML=`<b>${scrH(e.a)}</b> <span class="hint">and</span> <b>${scrH(e.b)}</b><div class="chips">${Object.entries(RELKIND).map(([k,K])=>`<button data-k="${k}" class="${e.kind===k?'on':''}" style="background:${K.c}">${K.lab}</button>`).join('')}</div>
-   <div class="row"><input id="weblab" placeholder="…or in your own words" value="${scrH(e.kind?'':e.label||'')}" style="flex:1"></div>
-   <p class="hint">Their own lines (optional, one exchange per row, first person then second, split with “ / ”):</p><textarea id="weblines" rows="4" style="width:100%" placeholder="You.  /  Me.">${scrH((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
-   <div class="row" style="margin-top:8px"><label class="hint"><input type="checkbox" id="webon"${e.off?'':' checked'}> on</label><span style="flex:1"></span><button class="btn" data-a="test">▶ Test</button><button class="btn" data-a="rmedge">Remove</button></div>`;
-  side.querySelector('#weblab').oninput=ev=>{e.label=ev.target.value.trim();e.kind=e.label?null:(e.kind||'friends');scrSave('web');draw();};
-  side.querySelector('#weblines').oninput=ev=>{e.lines=ev.target.value.split('\n').map(r=>r.split(' / ').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]).map(p=>[p[0],p[1]]);if(!e.lines.length)delete e.lines;scrSave('web');};
-  side.querySelector('#webon').onchange=ev=>{e.off=!ev.target.checked;if(!e.off)delete e.off;scrSave('web');draw();};}
- side.onclick=ev=>{const k=ev.target.closest('[data-k]'),b=ev.target.closest('[data-a]');const e=SCRU.edge!=null&&SCR.web.edges[SCRU.edge];
-  if(k&&e){e.kind=k.dataset.k;delete e.label;scrSave('web');draw();return;}if(!b)return;
-  if(b.dataset.a==='seed'){for(const [a,c,k] of scrTownPairs()){SCR.web.edges.push({a,b:c,kind:k});}scrSave('web');draw();return;}
-  if(b.dataset.a==='rmedge'&&e){SCR.web.edges.splice(SCRU.edge,1);SCRU.edge=null;scrSave('web');draw();}
-  else if(b.dataset.a==='rmnode'&&SCRU.sel){const n=SCRU.sel;SCR.web.edges=SCR.web.edges.filter(x=>x.a!==n&&x.b!==n);delete SCR.web.pos[n];SCRU.sel=null;SCRU.edge=null;scrSave('web');draw();}
-  else if(b.dataset.a==='test'&&e){const a=scrActor(e.a),c=scrActor(e.b);if(!a||!c){toast('<em>Not in town.</em>One of them isn’t someone the game knows.');return;}scrClose();c.pos.set(a.pos.x+1.4,c.pos.y,a.pos.z);devTp(a.pos.x+4,a.pos.z+4);SCR.cd.set('r'+e.a+'|'+e.b,0);setTimeout(relTick,400);}};
- const hit=(x,y)=>scrWebNodes().find(n=>{const [px,py]=P(n);return Math.hypot(px-x,py-y)<26;});
- cv.onmousedown=ev=>{const r=R(),x=ev.clientX-r.left,y=ev.clientY-r.top;const n=hit(x,y);
-  if(n){SCRU.drag={n,x,y,moved:false};return;}const m=mids().find(m=>Math.abs(m.x-x)<40&&Math.abs(m.y-y)<12);SCRU.edge=m?m.i:null;SCRU.sel=null;draw();};
- cv.onmousemove=ev=>{const D=SCRU.drag;if(!D)return;const r=R(),x=ev.clientX-r.left,y=ev.clientY-r.top;if(Math.hypot(x-D.x,y-D.y)>4)D.moved=true;if(D.moved){SCR.web.pos[D.n]=[clamp(x/r.width,.04,.96),clamp(y/r.height,.05,.93)];draw();}};
- cv.onmouseup=()=>{const D=SCRU.drag;SCRU.drag=null;if(!D)return;if(D.moved){scrSave('web');return;}
-  if(SCRU.sel&&SCRU.sel!==D.n){const a=SCRU.sel,b=D.n;let i=SCR.web.edges.findIndex(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(i<0){SCR.web.edges.push({a,b,kind:'friends'});i=SCR.web.edges.length-1;scrSave('web');}SCRU.sel=null;SCRU.edge=i;}
-  else{SCRU.sel=SCRU.sel===D.n?null:D.n;SCRU.edge=null;}draw();};
- requestAnimationFrame(draw);}
+function scrWeb(B){const E=SCR.web.edges;
+ B.innerHTML=`<div class="main" style="max-width:820px"><h2 style="margin:0 0 6px">Relationships</h2><p class="hint">These are made in the Story Tree now: 👥 Connections, then Export (or ask Claude to send them to the game). ${E.length?`${E.length} in the game. ▶ Test brings the two of them together in front of you.`:'None in the game yet.'}</p>
+  ${E.map((e,i)=>{const K=RELKIND[e.kind]||RELKIND[relKindOf(e.label)];return `<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #2a2f36${e.off?';opacity:.45':''}"><b style="flex:1">${scrH(e.a)} <span class="hint">and</span> ${scrH(e.b)}</b><span style="background:${K?K.c:'#9aa3ad'};color:#111;border-radius:12px;padding:3px 10px;font:800 12px Inter,Arial">${scrH(e.label||(K&&K.lab)||e.kind)}</span><button class="btn" data-t="${i}">▶ Test</button></div>`;}).join('')}</div>`;
+ B.onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b)return;const e=E[+b.dataset.t];const a=scrActor(e.a),c=scrActor(e.b);if(!a||!c){toast('<em>Not in town.</em>One of them isn’t someone the game knows.');return;}scrClose();c.pos.set(a.pos.x+1.4,c.pos.y,a.pos.z);devTp(a.pos.x+4,a.pos.z+4);SCR.cd.set('r'+e.a+'|'+e.b,0);setTimeout(relTick,400);};}
 /* open it */
 addEventListener('keydown',e=>{if(e.code!=='F7'||!S.dev||!G.started)return;e.preventDefault();e.stopImmediatePropagation();if(SCR.ui&&SCR.ui.style.display==='flex')scrClose();else if(!devBusy())scrOpen();},true);
 {const _b=devBadge;devBadge=function(){_b();if(!DEV.el)return;let t=DEV.scr;if(!t){t=DEV.scr=document.createElement('div');t.textContent='SCRIPT (F7)';t.title='Open the script editor';t.style.cssText='position:fixed;left:8px;bottom:84px;font:700 11px Inter,Arial;color:#9fe0ff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';t.onclick=()=>{if(!DEV.open)scrOpen();};document.body.appendChild(t);}t.style.display=DEV.el.style.display;};}

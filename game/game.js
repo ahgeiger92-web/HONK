@@ -486,12 +486,15 @@ const canopyMs=[0x3f6d2c,0x4c7a33,0x355f26,0x5a8a3c].map(c=>new THREE.MeshStanda
 // tree species: leafy (most), pine, birch, and the odd early-autumn one. y0 lifts trees onto the hills.
 const pineM=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0x3e6b46),roughness:.95,flatShading:true}),birchM=M(0xe9e5dc,{roughness:.8}),birchLeafM=new THREE.MeshStandardMaterial({map:TX.leaves,color:col(0xb8d878),roughness:.95});
 const autumnMs=[0xd9a441,0xc4682e].map(c=>new THREE.MeshStandardMaterial({map:TX.leaves,color:col(c),roughness:.95}));
-function tree(x,z,s=1,collide=true,y0=0){const r=Math.random();
- if(r<.24){inst('ptrunk',GEO.trunk,trunkM,x,y0+1.1*s,z,0,0,0,s*.7,s*.85,s*.7);const tiers=3+(Math.random()<.4?1:0);for(let i=0;i<tiers;i++){const k=(1.15-i*.22)*s;inst('pine',GEO.pine,pineM,x,y0+(2.1+i*1.05)*s,z,0,rand(0,3),0,k*1.5,k*1.25,k*1.5);}}
- else if(r<.36){inst('btrunk',GEO.trunk,birchM,x,y0+1.5*s,z,0,0,0,s*.6,s*1.15,s*.6);for(let i=0;i<3;i++){const q=rand(.9,1.25)*s;inst(y0?'bcanH':'bcan',y0?GEO.ico:GEO.canopy,birchLeafM,x+rand(-.5,.5)*s,y0+(3.3+rand(0,1.2))*s,z+rand(-.5,.5)*s,rand(0,3),rand(0,3),0,q*.85,q*1.1,q*.85);}}
- else{inst('trunk',GEO.trunk,trunkM,x,y0+1.3*s,z,0,0,0,s,s,s);const au=Math.random()<.07,ci=Math.floor(Math.random()*canopyMs.length);
-  for(let i=0;i<3;i++){const q=rand(1.25,1.75)*s;inst((au?'au'+(ci%2):'can'+ci)+(y0?'H':''),y0?GEO.ico:GEO.canopy,au?autumnMs[ci%2]:canopyMs[ci],x+rand(-.7,.7)*s,y0+(2.9+rand(0,1.4))*s,z+rand(-.7,.7)*s,rand(0,3),rand(0,3),0,q,q*rand(.8,1),q);}}
- if(collide||(Math.abs(x)<EDGE_X+7&&Math.abs(z)<EDGE_Z+7)){const c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4+y0);c.noStand=true;}}
+const ITREES=[];
+function tree(x,z,s=1,collide=true,y0=0){const r=Math.random(),H=[],I=(...a)=>H.push(inst(...a));
+ if(r<.24){I('ptrunk',GEO.trunk,trunkM,x,y0+1.1*s,z,0,0,0,s*.7,s*.85,s*.7);const tiers=3+(Math.random()<.4?1:0);for(let i=0;i<tiers;i++){const k=(1.15-i*.22)*s;I('pine',GEO.pine,pineM,x,y0+(2.1+i*1.05)*s,z,0,rand(0,3),0,k*1.5,k*1.25,k*1.5);}}
+ else if(r<.36){I('btrunk',GEO.trunk,birchM,x,y0+1.5*s,z,0,0,0,s*.6,s*1.15,s*.6);for(let i=0;i<3;i++){const q=rand(.9,1.25)*s;I(y0?'bcanH':'bcan',y0?GEO.ico:GEO.canopy,birchLeafM,x+rand(-.5,.5)*s,y0+(3.3+rand(0,1.2))*s,z+rand(-.5,.5)*s,rand(0,3),rand(0,3),0,q*.85,q*1.1,q*.85);}}
+ else{I('trunk',GEO.trunk,trunkM,x,y0+1.3*s,z,0,0,0,s,s,s);const au=Math.random()<.07,ci=Math.floor(Math.random()*canopyMs.length);
+  for(let i=0;i<3;i++){const q=rand(1.25,1.75)*s;I((au?'au'+(ci%2):'can'+ci)+(y0?'H':''),y0?GEO.ico:GEO.canopy,au?autumnMs[ci%2]:canopyMs[ci],x+rand(-.7,.7)*s,y0+(2.9+rand(0,1.4))*s,z+rand(-.7,.7)*s,rand(0,3),rand(0,3),0,q,q*rand(.8,1),q);}}
+ let c=null;if(collide||(Math.abs(x)<EDGE_X+7&&Math.abs(z)<EDGE_Z+7)){c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4+y0);c.noStand=true;}
+ /* instanced, but still a tree: the chainsaw turns it into a real one when it starts cutting (itreeLive, 09) */
+ ITREES.push({x,z,s,y0,h:H,c,inst:true,state:'up'});}
 function ctree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const tr=mesh(GEO.trunk,trunkM,0,1.3*s,0,g);tr.scale.setScalar(s);
  const cm=pick(canopyMs);for(let i=0;i<4;i++){const r=rand(1.1,1.6)*s;const m=mesh(GEO.canopy,cm,rand(-.7,.7)*s,(2.9+rand(0,1.4))*s,rand(-.7,.7)*s,g);m.scale.set(r,r*rand(.8,1),r);m.rotation.set(rand(0,3),rand(0,3),0);}
  const c=addCol(x-.3*s,x+.3*s,z-.3*s,z+.3*s,4);c.noStand=true;PLAT.push({x0:x-1,x1:x+1,z0:z-1,z1:z+1,y:4.8*s,tree:c});const stump=cyl(.24*s,.27*s,.4*s,trunkM,x,.2*s,z);stump.visible=false;
@@ -2457,11 +2460,19 @@ function popTire(c,i){c.flat[i]=1;c.flatN++;c.flatT=G.t;c.wheels[i].m.scale.x=.6
 function tiltCar(c){const f=c.flat;c.g.rotation.z=((f[2]+f[3])-(f[0]+f[1]))*.045;c.g.rotation.x=((f[0]+f[2])-(f[1]+f[3]))*.035;c.g.position.y=-.05*c.flatN-(c.dented?.0:0);}
 function useTool(){const o=goose.holding;goose.peckT=.25;const sc=EQ('scarf')?2:1;
  if(o.kind==='torch'){const f=fwd();const ax=goose.pos.x+f.x*1.2,az=goose.pos.z+f.z*1.2;const fl=nearestFlammable(ax,az,2.6);if(fl)ignite(fl.x,fl.z,fl.y,fl.t,fl.kind,true);else if(!onRoad(ax,az)&&!onWalk(ax,az)&&!inPond(ax,az,1.1))ignite(ax,az,0,null,'grass',true);else toast('<em>Nope.</em>Pavement does not burn. Try grass, a hedge, a tree, a trash can, a car or a house.');sNoise(goose.pos,{len:.4,type:'lowpass',f:900,vol:.3});return;}
- if(o.kind==='chainsaw'){const t=nearestTree(2.2);if(t){if(!G.sawing){G.sawing={t,time:0,sc};sChainsaw(1.5/sc+.1);sawReact();}return;}const f=fwd();const w=nearWheel(goose.pos.x+f.x*.8,goose.pos.z+f.z*.8,1.2);if(w){sChainsaw(.4);popTire(w[0],w[1]);return;}sChainsaw(.6);sawReact();return;}
+ if(o.kind==='chainsaw'){let t=nearestTree(2.2);if(t&&t.inst)t=itreeLive(t);if(t){if(!G.sawing){G.sawing={t,time:0,sc};sChainsaw(1.5/sc+.1);sawReact();}return;}const f=fwd();const w=nearWheel(goose.pos.x+f.x*.8,goose.pos.z+f.z*.8,1.2);if(w){sChainsaw(.4);popTire(w[0],w[1]);return;}sChainsaw(.6);sawReact();return;}
  if(o.kind==='megaphone'){doHonk(4);return;}
  if(o.kind==='wrench'){const h=HYD.find(h=>Math.hypot(h.x-goose.pos.x,h.z-goose.pos.z)<1.8);if(h){if(h.on<=0){h.on=22;sNoise(h,{len:1.2,type:'lowpass',f:1500,vol:.6});chaos(10,'Opened a fire hydrant',goose.pos);if(!G.hydPost){G.hydPost=1;post('Westhaven Water Dept.','We are investigating an open hydrant. Reports of "a goose with a wrench" are being taken seriously.');}}}else toast('<em>Clank.</em>Wrenches open fire hydrants. Look for a red one on a sidewalk.');return;}}
 function sawReact(){if(G.t<(G.sawCD||0))return;G.sawCD=G.t+4;chaos(4,'Revved a chainsaw',goose.pos);for(const n of NPCS){if(n.active===false||n.role==='animal'||n.sit)continue;if(dist(n.pos,goose.pos)<18&&n.state!=='slip'){say(n,'chainsaw',true);if(n.id==='hank'&&!EQ('vest')&&goose.holding&&goose.holding.owner==='hank')startChase(n,'retrieve',goose.holding);else{n.state='flee';n.stateT=3;}}}}
-function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}return b;}
+function nearestTree(r){let b=null,bd=r;for(const t of TREES){if(t.state!=='up')continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd){bd=d;b=t;}}for(const t of ITREES){if(t.state!=='up'||Math.abs(t.x-goose.pos.x)>bd||Math.abs(t.z-goose.pos.z)>bd)continue;const d=Math.hypot(t.x-goose.pos.x,t.z-goose.pos.z);if(d<bd&&itreeThere(t)){bd=d;b=t;}}return b;}
+/* an instanced tree (tree(), 01) is still standing if its trunk wasn't moved away (river, paths: buildInst wrappers) */
+function itreeThere(t){const H=t.h[0];if(!H)return false;const e=H.d.list[H.i];return !!e&&e.m.elements[13]>-10&&(!t.c||t.c.h>0);}
+/* the chainsaw starts on an instanced tree: copy its pieces into a group that can fall like a ctree, and hide the instances */
+function itreeLive(T){const g=new THREE.Group();g.position.set(T.x,0,T.z);scene.add(g);const z0=new THREE.Matrix4().makeScale(0,0,0);
+ for(const H of T.h){const e=H.d.list[H.i];if(!e)continue;const m=new THREE.Mesh(H.d.geo,H.d.mat);m.matrixAutoUpdate=false;m.matrix.copy(e.m);m.matrix.elements[12]-=T.x;m.matrix.elements[14]-=T.z;m.castShadow=true;g.add(m);
+  if(H.d.im){H.d.im.setMatrixAt(H.i,z0);H.d.im.instanceMatrix.needsUpdate=true;}}
+ if(T.c){T.c.h=-1;}const s=T.s,c=addCol(T.x-.3*s,T.x+.3*s,T.z-.3*s,T.z+.3*s,4+T.y0);c.noStand=true;const stump=cyl(.24*s,.27*s,.4*s,trunkM,T.x,T.y0+.2*s,T.z);stump.visible=false;
+ T.state='live';const t={g,x:T.x,z:T.z,s,c,stump,state:'up',t:0,cols:[]};TREES.push(t);return t;}
 function peck(){if(mgClick()||bizClick()||alarmPeck()||ssuPeck())return;standUp();if(fightPeck())return;{const bp=brawlPeck();if(bp===null){fightPeck();return;}}if(G.prison&&prisonPeck())return;if(!G.prison&&detPeck())return;if(!G.prison&&lifePeck())return;if(!G.prison&&peckWindow())return;if(goose.holding){if(goose.holding.tool)useTool();else useItem();return;}goose.peckT=.3;const f=fwd();sPeck(goose.pos);disrupt();
  {const bx=goose.pos.x+f.x*.5,bz=goose.pos.z+f.z*.5,by=goose.pos.y+1;for(const c of CAMS){if(!c.broken&&Math.hypot(c.x-bx,c.z-bz)<.95&&Math.abs(c.y-by)<.85){breakCam(c);return;}}
   if(Math.hypot(CHURCH.rope.x-bx,CHURCH.rope.z-bz)<.8){ringBell();return;}
@@ -10258,12 +10269,16 @@ const scrPass=f=>{SCR.pass=true;try{return f();}finally{SCR.pass=false;}};
   const orig=SCRL[scrMatch('dlg',text).id].l.sp;const show=i=>{const L=r[i],last=i===r.length-1;const w=!L.sp||L.sp===orig||/^\(/.test(L.sp)?who:L.sp;scrPass(()=>_f(w,L.t,last?opts:[['Continue',()=>setTimeout(()=>show(i+1),40)]]));};show(0);};}
 {const _f=toast;toast=function(html,cls){const r=scrResolve('toast',html);if(!r)return _f.apply(this,arguments);r.forEach((L,i)=>{const go=()=>scrPass(()=>_f(L.t,cls));if(!i)go();else setTimeout(go,i*1500);});};}
 {const _f=post;post=function(author,text,force){const r=scrResolve('post',text);if(!r)return _f.apply(this,arguments);r.forEach((L,i)=>{const go=()=>scrPass(()=>_f(L.sp&&!/^\(/.test(L.sp)?L.sp:author,L.t,force));if(!i)go();else setTimeout(go,i*1500);});};}
+/* the relationship web is made in the Story Tree (👥 Connections) and exported to game/relationships.js; when that file
+   has any connections they are the web, and the older one kept in the db or this browser is ignored */
+const SCRWEBF=!!(window.HONK_RELWEB&&Array.isArray(HONK_RELWEB.edges)&&HONK_RELWEB.edges.length);
+if(SCRWEBF)SCR.web={edges:HONK_RELWEB.edges.map(e=>Object.assign({},e)),pos:Object.assign({},HONK_RELWEB.pos||{})};
 /* ---------- storage ---------- */
-function scrLocal(){try{const j=JSON.parse(localStorage.getItem('honk.script')||'null');if(j){SCR.ed=j.ed||{};SCR.amb=j.amb||{};SCR.web=j.web||SCR.web;}}catch(e){}SCR.ready=true;}
+function scrLocal(){try{const j=JSON.parse(localStorage.getItem('honk.script')||'null');if(j){SCR.ed=j.ed||{};SCR.amb=j.amb||{};if(!SCRWEBF)SCR.web=j.web||SCR.web;}}catch(e){}SCR.ready=true;}
 (async()=>{try{if(window.claude&&claude.use){const db=await claude.use('db');if(db){SCR.db=db;
   db.collection('script').onSnapshot(s=>{const m={};for(const d of s.docs)if(d.exists)m[d.id]=d.data();SCR.ed=m;SCR.ready=true;scrRefresh('script');},()=>{});
   db.collection('ambient').onSnapshot(s=>{const m={};for(const d of s.docs)if(d.exists)m[d.id]=d.data();SCR.amb=m;scrRefresh('amb');},()=>{});
-  db.doc('relweb/web').onSnapshot(d=>{if(d.exists){const v=d.data();SCR.web={edges:v.edges||[],pos:v.pos||{}};}scrRefresh('web');},()=>{});return;}}}catch(e){}scrLocal();})();
+  db.doc('relweb/web').onSnapshot(d=>{if(d.exists&&!SCRWEBF){const v=d.data();SCR.web={edges:v.edges||[],pos:v.pos||{}};}scrRefresh('web');},()=>{});return;}}}catch(e){}scrLocal();})();
 function scrSave(kind,id){SCR.dirty.add(kind+'|'+(id||''));clearTimeout(SCR.saveT);scrStatus('Saving…');SCR.saveT=setTimeout(scrFlush,700);}
 async function scrFlush(){const todo=[...SCR.dirty];SCR.dirty.clear();
  if(!SCR.db){try{localStorage.setItem('honk.script',JSON.stringify({ed:SCR.ed,amb:SCR.amb,web:SCR.web}));scrStatus('Saved in this browser');}catch(e){scrStatus('Could not save');}return;}
@@ -10312,7 +10327,7 @@ DET.slow.push(()=>{if(!SCR.ready||G.paused||INSIDE)return;scrAmbTick();relTick()
    Scenes: a screenplay view, every line under the name of who says it. Click a name to recast it, edit the words
    in place, cut a line, add one after it, or add alternatives to a pool of random lines. ▶ Play reads the scene
    out as dialog. Ambient: short exchanges two characters play when they are near each other and in view.
-   Relationships: click one character, then another, and pick (or type) what they are to each other. */
+   Relationships: made in the Story Tree (👥 Connections → game/relationships.js); this tab lists them with a ▶ Test. */
 const SCRU={tab:'scenes',sid:null,q:'',area:'',edited:false,sel:null,drag:null,edge:null,list:null};
 function scrNames(){const s=new Set();for(const a of scrActors())s.add(scrFullName(a));return [...s].sort();}
 function scrE(sid){return SCR.ed[sid]||(SCR.ed[sid]={e:{},add:[]});}
@@ -10440,47 +10455,10 @@ function scrAmb(B){const ids=Object.keys(SCR.amb).sort((a,b)=>(SCR.amb[b].t||0)-
   else if(a==='test'){const x=scrActor(A.a);let y=A.b==='(anyone nearby)'?NPCS.find(n=>n!==x&&n.role!=='animal'&&x&&dist(n.pos,x.pos)<12):scrActor(A.b);if(!x){toast(`<em>Can’t find “${esc(A.a||'?')}”.</em>Pick a name from the list.`);return;}scrClose();devTp(x.pos.x+3,x.pos.z+3);if(y)scrHold(x,y,A.lines.length*2.8+1.5);scrPlayLines(A.lines.filter(l=>l.t).map(l=>[l.w==='b'?y:x,l.t]));return;}
   else return;scrAmb(B);};}
 /* ---------- relationship web ---------- */
-/* the town's own couples (29s), not yet in the web: [nameA, nameB, kind] */
-function scrTownPairs(){const out=[];if(typeof LV==='undefined'||!LV.c)return out;const has=(a,b)=>SCR.web.edges.some(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);
- for(const k in LV.c){const [i,j]=k.split('-').map(Number),A=lvR(i),B=lvR(j),c=LV.c[k];if(!A||!B||!c)continue;if(!has(A.full,B.full))out.push([A.full,B.full,c.s==='married'?'married':'dating']);}return out;}
-function scrWebNodes(){const s=new Set(Object.keys(SCR.web.pos));for(const e of SCR.web.edges){s.add(e.a);s.add(e.b);}return [...s];}
-function scrWebPos(n){let p=SCR.web.pos[n];if(!p){const k=scrWebNodes().indexOf(n),N=Math.max(6,scrWebNodes().length);p=SCR.web.pos[n]=[.5+.36*Math.cos(k/N*6.283),.5+.36*Math.sin(k/N*6.283)];}return p;}
-function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:relative"><canvas id="webc"></canvas><div class="hint" style="position:absolute;left:16px;bottom:12px;pointer-events:none">Click a person, then another, to connect them. Drag to move. Click a line’s label to change or remove it.</div></div><div class="side" style="border-right:0;border-left:1px solid #2a2f36;width:340px"><div class="f"><input id="webq" placeholder="Add someone to the web…" list="scrnames"><button class="btn" id="webadd">Add</button></div><div id="webside" style="padding:12px;overflow:auto;flex:1"></div></div>`;
- const cv=B.querySelector('#webc');const ctx=cv.getContext('2d');const side=B.querySelector('#webside');
- const add=()=>{const v=B.querySelector('#webq').value.trim();if(!v)return;const a=scrActor(v);const n=a?scrFullName(a):v;if(!SCR.web.pos[n]){SCR.web.pos[n]=[.3+Math.random()*.4,.3+Math.random()*.4];scrSave('web');}B.querySelector('#webq').value='';draw();};
- B.querySelector('#webadd').onclick=add;B.querySelector('#webq').onkeydown=e=>{if(e.key==='Enter')add();};
- const R=()=>cv.getBoundingClientRect();const P=n=>{const p=scrWebPos(n),r=R();return [p[0]*r.width,p[1]*r.height];};
- const mids=()=>SCR.web.edges.map((e,i)=>{const [ax,ay]=P(e.a),[bx,by]=P(e.b);return {i,x:(ax+bx)/2,y:(ay+by)/2};});
- function draw(){const r=R(),d=Math.min(2,devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);
-  ctx.font='700 12px Inter, Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-  SCR.web.edges.forEach((e,i)=>{const K=RELKIND[e.kind]||RELKIND[relKindOf(e.label)];const [ax,ay]=P(e.a),[bx,by]=P(e.b);ctx.strokeStyle=K?K.c:'#9aa3ad';ctx.lineWidth=SCRU.edge===i?5:3;ctx.globalAlpha=e.off?.35:1;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-   const t=e.label||(K&&K.lab)||e.kind,mx=(ax+bx)/2,my=(ay+by)/2,w=ctx.measureText(t).width+16;ctx.fillStyle=K?K.c:'#9aa3ad';ctx.beginPath();ctx.roundRect?ctx.roundRect(mx-w/2,my-11,w,22,11):ctx.rect(mx-w/2,my-11,w,22);ctx.fill();ctx.fillStyle='#111';ctx.fillText(t,mx,my+1);ctx.globalAlpha=1;});
-  for(const n of scrWebNodes()){const [x,y]=P(n);const on=SCRU.sel===n,found=!!scrActor(n);ctx.fillStyle=on?'#f2c230':found?'#2a3038':'#3a2a2a';ctx.strokeStyle=on?'#fff':'#5a6470';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
-   ctx.fillStyle=on?'#111':'#fff';ctx.font='900 15px Inter, Arial';ctx.fillText(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),x,y+1);ctx.font='700 12px Inter, Arial';ctx.fillStyle='#e9e6df';ctx.fillText(n+(found?'':' (not in town)'),x,y+38);}
-  sideDraw();}
- function sideDraw(){const i=SCRU.edge,e=i!=null&&SCR.web.edges[i];
-  if(!e){side.innerHTML=SCRU.sel?`<b>${scrH(SCRU.sel)}</b><p class="hint">Now click someone else to connect them.</p><button class="btn" data-a="rmnode">Remove ${scrH(SCRU.sel)} from the web</button>`:`<p class="hint">${SCR.web.edges.length} connection${SCR.web.edges.length===1?'':'s'}. When two connected people come within a few steps of each other, and you can see them, they stop and act it out. Then they don’t again for a while.</p>${scrTownPairs().length?`<button class="btn" data-a="seed" style="width:100%">Add the town’s couples (${scrTownPairs().length})</button><p class="hint">The married and dating residents, as the town has them right now. They go in as ordinary connections you can change.</p>`:''}`;return;}
-  side.innerHTML=`<b>${scrH(e.a)}</b> <span class="hint">and</span> <b>${scrH(e.b)}</b><div class="chips">${Object.entries(RELKIND).map(([k,K])=>`<button data-k="${k}" class="${e.kind===k?'on':''}" style="background:${K.c}">${K.lab}</button>`).join('')}</div>
-   <div class="row"><input id="weblab" placeholder="…or in your own words" value="${scrH(e.kind?'':e.label||'')}" style="flex:1"></div>
-   <p class="hint">Their own lines (optional, one exchange per row, first person then second, split with “ / ”):</p><textarea id="weblines" rows="4" style="width:100%" placeholder="You.  /  Me.">${scrH((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
-   <div class="row" style="margin-top:8px"><label class="hint"><input type="checkbox" id="webon"${e.off?'':' checked'}> on</label><span style="flex:1"></span><button class="btn" data-a="test">▶ Test</button><button class="btn" data-a="rmedge">Remove</button></div>`;
-  side.querySelector('#weblab').oninput=ev=>{e.label=ev.target.value.trim();e.kind=e.label?null:(e.kind||'friends');scrSave('web');draw();};
-  side.querySelector('#weblines').oninput=ev=>{e.lines=ev.target.value.split('\n').map(r=>r.split(' / ').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]).map(p=>[p[0],p[1]]);if(!e.lines.length)delete e.lines;scrSave('web');};
-  side.querySelector('#webon').onchange=ev=>{e.off=!ev.target.checked;if(!e.off)delete e.off;scrSave('web');draw();};}
- side.onclick=ev=>{const k=ev.target.closest('[data-k]'),b=ev.target.closest('[data-a]');const e=SCRU.edge!=null&&SCR.web.edges[SCRU.edge];
-  if(k&&e){e.kind=k.dataset.k;delete e.label;scrSave('web');draw();return;}if(!b)return;
-  if(b.dataset.a==='seed'){for(const [a,c,k] of scrTownPairs()){SCR.web.edges.push({a,b:c,kind:k});}scrSave('web');draw();return;}
-  if(b.dataset.a==='rmedge'&&e){SCR.web.edges.splice(SCRU.edge,1);SCRU.edge=null;scrSave('web');draw();}
-  else if(b.dataset.a==='rmnode'&&SCRU.sel){const n=SCRU.sel;SCR.web.edges=SCR.web.edges.filter(x=>x.a!==n&&x.b!==n);delete SCR.web.pos[n];SCRU.sel=null;SCRU.edge=null;scrSave('web');draw();}
-  else if(b.dataset.a==='test'&&e){const a=scrActor(e.a),c=scrActor(e.b);if(!a||!c){toast('<em>Not in town.</em>One of them isn’t someone the game knows.');return;}scrClose();c.pos.set(a.pos.x+1.4,c.pos.y,a.pos.z);devTp(a.pos.x+4,a.pos.z+4);SCR.cd.set('r'+e.a+'|'+e.b,0);setTimeout(relTick,400);}};
- const hit=(x,y)=>scrWebNodes().find(n=>{const [px,py]=P(n);return Math.hypot(px-x,py-y)<26;});
- cv.onmousedown=ev=>{const r=R(),x=ev.clientX-r.left,y=ev.clientY-r.top;const n=hit(x,y);
-  if(n){SCRU.drag={n,x,y,moved:false};return;}const m=mids().find(m=>Math.abs(m.x-x)<40&&Math.abs(m.y-y)<12);SCRU.edge=m?m.i:null;SCRU.sel=null;draw();};
- cv.onmousemove=ev=>{const D=SCRU.drag;if(!D)return;const r=R(),x=ev.clientX-r.left,y=ev.clientY-r.top;if(Math.hypot(x-D.x,y-D.y)>4)D.moved=true;if(D.moved){SCR.web.pos[D.n]=[clamp(x/r.width,.04,.96),clamp(y/r.height,.05,.93)];draw();}};
- cv.onmouseup=()=>{const D=SCRU.drag;SCRU.drag=null;if(!D)return;if(D.moved){scrSave('web');return;}
-  if(SCRU.sel&&SCRU.sel!==D.n){const a=SCRU.sel,b=D.n;let i=SCR.web.edges.findIndex(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(i<0){SCR.web.edges.push({a,b,kind:'friends'});i=SCR.web.edges.length-1;scrSave('web');}SCRU.sel=null;SCRU.edge=i;}
-  else{SCRU.sel=SCRU.sel===D.n?null:D.n;SCRU.edge=null;}draw();};
- requestAnimationFrame(draw);}
+function scrWeb(B){const E=SCR.web.edges;
+ B.innerHTML=`<div class="main" style="max-width:820px"><h2 style="margin:0 0 6px">Relationships</h2><p class="hint">These are made in the Story Tree now: 👥 Connections, then Export (or ask Claude to send them to the game). ${E.length?`${E.length} in the game. ▶ Test brings the two of them together in front of you.`:'None in the game yet.'}</p>
+  ${E.map((e,i)=>{const K=RELKIND[e.kind]||RELKIND[relKindOf(e.label)];return `<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #2a2f36${e.off?';opacity:.45':''}"><b style="flex:1">${scrH(e.a)} <span class="hint">and</span> ${scrH(e.b)}</b><span style="background:${K?K.c:'#9aa3ad'};color:#111;border-radius:12px;padding:3px 10px;font:800 12px Inter,Arial">${scrH(e.label||(K&&K.lab)||e.kind)}</span><button class="btn" data-t="${i}">▶ Test</button></div>`;}).join('')}</div>`;
+ B.onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b)return;const e=E[+b.dataset.t];const a=scrActor(e.a),c=scrActor(e.b);if(!a||!c){toast('<em>Not in town.</em>One of them isn’t someone the game knows.');return;}scrClose();c.pos.set(a.pos.x+1.4,c.pos.y,a.pos.z);devTp(a.pos.x+4,a.pos.z+4);SCR.cd.set('r'+e.a+'|'+e.b,0);setTimeout(relTick,400);};}
 /* open it */
 addEventListener('keydown',e=>{if(e.code!=='F7'||!S.dev||!G.started)return;e.preventDefault();e.stopImmediatePropagation();if(SCR.ui&&SCR.ui.style.display==='flex')scrClose();else if(!devBusy())scrOpen();},true);
 {const _b=devBadge;devBadge=function(){_b();if(!DEV.el)return;let t=DEV.scr;if(!t){t=DEV.scr=document.createElement('div');t.textContent='SCRIPT (F7)';t.title='Open the script editor';t.style.cssText='position:fixed;left:8px;bottom:84px;font:700 11px Inter,Arial;color:#9fe0ff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px;z-index:60;cursor:pointer;user-select:none';t.onclick=()=>{if(!DEV.open)scrOpen();};document.body.appendChild(t);}t.style.display=DEV.el.style.display;};}

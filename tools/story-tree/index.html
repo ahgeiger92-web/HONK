@@ -143,7 +143,8 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .qp header b{font:800 15px Inter}.qp .body{flex:1;display:flex;min-height:0}
 .qp .ql{width:300px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .qp .ql input{margin:10px}.qp .ql .lst{overflow:auto;flex:1}
-.qp .ql .g{font:700 11px Inter;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:12px 12px 4px}
+.qp .ql .g{font:700 11px Inter;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:12px 12px 4px}.qp .ql .g small{display:block;text-transform:none;letter-spacing:0;font:600 11px Inter;color:#7d838b;margin-top:1px}
+.qwho{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.qwho b{font:800 17px Inter}.qwho span{color:var(--quest);font-weight:600}.qwho code{color:var(--dim);font-size:11px;margin-left:auto}
 .qp .ql button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 12px 7px 20px;border-left:3px solid transparent}
 .qp .ql button:hover{background:#262b31}.qp .ql button.on{background:#2a3038;border-left-color:var(--quest)}
 .qp .ql button.ed::after{content:' ●';color:var(--quest);font-size:10px}
@@ -151,6 +152,13 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .qp .qe label{display:block;font:700 12px Inter;color:var(--dim);margin:16px 0 6px}
 .qp .qe input,.qp .qe textarea{width:100%}.qp .qe textarea{font:15px/1.5 'Courier Prime',monospace;resize:vertical}
 .qp .qe .orig{font-size:12px;color:var(--dim);margin-top:4px;white-space:pre-wrap}
+.wb .cvw{flex:1;position:relative;min-width:0}.wb canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.wb .ws{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.wb .ws .f{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.wb .ws .f input{flex:1}
+.wb #wbS{padding:12px;overflow:auto;flex:1}.wb #wbS textarea,.wb #wbS input{width:100%}
+.wb .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.wb .chips button{border-radius:16px;padding:5px 11px;border:2px solid transparent;color:#111;font:800 12px Inter}.wb .chips button.on{border-color:#fff}
+.wb .tip{position:absolute;left:14px;bottom:10px;pointer-events:none}
+@media(max-width:760px){.wb .body{flex-direction:column}.wb .ws{width:auto;height:45%;border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:760px){.qp .body{flex-direction:column}.qp .ql{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
 </style>
@@ -164,6 +172,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   <button class="b" id="bGoose" title="Pose the goose and the townsfolk, and make their reactions and walks">🎬 Studio</button>
   <button class="b" id="bCuts" title="Write and film hidden-camera cutscenes in the town">🎥 Cutscenes</button>
   <button class="b" id="bQuests" title="Rewrite what the townsfolk and animals ask you to do">📋 Quests</button>
+  <button class="b" id="bWeb" title="Who is what to whom: friends, rivals, exes. They act it out when they meet.">👥 Connections</button>
   <button class="b" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button class="b" id="bImport">Import</button>
@@ -216,7 +225,7 @@ const undo=[],redo=[];let lastSnap='';
 function snap(){return JSON.stringify(P);}
 function commit(dirty){const s=lastSnap;if(s){undo.push(s);if(undo.length>80)undo.shift();redo.length=0;}lastSnap=snap();markDirty(dirty);updUndo();}
 function updUndo(){$('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;}
-function restore(s){P=JSON.parse(s);P.anims=P.anims||{};if(QP.el&&QP.el.classList.contains('on'))setTimeout(()=>questsDraw(),0);P.cuts=P.cuts||{};if(window.CutRoom)CutRoom.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
+function restore(s){P=JSON.parse(s);P.anims=P.anims||{};if(WB.el&&WB.el.classList.contains('on'))setTimeout(()=>webDraw(),0);if(QP.el&&QP.el.classList.contains('on'))setTimeout(()=>questsDraw(),0);P.cuts=P.cuts||{};if(window.CutRoom)CutRoom.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
 $('bUndo').onclick=()=>{if(!undo.length)return;redo.push(snap());restore(undo.pop());updUndo();};
 $('bRedo').onclick=()=>{if(!redo.length)return;undo.push(snap());restore(redo.pop());updUndo();};
 const castOf=id=>P.meta.cast.find(c=>c.id===id);
@@ -232,7 +241,7 @@ async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
- try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);else if(id==='qtext')await db.doc('proj/qtext').set({qtext:1,q:P.qtext||{}});}
+ try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);else if(id==='qtext')await db.doc('proj/qtext').set({qtext:1,q:P.qtext||{}});else if(id==='relweb')await db.doc('proj/relweb').set({relweb:1,web:P.relweb||{edges:[],pos:{}}});}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
 /* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
@@ -242,8 +251,8 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
   try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{},anims:{},cuts:{}};
-   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='qtext')N.qtext=v.q||{};else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
-   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts,qtext:N.qtext||{}};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='qtext')N.qtext=v.q||{};else if(x.id==='relweb')N.relweb=v.web;else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts,qtext:N.qtext||{},relweb:N.relweb||{edges:[],pos:{}}};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
   catch(e){await new Promise(r=>setTimeout(r,1500));}}
@@ -295,19 +304,76 @@ function questsOpen(){if(!loaded)return;if(!QP.el){const o=document.createElemen
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&QP.el.classList.contains('on'))QP.el.classList.remove('on');});}
  QP.el.classList.add('on');if(!QP.id){const L=gameQuests();if(L.length)QP.id=L[0].id;}questsDraw();}
 const qpReset=()=>P.qtext&&P.qtext[QP.id]?'<button class="b" data-qa="reset">Put back the game’s own words</button>':'';
-function questsList(){const L=gameQuests(),q=QP.q,by={};let n=0;for(const Q of L){const T=Object.assign({},Q,qtOf(Q.id));if(q&&Q.id!==QP.id&&!(Q.g+' '+T.t+' '+(T.a||'')+' '+(T.d||'')).toLowerCase().includes(q))continue;(by[Q.g]=by[Q.g]||[]).push(Q);}
+function questsList(){const L=gameQuests(),q=QP.q,by={};let n=0;for(const Q of L){const T=Object.assign({},Q,qtOf(Q.id));if(q&&Q.id!==QP.id&&!(Q.g+' '+T.t+' '+(T.a||'')+' '+(T.d||'')).toLowerCase().includes(q))continue;(by[Q.g]=by[Q.g]||[]).push(Q);}const gt={};for(const Q of L)if(Q.gt)gt[Q.g]=Q.gt;
  const ed=Object.keys(P.qtext||{}).length;QP.el.querySelector('#qpN').textContent=`${L.length} quests · ${ed} rewritten`;
- QP.el.querySelector('#qpL').innerHTML=Object.keys(by).sort().map(g=>`<div class="g">${esc(g)}</div>`+by[g].map(Q=>`<button data-q="${esc(Q.id)}" class="${Q.id===QP.id?'on':''}${P.qtext&&P.qtext[Q.id]?' ed':''}">${esc(qtOf(Q.id).t||Q.t)}</button>`).join('')).join('')||'<p class="hint" style="padding:12px">Nothing matches.</p>';}
+ QP.el.querySelector('#qpL').innerHTML=Object.keys(by).sort().map(g=>`<div class="g">${esc(g)}${gt[g]?`<small>${esc(gt[g])}</small>`:''}</div>`+by[g].map(Q=>`<button data-q="${esc(Q.id)}" class="${Q.id===QP.id?'on':''}${P.qtext&&P.qtext[Q.id]?' ed':''}">${esc(qtOf(Q.id).t||Q.t)}</button>`).join('')).join('')||'<p class="hint" style="padding:12px">Nothing matches.</p>';}
 function questsDraw(listOnly){questsList();if(listOnly)return;const E=QP.el.querySelector('#qpE'),Q=gameQuests().find(q=>q.id===QP.id);
  if(!Q){E.innerHTML='<p class="hint">The quest list comes from the game. It hasn’t loaded yet, or there are none.</p>';return;}const T=qtOf(Q.id);
  const fld=(k,lab,tip,rows)=>`<label>${lab}</label>`+(rows?`<textarea data-k="${k}" rows="${rows}">${esc(T[k]??Q[k]??'')}</textarea>`:`<input data-k="${k}" value="${esc(T[k]??Q[k]??'')}">`)+(T[k]!=null?`<div class="orig">Game’s own: ${esc(Q[k]||'')}</div>`:tip?`<div class="orig">${tip}</div>`:'');
- E.innerHTML=`<div class="hint">${esc(Q.g)} · <code>${esc(Q.id)}</code></div>`+fld('t','Title','',0)+fld('a','When they ask','One line per row. They say them one after another.',6)+fld('d','When you’re done','',4)
+ E.innerHTML=`<div class="qwho"><b>${esc(Q.g)}</b>${Q.gt?`<span>${esc(Q.gt)}</span>`:''}<code>${esc(Q.id)}</code></div>`+fld('t','Title','',0)+fld('a','When they ask','One line per row. They say them one after another.',6)+fld('d','When you’re done','',4)
   +`<div style="margin-top:18px;display:flex;gap:8px" id="qpR">${qpReset()}</div><p class="hint" style="margin-top:18px">Changes save here as you type. To put them in the game, ⬇ Export quest-text.js (or ask Claude to send the quest text to the game).</p>`;}
 async function questsExport(){const out='/* Side-quest wording rewritten in the Story Tree (📋 Quests → Export). Replace the whole file. Only changed quests are listed. */\nwindow.HONK_QTEXT='+JSON.stringify(P.qtext||{},null,1)+';\n';
  let dl=null;try{dl=await window.claude.use('downloads');}catch(e){}
  if(dl){try{await dl.save({filename:'quest-text.js',data:out});status('Exported quest-text.js');return;}catch(e){if(e&&e.code==='declined')return;}}
  const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';m.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,100%);display:grid;gap:10px"><h3 style="margin:0">quest-text.js</h3><div class="hint">Downloads aren't available here. Copy this into game/quest-text.js.</div><textarea readonly style="width:100%;height:50vh"></textarea><div><button class="b" data-x>Close</button></div></div>`;m.querySelector('textarea').value=out;m.onclick=e=>{if(e.target===m||e.target.closest('[data-x]'))m.remove();};document.body.appendChild(m);}
 $('bQuests').onclick=()=>questsOpen();
+/* ---------- Connections: the relationship web (P.relweb {edges:[{a,b,kind|label,lines,off}], pos:{name:[x,y]}}) ----------
+   Names are the game's own (HONK_LINES.people, from tools/people.json). Export writes game/relationships.js; when two
+   connected people meet in view in the game they stop and act it out (relTick, game/src/29z-script.js). */
+const RELK={friends:['#2f9e5a','Friends'],best:['#1fbf7a','Best friends'],crush:['#e84393','Crush'],dating:['#ff6fa8','Dating'],married:['#c98bdb','Married'],exes:['#8a7a9a','Exes'],rivals:['#e67e22','Rivals'],feud:['#c0392b','Feud'],siblings:['#3d8ad6','Siblings'],owes:['#c9a03a','Owes money'],boss:['#6a6f78','Boss and employee'],neighbors:['#7aa36b','Neighbors']};
+const WB={el:null,sel:null,edge:null,drag:null};
+const wbWeb=()=>P.relweb||(P.relweb={edges:[],pos:{}});
+const wbPeople=()=>(window.HONK_LINES&&HONK_LINES.people)||[];
+const wbTitle=n=>{const p=wbPeople().find(p=>p.name===n);return p?p.title:'';};
+function wbNodes(){const W=wbWeb(),s=new Set(Object.keys(W.pos));for(const e of W.edges){s.add(e.a);s.add(e.b);}return [...s];}
+function wbPos(n){const W=wbWeb();let p=W.pos[n];if(!p){const L=wbNodes(),k=L.indexOf(n),N=Math.max(6,L.length);p=W.pos[n]=[.5+.36*Math.cos(k/N*6.283),.5+.36*Math.sin(k/N*6.283)];}return p;}
+function webOpen(){if(!loaded)return;if(!WB.el){const o=document.createElement('div');o.className='qp wb';o.innerHTML=`<header><b>👥 Connections</b><span class="hint" id="wbN"></span><span style="flex:1"></span><button class="b y" data-wa="export">⬇ Export relationships.js</button><button class="b" data-wa="close">Close</button></header><div class="body"><div class="cvw"><canvas></canvas><div class="hint tip">Click a person, then another, to connect them. Drag to move. Click a line’s label to change it.</div></div><div class="ws"><div class="f"><input id="wbQ" list="wbL" placeholder="Add someone…"><datalist id="wbL"></datalist><button class="b" data-wa="add">Add</button></div><div id="wbS"></div></div></div>`;document.body.appendChild(o);WB.el=o;
+  const cv=o.querySelector('canvas'),R=()=>cv.getBoundingClientRect(),PX=n=>{const p=wbPos(n),r=R();return [p[0]*r.width,p[1]*r.height];};
+  const hit=(x,y)=>wbNodes().find(n=>{const [px,py]=PX(n);return Math.hypot(px-x,py-y)<26;});
+  const mids=()=>wbWeb().edges.map((e,i)=>{const [ax,ay]=PX(e.a),[bx,by]=PX(e.b);return {i,x:(ax+bx)/2,y:(ay+by)/2};});
+  const xy=ev=>{const r=R();return [ev.clientX-r.left,ev.clientY-r.top];};
+  cv.onpointerdown=ev=>{const [x,y]=xy(ev),n=hit(x,y);if(n){WB.drag={n,x,y,moved:false};cv.setPointerCapture(ev.pointerId);return;}const m=mids().find(m=>Math.abs(m.x-x)<45&&Math.abs(m.y-y)<13);WB.edge=m?m.i:null;WB.sel=null;webDraw();};
+  cv.onpointermove=ev=>{const D=WB.drag;if(!D)return;const [x,y]=xy(ev),r=R();if(Math.hypot(x-D.x,y-D.y)>4)D.moved=true;if(D.moved){wbWeb().pos[D.n]=[Math.min(.96,Math.max(.04,x/r.width)),Math.min(.93,Math.max(.05,y/r.height))];webDraw(true);}};
+  cv.onpointerup=()=>{const D=WB.drag;WB.drag=null;if(!D)return;const W=wbWeb();if(D.moved){commit('relweb');return;}
+   if(WB.sel&&WB.sel!==D.n){const a=WB.sel,b=D.n;let i=W.edges.findIndex(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(i<0){W.edges.push({a,b,kind:'friends'});i=W.edges.length-1;commit('relweb');}WB.sel=null;WB.edge=i;}
+   else{WB.sel=WB.sel===D.n?null:D.n;WB.edge=null;}webDraw();};
+  const add=()=>{const q=o.querySelector('#wbQ'),v=q.value.trim();if(!v)return;const W=wbWeb();if(!W.pos[v]){W.pos[v]=[.3+Math.random()*.4,.3+Math.random()*.4];commit('relweb');}q.value='';WB.sel=v;WB.edge=null;webDraw();};
+  o.querySelector('#wbQ').onkeydown=e=>{if(e.key==='Enter')add();};
+  o.addEventListener('click',ev=>{const b=ev.target.closest('[data-wa]'),k=ev.target.closest('[data-k]');const W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];
+   if(k&&e){e.kind=k.dataset.k;delete e.label;commit('relweb');webDraw();return;}if(!b)return;const a=b.dataset.wa;
+   if(a==='close')o.classList.remove('on');else if(a==='export')webExport();else if(a==='add')add();
+   else if(a==='rmedge'&&e){W.edges.splice(WB.edge,1);WB.edge=null;commit('relweb');webDraw();}
+   else if(a==='rmnode'&&WB.sel){const n=WB.sel;W.edges=W.edges.filter(x=>x.a!==n&&x.b!==n);delete W.pos[n];WB.sel=null;commit('relweb');webDraw();}});
+  o.addEventListener('input',ev=>{const t=ev.target,W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];if(!e)return;
+   if(t.id==='wbLab'){e.label=t.value.trim();if(e.label)delete e.kind;else{delete e.label;e.kind='friends';}commit('relweb');webDraw(true);}
+   else if(t.id==='wbLines'){e.lines=t.value.split('\n').map(r=>r.split(' / ').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]).map(p=>[p[0],p[1]]);if(!e.lines.length)delete e.lines;commit('relweb');}});
+  o.addEventListener('change',ev=>{if(ev.target.id!=='wbOn')return;const e=wbWeb().edges[WB.edge];if(!e)return;if(ev.target.checked)delete e.off;else e.off=true;commit('relweb');webDraw(true);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WB.el.classList.contains('on')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')WB.el.classList.remove('on');});
+  addEventListener('resize',()=>{if(WB.el.classList.contains('on'))webDraw(true);});}
+ WB.el.classList.add('on');webDraw();}
+function webDraw(canvasOnly){const o=WB.el;if(!o)return;const W=wbWeb(),cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+ cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);const PX=n=>{const p=wbPos(n);return [p[0]*r.width,p[1]*r.height];};
+ ctx.font='700 12px Inter, Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ W.edges.forEach((e,i)=>{const K=RELK[e.kind],c=K?K[0]:'#9aa3ad',[ax,ay]=PX(e.a),[bx,by]=PX(e.b);ctx.globalAlpha=e.off?.35:1;ctx.strokeStyle=c;ctx.lineWidth=WB.edge===i?5:3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  const t=e.label||(K&&K[1])||'',mx=(ax+bx)/2,my=(ay+by)/2,w=ctx.measureText(t).width+16;ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(mx-w/2,my-11,w,22,11):ctx.rect(mx-w/2,my-11,w,22);ctx.fill();ctx.fillStyle='#111';ctx.fillText(t,mx,my+1);ctx.globalAlpha=1;});
+ const known=new Set(wbPeople().map(p=>p.name));
+ for(const n of wbNodes()){const [x,y]=PX(n),on=WB.sel===n,ok=!wbPeople().length||known.has(n);ctx.fillStyle=on?'#ffd84d':ok?'#2a3038':'#3a2a2a';ctx.strokeStyle=on?'#fff':'#5a6470';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=on?'#111':'#fff';ctx.font='900 15px Inter, Arial';ctx.fillText(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),x,y+1);ctx.font='700 12px Inter, Arial';ctx.fillStyle='#e9e6df';ctx.fillText(n+(ok?'':' (not in the game)'),x,y+37);
+  const tt=wbTitle(n);if(tt){ctx.font='600 11px Inter, Arial';ctx.fillStyle='#8b919a';ctx.fillText(tt.length>34?tt.slice(0,33)+'…':tt,x,y+51);ctx.font='700 12px Inter, Arial';}}
+ o.querySelector('#wbN').textContent=`${W.edges.length} connection${W.edges.length===1?'':'s'}`;if(canvasOnly)return;
+ o.querySelector('#wbL').innerHTML=wbPeople().map(p=>`<option value="${esc(p.name)}">${esc(p.title||'')}</option>`).join('');
+ const S=o.querySelector('#wbS'),e=WB.edge!=null&&W.edges[WB.edge];
+ if(!e){S.innerHTML=WB.sel?`<b>${esc(WB.sel)}</b>${wbTitle(WB.sel)?`<div class="hint">${esc(wbTitle(WB.sel))}</div>`:''}<p class="hint">Now click someone else to connect them.</p><button class="b" data-wa="rmnode">Remove ${esc(WB.sel)}</button>`
+  :`<p class="hint">When two connected people come within a few steps of each other in the game, and you can see them, they stop and act it out. Then they don’t again for a while.</p><p class="hint">Add people with the box above (it knows everyone in town), then click one and then another.</p>`;return;}
+ S.innerHTML=`<b>${esc(e.a)}</b> <span class="hint">and</span> <b>${esc(e.b)}</b><div class="chips">${Object.entries(RELK).map(([k,K])=>`<button data-k="${k}" class="${e.kind===k?'on':''}" style="background:${K[0]}">${K[1]}</button>`).join('')}</div>
+  <input id="wbLab" placeholder="…or in your own words" value="${esc(e.label||'')}">
+  <p class="hint">Their own lines (optional). One exchange per row: first person, then second, split with “ / ”.</p><textarea id="wbLines" rows="5" placeholder="You.  /  Me.">${esc((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
+  <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><label class="hint"><input type="checkbox" id="wbOn" style="width:auto"${e.off?'':' checked'}> on</label><span style="flex:1"></span><button class="b" data-wa="rmedge">Remove</button></div>`;}
+async function webExport(){const W=wbWeb(),out='/* The relationship web, from the Story Tree (👥 Connections → Export). Replace the whole file. */\nwindow.HONK_RELWEB='+JSON.stringify({edges:W.edges,pos:W.pos})+';\n';
+ let dl=null;try{dl=await window.claude.use('downloads');}catch(e){}
+ if(dl){try{await dl.save({filename:'relationships.js',data:out});status('Exported relationships.js');return;}catch(e){if(e&&e.code==='declined')return;}}
+ const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';m.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,100%);display:grid;gap:10px"><h3 style="margin:0">relationships.js</h3><div class="hint">Downloads aren't available here. Copy this into game/relationships.js.</div><textarea readonly style="width:100%;height:50vh"></textarea><div><button class="b" data-x>Close</button></div></div>`;m.querySelector('textarea').value=out;m.onclick=ev=>{if(ev.target===m||ev.target.closest('[data-x]'))m.remove();};document.body.appendChild(m);}
+$('bWeb').onclick=()=>webOpen();
 /* ---------- Cutscenes (cutscene.js, loaded the first time it's opened; films in the game, loaded from game/) ---------- */
 let cutsP=null;
 function openCuts(id){if(!loaded)return;if(window.CutRoom){CutRoom.open(id);return;}

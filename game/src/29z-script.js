@@ -39,12 +39,16 @@ const scrPass=f=>{SCR.pass=true;try{return f();}finally{SCR.pass=false;}};
   const orig=SCRL[scrMatch('dlg',text).id].l.sp;const show=i=>{const L=r[i],last=i===r.length-1;const w=!L.sp||L.sp===orig||/^\(/.test(L.sp)?who:L.sp;scrPass(()=>_f(w,L.t,last?opts:[['Continue',()=>setTimeout(()=>show(i+1),40)]]));};show(0);};}
 {const _f=toast;toast=function(html,cls){const r=scrResolve('toast',html);if(!r)return _f.apply(this,arguments);r.forEach((L,i)=>{const go=()=>scrPass(()=>_f(L.t,cls));if(!i)go();else setTimeout(go,i*1500);});};}
 {const _f=post;post=function(author,text,force){const r=scrResolve('post',text);if(!r)return _f.apply(this,arguments);r.forEach((L,i)=>{const go=()=>scrPass(()=>_f(L.sp&&!/^\(/.test(L.sp)?L.sp:author,L.t,force));if(!i)go();else setTimeout(go,i*1500);});};}
+/* the relationship web is made in the Story Tree (👥 Connections) and exported to game/relationships.js; when that file
+   has any connections they are the web, and the older one kept in the db or this browser is ignored */
+const SCRWEBF=!!(window.HONK_RELWEB&&Array.isArray(HONK_RELWEB.edges)&&HONK_RELWEB.edges.length);
+if(SCRWEBF)SCR.web={edges:HONK_RELWEB.edges.map(e=>Object.assign({},e)),pos:Object.assign({},HONK_RELWEB.pos||{})};
 /* ---------- storage ---------- */
-function scrLocal(){try{const j=JSON.parse(localStorage.getItem('honk.script')||'null');if(j){SCR.ed=j.ed||{};SCR.amb=j.amb||{};SCR.web=j.web||SCR.web;}}catch(e){}SCR.ready=true;}
+function scrLocal(){try{const j=JSON.parse(localStorage.getItem('honk.script')||'null');if(j){SCR.ed=j.ed||{};SCR.amb=j.amb||{};if(!SCRWEBF)SCR.web=j.web||SCR.web;}}catch(e){}SCR.ready=true;}
 (async()=>{try{if(window.claude&&claude.use){const db=await claude.use('db');if(db){SCR.db=db;
   db.collection('script').onSnapshot(s=>{const m={};for(const d of s.docs)if(d.exists)m[d.id]=d.data();SCR.ed=m;SCR.ready=true;scrRefresh('script');},()=>{});
   db.collection('ambient').onSnapshot(s=>{const m={};for(const d of s.docs)if(d.exists)m[d.id]=d.data();SCR.amb=m;scrRefresh('amb');},()=>{});
-  db.doc('relweb/web').onSnapshot(d=>{if(d.exists){const v=d.data();SCR.web={edges:v.edges||[],pos:v.pos||{}};}scrRefresh('web');},()=>{});return;}}}catch(e){}scrLocal();})();
+  db.doc('relweb/web').onSnapshot(d=>{if(d.exists&&!SCRWEBF){const v=d.data();SCR.web={edges:v.edges||[],pos:v.pos||{}};}scrRefresh('web');},()=>{});return;}}}catch(e){}scrLocal();})();
 function scrSave(kind,id){SCR.dirty.add(kind+'|'+(id||''));clearTimeout(SCR.saveT);scrStatus('Saving…');SCR.saveT=setTimeout(scrFlush,700);}
 async function scrFlush(){const todo=[...SCR.dirty];SCR.dirty.clear();
  if(!SCR.db){try{localStorage.setItem('honk.script',JSON.stringify({ed:SCR.ed,amb:SCR.amb,web:SCR.web}));scrStatus('Saved in this browser');}catch(e){scrStatus('Could not save');}return;}
