@@ -11608,26 +11608,145 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
  pl(120,190,-7.5,-6,.022,conc);pl(120,190,6,7.5,.022,conc);
  // crosswalks
  for(const a of S)for(const b of S)for(let i=-5;i<=5;i+=1.4){pl(a+7,a+9.5,b+i-.3,b+i+.3,.03,white);pl(a+i-.3,a+i+.3,b+7,b+9.5,.03,white);}
- // blocks: sidewalk slab, then towers. Window material glows at night.
- const tints=[0xd0d8e0,0xb8c0c8,0xe0d8c8,0x9aa8b8,0xc8b8a8];
- /* a facade and its night lights drawn on the same grid: about half the windows are lit after dark */
- const lit=[];const fac=ctex(256,512,(c,w,h)=>{c.fillStyle='#8a929c';c.fillRect(0,0,w,h);for(let y=6;y<h;y+=32)for(let x=5;x<w;x+=32){const v=40+Math.random()*40|0;c.fillStyle=`rgb(${v},${v+10},${v+22})`;c.fillRect(x,y,22,22);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(x,y,22,3);lit.push([x,y,Math.random()<.5]);}});
- const facN=ctex(256,512,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);for(const [x,y,on] of lit)if(on){c.fillStyle=['#ffe0a0','#fff0c8','#d8e8ff'][x*y%3];c.fillRect(x,y,22,22);}});
- const tmat=tints.map(t=>{const m=new THREE.MeshStandardMaterial({map:fac,color:col(t),roughness:.5,metalness:.2,emissiveMap:facN,emissive:col(0xffffff),emissiveIntensity:0});RGN.mats.push(m);return m;});
- const SHOPS=['DELI','PIZZA $1','NAILS','BAGELS','PHARMACY','DRY CLEANING','PHONES','COFFEE','BODEGA','DUMPLINGS','SHOES','LAUNDROMAT','BANK','HOT YOGA','KEYS CUT','CASH 4 GOLD'];let si=0;
- const tower=(x0,x1,z0,z1,h,mi)=>{const w=x1-x0,d=z1-z0,g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w/10,h/20);mesh(g,tmat[mi%tmat.length],X((x0+x1)/2),h/2,Z((z0+z1)/2),bg);bx(w+.3,.6,d+.3,M(0x5a5e64),(x0+x1)/2,h+.3,(z0+z1)/2);
-  if(h>40){bx(w*.3,4,d*.3,M(0x6a6e74),(x0+x1)/2,h+2,(z0+z1)/2);}cl(x0,x1,z0,z1,h);mr(x0,z0,x1,z1,'#b8b4ac');};
- const store=(x,z,face,w)=>{const g=grp(x,z,face);box(w,2.8,.12,glass,0,1.6,0,g);const n=SHOPS[si++%SHOPS.length];sign(g,n,w*.9,.7,['#c0392b','#1a1a1a','#2a5a9a','#2a6a3a','#e8a33a'][si%5],'#fff',3.4,'bold 90px Inter, Arial',.08);};
- for(let i=0;i<S.length+1;i++)for(let j=0;j<S.length+1;j++){const ax=i?S[i-1]+10:-118,bx2=i<S.length?S[i]-10:118,az=j?S[j-1]+10:-108,bz=j<S.length?S[j]-10:108;if(bx2-ax<6||bz-az<6)continue;
-  const cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax-4,bx2+4,az-4,bz+4,.035,walk,3);
-  if(i===2&&j===2){continue;}/* Calder Plaza */
-  if(i===1&&j===3){continue;}/* Mercer Park */
-  if(i===3&&j===2){continue;}/* Calder Tower */
-  const edge=i===0||j===0||i===S.length||j===S.length,seed=(i*7+j*13)%11;
-  if((bx2-ax)>18&&(bz-az)>18&&!edge&&seed%3===0){tower(ax,bx2,az,bz,30+seed*6,i+j);}
-  else{const mx=(ax+bx2)/2,mz=(az+bz)/2;const hs=[[ax,mx-.5,az,mz-.5],[mx+.5,bx2,az,mz-.5],[ax,mx-.5,mz+.5,bz],[mx+.5,bx2,mz+.5,bz]];hs.forEach((r,k)=>{const h=edge?48+((seed+k*5)%7)*9:16+((seed*3+k*7)%9)*8;tower(r[0],r[1],r[2],r[3],h,i*3+j+k);});}
-  // shopfronts on the street sides
-  if(!edge){store(cx,bz+.02,0,Math.min(10,bx2-ax-2));store(cx,az-.02,Math.PI,Math.min(10,bx2-ax-2));}}
+  // blocks. Calder was built by five cities that never spoke to each other: New York up the north side, Chicago down the middle, LA and San Francisco along the south.
+  /* facades: a map and a lit-window emissive map drawn on the same grid. One copy of a texture covers mw × mh metres. */
+  const FAC={},dim=(c,x,y,w,h,a=.4)=>{c.fillStyle=`rgba(0,0,0,${Math.random()*a})`;c.fillRect(x,y,w,h);},
+   gl=(c,x,y,w,h,a,b)=>{const g=c.createLinearGradient(x,y,x+w*.6,y+h);g.addColorStop(0,b||'#5a6a7a');g.addColorStop(1,a||'#1e2832');c.fillStyle=g;c.fillRect(x,y,w,h);};
+  const fac=(id,o)=>{const cells=[],W=256,H=512,cw=W/o.c,rh=H/o.r;
+   const t=ctex(W,H,(c,w,h)=>{c.fillStyle=o.bg;c.fillRect(0,0,w,h);o.pre&&o.pre(c,w,h,cw,rh);for(let r=0;r<o.r;r++)for(let k=0;k<o.c;k++){const [l,tp,rr,b]=o.in,q=[k*cw+l*cw,r*rh+tp*rh,cw*(1-l-rr),rh*(1-tp-b)];cells.push([q,Math.random()<(o.on||.45)]);o.win(c,...q);}
+    o.post&&o.post(c,w,h,cw,rh);c.fillStyle=o.bg;c.fillRect(0,h-3,3,3);});
+   const tn=ctex(W,H,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);let n=0;for(const [q,on] of cells)if(on){c.fillStyle=['#ffe0a0','#fff0c8','#d8e8ff','#ffd890'][n++%4];if(o.lit)o.lit(c,...q);else c.fillRect(...q);}});
+   FAC[id]={mw:o.mw,mh:o.mh,m:(o.tints||[0xffffff]).map(tc=>{const m=new THREE.MeshStandardMaterial({map:t,color:col(tc),roughness:o.ro||.85,metalness:o.me||0,emissiveMap:tn,emissive:col(0xffffff),emissiveIntensity:0});RGN.mats.push(m);return m;})};};
+  const arch=(c,x,y,w,h)=>{c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w*.6);c.lineTo(x+w/2,y);c.lineTo(x+w,y+w*.6);c.lineTo(x+w,y+h);c.fill();};
+  fac('deco',{bg:'#d8cdb4',c:4,r:8,mw:8,mh:28,in:[.3,.14,.3,.22],tints:[0xffffff,0xe8e0d0,0xf2dcc0],
+   pre:(c,w,h,cw)=>{for(let k=0;k<=4;k++){c.fillStyle='#ece3ce';c.fillRect(k*cw-7,0,14,h);c.fillStyle='#b8ab92';c.fillRect(k*cw+7,0,2,h);}},
+   win:(c,x,y,w,h)=>{gl(c,x,y,w,h);c.fillStyle='#8a7a5a';c.fillRect(x,y+h,w,h*.2);dim(c,x,y,w,h);}});
+  fac('glass',{bg:'#3a5068',c:4,r:6,mw:12,mh:24,in:[.03,.04,.03,.08],tints:[0xffffff,0xc0dcf0,0xc8f0e0,0x98a8b8],ro:.15,me:.5,on:.4,
+   win:(c,x,y,w,h)=>{gl(c,x,y,w,h,'#1a3048','#7a9ab8');c.fillStyle='rgba(255,255,255,.08)';c.fillRect(x,y,w*.3,h);dim(c,x,y,w,h,.25);}});
+  fac('steel',{bg:'#3a3d44',c:5,r:9,mw:10,mh:30,in:[.08,.1,.08,.12],tints:[0xffffff,0xd8c8a8,0xb0b0b8],ro:.4,me:.6,
+   win:(c,x,y,w,h)=>{gl(c,x,y,w,h,'#22201a','#6a6250');dim(c,x,y,w,h,.3);},post:(c,w,h,cw)=>{c.fillStyle='#50535a';for(let k=1;k<5;k++)c.fillRect(k*cw-2,0,4,h);}});
+  fac('brick',{bg:'#9a5a46',c:4,r:4,mw:12,mh:14,in:[.22,.2,.22,.3],tints:[0xffffff,0xd8b8a8,0xc89070,0xb0a8a0],
+   pre:(c,w,h)=>{c.fillStyle='rgba(0,0,0,.12)';for(let y=0;y<h;y+=6){c.fillRect(0,y,w,1);for(let x=(y/6%2)*8;x<w;x+=16)c.fillRect(x,y,1,6);}},
+   win:(c,x,y,w,h)=>{c.fillStyle='#c8bca8';c.fillRect(x-5,y-10,w+10,6);c.fillStyle='#e8e4da';c.fillRect(x-3,y-3,w+6,h+6);gl(c,x,y,w,h);c.fillStyle='#e8e4da';c.fillRect(x,y+h*.5-1.5,w,3);c.fillRect(x+w/2-1.5,y,3,h);dim(c,x,y,w,h);}});
+  fac('brown',{bg:'#6e4c3a',c:3,r:4,mw:7.5,mh:13,in:[.25,.18,.25,.3],tints:[0xffffff,0xe0c8b8,0xc8b0a0,0xa89080],
+   win:(c,x,y,w,h)=>{c.fillStyle='#4a3428';c.fillRect(x-4,y-4,w+8,h+8);gl(c,x,y,w,h);c.fillStyle='#b8a088';c.fillRect(x-7,y-12,w+14,8);c.fillRect(x-4,y+h+3,w+8,4);c.fillStyle='#e8e0d0';c.fillRect(x,y+h*.45,w,3);dim(c,x,y,w,h);}});
+  fac('goth',{bg:'#e4d8c0',c:4,r:8,mw:8,mh:28,in:[.3,.16,.3,.16],tints:[0xffffff,0xf0e0c8],
+   pre:(c,w,h,cw)=>{for(let k=0;k<=4;k++){c.fillStyle='#f4ead6';c.fillRect(k*cw-5,0,10,h);c.fillStyle='#c8b898';c.fillRect(k*cw+5,0,2,h);}},
+   win:(c,x,y,w,h)=>{c.fillStyle='#2a3038';arch(c,x,y,w,h);dim(c,x,y,w,h,.25);},lit:arch});
+  fac('mod',{bg:'#ecebe6',c:6,r:8,mw:12,mh:28,in:[.02,.32,.02,.22],tints:[0xffffff,0xe4e8f0,0xf0ece0],ro:.6,
+   win:(c,x,y,w,h)=>{gl(c,x,y,w,h,'#1a2630','#5a7488');dim(c,x,y,w,h,.2);}});
+  fac('stucco',{bg:'#ead6b8',c:3,r:4,mw:10,mh:13,in:[.3,.25,.3,.3],tints:[0xffffff,0xf8e0d0,0xf4f4e4,0xe8c8a8],ro:.95,
+   pre:(c,w,h)=>{for(let i=0;i<900;i++){c.fillStyle=Math.random()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.07)';c.fillRect(Math.random()*w,Math.random()*h,3,3);}},
+   win:(c,x,y,w,h)=>{c.fillStyle='#5a3a24';c.fillRect(x-3,y-3,w+6,h+6);gl(c,x,y,w,h);dim(c,x,y,w,h);}});
+  fac('clap',{bg:'#f4f2ec',c:2,r:2,mw:5,mh:7,in:[.28,.2,.28,.3],tints:[0xa8d8c8,0xf4b8c4,0xf4e0a0,0xb8c8f4,0xd8b8ec,0xc8e8b0],ro:.9,
+   pre:(c,w,h)=>{c.fillStyle='rgba(0,0,0,.14)';for(let y=0;y<h;y+=10)c.fillRect(0,y,w,2);},
+   win:(c,x,y,w,h)=>{c.fillStyle='#fbfbf8';c.fillRect(x-9,y-16,w+18,8);c.fillRect(x-6,y-6,w+12,h+12);gl(c,x,y,w,h);c.fillStyle='#fbfbf8';c.fillRect(x,y+h*.4,w,4);dim(c,x,y,w,h);}});
+  /* a box (or a prism/cylinder) wearing a facade; windows line up floor to floor because v starts at the ground */
+  const fb=(w,h,d,F,ti,x,y0,z)=>{const f=FAC[F],g=new THREE.BoxGeometry(w,h,d),P=g.attributes.position,U=g.attributes.uv;
+   for(let i=0;i<U.count;i++){const fi=i>>2;if(fi===2||fi===3)U.setXY(i,.004,.004);else U.setXY(i,(fi<2?P.getZ(i)+d/2:P.getX(i)+w/2)/f.mw,(P.getY(i)+h/2+y0)/f.mh);}
+   return mesh(g,f.m[ti%f.m.length],X(x),y0+h/2,Z(z),bg);};
+  const fc=(rb,rt,h,F,ti,x,y0,z,seg=24)=>{const f=FAC[F],g=new THREE.CylinderGeometry(rt,rb,h,seg,1,true);if(seg===4)g.rotateY(Math.PI/4);const U=g.attributes.uv;
+   let n=Math.max(1,Math.round(2*Math.PI*rb/f.mw));if(seg===4)n=Math.max(4,Math.round(n/4)*4);for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i)*n,(U.getY(i)*h+y0)/f.mh);
+   return mesh(g,f.m[ti%f.m.length],X(x),y0+h/2,Z(z),bg);};
+  /* a hip roof (square frustum stretched to w × d) */
+  const hip=(w,d,h,m,x,y,z,top=.12)=>{const g=new THREE.CylinderGeometry(top*Math.SQRT1_2,Math.SQRT1_2,1,4,1);g.rotateY(Math.PI/4);g.scale(w,h,d);return mesh(g,m,X(x),y+h/2,Z(z),bg);};
+  const stone=M(0xd8ccb4),darkM=M(0x2a2c30,{metalness:.5,roughness:.45}),silver=M(0xc8ccd4,{metalness:.8,roughness:.25}),roofM=M(0x5a5e64),tile=M(0xb0502e,{roughness:.85}),
+   slate=M(0x4a4e58,{roughness:.8}),wood=M(0x7a5a3e,{roughness:.9}),cream=M(0xf4f0e6);
+  const SHOPS=['DELI','PIZZA $1','NAILS','BAGELS','PHARMACY','DRY CLEANING','PHONES','COFFEE','BODEGA','DUMPLINGS','SHOES','LAUNDROMAT','BANK','HOT YOGA','KEYS CUT','CASH 4 GOLD'];let si=0;
+  const store=(x,z,face,w)=>{const g=grp(x,z,face);box(w,2.8,.12,glass,0,1.6,0,g);const n=SHOPS[si++%SHOPS.length];sign(g,n,w*.9,.7,['#c0392b','#1a1a1a','#2a5a9a','#2a6a3a','#e8a33a'][si%5],'#fff',3.4,'bold 90px Inter, Arial',.08);};
+  const shops=([ax,bx2,az,bz])=>{const cx=(ax+bx2)/2,w=Math.min(10,bx2-ax-2);store(cx,bz+.02,0,w);store(cx,az-.02,Math.PI,w);};
+  const palm=(x,z,h)=>{cy(.16,.26,h,M(0x8a7458,{roughness:.95}),x,h/2,z,7);const g=grp(x,z,Math.random()*6);for(let k=0;k<8;k++){const a=k*Math.PI/4,m=box(.55,.05,3,M(0x3a7a3a,{roughness:.8}),Math.sin(a)*1.3,h-.2,Math.cos(a)*1.3,g);m.rotation.order='YXZ';m.rotation.set(-.45,a,0);}cl(x-.3,x+.3,z-.3,z+.3,h);};
+  const blk=(i,j)=>[S[i-1]+10,S[i]-10,S[j-1]+10,S[j]-10];
+  // —— New York ——
+  /* brownstones (1,1): two rows back to back, stoops, cornices */
+  {const [ax,bx2,az,bz]=blk(1,1),n=5,w=(bx2-ax)/n,dep=(bz-az)/2;
+   for(const s of [-1,1]){const fz=s<0?az:bz;for(let k=0;k<n;k++){const x=ax+w*(k+.5),h=11+(k*2+(s>0?1:0))%3*1.2;fb(w-.04,h,dep,'brown',k+(s>0?1:0),x,0,fz-s*dep/2);
+     bx(w+.1,.7,.9,stone,x,h-.35,fz+s*.35);bx(w+.1,.25,.4,stone,x,4.2,fz+s*.2);const sx=x-w*.25;for(let q=0;q<4;q++)bx(1.6,(q+1)*.38,.5,M(0x5e4030),sx,(q+1)*.19,fz+s*(.5*(3-q)+.25));
+     bx(1.1,2.3,.12,M(0x3a2418),sx,1.52+1.15,fz+s*.06);cl(sx-.8,sx+.8,s<0?fz-2:fz,s<0?fz:fz+2,1.5);}
+    cl(ax,bx2,s<0?az:bz-dep,s<0?az+dep:bz,14);}mr(ax,az,bx2,bz,'#a88070');}
+  /* lofts (2,1): brick, fire escapes, a water tower on every roof */
+  {const [ax,bx2,az,bz]=blk(2,1),mx=(ax+bx2)/2;[[ax,mx,24,0],[mx,bx2,30,2]].forEach(([x0,x1,h,ti])=>{const x=(x0+x1)/2,w=x1-x0;fb(w-.1,h,bz-az,'brick',ti,x,0,(az+bz)/2);bx(w,.8,bz-az+.2,M(0x7a4a3a),x,h+.4,(az+bz)/2);
+    for(const s of [-1,1]){const fz=s<0?az:bz;for(let y=4.5;y<h-1;y+=3.5){bx(5,.1,1.2,darkM,x,y,fz+s*.6);bx(5,.9,.05,darkM,x,y+.45,fz+s*1.2);if(y+3.5<h-1)bg.attach(spanSeg(X(x-2),y+.1,Z(fz+s*.9),X(x+2),y+3.5,Z(fz+s*.9),.05,darkM));}}
+    const tx=x+(ti?-2:2),tz=(az+bz)/2+3;for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])cy(.08,.08,3,wood,tx+a*1.1,h+1.5,tz+b*1.1,5);cy(1.6,1.6,3.2,wood,tx,h+4.6,tz,14);cy(.05,1.75,1.4,M(0x5a4a3a),tx,h+6.9,tz,14);
+    cl(x0,x1,az,bz,h);});shops(blk(2,1));mr(ax,az,bx2,bz,'#a86a56');}
+  // —— New York, the deco ones ——
+  /* (3,1): a setback tower with a crown of steel rings and a needle */
+  const deco=(Bk,ti,hs,crown)=>{const [ax,bx2,az,bz]=Bk,cx=(ax+bx2)/2,cz=(az+bz)/2;let y=0,w=bx2-ax,d=bz-az;
+   for(const h of hs){fb(w,h,d,'deco',ti,cx,y,cz);bx(w+.4,.7,d+.4,stone,cx,y+h-.35,cz);y+=h;w-=5;d-=5;}
+   if(crown==='rings'){for(let k=0;k<6;k++){const r=(w+5)/2*(1-k*.15);cy(r,r+.4,3,silver,cx,y+1.5+k*3,cz,12);}cy(.04,.45,16,silver,cx,y+18+8,cz,8);}
+   else{bx(w,4,d,stone,cx,y+2,cz);cy(1.6,2,8,stone,cx,y+8,cz,8);cy(.6,1,8,silver,cx,y+16,cz,8);cy(.05,.3,10,silver,cx,y+25,cz,6);}
+   cl(ax,bx2,az,bz,hs[0]);let yy=hs[0],ww=bx2-ax-5;for(const h of hs.slice(1)){cl(cx-ww/2,cx+ww/2,cz-ww/2,cz+ww/2,yy+h);yy+=h;ww-=5;}
+   mr(ax,az,bx2,bz,'#c8bca4');shops(Bk);};
+  deco(blk(3,1),0,[36,30,22,14],'rings');
+  /* (1,2): the wedding cake, with a mast for airships that never came */
+  deco(blk(1,2),2,[22,46,18,10],'mast');
+  // —— Chicago ——
+  /* (4,1): a gothic tower with a crown of flying buttresses. The newspaper left in 1998. */
+  {const [ax,bx2,az,bz]=blk(4,1),cx=(ax+bx2)/2,cz=(az+bz)/2,y=58;fb(25,y,25,'goth',0,cx,0,cz);bx(25.4,.8,25.4,stone,cx,y-.4,cz);fb(17,10,17,'goth',1,cx,y,cz);
+   fc(6.4,6.4,12,'goth',0,cx,y+10,cz,8);cy(6.9,6.9,.8,stone,cx,y+22.4,cz,8);cy(.1,6.6,9,stone,cx,y+27.3,cz,8);
+   for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8,px=cx+Math.cos(a)*9.6,pz=cz+Math.sin(a)*9.6;cy(.05,.7,7,stone,px,y+10+3.5,pz,6);
+    bg.attach(spanSeg(X(px),y+12,Z(pz),X(cx+Math.cos(a)*6.4),y+20,Z(cz+Math.sin(a)*6.4),.25,stone));}
+   cl(ax,bx2,az,bz,y+10);mr(ax,az,bx2,bz,'#e4d8c0');ml(cx,cz,'THE TRIBUNAL','#222');}
+  /* (4,2): two round towers. Parking on the bottom floors, balconies all the way up. */
+  {const [ax,bx2,az,bz]=blk(4,2),cz=(az+bz)/2;for(const [x,H] of [[ax+6.3,62],[bx2-6.3,62]]){cy(3,3,H,M(0xb8b4ac),x,H/2,cz,16);fc(5.2,5.2,H-12,'glass',1,x,12,cz,18);
+    for(let y=0;y<12;y+=2.4)cy(5.9,5.9,.4,M(0xc8c4bc),x,y+.2,cz,20);for(let y=12;y<H;y+=3)cy(6.1,6.1,.3,cream,x,y+.15,cz,20);cy(6.3,6.3,.8,M(0xc8c4bc),x,H+.4,cz,20);cl(x-6,x+6,cz-6,cz+6,H);}
+   mr(ax,az,bx2,bz,'#c8c4bc');}
+  /* (4,3): tapered, black, braced with giant X's. Two antennas. */
+  {const [ax,bx2,az,bz]=blk(4,3),cx=(ax+bx2)/2,cz=(az+bz)/2,H=110,s0=22,s1=13;fc(s0*Math.SQRT1_2,s1*Math.SQRT1_2,H,'steel',2,cx,0,cz,4);bx(s1,.8,s1,darkM,cx,H+.4,cz);bx(8,4,8,darkM,cx,H+2,cz);
+   for(const s of [-1,1])cy(.25,.6,40,darkM,cx+s*3,H+20,cz,8);
+   const half=y=>(s0+(s1-s0)*y/H)/2+.2,n=3;for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]])for(let k=0;k<n;k++){const y0=H*k/n,y1=H*(k+1)/n,P=(s,y)=>{const h=half(y);return [X(cx+nx*h-nz*s*h),y,Z(cz+nz*h+nx*s*h)];};
+    bg.attach(spanSeg(...P(-1,y0),...P(1,y1),.35,darkM));bg.attach(spanSeg(...P(1,y0),...P(-1,y1),.35,darkM));bg.attach(spanSeg(...P(-1,y1),...P(1,y1),.3,darkM));}
+   cl(cx-11,cx+11,cz-11,cz+11,40);cl(cx-8,cx+8,cz-8,cz+8,H);mr(ax,az,bx2,bz,'#3a3c42');}
+  // —— San Francisco ——
+  /* (2,3): a white pyramid. Nobody likes it, and then everybody does. */
+  {const [ax,bx2,az,bz]=blk(2,3),cx=(ax+bx2)/2,cz=(az+bz)/2,H=92,s0=22;fc(s0*Math.SQRT1_2,1.4,H,'mod',0,cx,0,cz,4);cy(.05,1.4,22,cream,cx,H+11,cz,4).rotation.y=Math.PI/4;
+   for(const s of [-1,1])fb(5,26,6,'mod',0,cx+s*(s0/2*(1-62/H)+1),50,cz);cl(cx-11,cx+11,cz-11,cz+11,30);cl(cx-6,cx+6,cz-6,cz+6,H);mr(ax,az,bx2,bz,'#e8e8e4');}
+  /* (4,4): painted ladies, gables and bay windows */
+  {const [ax,bx2,az,bz]=blk(4,4),n=5,w=(bx2-ax)/n,dep=(bz-az)/2;
+   for(const s of [-1,1]){const fz=s<0?az:bz;for(let k=0;k<n;k++){const x=ax+w*(k+.5),h=9.5+(k%2)*1.2,ti=k*2+(s>0?1:0);fb(w-.06,h,dep,'clap',ti,x,0,fz-s*dep/2);
+     fb(2.6,6,1,'clap',ti,x+w*.12,2.6,fz+s*.5);bx(2.8,.2,1.2,cream,x+w*.12,8.7,fz+s*.55);
+     const r=w/1.732,g=new THREE.CylinderGeometry(r,r,dep,3);g.rotateX(-Math.PI/2);g.scale(1,.7,1);mesh(g,slate,X(x),h+.35*r,Z(fz-s*dep/2),bg);
+     for(let q=0;q<3;q++)bx(1.5,(q+1)*.3,.45,cream,x-w*.28,(q+1)*.15,fz+s*(.45*(2-q)+.22));}
+    cl(ax,bx2,s<0?az:bz-dep,s<0?az+dep:bz,13);}mr(ax,az,bx2,bz,'#d8b8c8');ml((ax+bx2)/2,(az+bz)/2,'PAINTED LADIES','#222');}
+  // —— Los Angeles ——
+  /* (1,4): Spanish revival: stucco, red tile, a bell tower with no bell */
+  {const [ax,bx2,az,bz]=blk(1,4),cx=(ax+bx2)/2,cz=(az+bz)/2;for(const s of [-1,1]){const z=s<0?az+4.5:bz-4.5;fb(25,8,9,'stucco',s>0?1:0,cx,0,z);hip(26,10,3.2,tile,cx,8,z,.3);cl(ax,bx2,z-4.5,z+4.5,11);
+    const fz=s<0?az:bz;for(let k=0;k<=7;k++)cy(.22,.26,3.4,cream,ax+.3+k*24.4/7,1.7,fz+s*2.2,8);bx(25.4,.5,.5,cream,cx,3.6,fz+s*2.2);bx(25.4,.3,2.6,tile,cx,4,fz+s*1.1);}
+   fb(5,22,5,'stucco',2,cx+5,0,cz);hip(6.4,6.4,4,tile,cx+5,22,cz,.02);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])bx(.6,3.4,.6,M(0xead6b8),cx+5+a*2.2,19.6,cz+b*2.2);
+   cl(cx+2.5,cx+7.5,cz-2.5,cz+2.5,26);disc(cx-5,cz,2,.4,waterM,18);cy(2.3,2.4,.5,M(0x3a7aa8),cx-5,.25,cz,18);mr(ax,az,bx2,bz,'#e8c8a8');ml(cx,cz,'MISSION REVIVAL','#222');}
+  /* (2,4): the round tower that looks like a stack of records */
+  {const [ax,bx2,az,bz]=blk(2,4),cx=(ax+bx2)/2,cz=(az+bz)/2,H=40;fc(7.8,7.8,H,'glass',3,cx,0,cz,24);for(let y=3;y<=H;y+=3)cy(9,9,.3,cream,cx,y,cz,28);
+   cy(7.9,7.9,.5,cream,cx,H+.25,cz,24);cy(3,3.4,4,cream,cx,H+2.5,cz,16);cy(.08,.35,16,silver,cx,H+12.5,cz,6);sp(.4,M(0xff3020,{emi:0xff3020,emissiveIntensity:2}),cx,H+20.8,cz);
+   for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])fb(5,7,5,'stucco',3,cx+a*10,0,cz+b*10);cl(cx-8,cx+8,cz-8,cz+8,H);mr(ax,az,bx2,bz,'#e8e4dc');ml(cx,cz,'RECORDS','#222');}
+  /* (3,4): a glass cylinder with a crown that lights up at night */
+  {const [ax,bx2,az,bz]=blk(3,4),cx=(ax+bx2)/2,cz=(az+bz)/2;fb(25,6,25,'stucco',1,cx,0,cz);fc(9,9,66,'glass',2,cx,6,cz,28);fc(7.4,7.4,8,'glass',2,cx,72,cz,24);fc(6,6,6,'glass',2,cx,80,cz,20);
+   const cm=new THREE.MeshStandardMaterial({color:col(0xd8e8f0),roughness:.15,emissive:col(0xc8f0ff),emissiveIntensity:0});RGN.mats.push(cm);cy(4.6,5.8,4,cm,cx,88,cz,20);cy(.1,.5,8,silver,cx,94,cz,6);
+   for(const y of [72,80,86])cy(y===72?9.2:y===80?7.6:6.2,y===72?9.2:y===80?7.6:6.2,.6,silver,cx,y,cz,28);cl(ax,bx2,az,bz,6);cl(cx-9,cx+9,cz-9,cz+9,90);mr(ax,az,bx2,bz,'#7a9ab8');shops(blk(3,4));}
+  /* palms down the south sidewalks */
+  for(let x=-114;x<=40;x+=10){if(S.some(c=>Math.abs(x-c)<8))continue;for(const z of [S[3]+8,S[4]+8,S[4]-8])palm(x,z,9+((x*7)%5+5)%5*.8);}
+  // —— Chicago, downtown ——
+  /* (3,3): two glass slabs and a bare plaza with one sculpture nobody understands */
+  {const [ax,bx2,az,bz]=blk(3,3);[[ax+2,ax+12,az,az+10,74,0],[ax+15,bx2,az+8,bz,96,3]].forEach(([x0,x1,z0,z1,h,ti])=>{const cx=(x0+x1)/2,cz=(z0+z1)/2;fb(x1-x0,h,z1-z0,'glass',ti,cx,0,cz);bx(x1-x0+.2,1.2,z1-z0+.2,darkM,cx,h+.6,cz);bx((x1-x0)*.5,3,(z1-z0)*.5,darkM,cx,h+2.7,cz);cl(x0,x1,z0,z1,h);});
+   const sx=ax+6,sz=bz-6;bx(1.6,.6,1.6,stone,sx,.3,sz);for(let k=0;k<5;k++)bg.attach(spanSeg(X(sx+Math.cos(k*1.3)*.6),.6,Z(sz+Math.sin(k*1.3)*.6),X(sx+Math.cos(k*2.1)*2),5.5,Z(sz+Math.sin(k*2.1)*2),.18,M(0xc0392b,{roughness:.5})));cl(sx-.8,sx+.8,sz-.8,sz+.8,4);
+   mr(ax,az,bx2,bz,'#8aa0b4');}
+  /* the edge of town: a wall of towers, every one a different idea */
+  const STY=['glass','deco','steel','mod','glass','goth','steel','brick'];let tq=0;
+  const tw=(x0,x1,z0,z1,h)=>{const k=tq++,F=STY[k%STY.length],cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,c=k%4;if(F==='brick')h=Math.min(h,34);fb(w,h,d,F,k,cx,0,cz);let top=h,ww=w,dd=d;
+   if(c===1&&w>7&&d>7){ww=w-3;dd=d-3;fb(ww,h*.25,dd,F,k,cx,h,cz);top+=h*.25;}bx(ww+.2,.6,dd+.2,roofM,cx,top+.3,cz);
+   if(c===2)hip(ww-.5,dd-.5,7,darkM,cx,top+.6,cz,.05);else if(c===3)cy(.06,.4,12,silver,cx,top+6.6,cz,6);else if(c===0)bx(ww*.4,4,dd*.4,roofM,cx,top+2.6,cz);
+   cl(x0,x1,z0,z1,top);mr(x0,z0,x1,z1,'#b8b4ac');};
+  for(let i=0;i<S.length+1;i++)for(let j=0;j<S.length+1;j++){const ax=i?S[i-1]+10:-118,bx2=i<S.length?S[i]-10:118,az=j?S[j-1]+10:-108,bz=j<S.length?S[j]-10:108;if(bx2-ax<6||bz-az<6)continue;
+   pl(ax-4,bx2+4,az-4,bz+4,.035,walk,3);const edge=i===0||j===0||i===S.length||j===S.length;if(!edge)continue;
+   const W=bx2-ax,Dd=bz-az,nx=W>12?Math.max(1,Math.round(W/9)):1,nz=Dd>12?Math.max(1,Math.round(Dd/9)):1,seed=(i*7+j*13)%11;
+   for(let a=0;a<nx;a++)for(let b=0;b<nz;b++)tw(ax+W*a/nx+(a?.3:0),ax+W*(a+1)/nx,az+Dd*b/nz+(b?.3:0),az+Dd*(b+1)/nz,44+((seed+a*5+b*3+tq)%8)*8);}
+  // —— the L: an elevated train over the avenue, Chicago-style. It goes back and forth. That's the route. ——
+  {const ax=S[3];bx(5,.7,224,darkM,ax,7.6,0);for(const s of [-1,1]){bx(.25,1.3,224,darkM,ax+s*2.4,8.3,0);bx(.12,.16,224,silver,ax+s*.75,8.05,0);}
+   for(let z=-108;z<=108;z+=12){if(S.some(c=>Math.abs(z-c)<7.5))continue;cy(.32,.38,7.3,darkM,ax,3.65,z,8);bx(4.6,.5,.5,darkM,ax,7.1,z);cl(ax-.4,ax+.4,z-.4,z+.4,7.3);}
+   for(const s of [-1,1]){bx(2.4,.3,18,stone,ax+s*3.7,7.65,22);bx(2.6,.15,18,M(0x2a5a3a),ax+s*3.7,10.6,22);for(const z of [14,22,30])cy(.08,.08,2.9,M(0x2a5a3a),ax+s*4.7,9.1,z,6);
+    const g=grp(ax+s*4.95,22,s>0?Math.PI/2:-Math.PI/2);sign(g,'BROAD ST · THE L · SOUTHBOUND, ALSO NORTHBOUND',4,.5,'#2a5a3a','#fff',9.6,'bold 50px Inter, Arial',.06);}
+   const g=new THREE.Group();const car=M(0xb8bcc2,{metalness:.7,roughness:.35}),band=M(0x1a2430,{roughness:.2,metalness:.3}),red=M(0xc0392b);
+   for(let k=0;k<4;k++){const z=(k-1.5)*12.6;box(2.8,3,12,car,0,9.8,z,g);box(2.84,.9,11,band,0,10.3,z,g);box(2.86,.25,12,red,0,8.9,z,g);}
+   g.position.set(X(ax),0,Z(22));scene.add(g);RGN.L={g,z:22,si:0,wait:6,stops:[78,22,-78,22]};mr(ax-2.5,-112,ax+2.5,112,'#5a5c60');ml(ax+6,22,'THE L','#2a5a3a');}
  // Calder Plaza: paving, a fountain, benches, a giant screen, Sal’s cart, pigeons
  {const ax=S[1]+10,bx2=S[2]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax,bx2,az,bz,.04,new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xc8b8a8),roughness:.9}),3);mr(ax,az,bx2,bz,'#c8b8a8');ml(cx,cz+7,'PLAZA','#222');
   cy(4,4.2,.7,conc,cx,.35,cz,28);disc(cx,cz,3.7,.72,waterM,28);cy(.4,.6,2.4,conc,cx,1.5,cz,10);sp(.6,M(0xc8d8e8,{roughness:.2,metalness:.5}),cx,3,cz);cl(cx-4,cx+4,cz-4,cz+4,.7);me(cx,cz,4,4,'#7fb6c8');
@@ -11637,7 +11756,7 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
    for(const s of [-1,1]){const w=cy(.3,.3,.1,black,cx+5+s*.6,.3,cz+5.5,12);w.rotation.x=Math.PI/2;}sign(g,'SAL’S DOGS · $4',1.7,.32,'#f2c230','#c0392b',1.2,'bold 80px Inter, Arial',.52);cl(cx+4,cx+6,cz+4.4,cz+5.6,1.2);}
   for(let k=0;k<6;k++)wildActor({id:'amb',name:'Pigeon',sp:'pigeon',at:[X(cx+rand(-9,9)),Z(cz+rand(-9,9))],r:5,amb:true,h2:.6});
   // the screen on the tower across the street
-  {const g=grp(S[1]+14,cz,Math.PI/2);const t=ctex(512,288,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1a1040');gr.addColorStop(1,'#8a1a6a');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='900 52px Inter, Arial';c.textAlign='center';c.fillText('WESTHAVEN?',w/2,110);c.font='bold 34px Inter, Arial';c.fillText('NEVER HEARD OF IT.',w/2,160);c.font='20px Inter, Arial';c.fillStyle='#f2c230';c.fillText('— Calder Tourism Board',w/2,220);},false);
+  {const g=grp(S[1]-10-4.05,cz,-Math.PI/2);const t=ctex(512,288,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1a1040');gr.addColorStop(1,'#8a1a6a');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='900 52px Inter, Arial';c.textAlign='center';c.fillText('WESTHAVEN?',w/2,110);c.font='bold 34px Inter, Arial';c.fillText('NEVER HEARD OF IT.',w/2,160);c.font='20px Inter, Arial';c.fillStyle='#f2c230';c.fillText('— Calder Tourism Board',w/2,220);},false);
    mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:col(0xffffff),emissiveIntensity:.9}),0,16,-4.2,g,false).rotation.y=Math.PI;}}
  // Mercer Park: grass, trees, a path, a statue of a man nobody can name
  {const ax=S[0]+10,bx2=S[1]-10,az=S[2]+10,bz=S[3]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax,bx2,az,bz,.04,new THREE.MeshStandardMaterial({map:TX.grass,roughness:.95}),6);mr(ax,az,bx2,bz,'#6f9a4c');ml(cx,cz,'MERCER PARK','#fff');
@@ -11645,15 +11764,17 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
   bx(2,2,2,conc,cx,1,cz);cy(.35,.45,2.2,M(0x5a7a6a,{metalness:.5,roughness:.5}),cx,3.1,cz,10);sp(.35,M(0x5a7a6a,{metalness:.5,roughness:.5}),cx,4.5,cz);cl(cx-1,cx+1,cz-1,cz+1,2);
   const g=grp(cx,cz+1.02);sign(g,'A MAN · 1904 · WE THINK',1.6,.3,'#3a3a3a','#e8dcc0',1.2,'bold 70px Georgia, serif',.01);}
  // Calder Tower: the tallest building in the state, with a light on top that blinks for planes
- {const ax=S[2]+10,bx2=S[3]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;const g=new THREE.BoxGeometry(bx2-ax,130,bz-az);scaleUV(g,(bx2-ax)/10,130/20);mesh(g,tmat[3],X(cx),65,Z(cz),bg);bx(bx2-ax-6,12,bz-az-6,M(0x6a6e74),cx,136,cz);cy(.3,.5,26,M(0x9a9a9a,{metalness:.7}),cx,155,cz,8);
-  RGN.blink=sp(.6,M(0xff2a1a,{emi:0xff2a1a,emissiveIntensity:2}),cx,168.5,cz);cl(ax,bx2,az,bz,130);mr(ax,az,bx2,bz,'#9aa8b8');ml(cx,cz-6,'CALDER TOWER','#222');
+ {const ax=S[2]+10,bx2=S[3]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2,u=(bx2-ax)/3,H=[[70,100,62],[104,130,118],[84,130,92]];/* nine black tubes bundled together, all different heights */
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++){const h=H[b][a],x=ax+u*(a+.5),z=az+u*(b+.5);fb(u+.02,h,u+.02,'steel',0,x,0,z);bx(u,.8,u,darkM,x,h+.4,z);cl(x-u/2,x+u/2,z-u/2,z+u/2,h);}
+  for(const b of [1,2]){const x=cx,z=az+u*(b+.5);bx(4,5,4,darkM,x,132.5,z);cy(.25,.55,32,silver,x,151,z,8);}
+  RGN.blink=sp(.6,M(0xff2a1a,{emi:0xff2a1a,emissiveIntensity:2}),cx,167.4,az+u*1.5);mr(ax,az,bx2,bz,'#3a3c42');ml(cx,cz-6,'CALDER TOWER','#fff');
   const e=grp(cx,az-.05,Math.PI);box(8,4,.1,glass,0,2,0,e);sign(e,'CALDER TOWER · 2 CALDER PLAZA',8,.7,'#1a1a1a','#d8b860',4.6,'bold 60px Inter, Arial',.06);}
  // the subway: stairs down to a gate that has been shut since 2009
- {const x=S[2]+12,z=S[3]-14;const g=grp(x,z);for(const s of [-1,1])box(.08,1,3.4,M(0x2a5a3a),s*1,1,0,g);box(2.1,.1,3.4,M(0x2a2a2a),0,.06,0,g);for(const s of [-1,1])sp(.18,M(0x3aa05a,{emi:0x2a8a4a,emissiveIntensity:1}),s*1,1.8,1.6);
+ {const x=S[2]+8,z=S[3]-14;const g=grp(x,z);for(const s of [-1,1])box(.08,1,3.4,M(0x2a5a3a),s*1,1,0,g);box(2.1,.1,3.4,M(0x2a2a2a),0,.06,0,g);for(const s of [-1,1])sp(.18,M(0x3aa05a,{emi:0x2a8a4a,emissiveIntensity:1}),s*1,1.8,1.6);
   box(2,1.6,.08,M(0x3a3a3a,{metalness:.6}),0,.8,-1.6,g);sign(g,'SUBWAY · SERVICE SUSPENDED SINCE 2009',2.4,.3,'#1a1a1a','#fff',2.2,'bold 50px Inter, Arial',1.75);cl(x-1.1,x+1.1,z-1.8,z+1.8,1.2);}
  // the theatre marquee
- {const x=S[3]+18,z=S[1]-10.1;const g=grp(x,z,Math.PI);box(10,1.6,2.4,M(0x2a1a1a),0,5,1.2,g);const t=ctex(512,96,(c,w,h)=>{c.fillStyle='#f8f0d8';c.fillRect(0,0,w,h);c.fillStyle='#1a1a1a';c.font='bold 30px Inter, Arial';c.textAlign='center';c.fillText('THE GRAND · NOW PLAYING: GEESE (2026)',w/2,40);c.fillStyle='#c0392b';c.fillText('SOLD OUT · NO REFUNDS · NO GEESE',w/2,80);},false);
-  mesh(new THREE.PlaneGeometry(9.6,1.3),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:col(0xffffff),emissiveIntensity:.6}),0,5,2.42,g,false);for(let k=-4;k<=4;k++)sp(.1,M(0xfff0b0,{emi:0xffd870,emissiveIntensity:1.5}),x-k*1.1,4.15,z-2.4);}
+ {const x=S[3]+18,z=S[1]-9.9;const g=grp(x,z,0);box(10,1.6,2.4,M(0x2a1a1a),0,5,1.2,g);const t=ctex(512,96,(c,w,h)=>{c.fillStyle='#f8f0d8';c.fillRect(0,0,w,h);c.fillStyle='#1a1a1a';c.font='bold 30px Inter, Arial';c.textAlign='center';c.fillText('THE GRAND · NOW PLAYING: GEESE (2026)',w/2,40);c.fillStyle='#c0392b';c.fillText('SOLD OUT · NO REFUNDS · NO GEESE',w/2,80);},false);
+  mesh(new THREE.PlaneGeometry(9.6,1.3),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:col(0xffffff),emissiveIntensity:.6}),0,5,2.42,g,false);for(let k=-4;k<=4;k++)sp(.1,M(0xfff0b0,{emi:0xffd870,emissiveIntensity:1.5}),x-k*1.1,4.15,z+2.4);}
  // the way in: the expressway becomes Broad Street. A sign, and Calder’s idea of a welcome.
  post(150,-8.5,-Math.PI/2,'WELCOME TO CALDER CITY · KEEP MOVING',4,'#2a3440','#fff');post(140,8.5,-Math.PI/2,'NO HONKING · $350 FINE',2.8,'#fff','#c0392b');
  ml(160,-12,'EXPRESSWAY','#ddd');ml(0,-3,'BROAD ST','#ddd');
@@ -11738,6 +11859,9 @@ DET.tick.push(dt=>{const R=G.region;if(R!==RGN.last){for(const k in RGN.ppl)for(
    for(const o of RGN.traf){if(o===c||o.L!==L)continue;const d=(o.t-c.t)*L.dir;if(d>0&&d<8)want=Math.min(want,o.v*.8);}
    c.honk-=dt;c.v=lerp(c.v,want,1-Math.exp(-(want<c.v?5:1.2)*dt));c.t+=c.v*L.dir*dt;if(c.t>116)c.t=-116;if(c.t<-116)c.t=116;
    if(L.ax==='x'){c.g.position.set(D.ox+c.t,0,D.oz+L.c);c.g.rotation.y=L.dir>0?Math.PI/2:-Math.PI/2;}else{c.g.position.set(D.ox+L.c,0,D.oz+c.t);c.g.rotation.y=L.dir>0?0:Math.PI;}}}});
+/* the L: rolls to a stop, waits, rolls on. Back and forth all day. */
+DET.tick.push(dt=>{const T=RGN.L;if(!T||G.region!=='west')return;if(T.wait>0){T.wait-=dt;return;}const d=T.stops[T.si]-T.z,v=Math.min(15,Math.sqrt(2*2.5*Math.abs(d))+.4);
+ T.z+=Math.sign(d)*Math.min(Math.abs(d),v*dt);if(Math.abs(d)<.05){T.wait=T.stops[T.si]===22?7:3;T.si=(T.si+1)%T.stops.length;}T.g.position.z=RGDEF.west.oz+T.z;});
 /* bounds: each place keeps you inside its edge, except down the road you came in on */
 {const _c=collide;collide=function(p,r,y,car){_c.apply(this,arguments);const id=rgOf(p.x);if(!id)return;const D=RGDEF[id],B=D.b,lx=p.x-D.ox,lz=p.z-D.oz;
   const out=id==='east'?lx<B.x0+1:lx>B.x1-1;if(out&&Math.abs(lz)<6.5){p.z=clamp(p.z,D.oz-6,D.oz+6);p.x=clamp(p.x,D.ox-190,D.ox+190);return;}
