@@ -68,7 +68,9 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  if(P.honkSet.size&&G.t-P.honkT>120){P.honkSet.clear();}
  updBubbles(dt);hudUpdate(dt);timeUpdate(0);}
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;fpsTick((now-(frame.p||now))/1000||.016);frame.p=now;
+ if(CSN.on){csFrame(dt);sky.position.copy(camera.position);csRender(scene,camera);return;}
  if(!G.paused&&!G.tab&&!G.dlg&&!G.loading&&!WR.on){update(dt);timeUpdate(G.started?dt:0);wxLight();}
+ if(G.started)csTick(dt);
  if(WR.on)wrCam(dt);else if(G.started)camUpdate(G.paused||G.tab?0:dt);else menuCam(dt);
  sky.position.copy(camera.position);inkRender(scene,camera);}
 applyNormalMaps();

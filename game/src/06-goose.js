@@ -104,6 +104,7 @@ function applyHumanModel(n){const gltf=HUMANGLB[n.id],h=n.h;if(!gltf||!h||h.glb)
  h.g.position.set(0,0,0);h.g.quaternion.identity();h.g.scale.set(1,1,1);h.head.scale.set(1,1,1);
  // parents first; chest, neck and ankles aren't in the model's skeleton, so they stay where they are, unturned
  for(const b of [h.chest,h.neck,...h.legs.map(l=>l.foot)])if(b)b.quaternion.identity();
+ h.g.updateMatrixWorld(true);// the joints are placed from world positions, so the whole body has to be at the origin first, matrices too
  for(const k of ['root','hip_0','knee_0','hip_1','knee_1','sh_0','el_0','hand_0','sh_1','el_1','hand_1','head']){const o=map[k];o.quaternion.identity();if(k==='root'){o.position.set(0,0,0);continue;}o.parent.updateMatrixWorld(true);o.position.copy(o.parent.worldToLocal(wp[k].clone()));}
  h.g.updateMatrixWorld(true);const sk=new THREE.Skeleton(skel.bones.map(b=>map[b.name]));
  for(const m of meshes){m.parent.remove(m);m.position.set(0,0,0);m.quaternion.identity();m.scale.set(1,1,1);h.g.add(m);m.updateMatrixWorld(true);m.bind(sk,m.matrixWorld);
