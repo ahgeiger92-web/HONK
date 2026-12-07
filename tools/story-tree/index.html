@@ -59,7 +59,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .nd.t-prop,.nd.t-action,.nd.t-quest{width:220px}
 .nd.t-prop textarea,.nd.t-action textarea,.nd.t-quest textarea{font:13px/1.4 Inter;padding:7px 10px 9px}
 .nd.t-start{width:200px}.nd.t-start .hd{border-radius:10px}
-.nd.t-end{width:220px}.nd.t-cut{width:280px}.nd .cutrow{display:flex;gap:6px;align-items:center;padding:0 10px 10px;font-size:12px;color:var(--dim)}.nd .cutrow .b{padding:4px 10px}.nd.t-end textarea{font:700 13px/1.4 Inter}
+.nd.t-end{width:220px}.nd.t-cut{width:280px}.nd .cutrow{display:flex;gap:6px;align-items:center;padding:0 10px 10px;font-size:12px;color:var(--dim)}.nd .cutrow .b{padding:4px 10px}.nd .trg{padding:0 10px 10px;margin-top:-4px;font-size:11.5px;line-height:1.35;color:var(--dim)}.nd.t-quest .opt select{max-width:100%}.nd.t-end textarea{font:700 13px/1.4 Inter}
 .nd .opt{display:flex;gap:6px;align-items:center;padding:6px 10px 0;font-size:11px;color:var(--dim)}
 .nd .opt select{padding:2px 4px;font-size:11px}
 .nd .opt label{display:flex;gap:4px;align-items:center;cursor:pointer}
@@ -162,6 +162,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   </div>
 </div>
 
+<script src="game/script-lines.js" async onload="window.dispatchEvent(new Event('honk-lines'))"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -169,6 +170,26 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=p=>p+Math.random().toString(36).slice(2,9);
 const TYPES={cut:{n:'Cutscene',c:'var(--cut)'},goose:{n:'Goose',c:'var(--goose)'},prop:{n:'Prop',c:'var(--prop)'},action:{n:'Action',c:'var(--action)'},quest:{n:'Quest',c:'var(--quest)'},end:{n:'Ending',c:'var(--end)'},start:{n:'Start',c:'var(--start)'}};
 const SIDE=t=>t==='prop'||t==='action'||t==='quest';
+/* the game's quests (from game/script-lines.js), for the quest cards and cutscene triggers */
+function gameQuests(){return (window.HONK_LINES&&HONK_LINES.quests)||[];}
+function gqOpts(cur){const L=gameQuests(),by={};for(const q of L)(by[q.g]=by[q.g]||[]).push(q);
+ let h=`<option value="">${L.length?'Which quest in the game…':'Loading the game’s quests…'}</option>`;
+ for(const g of Object.keys(by).sort())h+=`<optgroup label="${esc(g)}">${by[g].map(q=>`<option value="${esc(q.id)}"${q.id===cur?' selected':''}>${esc(q.t)}</option>`).join('')}</optgroup>`;
+ if(cur&&!L.some(q=>q.id===cur))h+=`<option value="${esc(cur)}" selected>${L.length?'(not in the game any more)':esc(cur)}</option>`;return h;}
+function gqName(id){const q=gameQuests().find(q=>q.id===id);return q?q.t:id;}
+/* What a cutscene needs before it can play: the nearest quest card (linked to a game quest) on the way back up the story
+   from it, per quest. Assign → the quest is under way; Complete → it is handed in. A cutscene inside a quest step's scene
+   also needs that quest under way. */
+function cutGate(sid,nid){const S=P.scenes[sid],got={},out=[];if(!S)return out;
+ const add=(n)=>{if(n&&n.t==='quest'&&n.gq&&!(n.gq in got)){got[n.gq]=n.mode==='complete'?'done':'active';out.push({q:n.gq,s:got[n.gq]});}};
+ const sides=id=>{const st=[id],seen=new Set();while(st.length){const a=st.pop();for(const e of S.edges)if(e.a===a&&e.k!=='f'&&!seen.has(e.b)){seen.add(e.b);const n=S.nodes.find(x=>x.id===e.b);if(n&&SIDE(n.t)){add(n);st.push(n.id);}}}};
+ let fr=[nid];const seen=new Set(fr);
+ while(fr.length){const nx=[];for(const id of fr){if(id!==nid)sides(id);for(const e of S.edges)if(e.k==='f'&&e.b===id&&!seen.has(e.a)){seen.add(e.a);nx.push(e.a);}}fr=nx;}
+ if(S.quest){const T=P.scenes[S.quest.scene];add(T&&T.nodes.find(x=>x.id===S.quest.node));}
+ return out;}
+function trigText(K,sid,nid){const T=K.trigger||{},r=T.r||6;
+ let w=T.type==='enter'?`Starts when the goose walks in (${r} m)`:T.type==='line'?(T.text?`Starts after “${T.text}”`:'Starts after a line (not picked)'):T.type==='qstart'?(T.q?`Starts when “${gqName(T.q)}” starts`:'Starts when a quest starts (not picked)'):T.type==='qdone'?(T.q?`Starts when “${gqName(T.q)}” is finished`:'Starts when a quest is finished (not picked)'):'Starts only from Dev Mode';
+ const N=cutGate(sid,nid);if(N.length)w+=' · needs '+N.map(n=>`“${gqName(n.q)}” ${n.s==='done'?'finished':'under way'}`).join(', ');return w;};
 const FLOW=t=>t==='line'||t==='goose'||t==='end'||t==='start';
 const PALETTE=['#4b6fd6','#d94f7a','#3f9b4b','#b5651d','#c2185b','#546e7a','#c62828','#0d47a1','#5c6bc0','#7cb342','#8d6e63','#ad1457','#00897b','#6d4c41'];
 
@@ -238,8 +259,9 @@ let actView='all';
 function start(){loaded=true;P.anims=P.anims||{};P.cuts=P.cuts||{};const ch=outlineFix();lastSnap=snap();if(ch&&canWrite)markDirty('all');updUndo();render();toTop();}
 
 /* ---------- Goose studio (studio.js, loaded the first time it's opened) ---------- */
-window.HT={get P(){return P;},pickLocation:(c,t,d)=>pickLocation(c,t,d),castOf:id=>castOf(id),openCut:id=>openCuts(id),delCut:id=>{delete P.cuts[id];deleted.add(id);},openStudio:id=>openStudio(id),status:t=>status(t),commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,del:id=>{delete P.anims[id];deleted.add(id);},undo:()=>$('bUndo').click(),redo:()=>$('bRedo').click(),
+window.HT={get P(){return P;},cutGate:(s,n)=>cutGate(s,n),gameQuests:()=>gameQuests(),gqOpts:c=>gqOpts(c),gqName:id=>gqName(id),trigText:(K,s,n)=>trigText(K,s,n),pickLocation:(c,t,d)=>pickLocation(c,t,d),castOf:id=>castOf(id),openCut:id=>openCuts(id),delCut:id=>{delete P.cuts[id];deleted.add(id);},openStudio:id=>openStudio(id),status:t=>status(t),commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,del:id=>{delete P.anims[id];deleted.add(id);},undo:()=>$('bUndo').click(),redo:()=>$('bRedo').click(),
  undoState:()=>({u:undo.length,r:redo.length}),onClose:()=>render(),openNode:(sid,nid)=>{if(!P.scenes[sid])return;openScene(sid);select('node',nid);const e=world.querySelector(`[data-id="${CSS.escape(nid)}"]`);if(e){const c=C(),r=cv.getBoundingClientRect();c.y=r.height/3-e.offsetTop*c.z;applyCam();drawEdges();}}};
+window.addEventListener('honk-lines',()=>{try{if(loaded)render();}catch(e){}});
 let studioP=null;
 function openStudio(id){if(!loaded)return;if(window.GooseStudio){GooseStudio.open(id);return;}
  status('Opening the studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
@@ -485,13 +507,13 @@ function renderScene(){const S=scene();
   else{c=TYPES[n.t].c;head=`<span>${n.t==='goose'?'Goose':n.t==='start'?'Start':TYPES[n.t].n}</span><span class="k">${n.t==='goose'?'choice':n.t==='end'?'exit':''}</span>`;}
   if(n.t!=='start')head+=`<button class="x" data-a="del" title="Delete">×</button>`;
   if(n.t==='start')body=`<div class="hint" style="padding:8px 11px">${esc(S.label)}</div>`;
-  else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div>`;
+  else{if(n.t==='quest')extra=`<div class="opt"><select data-a="mode"><option value="assign"${n.mode!=='complete'?' selected':''}>Assign quest</option><option value="complete"${n.mode==='complete'?' selected':''}>Complete quest</option></select></div><div class="opt"><select data-a="gq" title="Which of the game’s quests this is">${gqOpts(n.gq)}</select></div>`;
    if(SIDE(n.t)&&S.edges.some(e=>e.b===n.id&&e.k==='c'))extra+=`<div class="opt"><label><input type="checkbox" data-a="tog"${n.tog?' checked':''}> at the same time as the one before</label></div>`;
    body=extra+`<textarea rows="1" placeholder="${n.t==='line'?'What they say…':n.t==='goose'?'What the goose does…':n.t==='end'?'Outcome name (shows on the story map)':n.t==='cut'?'What happens in it (its name)':n.t==='prop'?'The prop and what happens to it…':n.t==='action'?'What happens…':'Quest name…'}">${esc(n.text)}</textarea>`;
    if(n.t==='line'||n.t==='goose'){const all=Object.values(P.anims||{}).sort((a,b)=>String(a.name).localeCompare(b.name)),an=all.filter(a=>a.rig!=='person'),pn=all.filter(a=>a.rig==='person'&&!a.walk);
     body+=`<div class="ga"><span title="What the goose does while this plays">🪿</span><select data-a="anim" aria-label="Goose reaction"><option value="">${n.t==='line'?'Goose reaction…':'Goose animation…'}</option>${an.map(a=>`<option value="${esc(a.id)}"${n.anim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.anim&&!P.anims[n.anim]?'<option selected value="'+esc(n.anim)+'">(deleted)</option>':''}</select>${n.anim&&P.anims[n.anim]?'<button class="mini" data-a="aopen" title="Edit it in the studio">✎</button>':''}</div>`;
     if(n.t==='line')body+=`<div class="ga"><span title="What the speaker does while they say it">🧍</span><select data-a="sanim" aria-label="Speaker's reaction"><option value="">Speaker’s reaction…</option>${pn.map(a=>`<option value="${esc(a.id)}"${n.sanim===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}${n.sanim&&!P.anims[n.sanim]?'<option selected value="'+esc(n.sanim)+'">(deleted)</option>':''}</select>${n.sanim&&P.anims[n.sanim]?'<button class="mini" data-a="sopen" title="Edit it in the studio">✎</button>':''}</div>`;}
-   if(n.t==='cut'){const K=(P.cuts||{})[n.cut];const nb=K?K.beats.length:0,ns=K?K.spots.length:0,nt=K?Object.values(K.takes||{}).reduce((a,l)=>a+l.length,0):0;body+=`<div class="cutrow"><button class="b" data-a="copen">🎥 Open</button><span>${K?`${nb} beat${nb===1?'':'s'} · ${ns} camera${ns===1?'':'s'} · ${nt} take${nt===1?'':'s'}`:'(missing)'}</span></div>`;}
+   if(n.t==='cut'){const K=(P.cuts||{})[n.cut];const nb=K?K.beats.length:0,ns=K?K.spots.length:0,nt=K?Object.values(K.takes||{}).reduce((a,l)=>a+l.length,0):0;body+=`<div class="cutrow"><button class="b" data-a="copen">🎥 Open</button><span>${K?`${nb} beat${nb===1?'':'s'} · ${ns} camera${ns===1?'':'s'} · ${nt} take${nt===1?'':'s'}`:'(missing)'}</span></div>`;if(K)body+=`<div class="trg">${esc(trigText(K,view.sid,n.id))}</div>`;}
    if(n.t==='quest')body+=`<div class="steps">${(n.steps||[]).map(st=>`<div class="step" data-step="${esc(st.id)}"><span>•</span><input data-a="stext" value="${esc(st.text)}" placeholder="What the goose has to do"><button class="mini${st.loc?' set':''}" data-a="sloc" title="${st.loc?'Location: '+locText(st.loc):'Set location'}">📍</button><button class="mini" data-a="sopen" title="Open this step’s scene">↗</button><button class="mini" data-a="sdel" title="Remove this step">×</button></div>`).join('')}<button class="b" data-a="sadd" title="Add a step. Each step gets its own scene.">+ Step</button></div>`;}
   if(n.t!=='start')ports+='<i class="pt pu" data-p="top"></i>';
   if(n.t!=='end'&&!SIDE(n.t))ports+='<i class="pt pd" data-p="bot"></i>';
@@ -515,6 +537,7 @@ function renderScene(){const S=scene();
     else if(T){delete T.quest;ds.push(T.id);}
     commit(ds);render();}};
   el.onchange=e=>{const a=e.target.dataset.a;if(a==='mode'){n.mode=e.target.value;commit(view.sid);}
+   if(a==='gq'){const v=e.target.value;if(v)n.gq=v;else delete n.gq;const Q=gameQuests().find(q=>q.id===v);if(Q&&!String(n.text||'').trim())n.text=Q.t;commit(view.sid);render();}
    if(a==='anim'||a==='sanim'){if(e.target.value)n[a]=e.target.value;else delete n[a];commit(view.sid);render();}
    if(a==='stext'){const st=(n.steps||[]).find(x=>x.id===e.target.closest('.step').dataset.step);if(!st)return;const T=P.scenes[st.scene],ds=[view.sid];
     if(T&&(T.label===st.text||T.label==='New quest step'||!T.label)){T.label=e.target.value||'New quest step';ds.push(T.id);}/* the step's scene keeps its name in step until you rename the scene */

@@ -11,7 +11,7 @@
    Format (shared with tools/story-tree/cutscene.js):
    {id,name,loc:{x,z,name},hour,r,cast:[{key,name,x,z,rot}],beats:[{id,k,who,text,dur,anim,to:{x,z},run,style,mood,at,kind,with}],
     op:{seen,shake,react},spots:[{id,name,x,y,z,yaw,pitch,fov}],takes:{spot:[{id,frames:[x,y,z,yaw,pitch,roll,fov,focus,…]}]},
-    keep:{spot:takeId},edit:[{t,spot}],post:{…},trigger:{type,r,x,z,text},once,anims:{id:{rig,len,keys}}}
+    keep:{spot:takeId},edit:[{t,spot}],post:{…},trigger:{type,r,x,z,text,q,need:[{q,s}]},once,anims:{id:{rig,len,keys}}}
    cast keys: 'goose', an NPC id, 'a:<species>' (a stand-in animal), 'w:<wild id>' (a named animal).
    ===================================================================== */
 const CSN={on:false,film:/[?&]film\b/.test(location.search),cut:null,tl:null,t:0,play:false,spd:1,mode:'play',acts:{},ops:{},auto:{},rec:null,live:null,
@@ -350,15 +350,27 @@ function csSkip(){if(CSN.mode!=='play'||!CSN.on)return;const f=$('fade');if(f){f
 
 /* ---------- playing them in the game ---------- */
 function csCuts(){return (window.HONK_CUTS||[]).filter(c=>c&&c.beats&&c.beats.length);}
+/* trigger.need: [{q, s}] from the Story Tree (the quest cards upstream of the cutscene). s 'active' = taken and not yet
+   handed in ('active' or 'ready'), 'done' = handed in. A cutscene plays only while all of them hold. */
+function csNeedOk(C){const N=(C.trigger&&C.trigger.need)||[];return N.every(n=>{const r=SAVE.q&&SAVE.q[n.q],s=r?r.s:'';return n.s==='done'?s==='done':s==='active'||s==='ready';});}
+function csFresh(C){return !(C.once!==false&&(SAVE.cutsSeen||[]).includes(C.id))&&csNeedOk(C);}
+/* trigger types qstart / qdone (trigger.q): watch that quest's state and queue the cutscene when it changes; it plays
+   once the conversation that started or finished the quest closes. The first look only notes the states. */
+function csQuestWatch(){const Q=SAVE.q||{},now={};let any=false;
+ for(const C of csCuts()){const T=C.trigger||{};if((T.type==='qstart'||T.type==='qdone')&&T.q){const r=Q[T.q];now[T.q]=r?r.s:'';any=true;}}
+ if(!any)return;const L=CSN.qs;CSN.qs=now;if(!L||CSN.qsSave!==SAVE){CSN.qsSave=SAVE;return;}
+ for(const C of csCuts()){const T=C.trigger||{};if(!T.q||(T.type!=='qstart'&&T.type!=='qdone'))continue;const was=L[T.q]||'',is=now[T.q]||'';if(was===is)continue;
+  const on=x=>x==='active'||x==='ready',hit=T.type==='qstart'?on(is)&&!on(was)&&was!=='done':is==='done';
+  if(hit&&!CSN.queued&&csFresh(C))CSN.queued=C;}}
 function csPlay(C,done){if(CSN.on||!C)return false;const seen=SAVE.cutsSeen||(SAVE.cutsSeen=[]);if(!seen.includes(C.id))seen.push(C.id);try{persist();}catch(e){}
  const f=$('fade');const go=()=>{csBegin(JSON.parse(JSON.stringify(C)),'play');CSN.end=()=>{if(done)done();};if(f)f.style.opacity=0;};if(f){f.style.opacity=1;setTimeout(go,300);}else go();return true;}
 function csCheck(dt){if(CSN.on||CSN.film||!G.started||G.paused||G.dlg||G.prison||INSIDE||DRV.car||goose.rag)return;CSN.ck=(CSN.ck||0)-dt;if(CSN.ck>0)return;CSN.ck=.4;
- for(const C of csCuts()){const T=C.trigger||{};if(T.type!=='enter')continue;if(C.once!==false&&(SAVE.cutsSeen||[]).includes(C.id))continue;const x=T.x!=null?T.x:C.loc&&C.loc.x,z=T.z!=null?T.z:C.loc&&C.loc.z;if(x==null)continue;
+ for(const C of csCuts()){const T=C.trigger||{};if(T.type!=='enter')continue;if(!csFresh(C))continue;const x=T.x!=null?T.x:C.loc&&C.loc.x,z=T.z!=null?T.z:C.loc&&C.loc.z;if(x==null)continue;
   if(Math.hypot(goose.pos.x-x,goose.pos.z-z)<(T.r||6)){csPlay(C);return;}}}
 // a cutscene that follows a line of dialogue plays once that conversation closes
-{const _st=sayText;sayText=function(e,txt,force){const r=_st.apply(this,arguments);try{if(txt&&!CSN.on)for(const C of csCuts()){const T=C.trigger||{};if(T.type==='line'&&T.text&&String(txt).includes(T.text)&&!(C.once!==false&&(SAVE.cutsSeen||[]).includes(C.id)))CSN.queued=C;}}catch(x){}return r;};}
-{const _sd=showDlg;showDlg=function(who,text){const r=_sd.apply(this,arguments);try{if(text&&!CSN.on)for(const C of csCuts()){const T=C.trigger||{};if(T.type==='line'&&T.text&&String(text).includes(T.text)&&!(C.once!==false&&(SAVE.cutsSeen||[]).includes(C.id)))CSN.queued=C;}}catch(x){}return r;};}
-function csTick(dt){if(CSN.queued&&!G.dlg&&!CSN.on){const C=CSN.queued;CSN.queued=null;csPlay(C);return;}csCheck(dt);}
+{const _st=sayText;sayText=function(e,txt,force){const r=_st.apply(this,arguments);try{if(txt&&!CSN.on)for(const C of csCuts()){const T=C.trigger||{};if(T.type==='line'&&T.text&&String(txt).includes(T.text)&&csFresh(C))CSN.queued=C;}}catch(x){}return r;};}
+{const _sd=showDlg;showDlg=function(who,text){const r=_sd.apply(this,arguments);try{if(text&&!CSN.on)for(const C of csCuts()){const T=C.trigger||{};if(T.type==='line'&&T.text&&String(text).includes(T.text)&&csFresh(C))CSN.queued=C;}}catch(x){}return r;};}
+function csTick(dt){if(!CSN.film)csQuestWatch();if(CSN.queued&&!G.dlg&&!CSN.on){const C=CSN.queued;CSN.queued=null;csPlay(C);return;}csCheck(dt);}
 // Dev Mode: Ctrl+Shift+C lists the cutscenes to play
 document.addEventListener('keydown',e=>{if(!(S.dev&&e.ctrlKey&&e.shiftKey&&e.code==='KeyC'))return;e.preventDefault();const L=csCuts();if(!L.length){toast('<em>No cutscenes yet</em>Write one in the Story Tree, then export it to game/cutscenes.js.');return;}
  const n=prompt('Play which cutscene?\n'+L.map((c,i)=>(i+1)+'. '+c.name).join('\n'),'1');const C=L[(+n||0)-1];if(C)csPlay(C);});

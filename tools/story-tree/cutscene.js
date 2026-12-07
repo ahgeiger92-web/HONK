@@ -263,6 +263,31 @@ function addSpot(){if(!GC)return;GC.place(p=>{const c=centroid(),id=uid('sp');co
  q('.vw .ban').innerHTML='Click where the camera stands';q('.vw .ban').hidden=false;}
 /* the cameras go down on a map of the set: a picture of it from straight above, with everyone's path on it.
    Click to put one down, drag it to move it, drag the dot in front of it to aim it. */
+/* ---------- the trigger: how it starts in the game, and the quests it waits for (from the story) ---------- */
+function trigPanel(){const T=K.trigger,r=T.r||6,N=HT.cutGate?HT.cutGate(K.scene,K.node):[],nm=id=>HT.gqName?HT.gqName(id):id;
+ let h=`<div class="f"><span>Starts</span><select data-f="trig.type">${opts([['manual','Only from Dev Mode'],['enter','When the goose walks into a spot'],['line','After someone says a line'],['qstart','When a quest starts'],['qdone','When a quest is finished']],T.type)}</select>`;
+ if(T.type==='enter')h+=`<span>Spot</span><button class="b" data-a="tmap">🗺 ${T.x!=null?'Move it':'Set it on the map'} · ${r} m</button>`;
+ if(T.type==='line')h+=`<span>The line</span><input type="text" data-f="trig.text" value="${esc(T.text||'')}" placeholder="Words from that line">`;
+ if(T.type==='qstart'||T.type==='qdone')h+=`<span>Quest</span><select data-f="trig.q">${HT.gqOpts?HT.gqOpts(T.q):''}</select>`;
+ h+=`<span></span><label><input type="checkbox" data-f="once"${K.once!==false?' checked':''}> Only the first time</label></div>`;
+ h+=`<div class="tip">${N.length?'Only while '+N.map(n=>`<b>${esc(nm(n.q))}</b> is ${n.s==='done'?'finished':'under way'}`).join(' and ')+'. That comes from the quest cards before this cutscene in the story.':'Not tied to a quest. To tie it to one, put a quest card (with its game quest picked) before this cutscene in the story.'}</div>`;
+ return h;}
+function trigMap(){if(!GC)return;const T=K.trigger;if(T.x==null){const c=K.loc||GC.goose();T.x=r2(+c.x);T.z=r2(+c.z);}T.r=T.r||6;
+ const half=Math.max(18,Math.min(70,T.r*2.4)),M=GC.top(+T.x,+T.z,half);if(!M||!M.url){HT.status('The map did not draw. Try again.');return;}
+ const W=M.x1-M.x0,H=M.z1-M.z0,u=Math.max(W,H)/100;
+ const m=document.createElement('div');m.className='mdl';m.innerHTML=`<div class="wide"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Where it starts</h3><button class="b p" data-x>Done</button></div>
+  <div class="tip" style="color:var(--dim)">The cutscene starts when the goose walks into the circle. Click or drag to move it; drag the white dot on its edge to make it bigger or smaller.</div>
+  <div class="cmap"><img alt="The set from above" draggable="false"><svg viewBox="${M.x0} ${M.z0} ${W} ${H}" preserveAspectRatio="none"></svg></div><div class="tip tr"></div></div>`;
+ m.querySelector('img').src=M.url;const svg=m.querySelector('svg'),tr=m.querySelector('.tr');
+ const draw=()=>{const x=+T.x,z=+T.z,R=+T.r;svg.innerHTML=`<circle cx="${x}" cy="${z}" r="${R}" fill="#f2c230" fill-opacity=".22" stroke="#f2c230" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/>
+   <circle data-c="1" cx="${x}" cy="${z}" r="${u*2}" fill="#f2c230" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+   <circle data-r="1" cx="${x+R}" cy="${z}" r="${u*1.5}" fill="#fff" stroke="#111" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  tr.textContent=`${Math.round(R)} m from the middle to the edge${K.loc?' · the middle of the set is '+Math.round(Math.hypot(x-K.loc.x,z-K.loc.z))+' m away':''}`;};
+ const W2=e=>{const b=svg.getBoundingClientRect();return {x:M.x0+(e.clientX-b.left)/b.width*W,z:M.z0+(e.clientY-b.top)/b.height*H};};
+ svg.addEventListener('pointerdown',e=>{const rs=!!e.target.closest('[data-r]');const p=W2(e);if(!rs){T.x=r2(p.x);T.z=r2(p.z);}draw();svg.setPointerCapture(e.pointerId);
+  const mv=ev=>{const q2=W2(ev);if(rs)T.r=Math.max(1,Math.min(40,Math.round(Math.hypot(q2.x-T.x,q2.z-T.z))));else{T.x=r2(q2.x);T.z=r2(q2.z);}draw();};
+  const up=()=>{svg.removeEventListener('pointermove',mv);svg.removeEventListener('pointerup',up);save();};svg.addEventListener('pointermove',mv);svg.addEventListener('pointerup',up);e.preventDefault();});
+ m.addEventListener('click',e=>{if(e.target.closest('[data-x]')||e.target===m){m.remove();save();side();}});el.appendChild(m);draw();}
 function camMap(){if(!GC)return;const P=[];for(const c of K.cast){for(let u=0;u<=len+.01;u+=Math.max(.25,len/60)){const a=GC.at(c.key,u);if(a)P.push(a);}}
  if(!P.length&&K.loc)P.push({x:+K.loc.x,z:+K.loc.z});if(!P.length)return;
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const a of P){x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);z0=Math.min(z0,a.z);z1=Math.max(z1,a.z);}for(const s of K.spots){x0=Math.min(x0,s.x);x1=Math.max(x1,s.x);z0=Math.min(z0,s.z);z1=Math.max(z1,s.z);}
@@ -302,7 +327,7 @@ function cutTo(i){const S=K.spots[i];if(!S)return;K.edit=K.edit.filter(e=>Math.a
 function cutLiveStart(){if(!GC||!K.spots.length)return;K.edit=[{t:0,spot:K.spots[0].id}];push('edit');cutLive=true;GC.chase(null);GC.scout(false);GC.play(0);focusGame();banner();}
 
 /* ---------- export ---------- */
-function forGame(C){const c=embed(JSON.parse(JSON.stringify(C)));delete c.cut;delete c.scene;delete c.node;const T={};
+function forGame(C){const c=embed(JSON.parse(JSON.stringify(C)));c.trigger=Object.assign({type:'manual',r:6},c.trigger||{});const need=HT.cutGate?HT.cutGate(C.scene,C.node):[];if(need.length)c.trigger.need=need;else delete c.trigger.need;delete c.cut;delete c.scene;delete c.node;const T={};
  for(const s of c.spots||[]){const L=(c.takes||{})[s.id]||[];const k=L.find(x=>x.id===(c.keep||{})[s.id])||L[L.length-1];if(k)T[s.id]=[k];}c.takes=T;return c;}
 async function exportAll(){const L=Object.values(HT.P.cuts||{}).filter(c=>c.beats&&c.beats.length).map(forGame);
  const out='/* Cutscenes written and filmed in the Story Tree (🎥 Cutscenes → Export). Replace the whole file. */\nwindow.HONK_CUTS='+JSON.stringify(L)+';\n';
@@ -350,10 +375,7 @@ function side(){const a=q('aside');if(!K){a.innerHTML='';return;}if(!GC){a.inner
    <h3>Cast</h3>${K.cast.map(c=>`<div class="cc"><div class="row" style="justify-content:space-between"><b>${c.key==='goose'?'🪿 ':''}${esc(c.name)}</b><span><button class="b" data-a="place" data-k="${esc(c.key)}">Place</button> <button class="b" data-a="uncast" data-k="${esc(c.key)}" title="Take them out of the scene">✕</button></span></div>
     <div class="f"><span>Faces</span>${rng('c.rot:'+c.key,c.rot||0,-180,180,5)}</div></div>`).join('')||'<div class="tip">Nobody yet.</div>'}
    ${addCastSel()}${K.loc&&K.cast.length?`<div class="row"><button class="b p" data-step="moves">Next: their moves →</button></div>`:''}
-   <h3>When it plays in the game</h3><div class="f"><span>Starts</span><select data-f="trig.type">${opts([['manual','Only from a quest or Dev Mode'],['enter','When the goose walks in'],['line','After someone says a line']],K.trigger.type)}</select>
-   ${K.trigger.type==='enter'?`<span>Within</span><input type="number" min="1" max="40" step="1" data-f="trig.r" value="${K.trigger.r||6}">`:''}
-   ${K.trigger.type==='line'?`<span>The line</span><input type="text" data-f="trig.text" value="${esc(K.trigger.text||'')}" placeholder="Words from that line">`:''}
-   <span></span><label><input type="checkbox" data-f="once"${K.once!==false?' checked':''}> Only the first time</label></div>`;}
+   <h3>When it plays in the game</h3>${trigPanel()}`;}
  else if(S.lane){h+=`<h3>Who</h3>${whoChips()}${K.cast.length?addCastSel():''}`;const k=laneKey();
   if(!k||!K.cast.some(c=>c.key===k)){}
   else if(S.cat==='move'){const acting=GC.acting();
@@ -403,6 +425,7 @@ function onClick(e){const st_=e.target.closest('[data-step]');if(st_){setStep(st
  case 'actstop':if(GC.acting())GC.actStop();break;
  case 'playall':GC.seek(0);t=0;GC.play(0);break;
  case 'cmap':camMap();break;
+ case 'tmap':trigMap();break;
  case 'mjump':{const m=K.beats.find(x=>x.id===k);if(m)seek(m.t);break;}
  case 'mdel':K.beats=K.beats.filter(x=>x.id!==k);sync();save();break;
  case 'mat':{const m=K.beats.find(x=>x.id===k);if(!m)break;const kk=b.dataset.kk,nb={k:kk,who:m.who,t:r2(m.t)};if(kk==='honk')nb.dur=.7;if(kk==='line')nb.text='';if(kk==='anim'){const o=animOpts(m.who,'').match(/value="([^"]*)"/);nb.anim=o?o[1]:'';}
@@ -438,7 +461,7 @@ function onField(e,done){const f=e.target.dataset&&e.target.dataset.f;if(!f||!K&
  if(f==='hourAny'){if(!done)return;K.hour=v?'':12;save();loadCut(true);return;}
  if(f==='hour'){if(!done)return;K.hour=v==null?'':Math.max(0,Math.min(23.9,v));save();loadCut(true);return;}
  if(f==='once'){if(done){K.once=v;save();}return;}
- if(f.startsWith('trig.')){if(!done)return;K.trigger[f.slice(5)]=v;save();side();return;}
+ if(f.startsWith('trig.')){if(!done)return;const k=f.slice(5);if(v===''&&k==='q')delete K.trigger.q;else K.trigger[k]=v;if(k==='type'&&v==='enter'&&K.trigger.x==null&&K.loc){K.trigger.x=r2(+K.loc.x);K.trigger.z=r2(+K.loc.z);}save();side();return;}
  if(f.startsWith('c.rot:')){const c=K.cast.find(c=>c.key===f.slice(6));if(!c)return;c.rot=v;if(done){save();loadCut(true);}else{GC&&GC.setCut({cast:K.cast});}return;}
  if(f.startsWith('op.')){K.op[f.slice(3)]=v;push('op');if(done)save();return;}
  if(f.startsWith('post.')){K.post[f.slice(5)]=f==='post.fstop'?+v:v;push('post');if(done)save();return;}
