@@ -138,6 +138,20 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .nd .ga .mini{flex:none}
 .card .lc{color:#9ad1ff}
 .step .mini.set{border-color:var(--quest);color:var(--quest)}
+.qp{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column}.qp.on{display:flex}
+.qp header{display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.qp header b{font:800 15px Inter}.qp .body{flex:1;display:flex;min-height:0}
+.qp .ql{width:300px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.qp .ql input{margin:10px}.qp .ql .lst{overflow:auto;flex:1}
+.qp .ql .g{font:700 11px Inter;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;padding:12px 12px 4px}
+.qp .ql button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 12px 7px 20px;border-left:3px solid transparent}
+.qp .ql button:hover{background:#262b31}.qp .ql button.on{background:#2a3038;border-left-color:var(--quest)}
+.qp .ql button.ed::after{content:' ●';color:var(--quest);font-size:10px}
+.qp .qe{flex:1;overflow:auto;padding:18px 22px;max-width:760px}
+.qp .qe label{display:block;font:700 12px Inter;color:var(--dim);margin:16px 0 6px}
+.qp .qe input,.qp .qe textarea{width:100%}.qp .qe textarea{font:15px/1.5 'Courier Prime',monospace;resize:vertical}
+.qp .qe .orig{font-size:12px;color:var(--dim);margin-top:4px;white-space:pre-wrap}
+@media(max-width:760px){.qp .body{flex-direction:column}.qp .ql{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
 </style>
 
@@ -149,6 +163,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   <span id="status">Loading…</span>
   <button class="b" id="bGoose" title="Pose the goose and the townsfolk, and make their reactions and walks">🎬 Studio</button>
   <button class="b" id="bCuts" title="Write and film hidden-camera cutscenes in the town">🎥 Cutscenes</button>
+  <button class="b" id="bQuests" title="Rewrite what the townsfolk and animals ask you to do">📋 Quests</button>
   <button class="b" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <button class="b" id="bImport">Import</button>
@@ -201,7 +216,7 @@ const undo=[],redo=[];let lastSnap='';
 function snap(){return JSON.stringify(P);}
 function commit(dirty){const s=lastSnap;if(s){undo.push(s);if(undo.length>80)undo.shift();redo.length=0;}lastSnap=snap();markDirty(dirty);updUndo();}
 function updUndo(){$('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;}
-function restore(s){P=JSON.parse(s);P.anims=P.anims||{};P.cuts=P.cuts||{};if(window.CutRoom)CutRoom.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
+function restore(s){P=JSON.parse(s);P.anims=P.anims||{};if(QP.el&&QP.el.classList.contains('on'))setTimeout(()=>questsDraw(),0);P.cuts=P.cuts||{};if(window.CutRoom)CutRoom.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
 $('bUndo').onclick=()=>{if(!undo.length)return;redo.push(snap());restore(undo.pop());updUndo();};
 $('bRedo').onclick=()=>{if(!redo.length)return;undo.push(snap());restore(redo.pop());updUndo();};
 const castOf=id=>P.meta.cast.find(c=>c.id===id);
@@ -217,7 +232,7 @@ async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
- try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);}
+ try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);else if(id==='qtext')await db.doc('proj/qtext').set({qtext:1,q:P.qtext||{}});}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
 /* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
@@ -227,8 +242,8 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
   try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{},anims:{},cuts:{}};
-   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
-   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='qtext')N.qtext=v.q||{};else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts,qtext:N.qtext||{}};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
   catch(e){await new Promise(r=>setTimeout(r,1500));}}
@@ -267,6 +282,32 @@ function openStudio(id){if(!loaded)return;if(window.GooseStudio){GooseStudio.ope
  status('Opening the studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
  studioP.then(()=>{status('Saved');GooseStudio.open(id);},()=>{studioP=null;status('Couldn’t open the studio. Check your connection.');});}
 $('bGoose').onclick=()=>openStudio();
+/* ---------- Quests: the game's side quests (HONK_LINES.quests), rewritten here ----------
+   P.qtext {questId: {t, a, d}} holds only what was changed, saved as proj/qtext. Export writes game/quest-text.js;
+   the game lays it over its own words at load (game/src/29za-quest-text.js). Lines in a or d are said one by one. */
+const QP={el:null,id:null,q:''};
+function qtOf(id){return (P.qtext||{})[id]||{};}
+function qtSet(id,k,v,base){P.qtext=P.qtext||{};const o=Object.assign({},P.qtext[id]);if(!String(v).trim()||v===base)delete o[k];else o[k]=v;if(Object.keys(o).length)P.qtext[id]=o;else delete P.qtext[id];commit('qtext');}
+function questsOpen(){if(!loaded)return;if(!QP.el){const o=document.createElement('div');o.className='qp';o.innerHTML=`<header><b>📋 Quests</b><span class="hint" id="qpN"></span><span class="sp" style="flex:1"></span><button class="b y" data-qa="export">⬇ Export quest-text.js</button><button class="b" data-qa="close">Close</button></header><div class="body"><div class="ql"><input id="qpQ" placeholder="Search quests, people, words…"><div class="lst" id="qpL"></div></div><div class="qe" id="qpE"></div></div>`;document.body.appendChild(o);QP.el=o;
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-qa]');if(b){const a=b.dataset.qa;if(a==='close')o.classList.remove('on');else if(a==='export')questsExport();else if(a==='reset'){delete P.qtext[QP.id];commit('qtext');questsDraw();}return;}const q=e.target.closest('[data-q]');if(q){QP.id=q.dataset.q;questsDraw();}});
+  o.querySelector('#qpQ').oninput=e=>{QP.q=e.target.value.toLowerCase();questsDraw(true);};
+  o.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const Q=gameQuests().find(q=>q.id===QP.id);if(!Q)return;qtSet(Q.id,k,e.target.value,Q[k]||'');questsList();const r=o.querySelector('#qpR');if(r)r.innerHTML=qpReset();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&QP.el.classList.contains('on'))QP.el.classList.remove('on');});}
+ QP.el.classList.add('on');if(!QP.id){const L=gameQuests();if(L.length)QP.id=L[0].id;}questsDraw();}
+const qpReset=()=>P.qtext&&P.qtext[QP.id]?'<button class="b" data-qa="reset">Put back the game’s own words</button>':'';
+function questsList(){const L=gameQuests(),q=QP.q,by={};let n=0;for(const Q of L){const T=Object.assign({},Q,qtOf(Q.id));if(q&&Q.id!==QP.id&&!(Q.g+' '+T.t+' '+(T.a||'')+' '+(T.d||'')).toLowerCase().includes(q))continue;(by[Q.g]=by[Q.g]||[]).push(Q);}
+ const ed=Object.keys(P.qtext||{}).length;QP.el.querySelector('#qpN').textContent=`${L.length} quests · ${ed} rewritten`;
+ QP.el.querySelector('#qpL').innerHTML=Object.keys(by).sort().map(g=>`<div class="g">${esc(g)}</div>`+by[g].map(Q=>`<button data-q="${esc(Q.id)}" class="${Q.id===QP.id?'on':''}${P.qtext&&P.qtext[Q.id]?' ed':''}">${esc(qtOf(Q.id).t||Q.t)}</button>`).join('')).join('')||'<p class="hint" style="padding:12px">Nothing matches.</p>';}
+function questsDraw(listOnly){questsList();if(listOnly)return;const E=QP.el.querySelector('#qpE'),Q=gameQuests().find(q=>q.id===QP.id);
+ if(!Q){E.innerHTML='<p class="hint">The quest list comes from the game. It hasn’t loaded yet, or there are none.</p>';return;}const T=qtOf(Q.id);
+ const fld=(k,lab,tip,rows)=>`<label>${lab}</label>`+(rows?`<textarea data-k="${k}" rows="${rows}">${esc(T[k]??Q[k]??'')}</textarea>`:`<input data-k="${k}" value="${esc(T[k]??Q[k]??'')}">`)+(T[k]!=null?`<div class="orig">Game’s own: ${esc(Q[k]||'')}</div>`:tip?`<div class="orig">${tip}</div>`:'');
+ E.innerHTML=`<div class="hint">${esc(Q.g)} · <code>${esc(Q.id)}</code></div>`+fld('t','Title','',0)+fld('a','When they ask','One line per row. They say them one after another.',6)+fld('d','When you’re done','',4)
+  +`<div style="margin-top:18px;display:flex;gap:8px" id="qpR">${qpReset()}</div><p class="hint" style="margin-top:18px">Changes save here as you type. To put them in the game, ⬇ Export quest-text.js (or ask Claude to send the quest text to the game).</p>`;}
+async function questsExport(){const out='/* Side-quest wording rewritten in the Story Tree (📋 Quests → Export). Replace the whole file. Only changed quests are listed. */\nwindow.HONK_QTEXT='+JSON.stringify(P.qtext||{},null,1)+';\n';
+ let dl=null;try{dl=await window.claude.use('downloads');}catch(e){}
+ if(dl){try{await dl.save({filename:'quest-text.js',data:out});status('Exported quest-text.js');return;}catch(e){if(e&&e.code==='declined')return;}}
+ const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';m.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,100%);display:grid;gap:10px"><h3 style="margin:0">quest-text.js</h3><div class="hint">Downloads aren't available here. Copy this into game/quest-text.js.</div><textarea readonly style="width:100%;height:50vh"></textarea><div><button class="b" data-x>Close</button></div></div>`;m.querySelector('textarea').value=out;m.onclick=e=>{if(e.target===m||e.target.closest('[data-x]'))m.remove();};document.body.appendChild(m);}
+$('bQuests').onclick=()=>questsOpen();
 /* ---------- Cutscenes (cutscene.js, loaded the first time it's opened; films in the game, loaded from game/) ---------- */
 let cutsP=null;
 function openCuts(id){if(!loaded)return;if(window.CutRoom){CutRoom.open(id);return;}

@@ -70,7 +70,7 @@ function trafMove(c,tv,dt){const P=c.tr.path,N=NAV.nodes;const d1=trafDir(P[0],P
  const fx=Math.sin(c.hd),fz=Math.cos(c.hd);c.pos.x+=fx*c.v*dt-fz*dOff;c.pos.z+=fz*c.v*dt+fx*dOff;c.dir={x:fx,z:fz};c.g.position.copy(c.pos);c.g.rotation.y=c.hd;return 0;}
 /* ---------- cows ---------- */
 function cowsUpdate(dt){for(const c of COWS){if(dist(c.pos,camera.position)>140&&c.flee<=0)continue;c.t-=dt;let sp=0;const gd=dist(c.pos,goose.pos);
- if(gd<4.5&&!DRV.car){c.flee=2.5;if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;sTone(c.pos,140,95,.9,'sawtooth',.12);c.sayCD=0;sayText(c,pick(['MOOO.','Moo?!','*disapproving moo*']),true);chaos(2,'Spooked a cow',c.pos);}}
+ if(gd<4.5&&!DRV.car&&!goose.crouch){c.flee=2.5;if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;sTone(c.pos,140,95,.9,'sawtooth',.12);c.sayCD=0;sayText(c,pick(['MOOO.','Moo?!','*disapproving moo*']),true);chaos(2,'Spooked a cow',c.pos);}}
  if(DRV.car&&dist(c.pos,DRV.car.pos)<7)c.flee=2;
  if(c.flee>0){c.flee-=dt;const a=Math.atan2(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);c.rot+=clamp(angD(c.rot,a),-4*dt,4*dt);sp=3.2;}
  else{if(!c.tgt||c.t<=0){c.tgt={x:rand(c.pen[0]+2.5,c.pen[1]-2.5),z:rand(c.pen[2]+2.5,c.pen[3]-2.5)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}

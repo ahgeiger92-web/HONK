@@ -3739,7 +3739,7 @@ function trafMove(c,tv,dt){const P=c.tr.path,N=NAV.nodes;const d1=trafDir(P[0],P
  const fx=Math.sin(c.hd),fz=Math.cos(c.hd);c.pos.x+=fx*c.v*dt-fz*dOff;c.pos.z+=fz*c.v*dt+fx*dOff;c.dir={x:fx,z:fz};c.g.position.copy(c.pos);c.g.rotation.y=c.hd;return 0;}
 /* ---------- cows ---------- */
 function cowsUpdate(dt){for(const c of COWS){if(dist(c.pos,camera.position)>140&&c.flee<=0)continue;c.t-=dt;let sp=0;const gd=dist(c.pos,goose.pos);
- if(gd<4.5&&!DRV.car){c.flee=2.5;if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;sTone(c.pos,140,95,.9,'sawtooth',.12);c.sayCD=0;sayText(c,pick(['MOOO.','Moo?!','*disapproving moo*']),true);chaos(2,'Spooked a cow',c.pos);}}
+ if(gd<4.5&&!DRV.car&&!goose.crouch){c.flee=2.5;if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;sTone(c.pos,140,95,.9,'sawtooth',.12);c.sayCD=0;sayText(c,pick(['MOOO.','Moo?!','*disapproving moo*']),true);chaos(2,'Spooked a cow',c.pos);}}
  if(DRV.car&&dist(c.pos,DRV.car.pos)<7)c.flee=2;
  if(c.flee>0){c.flee-=dt;const a=Math.atan2(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);c.rot+=clamp(angD(c.rot,a),-4*dt,4*dt);sp=3.2;}
  else{if(!c.tgt||c.t<=0){c.tgt={x:rand(c.pen[0]+2.5,c.pen[1]-2.5),z:rand(c.pen[2]+2.5,c.pen[3]-2.5)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}
@@ -10440,6 +10440,9 @@ function scrAmb(B){const ids=Object.keys(SCR.amb).sort((a,b)=>(SCR.amb[b].t||0)-
   else if(a==='test'){const x=scrActor(A.a);let y=A.b==='(anyone nearby)'?NPCS.find(n=>n!==x&&n.role!=='animal'&&x&&dist(n.pos,x.pos)<12):scrActor(A.b);if(!x){toast(`<em>Can’t find “${esc(A.a||'?')}”.</em>Pick a name from the list.`);return;}scrClose();devTp(x.pos.x+3,x.pos.z+3);if(y)scrHold(x,y,A.lines.length*2.8+1.5);scrPlayLines(A.lines.filter(l=>l.t).map(l=>[l.w==='b'?y:x,l.t]));return;}
   else return;scrAmb(B);};}
 /* ---------- relationship web ---------- */
+/* the town's own couples (29s), not yet in the web: [nameA, nameB, kind] */
+function scrTownPairs(){const out=[];if(typeof LV==='undefined'||!LV.c)return out;const has=(a,b)=>SCR.web.edges.some(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);
+ for(const k in LV.c){const [i,j]=k.split('-').map(Number),A=lvR(i),B=lvR(j),c=LV.c[k];if(!A||!B||!c)continue;if(!has(A.full,B.full))out.push([A.full,B.full,c.s==='married'?'married':'dating']);}return out;}
 function scrWebNodes(){const s=new Set(Object.keys(SCR.web.pos));for(const e of SCR.web.edges){s.add(e.a);s.add(e.b);}return [...s];}
 function scrWebPos(n){let p=SCR.web.pos[n];if(!p){const k=scrWebNodes().indexOf(n),N=Math.max(6,scrWebNodes().length);p=SCR.web.pos[n]=[.5+.36*Math.cos(k/N*6.283),.5+.36*Math.sin(k/N*6.283)];}return p;}
 function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:relative"><canvas id="webc"></canvas><div class="hint" style="position:absolute;left:16px;bottom:12px;pointer-events:none">Click a person, then another, to connect them. Drag to move. Click a line’s label to change or remove it.</div></div><div class="side" style="border-right:0;border-left:1px solid #2a2f36;width:340px"><div class="f"><input id="webq" placeholder="Add someone to the web…" list="scrnames"><button class="btn" id="webadd">Add</button></div><div id="webside" style="padding:12px;overflow:auto;flex:1"></div></div>`;
@@ -10456,7 +10459,7 @@ function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:rela
    ctx.fillStyle=on?'#111':'#fff';ctx.font='900 15px Inter, Arial';ctx.fillText(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),x,y+1);ctx.font='700 12px Inter, Arial';ctx.fillStyle='#e9e6df';ctx.fillText(n+(found?'':' (not in town)'),x,y+38);}
   sideDraw();}
  function sideDraw(){const i=SCRU.edge,e=i!=null&&SCR.web.edges[i];
-  if(!e){side.innerHTML=SCRU.sel?`<b>${scrH(SCRU.sel)}</b><p class="hint">Now click someone else to connect them.</p><button class="btn" data-a="rmnode">Remove ${scrH(SCRU.sel)} from the web</button>`:`<p class="hint">${SCR.web.edges.length} connection${SCR.web.edges.length===1?'':'s'}. When two connected people come within a few steps of each other, and you can see them, they stop and act it out. Then they don’t again for a while.</p>`;return;}
+  if(!e){side.innerHTML=SCRU.sel?`<b>${scrH(SCRU.sel)}</b><p class="hint">Now click someone else to connect them.</p><button class="btn" data-a="rmnode">Remove ${scrH(SCRU.sel)} from the web</button>`:`<p class="hint">${SCR.web.edges.length} connection${SCR.web.edges.length===1?'':'s'}. When two connected people come within a few steps of each other, and you can see them, they stop and act it out. Then they don’t again for a while.</p>${scrTownPairs().length?`<button class="btn" data-a="seed" style="width:100%">Add the town’s couples (${scrTownPairs().length})</button><p class="hint">The married and dating residents, as the town has them right now. They go in as ordinary connections you can change.</p>`:''}`;return;}
   side.innerHTML=`<b>${scrH(e.a)}</b> <span class="hint">and</span> <b>${scrH(e.b)}</b><div class="chips">${Object.entries(RELKIND).map(([k,K])=>`<button data-k="${k}" class="${e.kind===k?'on':''}" style="background:${K.c}">${K.lab}</button>`).join('')}</div>
    <div class="row"><input id="weblab" placeholder="…or in your own words" value="${scrH(e.kind?'':e.label||'')}" style="flex:1"></div>
    <p class="hint">Their own lines (optional, one exchange per row, first person then second, split with “ / ”):</p><textarea id="weblines" rows="4" style="width:100%" placeholder="You.  /  Me.">${scrH((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
@@ -10466,6 +10469,7 @@ function scrWeb(B){B.innerHTML=`<div class="main" style="padding:0;position:rela
   side.querySelector('#webon').onchange=ev=>{e.off=!ev.target.checked;if(!e.off)delete e.off;scrSave('web');draw();};}
  side.onclick=ev=>{const k=ev.target.closest('[data-k]'),b=ev.target.closest('[data-a]');const e=SCRU.edge!=null&&SCR.web.edges[SCRU.edge];
   if(k&&e){e.kind=k.dataset.k;delete e.label;scrSave('web');draw();return;}if(!b)return;
+  if(b.dataset.a==='seed'){for(const [a,c,k] of scrTownPairs()){SCR.web.edges.push({a,b:c,kind:k});}scrSave('web');draw();return;}
   if(b.dataset.a==='rmedge'&&e){SCR.web.edges.splice(SCRU.edge,1);SCRU.edge=null;scrSave('web');draw();}
   else if(b.dataset.a==='rmnode'&&SCRU.sel){const n=SCRU.sel;SCR.web.edges=SCR.web.edges.filter(x=>x.a!==n&&x.b!==n);delete SCR.web.pos[n];SCRU.sel=null;SCRU.edge=null;scrSave('web');draw();}
   else if(b.dataset.a==='test'&&e){const a=scrActor(e.a),c=scrActor(e.b);if(!a||!c){toast('<em>Not in town.</em>One of them isn’t someone the game knows.');return;}scrClose();c.pos.set(a.pos.x+1.4,c.pos.y,a.pos.z);devTp(a.pos.x+4,a.pos.z+4);SCR.cd.set('r'+e.a+'|'+e.b,0);setTimeout(relTick,400);}};
@@ -11154,6 +11158,53 @@ function ssuLoot(u){let tot=0;for(const b of SSUBOX)tot+=b[3]||1;let r=Math.rand
  u.seen=B[0];setTimeout(()=>{toast(`<em>Unit ${u.id}</em>${esc(B[0])}`);
   if(B[2])addCash(Math.round(rand(B[2][0],B[2][1])),'Storage unit '+u.id);
   if(B[1])B[1].forEach(([kind,name],i)=>{try{const o=addObj(kind,name,u.x+(i-(B[1].length-1)/2)*.8,0,u.z+.9,'none');o.rest=false;}catch(e){}});},750);}
+/* ---------- riding a cow ----------
+   V next to a cow climbs on (sneak up with C, or it bolts). W walks, Shift gallops, A and D turn, Space jumps: a
+   galloping cow clears the pasture fence, or you can walk it out the gate at the north-east corner. V gets off.
+   A cow left outside the pasture grazes where it was left and walks itself home once you're well away. The ridden
+   cow is taken out of cowsUpdate for the ride, so its pen never pulls it back. */
+const RIDE={c:null,vy:0,y:0,sp:0,out:false,yell:0};
+const COWHOME=[186.5,225.5,70.5,139.5];
+const cowInPen=(x,z)=>x>COWHOME[0]&&x<COWHOME[1]&&z>COWHOME[2]&&z<COWHOME[3];
+function cowNear(){let b=null,bd=3;for(const c of COWS){if(c.homing||c.g.visible===false)continue;const d=Math.hypot(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);if(d<bd){bd=d;b=c;}}return b;}
+function cowMount(c){if(goose.holding)dropHeld(true);standUp();Object.assign(RIDE,{c,vy:0,y:0,sp:0,out:!cowInPen(c.pos.x,c.pos.z),yell:0});if(!c.pen0)c.pen0=c.pen;c.flee=0;c.tgt=null;
+ goose.speed=0;goose.air=false;goose.vy=0;sTone(c.pos,140,110,.6,'sawtooth',.1);c.sayCD=0;sayText(c,pick(['Moo?','…moo.','*the moo of a cow reconsidering its whole day*']),true);
+ toast('<em>You are on a cow.</em>W walks. Shift gallops. A and D turn. Space jumps (gallop at the fence). V gets off.');}
+function cowDismount(quiet){const c=RIDE.c;if(!c)return;RIDE.c=null;const sx=Math.cos(c.rot),sz=-Math.sin(c.rot);
+ goose.pos.set(c.pos.x+sx*1.1,Math.max(0,groundY(c.pos.x,c.pos.z))+.9,c.pos.z+sz*1.1);collide(goose.pos,.32,0);goose.sit=false;goose.air=true;goose.vy=1;goose.speed=0;
+ c.g.position.y=0;c.g.rotation.x=0;
+ if(cowInPen(c.pos.x,c.pos.z)){c.pen=c.pen0||COWHOME;c.freed=0;}
+ else{c.pen=[c.pos.x-6,c.pos.x+6,c.pos.z-6,c.pos.z+6];if(!c.loose)c.freed=1;}
+ if(!quiet){sayText(c,pick(['Moo.','*a moo that means "we’re done here"*','MOO.']),true);}}
+function cowRideUpdate(dt){const c=RIDE.c,k=keys,g=goose,input=!(G.cut>0);
+ const fw=input&&(k.KeyW||k.ArrowUp),bk=input&&(k.KeyS||k.ArrowDown),turn=input?((k.KeyA||k.ArrowLeft?1:0)-(k.KeyD||k.ArrowRight?1:0)):0,run=input&&(k.ShiftLeft||k.ShiftRight)&&fw;
+ const tgt=fw?(run?7.5:2.4):bk?-1:0;RIDE.sp=approach(RIDE.sp,tgt,(Math.abs(tgt)>Math.abs(RIDE.sp)?3.2:6)*dt);
+ c.rot+=turn*(Math.abs(RIDE.sp)>4?1.5:1.9)*dt;
+ if(input&&k.Space&&RIDE.y<=0&&RIDE.vy<=0){RIDE.vy=Math.abs(RIDE.sp)>4?6.4:4;sTone(c.pos,160,120,.4,'sawtooth',.08);}
+ const ox=c.pos.x,oz=c.pos.z;c.pos.x+=Math.sin(c.rot)*RIDE.sp*dt;c.pos.z+=Math.cos(c.rot)*RIDE.sp*dt;
+ RIDE.vy-=16*dt;RIDE.y+=RIDE.vy*dt;if(RIDE.y<=0){if(RIDE.vy<-5){sNoise(c.pos,{len:.2,type:'lowpass',f:200,vol:.3});G.shake=Math.max(G.shake||0,.15);}RIDE.y=0;RIDE.vy=0;}
+ const bx=c.pos.x,bz=c.pos.z;collide(c.pos,.7,RIDE.y);if(Math.hypot(c.pos.x-bx,c.pos.z-bz)>.02&&Math.abs(RIDE.sp)>3)RIDE.sp*=.6;
+ let gy=groundY(c.pos.x,c.pos.z);if(gy<-.25){c.pos.x=ox;c.pos.z=oz;RIDE.sp=0;gy=groundY(ox,oz);if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;c.sayCD=0;sayText(c,'Moo. (The cow does not do water.)',true);}}
+ const base=Math.max(0,gy);c.g.position.set(c.pos.x,base+RIDE.y,c.pos.z);c.g.rotation.y=c.rot;c.g.rotation.x=RIDE.y>0?clamp(-RIDE.vy*.045,-.25,.25):0;
+ const sp=Math.abs(RIDE.sp);if(RIDE.y>0)c.legs.forEach((l,i)=>l.rotation.x=i<2?-.7:.7);else{const sw=Math.sin(G.t*(3+sp*1.3))*.5*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}
+ c.hd.rotation.x=sp>4?-.15:0;
+ g.pos.set(c.pos.x-Math.sin(c.rot)*.15,base+RIDE.y+1.3+(sp>4&&RIDE.y<=0?Math.abs(Math.sin(G.t*(3+sp*1.3)))*.08:0),c.pos.z-Math.cos(c.rot)*.15);g.h=c.rot;g.sit=true;g.sleep=false;g.speed=0;g.air=false;g.vy=0;g.swim=false;
+ g.peckT=Math.max(0,g.peckT-dt);g.honkT=Math.max(0,g.honkT-dt);g.hissT=Math.max(0,g.hissT-dt);g.flapT=Math.max(0,g.flapT-dt);g.eatT=Math.max(0,g.eatT-dt);
+ if(!RIDE.out&&!cowInPen(c.pos.x,c.pos.z)){RIDE.out=true;chaos(8,'Broke a cow out of Holloway Dairy',c.pos);post('Westhaven Neighbors (Admin)','A goose is riding one of Dolores’s cows down the road. Not walking it. Riding it. Dolores says it’s fine. Dolores is lying.');}
+ if(sp>4&&G.t>RIDE.yell){const n=NPCS.find(n=>n.active!==false&&!n.inCar&&!n.rag&&Math.hypot(n.pos.x-c.pos.x,n.pos.z-c.pos.z)<6);
+  if(n){RIDE.yell=G.t+6;n.sayCD=0;sayText(n,pick(['Is that a goose on a COW?','Ma’am, that is a cow.','I’m calling someone. I don’t know who.','Not again.','Yeehaw, I guess?']),true);chaos(2,`Galloped a cow past ${n.name}`,c.pos);}}}
+{const _g=gooseUpdate;gooseUpdate=function(dt){if(RIDE.c){if(goose.rag||DRV.car||INSIDE||G.prison)cowDismount(true);else return cowRideUpdate(dt);}return _g.apply(this,arguments);};}
+{const _c=cowsUpdate;cowsUpdate=function(dt){const r=RIDE.c,i=r?COWS.indexOf(r):-1;if(i>=0)COWS.splice(i,1);try{_c(dt);}finally{if(i>=0)COWS.splice(i,0,r);}
+  // a cow left out wanders where it was left; once you're far off it's back in the pasture, as if it always was
+  for(const c of COWS)if(c.freed&&c!==r&&Math.hypot(goose.pos.x-c.pos.x,goose.pos.z-c.pos.z)>70){c.pos.set(rand(195,215),0,rand(80,130));c.g.position.copy(c.pos);c.pen=c.pen0||COWHOME;c.freed=0;}};}
+{const _s=stealPress;stealPress=function(){if(RIDE.c){cowDismount();return;}
+  if(!goose.rag&&onFoot()&&!LOCK.on){const c=cowNear(),car=nearestStealable();if(c&&!(car&&dist(car.pos,goose.pos)<dist(c.pos,goose.pos))){cowMount(c);return;}}return _s.apply(this,arguments);};}
+DET.prompt.push(()=>{if(RIDE.c)return '<span class="kbd">Shift</span> Gallop &nbsp; <span class="kbd">Space</span> Jump &nbsp; <span class="kbd">V</span> Get off';if(goose.holding&&goose.holding.mass>=1)return null;const c=cowNear();return c&&!INSIDE?'<span class="kbd">V</span> Ride the cow':null;});
+/* ---------- side-quest wording from the Story Tree ----------
+   window.HONK_QTEXT (game/quest-text.js, exported from the Story Tree's Quests page) is {questId: {t, a, d}}: a new
+   title, what the giver says when they ask, and what they say when you're done. Only what was changed is in it;
+   anything left out keeps the game's own words. Applied once, at load, straight onto QUESTS. */
+{const QT=window.HONK_QTEXT||{};for(const q of QUESTS){const o=QT[q.id];if(!o)continue;for(const k of ['t','a','d'])if(typeof o[k]==='string'&&o[k].trim())q[k]=o[k];}}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

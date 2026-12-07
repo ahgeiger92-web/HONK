@@ -234,7 +234,70 @@ def quest_list(names):
                 continue
             seen.add(m.group(1))
             g = m.group(2)
-            out.append({'id': m.group(1), 'g': names.get(g, g[:1].upper() + g[1:]) if isinstance(names, dict) else g, 't': m.group(3).replace("\\'", "'")})
+            q = {'id': m.group(1), 'g': names.get(g, g[:1].upper() + g[1:]) if isinstance(names, dict) else g, 't': m.group(3).replace("\\'", "'")}
+            src = open(os.path.join(SRC, f), encoding='utf8').read()
+            for k, v in quest_fields(src, m.end()).items():
+                q[k] = v
+            out.append(q)
+    return out
+
+
+def js_str(src, i):
+    """A JS string literal ('...', "..." or `...` without ${}) starting at src[i]: (text, end) or (None, i)."""
+    qc = src[i]
+    if qc not in "'\"`":
+        return None, i
+    j, buf = i + 1, []
+    while j < len(src):
+        c = src[j]
+        if c == '\\':
+            n = src[j + 1]
+            buf.append({'n': '\n', 't': '\t'}.get(n, n))
+            j += 2
+            continue
+        if qc == '`' and src.startswith('${', j):
+            return None, i
+        if c == qc:
+            return ''.join(buf), j + 1
+        buf.append(c)
+        j += 1
+    return None, i
+
+
+def quest_fields(src, i):
+    """The ask (a) and done (d) text of the quest object whose title ends at src[i]: plain strings or QL(...) lines."""
+    out, depth, j = {}, 1, i
+    while j < len(src) and depth > 0:
+        c = src[j]
+        if c in "'\"`":
+            _, e = js_str(src, j)
+            j = e if e > j else j + 1
+            continue
+        if c in '{([':
+            depth += 1
+        elif c in '})]':
+            depth -= 1
+        elif depth == 1 and c == ',' and src[j + 1:j + 3] in ('a:', 'd:'):
+            k, v = src[j + 1], j + 3
+            t, e = js_str(src, v)
+            if t is not None:
+                out[k] = t
+            elif src.startswith('QL(', v):
+                parts, p = [], v + 3
+                while True:
+                    while src[p] in ' \n,':
+                        p += 1
+                    if src[p] == ')':
+                        break
+                    t, e = js_str(src, p)
+                    if t is None:
+                        parts = None
+                        break
+                    parts.append(t)
+                    p = e
+                if parts:
+                    out[k] = '\n'.join(parts)
+        j += 1
     return out
 
 
