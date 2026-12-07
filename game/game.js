@@ -11605,7 +11605,7 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
  const S=[-90,-45,0,45,90];
  for(const c of S){pl(-120,c===0?190:120,c-6,c+6,.02,asph,8);pl(c-6,c+6,-110,110,.021,asph,8);mr(-120,c-6,120,c+6,'#4a4c50');mr(c-6,-110,c+6,110,'#4a4c50');
   for(let t=-116;t<116;t+=6){pl(t,t+3,c-.06,c+.06,.026,yel);pl(c-.06,c+.06,t,t+3,.026,yel);}}
- pl(120,190,-7.5,-6,.022,conc);pl(120,190,6,7.5,.022,conc);
+ mr(120,-6,200,6,'#4a4c50');pl(120,190,-7.5,-6,.022,conc);pl(120,190,6,7.5,.022,conc);
  // crosswalks
  for(const a of S)for(const b of S)for(let i=-5;i<=5;i+=1.4){pl(a+7,a+9.5,b+i-.3,b+i+.3,.03,white);pl(a+i-.3,a+i+.3,b+7,b+9.5,.03,white);}
   // blocks. Calder was built by five cities that never spoke to each other: New York up the north side, Chicago down the middle, LA and San Francisco along the south.
@@ -11729,6 +11729,7 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
   {const [ax,bx2,az,bz]=blk(3,3);[[ax+2,ax+12,az,az+10,74,0],[ax+15,bx2,az+8,bz,96,3]].forEach(([x0,x1,z0,z1,h,ti])=>{const cx=(x0+x1)/2,cz=(z0+z1)/2;fb(x1-x0,h,z1-z0,'glass',ti,cx,0,cz);bx(x1-x0+.2,1.2,z1-z0+.2,darkM,cx,h+.6,cz);bx((x1-x0)*.5,3,(z1-z0)*.5,darkM,cx,h+2.7,cz);cl(x0,x1,z0,z1,h);});
    const sx=ax+6,sz=bz-6;bx(1.6,.6,1.6,stone,sx,.3,sz);for(let k=0;k<5;k++)bg.attach(spanSeg(X(sx+Math.cos(k*1.3)*.6),.6,Z(sz+Math.sin(k*1.3)*.6),X(sx+Math.cos(k*2.1)*2),5.5,Z(sz+Math.sin(k*2.1)*2),.18,M(0xc0392b,{roughness:.5})));cl(sx-.8,sx+.8,sz-.8,sz+.8,4);
    mr(ax,az,bx2,bz,'#8aa0b4');}
+  for(const [i,j,t,c] of [[1,1,'BROWNSTONES','#fff'],[2,1,'THE LOFTS','#fff'],[3,1,'THE SPIRE','#222'],[1,2,'THE AMBASSADOR','#222'],[4,2,'THE COBS','#222'],[4,3,'THE X','#fff'],[2,3,'THE PYRAMID','#222'],[3,3,'ONE CALDER','#fff'],[3,4,'THE LANTERN','#fff']]){const [ax,bx2,az,bz]=blk(i,j);ml((ax+bx2)/2,(az+bz)/2,t,c);}
   /* the edge of town: a wall of towers, every one a different idea */
   const STY=['glass','deco','steel','mod','glass','goth','steel','brick'];let tq=0;
   const tw=(x0,x1,z0,z1,h)=>{const k=tq++,F=STY[k%STY.length],cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=z1-z0,c=k%4;if(F==='brick')h=Math.min(h,34);fb(w,h,d,F,k,cx,0,cz);let top=h,ww=w,dd=d;
@@ -11746,7 +11747,7 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
     const g=grp(ax+s*4.95,22,s>0?Math.PI/2:-Math.PI/2);sign(g,'BROAD ST · THE L · SOUTHBOUND, ALSO NORTHBOUND',4,.5,'#2a5a3a','#fff',9.6,'bold 50px Inter, Arial',.06);}
    const g=new THREE.Group();const car=M(0xb8bcc2,{metalness:.7,roughness:.35}),band=M(0x1a2430,{roughness:.2,metalness:.3}),red=M(0xc0392b);
    for(let k=0;k<4;k++){const z=(k-1.5)*12.6;box(2.8,3,12,car,0,9.8,z,g);box(2.84,.9,11,band,0,10.3,z,g);box(2.86,.25,12,red,0,8.9,z,g);}
-   g.position.set(X(ax),0,Z(22));scene.add(g);RGN.L={g,z:22,si:0,wait:6,stops:[78,22,-78,22]};mr(ax-2.5,-112,ax+2.5,112,'#5a5c60');ml(ax+6,22,'THE L','#2a5a3a');}
+   g.position.set(X(ax),0,Z(22));scene.add(g);RGN.L={g,z:22,si:0,wait:6,stops:[78,22,-78,22]};mr(ax-2.5,-112,ax+2.5,112,'#5a5c60');ml(ax,-97,'THE L','#fff');}
  // Calder Plaza: paving, a fountain, benches, a giant screen, Sal’s cart, pigeons
  {const ax=S[1]+10,bx2=S[2]-10,az=S[1]+10,bz=S[2]-10,cx=(ax+bx2)/2,cz=(az+bz)/2;pl(ax,bx2,az,bz,.04,new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xc8b8a8),roughness:.9}),3);mr(ax,az,bx2,bz,'#c8b8a8');ml(cx,cz+7,'PLAZA','#222');
   cy(4,4.2,.7,conc,cx,.35,cz,28);disc(cx,cz,3.7,.72,waterM,28);cy(.4,.6,2.4,conc,cx,1.5,cz,10);sp(.6,M(0xc8d8e8,{roughness:.2,metalness:.5}),cx,3,cz);cl(cx-4,cx+4,cz-4,cz+4,.7);me(cx,cz,4,4,'#7fb6c8');
@@ -11871,17 +11872,32 @@ DET.tick.push(dt=>{const T=RGN.L;if(!T||G.region!=='west')return;if(T.wait>0){T.
 /* saving out here puts you back at the nest; the save card says where you were */
 {const _s=svSafe;svSafe=function(){return G.region?false:_s.apply(this,arguments);};const _w=svWhere;svWhere=function(){const R=G.region;return R?(R==='east'?'East Haven':'Calder City'):_w.apply(this,arguments);};}
 /* the map out here: drawn from the shapes the builders recorded */
-function rgMap(){const R=G.region,MP=RGN.maps[R],D=RGDEF[R];if(!MP)return;const W=380,c=W/2,big=G.bigMap,k=big?1.45:3.2;mg.clearRect(0,0,W,W);mg.save();mg.beginPath();mg.arc(c,c,c,0,7);mg.clip();
- const cx=big?D.ox:goose.pos.x,cz=big?D.oz:goose.pos.z,P=(x,z)=>[c+(D.ox+x-cx)*k,c+(D.oz+z-cz)*k];mg.fillStyle=R==='east'?'#5f8a42':'#6a6a6a';mg.fillRect(0,0,W,W);
+/* the map in a region: the round minimap, or (M) the same full-screen overlay Westhaven uses, drawn from the region's own rects */
+function rgBox(D){const B=D.b;return [B.x0-6+(D.ent<0?-72:0),B.x1+6+(D.ent>0?72:0),B.z0-6,B.z1+6];}
+function rgMap(full){const R=G.region,MP=RGN.maps[R],D=RGDEF[R];if(!MP)return;let W=380,H=380,k=3.2,cx=goose.pos.x,cz=goose.pos.z;const show=id=>!full||fmShow(id);
+ if(full){[W,H]=fmWH();const dpr=Math.min(2,devicePixelRatio||1);if(mm.width!==Math.round(W*dpr)||mm.height!==Math.round(H*dpr)){mm.width=Math.round(W*dpr);mm.height=Math.round(H*dpr);}mg.setTransform(dpr,0,0,dpr,0,0);
+  const [x0,x1,z0,z1]=rgBox(D);FM.base=Math.min(W/(x1-x0),H/(z1-z0))*.9;k=mapK();[cx,cz]=fmCenter();}
+ const P=(x,z)=>[W/2+(D.ox+x-cx)*k,H/2+(D.oz+z-cz)*k],ground=R==='east'?'#5f8a42':'#6a6a6a';mg.clearRect(0,0,W,H);mg.save();
+ if(full){const [x0,x1,z0,z1]=rgBox(D),[ax,ay]=P(x0,z0),[bx,by]=P(x1,z1);mg.fillStyle='rgba(20,24,30,.5)';mg.fillRect(0,0,W,H);mg.save();mg.shadowColor='rgba(0,0,0,.55)';mg.shadowBlur=30;mg.fillStyle=ground;mg.fillRect(ax,ay,bx-ax,by-ay);mg.restore();mg.beginPath();mg.rect(ax,ay,bx-ax,by-ay);mg.clip();}
+ else{mg.beginPath();mg.arc(190,190,190,0,7);mg.clip();mg.fillStyle=ground;mg.fillRect(0,0,W,H);}
  for(const [x0,z0,x1,z1,cl] of MP.r){const [a,b]=P(x0,z0);mg.fillStyle=cl;mg.fillRect(a,b,(x1-x0)*k,(z1-z0)*k);}
  for(const [x,z,rx,rz,cl] of MP.o){const [a,b]=P(x,z);mg.fillStyle=cl;mg.beginPath();mg.ellipse(a,b,rx*k,rz*k,0,0,7);mg.fill();}
- if(R==='west')for(const t of RGN.traf){const [a,b]=P(t.g.position.x-D.ox,t.g.position.z-D.oz);mg.fillStyle='#f2c230';mg.fillRect(a-2,b-2,4,4);}
- mg.font=`bold ${big?9:11}px Inter, Arial`;mg.textAlign='center';for(const [x,z,t,cl] of MP.t){const [a,b]=P(x,z);mg.fillStyle='rgba(0,0,0,.35)';mg.fillText(t,a+1,b+1);mg.fillStyle=cl;mg.fillText(t,a,b);}
- for(const n of RGN.ppl[R]){const [a,b]=P(n.pos.x-D.ox,n.pos.z-D.oz);mg.fillStyle='#fff';mg.beginPath();mg.arc(a,b,big?2.6:3.4,0,7);mg.fill();}
+ const cnt={people:0,cars:0,places:MP.t.length};
+ if(R==='west'&&show('cars'))for(const t of RGN.traf){const [a,b]=P(t.g.position.x-D.ox,t.g.position.z-D.oz),r=full?Math.max(2,k*1.2):2;mg.fillStyle='#f2c230';mg.fillRect(a-r,b-r,r*2,r*2);cnt.cars++;}
+ if(R==='west'&&RGN.L&&show('cars')){const [a,b]=P(45,RGN.L.z),hw=1.6*k,hl=25*k;mg.fillStyle='#c8ccd2';mg.fillRect(a-hw,b-hl,hw*2,hl*2);mg.fillStyle='#c0392b';mg.fillRect(a-hw,b-hl,hw*.5,hl*2);}
+ if(show('places')){const fs=full?Math.round(clamp(k*3.2,11,22)):11;mg.font=`800 ${fs}px Inter, Arial`;mg.textAlign='center';for(const [x,z,t,cl] of MP.t){const [a,b]=P(x,z);mg.fillStyle='rgba(0,0,0,.45)';mg.fillText(t,a+1,b+1);mg.fillStyle=cl;mg.fillText(t,a,b);}}
+ if(show('people'))for(const n of RGN.ppl[R]){const [a,b]=P(n.pos.x-D.ox,n.pos.z-D.oz);mg.fillStyle='#fff';mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.arc(a,b,full?4.5:3.4,0,7);mg.fill();if(full)mg.stroke();cnt.people++;}
  if(R==='east'&&RGN.cup&&!RGN.cup.gone&&!SAVE.havenCup&&goose.holding!==RGN.cup){const [a,b]=P(RGN.cup.pos.x-D.ox,RGN.cup.pos.z-D.oz);mapBadge(a,b,'★','#d8b860');}
  const [ex,ez]=P(R==='east'?-150:150,0);mapBadge(ex,ez,'W','#2f9e5a');
- const [gx,gz]=P(goose.pos.x-D.ox,goose.pos.z-D.oz);mg.save();mg.translate(gx,gz);mg.rotate(-goose.h+Math.PI);mg.fillStyle='#ff8a1f';mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,6);mg.lineTo(-6,6);mg.fill();mg.restore();mg.restore();}
-{const _d=drawMap;drawMap=function(){if(G.region){if(typeof FM!=='undefined'&&FM.on){fmSet(false);if(G.bigMap)$('mapwrap').classList.add('big');}mapResize();rgMap();return;}return _d.apply(this,arguments);};}
+ const [gx,gz]=P(goose.pos.x-D.ox,goose.pos.z-D.oz),gs=full?1.6:1;mg.save();mg.translate(gx,gz);mg.rotate(-goose.h+Math.PI);mg.scale(gs,gs);mg.fillStyle='#ff8a1f';mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,6);mg.lineTo(-6,6);mg.closePath();mg.fill();if(full)mg.stroke();mg.restore();mg.restore();
+ if(full){Object.assign(FM.cnt,cnt);const t=FMEL.querySelector('.fmt');if(t.textContent!==D.name)t.textContent=D.name;const sub=$('fmsub'),s=`Day ${G.day||1} · ${fmtTime(G.time)} · waypoints don’t work here`;if(sub._s!==s){sub._s=s;sub.textContent=s;}}}
+{const _d=drawMap;drawMap=function(){const t=FMEL.querySelector('.fmt');
+  if(G.region){if(G.bigMap&&!FM.on){fmSet(true);MAPV.zoom=1;MAPV.cx=null;MAPV.cz=null;fmZoomUI();}if(FM.on){rgMap(true);return;}mapResize();rgMap(false);return;}
+  if(t.textContent!=='WESTHAVEN'){t.textContent='WESTHAVEN';$('fmsub')._s='';}return _d.apply(this,arguments);};}
+/* the full map's "whole place" view centres on the region, and clicks there don't set a Westhaven waypoint */
+{const _c=fmCenter;fmCenter=function(){if(G.region&&MAPV.cx===null){const [x0,x1,z0,z1]=rgBox(RGDEF[G.region]);return [(x0+x1)/2+RGDEF[G.region].ox-(innerWidth>900?125/FM.base:0),(z0+z1)/2+RGDEF[G.region].oz];}return _c();};}
+{const _t=toggleBigMap;toggleBigMap=function(){_t.apply(this,arguments);if(G.region&&FM.on){MAPV.zoom=1;MAPV.cx=null;MAPV.cz=null;fmZoomUI();}};}
+{const _w=wpSet;wpSet=function(){if(G.region)return;return _w.apply(this,arguments);};}
 /* the Haven Cup rides along if you get in a car holding it, and comes back out with you */
 {const _e=enterCar;enterCar=function(c){const o=goose.holding;const r=_e.apply(this,arguments);if(o&&o===RGN.cup&&DRV.car===c){o.mesh.visible=false;o.gone=true;RGN.cupCar=c;toast('<em>The Haven Cup rides shotgun.</em>Seatbelt on. It’s an heirloom.');}return r;};
  const _x=exitCar;exitCar=function(){const c=DRV.car;const r=_x.apply(this,arguments);const o=RGN.cup;if(o&&c&&RGN.cupCar===c){RGN.cupCar=null;o.gone=false;o.mesh.visible=true;o.pos.set(goose.pos.x+1.2,.3,goose.pos.z);o.vel.set(0,0,0);o.rest=false;o.mesh.position.copy(o.pos);}return r;};}
