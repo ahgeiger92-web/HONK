@@ -3314,9 +3314,14 @@ function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ
  for(let i=0;i<Z.neck.length;i++){const t=(i+1)/(Z.neck.length+1),u=1-t;Z.neck[i].position.set(u*u*B.x+2*u*t*cx+t*t*H.x,u*u*B.y+2*u*t*cy+t*t*H.y-.03,u*u*B.z+2*u*t*cz+t*t*H.z-.02);}
  Z.g.visible=true;
  if(GLB.ok){let st='Idle',ts=1;if(keys.KeyG&&!G.paused){st='Flap';ts=.35;}else if(g.flapT>0||g.air){st='Flap';ts=g.jet?.6:1.7;}else if(g.peckT>0||g.eatT>0||g.idle==='graze'){st='Peck';ts=2.6;}else if(g.honkT>0||g.hissT>0){st='Honk';ts=2.2;}else if(spd>4.2&&!g.swim){st='Run';ts=spd/5.7;}else if(spd>.25){st='Walk';ts=Math.max(.5,spd/2.3);}
-  glbPlay(st);GLB.actions[st].timeScale=ts;GLB.mixer.update(dt);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
+  glbPlay(st);GLB.actions[st].timeScale=ts;glbBase(0);GLB.mixer.update(dt);glbBase(1);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
   if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}detPostAnim(dt);}}
 
+/* The mixer only writes a bone when its value changes, so with dt 0 (paused, scrubbing a cutscene) the head turn and
+   the fidgets added after it would pile up frame on frame and the head spins. Put every bone back to the mixer's own
+   pose before each update (0), and note that pose after it (1). */
+function glbBase(after){const B=GLB.bones;if(!B)return;const Q=GLB._bq||(GLB._bq=new Map());
+ for(const k in B){const b=B[k];if(!b||!b.quaternion)continue;if(after){let q=Q.get(b);if(!q)Q.set(b,q=new THREE.Quaternion());q.copy(b.quaternion);}else{const q=Q.get(b);if(q)b.quaternion.copy(q);}}}
 /* ---------- cars ---------- */
 const cp={x:0,z:0,dx:0,dz:0};
 /* ---------- traffic cop ----------
@@ -10722,7 +10727,7 @@ function csPose(a,t,dt){const P=csPathAt(a.key,t);if(!P)return;const y=groundY(P
    else if(e==='excited'){goose.honkT=.32;goose.flapT=1.2;if(snd)try{sHonk(.25,.5);setTimeout(()=>sHonk(.25,.5),300);}catch(x){}}
    else if(e==='scared'){goose.flapT=.7;goose.idle='shake';}
    else if(e==='curious'){goose.peckT=.3;}}
-  goose.sit=false;goose.swim=false;goose.air=false;gooseAnim(dt);detPostAnim(dt);
+  goose.sit=false;goose.swim=false;goose.air=false;gooseAnim(dt);if(!GLB.ok)detPostAnim(dt);
   const an=act.find(x=>x.b.k==='anim'&&csAnim(x.b.anim));if(an){const A=csAnim(an.b.anim),p=csPoseAt(A,t-an.t0);for(const id in p.b){const e=p.b[id];ganRot(id,1,0,0,e[0]*CS_D);ganRot(id,0,1,0,e[1]*CS_D);ganRot(id,0,0,1,e[2]*CS_D);}ganEnd();
    GZ.g.position.y+=p.lift;GZ.g.position.x+=Math.sin(P.f)*p.fwd;GZ.g.position.z+=Math.cos(P.f)*p.fwd;}
   return;}
@@ -10737,7 +10742,9 @@ function csPose(a,t,dt){const P=csPathAt(a.key,t);if(!P)return;const y=groundY(P
   if(stare){const q=h.head;q.rotation.x+=-.12;}
   return;}
  // animals
- const m=a.m;m.g.visible=true;m.g.position.set(P.x,y,P.z);m.g.rotation.y=P.f;const md=act.find(x=>x.b.mood);if(md)a.mood=md.b.mood;
+ const m=a.m;m.g.visible=true;m.g.position.set(P.x,y,P.z);m.g.rotation.y=P.f;
+ /* a named animal's own position decides its render layer (wildUpdate hides it past 85 m), so move that too */
+ if(a.w){a.w.pos.set(P.x,y,P.z);a.w.flee=0;if(m.g._far!==false){m.g._far=false;m.g.traverse(q=>q.layers.set(0));}}const md=act.find(x=>x.b.mood);if(md)a.mood=md.b.mood;
  {const mk=csMarkAt(a.key,t);if(mk&&mk.b.emo)a.mood=CSAMO[mk.b.emo]||a.mood;if(csMarkFire(a,mk,t)){const r={angry:'angry',happy:'happy',excited:'happy',scared:'startle',surprised:'startle'}[mk.b.emo];if(r)try{critterReact(m,r);}catch(x){}}}
  for(const x of act)if(x.b.k==='anim'&&['startle','happy','angry'].includes(x.b.anim)&&!x._r){x._r=1;critterReact(m,x.b.anim);}
  critterAnim(m,Math.max(dt,1e-4),P.v,{mood:a.mood||'calm'});
@@ -10860,6 +10867,8 @@ function csScoutInit(){const C=CSN.cut;let x=0,z=0,n=0;for(const c of C.cast||[]
 function csMoveYaw(){return CSN.chase?CSN.chase.yaw:CSN.scout?CSN.scout.yaw:0;}
 // WASD relative to the camera, Shift runs: turns A (x,z,f,v) and returns its speed this frame
 function csSteer(A,dt){const K=CSN.keys,y=csMoveYaw(),f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),r=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),run=!!(K.ShiftLeft||K.ShiftRight);
+ /* riding behind someone: the game's own controls (A/D turn, W walks, S backs up), the camera follows behind */
+ if(CSN.chase){const tn=-r;A.turn=tn;if(tn)A.f+=tn*(A.key==='goose'?2.7:2.2)*dt;const vt=f>0?(run?3.4:A.key==='goose'?1.6:1.35):f<0?-.7:0;A.v+=(vt-A.v)*Math.min(1,dt*8);return run;}
  let mx=Math.sin(y)*f-Math.cos(y)*r,mz=Math.cos(y)*f+Math.sin(y)*r;const m=Math.hypot(mx,mz);const vt=m?(run?3.4:A.key==='goose'?1.6:1.35):0;
  A.v+=(vt-A.v)*Math.min(1,dt*8);if(m){mx/=m;mz/=m;const fa=Math.atan2(mx,mz);A.f+=csAng(fa-A.f)*Math.min(1,dt*10);}return run;}
 // before a take: walk them to where they start (the position stands in for their path until play, a seek or the take)
@@ -10871,7 +10880,7 @@ function csActMark(){const A=CSN.act;if(!A)return false;A.marks.push({t:+CSN.t.t
  try{sTone(null,880,1320,.08,'sine',.12);}catch(e){}return true;}
 function csActStep(dt){const A=CSN.act,P=CSN.tl.paths[A.key];if(!P)return;const run=csSteer(A,dt);
  const st=dt*CSN.spd,x1=A.x+Math.sin(A.f)*A.v*st,z1=A.z+Math.cos(A.f)*A.v*st,t0=CSN.t-st;
- P.push({t0,t1:CSN.t,x0:A.x,z0:A.z,x1,z1,face:A.f,v:A.v>.15?A.v:0,lin:true});A.x=x1;A.z=z1;
+ P.push({t0,t1:CSN.t,x0:A.x,z0:A.z,x1,z1,face:A.f,v:Math.abs(A.v)>.15?Math.abs(A.v):0,lin:true});A.x=x1;A.z=z1;
  if(CSN.t-A.lt>=.1){A.pts.push({t:+CSN.t.toFixed(2),x:+x1.toFixed(2),z:+z1.toFixed(2),r:run?1:0});A.lt=CSN.t;}}
 function csActStart(key,cb){if(!CSN.cut||!CSN.acts[key])return false;if(!CSN.on)csBegin(null,'film');csLiveOff();if(!CSN.scout)csScoutInit();CSN.scoutOn=!CSN.chase;
  const t=CSN.t,P=CSN.tl.paths[key],at=csPathAt(key,t);CSN.pre=null;CSN.tl.paths[key]=P.filter((s,i)=>i===0||s.t0<t);
@@ -10884,7 +10893,7 @@ function csActStop(){const A=CSN.act;if(!A)return null;CSN.act=null;CSN.play=fal
 function csChaseSet(key){if(!key){CSN.chase=null;CSN.pre=null;return;}if(CSN.chase&&CSN.chase.key===key)return;CSN.pre=null;const P=CSN.tl&&csPathAt(key,CSN.t);
  CSN.chase={key,yaw:P?P.f:0,pitch:.3,dist:key==='goose'?5.5:7,free:0};}
 function csChaseFr(dt){const c=CSN.chase,A=CSN.act,P=A&&A.key===c.key?A:csPathAt(c.key,CSN.t);if(!P)return null;c.free=Math.max(0,c.free-dt);
- if(P.v>.3&&c.free<=0)c.yaw+=csAng(P.f-c.yaw)*Math.min(1,dt*1.8);
+ if((Math.abs(P.v)>.3||P.turn)&&c.free<=0)c.yaw+=csAng(P.f-c.yaw)*Math.min(1,dt*(P.turn&&Math.abs(P.v)<.3?4:2.4));
  const a=CSN.acts[c.key],h=a&&a.kind==='person'?1.45:a&&a.kind==='goose'?.75:.55,gy=groundY(P.x,P.z);
  const cp=Math.cos(c.pitch),px=P.x-Math.sin(c.yaw)*cp*c.dist,pz=P.z-Math.cos(c.yaw)*cp*c.dist,py=Math.max(gy+h+Math.sin(c.pitch)*c.dist,groundY(px,pz)+.5);
  return {pos:[px,py,pz],look:[P.x,gy+h,P.z]};}

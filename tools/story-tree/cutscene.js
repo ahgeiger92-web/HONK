@@ -9,7 +9,7 @@
 const HT=window.HT,esc=HT.esc;
 const STEPS=[
  {id:'set',n:'1 · Place',tip:'Pick where it happens on the map. The goose goes there. Then the time of day and who else is in it.'},
- {id:'moves',n:'2 · Moves',lane:1,cat:'move',tip:'Pick who. Walk them to where they start (WASD), then ● Record and play it out: WASD walks, Shift runs, drag to look around. Press + on the number pad wherever something should happen. Space stops. Then give each spot a walk and a feeling. Do the goose first; the others record while it plays along.'},
+ {id:'moves',n:'2 · Moves',lane:1,cat:'move',tip:'Pick who. Walk them to where they start (WASD), then ● Record and play it out: W walks, A and D turn, Shift runs, drag to look around. Press + on the number pad wherever something should happen. Space stops. Then give each spot a walk and a feeling. Do the goose first; the others record while it plays along.'},
  {id:'acts',n:'3 · Lines',lane:1,cat:'act',tip:'Lines, honks, gestures, looks and anyone bothering the camera, at the playhead or at a spot. Drag blocks to time them.'},
  {id:'cams',n:'4 · Cameras',tip:'Put the cameras down on the map of the set, then look through each one and record a take. While filming: the mouse looks, the wheel snaps the zoom, click someone to follow them, Space starts and stops.'},
  {id:'cut',n:'5 · Cut',tip:'The big picture is what the audience sees. Every camera is on the right: click one to cut to it. Press ▶ and click as it plays; that is the edit.'},
@@ -159,7 +159,7 @@ function focusGame(){try{fr.focus();fr.contentWindow.focus();}catch(e){}}
 
 /* ---------- banner over the view (acting, filming, cutting) ---------- */
 function banner(){const b=q('.vw .ban');let h='';
- if(GC&&GC.acting())h=`<i></i>Recording ${esc(castName(laneKey()))} · WASD walks · Shift runs · + marks a spot · Space stops <button class="b" data-a="actstop">■ Stop</button>`;
+ if(GC&&GC.acting())h=`<i></i>Recording ${esc(castName(laneKey()))} · W walks · A D turn · Shift runs · + marks a spot · Space stops <button class="b" data-a="actstop">■ Stop</button>`;
  else if(live){const S=K.spots.find(s=>s.id===live);h=st.rec?`<i></i>Recording ${esc(S?S.name:'')} · Space stops`:`Looking through ${esc(S?S.name:'')} · Space records a take <button class="b" data-a="frame">Keep this framing</button><button class="b" data-a="back">Done</button>`;}
  else if(watching)h=`Watching a take <button class="b" data-a="back">Done</button>`;
  else if(cutLive)h=`<i></i>Cutting live · press ${K.spots.map((s,i)=>i+1).slice(0,9).join(' ')} to cut`;

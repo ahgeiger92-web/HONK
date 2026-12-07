@@ -142,9 +142,14 @@ function gooseAnim(dt){if(goose.rag){gooseRagAnim(dt);return;}const g=goose,Z=GZ
  for(let i=0;i<Z.neck.length;i++){const t=(i+1)/(Z.neck.length+1),u=1-t;Z.neck[i].position.set(u*u*B.x+2*u*t*cx+t*t*H.x,u*u*B.y+2*u*t*cy+t*t*H.y-.03,u*u*B.z+2*u*t*cz+t*t*H.z-.02);}
  Z.g.visible=true;
  if(GLB.ok){let st='Idle',ts=1;if(keys.KeyG&&!G.paused){st='Flap';ts=.35;}else if(g.flapT>0||g.air){st='Flap';ts=g.jet?.6:1.7;}else if(g.peckT>0||g.eatT>0||g.idle==='graze'){st='Peck';ts=2.6;}else if(g.honkT>0||g.hissT>0){st='Honk';ts=2.2;}else if(spd>4.2&&!g.swim){st='Run';ts=spd/5.7;}else if(spd>.25){st='Walk';ts=Math.max(.5,spd/2.3);}
-  glbPlay(st);GLB.actions[st].timeScale=ts;GLB.mixer.update(dt);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
+  glbPlay(st);GLB.actions[st].timeScale=ts;glbBase(0);GLB.mixer.update(dt);glbBase(1);const yOff=g.swim?-.25:g.sit?-.2:g.crouch?-.07:0;GLB.root.position.y=lerp(GLB.root.position.y,yOff,.2);GLB.root.rotation.z=g.idle==='shake'?Math.sin(G.t*40)*.12:0;
   if(st!=='Peck'&&GLB.bones.Head){GLB.bones.Head.rotation.y+=Z.hyaw*.8;GLB.bones.Head.rotation.x+=Z.hpitch*.4;}detPostAnim(dt);}}
 
+/* The mixer only writes a bone when its value changes, so with dt 0 (paused, scrubbing a cutscene) the head turn and
+   the fidgets added after it would pile up frame on frame and the head spins. Put every bone back to the mixer's own
+   pose before each update (0), and note that pose after it (1). */
+function glbBase(after){const B=GLB.bones;if(!B)return;const Q=GLB._bq||(GLB._bq=new Map());
+ for(const k in B){const b=B[k];if(!b||!b.quaternion)continue;if(after){let q=Q.get(b);if(!q)Q.set(b,q=new THREE.Quaternion());q.copy(b.quaternion);}else{const q=Q.get(b);if(q)b.quaternion.copy(q);}}}
 /* ---------- cars ---------- */
 const cp={x:0,z:0,dx:0,dz:0};
 /* ---------- traffic cop ----------
