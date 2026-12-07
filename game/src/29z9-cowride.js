@@ -26,9 +26,9 @@ function cowRideUpdate(dt){const c=RIDE.c,k=keys,g=goose,input=!(G.cut>0);
  const bx=c.pos.x,bz=c.pos.z;collide(c.pos,.7,RIDE.y);if(Math.hypot(c.pos.x-bx,c.pos.z-bz)>.02&&Math.abs(RIDE.sp)>3)RIDE.sp*=.6;
  let gy=groundY(c.pos.x,c.pos.z);if(gy<-.25){c.pos.x=ox;c.pos.z=oz;RIDE.sp=0;gy=groundY(ox,oz);if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;c.sayCD=0;sayText(c,'Moo. (The cow does not do water.)',true);}}
  const base=Math.max(0,gy);c.g.position.set(c.pos.x,base+RIDE.y,c.pos.z);c.g.rotation.y=c.rot;c.g.rotation.x=RIDE.y>0?clamp(-RIDE.vy*.045,-.25,.25):0;
- const sp=Math.abs(RIDE.sp);if(RIDE.y>0)c.legs.forEach((l,i)=>l.rotation.x=i<2?-.7:.7);else{const sw=Math.sin(G.t*(3+sp*1.3))*.5*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}
+ const sp=Math.abs(RIDE.sp);if(RIDE.y>0)c.legs.forEach((l,i)=>l.rotation.x=i<2?-.7:.7);else{const sw=cowStride(c,dt,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}
  c.hd.rotation.x=sp>4?-.15:0;
- g.pos.set(c.pos.x-Math.sin(c.rot)*.15,base+RIDE.y+1.3+(sp>4&&RIDE.y<=0?Math.abs(Math.sin(G.t*(3+sp*1.3)))*.08:0),c.pos.z-Math.cos(c.rot)*.15);g.h=c.rot;g.sit=true;g.sleep=false;g.speed=0;g.air=false;g.vy=0;g.swim=false;
+ g.pos.set(c.pos.x-Math.sin(c.rot)*.15,base+RIDE.y+1.3+(sp>4&&RIDE.y<=0?Math.abs(Math.sin(c.ph||0))*.08:0),c.pos.z-Math.cos(c.rot)*.15);g.h=c.rot;g.sit=true;g.sleep=false;g.speed=0;g.air=false;g.vy=0;g.swim=false;
  g.peckT=Math.max(0,g.peckT-dt);g.honkT=Math.max(0,g.honkT-dt);g.hissT=Math.max(0,g.hissT-dt);g.flapT=Math.max(0,g.flapT-dt);g.eatT=Math.max(0,g.eatT-dt);
  if(!RIDE.out&&!cowInPen(c.pos.x,c.pos.z)){RIDE.out=true;chaos(8,'Broke a cow out of Holloway Dairy',c.pos);post('Westhaven Neighbors (Admin)','A goose is riding one of Dolores’s cows down the road. Not walking it. Riding it. Dolores says it’s fine. Dolores is lying.');}
  if(sp>4&&G.t>RIDE.yell){const n=NPCS.find(n=>n.active!==false&&!n.inCar&&!n.rag&&Math.hypot(n.pos.x-c.pos.x,n.pos.z-c.pos.z)<6);

@@ -28,10 +28,20 @@ const LMAT={r:M(0xff2a20,{emi:0xff2a20,emissiveIntensity:2.2}),y:M(0xffb020,{emi
 function lightFor(j,axis){const t=j.t%25,x=axis==='x';if(t<9)return x?'g':'r';if(t<11.5)return x?'y':'r';if(t<12.5)return 'r';if(t<21.5)return x?'r':'g';if(t<24)return x?'r':'y';return 'r';}
 (()=>{const poleM=M(0x3a3f45,{metalness:.5,roughness:.5}),headM=M(0x1d2024,{roughness:.6});
  const stopT=ctex(256,256,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,256,256);g.fillStyle='#c0392b';g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g.lineTo(128+118*Math.cos(a),128+118*Math.sin(a));}g.fill();g.fillStyle='#fff';g.font='900 74px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',128,132);},false);
- const stopM=new THREE.MeshStandardMaterial({map:stopT,roughness:.6});const backM=M(0x9aa0a6,{metalness:.4});
+ const stopM=new THREE.MeshStandardMaterial({map:stopT,roughness:.6});const lensGeo=new THREE.CircleGeometry(.12,14),lensM=M(0x141414,{roughness:.3});const backM=M(0x9aa0a6,{metalness:.4});
  for(const j of TR.J){j.heads=[];
-  if(j.kind==='light'){for(const s of [1,-1]){const px=j.x+s*3.95,pz=j.z+s*3.95;/* the corner of the two sidewalks, at the curb */if(onRoad(px,pz))continue;const g=new THREE.Group();g.position.set(px,0,pz);scene.add(g);cyl(.07,.09,4.2,poleM,0,2.1,0,g,8);addKnock(addCol(px-.13,px+.13,pz-.13,pz+.13,4.2),{x:px,z:pz,group:g,what:'a traffic light'});
-    for(const axis of ['x','z']){const h=new THREE.Group();h.position.set(axis==='x'?0:-s*.0,3.6,0);g.add(h);h.rotation.y=axis==='x'?(s>0?Math.PI/2:-Math.PI/2):(s>0?0:Math.PI);h.translateZ(.18);box(.32,.95,.26,headM,0,0,0,h);
+  if(j.kind==='light'){/* span-wire signals: a pole on two opposite corners, a sagging wire across the junction, four heads hanging
+    over the middle (one for each way in). One corner is in the road → a single pole with a mast arm out to the middle instead. */
+   const C=[[1,1],[-1,-1],[1,-1],[-1,1]].map(([a,b])=>({x:j.x+a*3.95,z:j.z+b*3.95})).map(p=>onRoad(p.x,p.z)?null:p);
+   let P=C[0]&&C[1]?[C[0],C[1]]:C[2]&&C[3]?[C[2],C[3]]:[C.find(Boolean)].filter(Boolean);
+   for(const p of P){cyl(.1,.14,7.2,poleM,p.x,3.6,p.z,scene,8);cyl(.16,.16,.5,poleM,p.x,.25,p.z,scene,8);addCol(p.x-.16,p.x+.16,p.z-.16,p.z+.16,7.2);}
+   const hy=6.1,cx=j.x,cz=j.z;
+   if(P.length===2)for(const p of P){const n=4;let px=p.x,py=6.9,pz=p.z;for(let i=1;i<=n;i++){const f=i/n,x=p.x+(cx-p.x)*f,z=p.z+(cz-p.z)*f,y=6.9-(6.9-hy-.25)*Math.sin(f*Math.PI/2);spanSeg(px,py,pz,x,y,z,.016,poleM);px=x;py=y;pz=z;}}
+   else if(P.length===1){const p=P[0];spanSeg(p.x,6.4,p.z,cx,6.4,cz,.07,poleM);spanSeg(p.x,7.1,p.z,(p.x+cx)/2,6.42,(p.z+cz)/2,.02,poleM);}
+   if(P.length){const hang=new THREE.Group();hang.position.set(cx,hy,cz);scene.add(hang);cyl(.03,.03,P.length===1?.3:.35,poleM,0,.1,0,hang,6);
+    for(const [axis,ry] of [['x',Math.PI/2],['x',-Math.PI/2],['z',0],['z',Math.PI]]){const h=new THREE.Group();hang.add(h);h.rotation.y=ry;h.translateZ(.2);h.position.y=-.55;
+     box(.36,1.02,.3,headM,0,0,0,h);box(.5,1.16,.03,headM,0,0,-.13,h);/* backplate */
+     for(const y of [.3,0,-.3]){mesh(lensGeo,lensM,0,y,.151,h,false);box(.26,.03,.16,headM,0,y+.13,.23,h);}/* dark lenses and their visors */
      const lamp=mesh(new THREE.SphereGeometry(.11,10,8),LMAT.r,0,.3,.14,h,false);j.heads.push({axis,lamp,st:''});}}}
   else for(const u of j.arms){const rx=u.z,rz=-u.x;const px=j.x+u.x*6.2+rx*3.85,pz=j.z+u.z*6.2+rz*3.85;/* at the curb edge of the sidewalk, like the lamps, not in the walking line */if(onRoad(px,pz))continue;const g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=Math.atan2(u.x,u.z);scene.add(g);addKnock(addCol(px-.1,px+.1,pz-.1,pz+.1,2.3),{x:px,z:pz,group:g,what:'a stop sign'});
    cyl(.04,.04,2.3,poleM,0,1.15,0,g,6);/* the octagon's corners match the painted one, so STOP reads level; both faces sit in front of the pole */const og=new THREE.CircleGeometry(.38,8,Math.PI/8);mesh(og,stopM,0,2.2,.07,g,false);const bk=mesh(og,backM,0,2.2,.055,g,false);bk.rotation.y=Math.PI;}}
@@ -39,6 +49,8 @@ function lightFor(j,axis){const t=j.t%25,x=axis==='x';if(t<9)return x?'g':'r';if
  const slT=ctex(200,260,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,200,260);g.strokeStyle='#111';g.lineWidth=8;g.strokeRect(8,8,184,244);g.fillStyle='#111';g.textAlign='center';g.font='900 30px Arial';g.fillText('SPEED',100,48);g.fillText('LIMIT',100,82);g.font='900 92px Arial';g.fillText('25',100,160);g.font='700 17px Arial';g.fillText('GEESE: PLEASE',100,212);g.fillText('DON’T',100,234);},false);
  const slM=new THREE.MeshStandardMaterial({map:slT,roughness:.6});
  for(let [x,z,ry] of [[0,-31,0],[0,31,Math.PI],[-41,0,Math.PI/2],[41,0,-Math.PI/2],[110,-123,0],[-110,123,Math.PI],[-153,60,Math.PI/2],[153,-10,-Math.PI/2],[60,-73,0]]){const cs=curbSnap(x,z);x=cs.x;z=cs.z;if(onRoad(x,z))continue;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);cyl(.04,.04,2.2,poleM,0,1.1,0,g,6);addKnock(addCol(x-.1,x+.1,z-.1,z+.1,2.2),{x,z,group:g,what:'a speed limit sign'});mesh(new THREE.PlaneGeometry(.55,.72),slM,0,2.1,.07,g,false);mesh(new THREE.PlaneGeometry(.55,.72),backM,0,2.1,.055,g,false).rotation.y=Math.PI;}})();
+/* one straight piece of wire or arm between two points */
+function spanSeg(x0,y0,z0,x1,y1,z1,r,mat){const dx=x1-x0,dy=y1-y0,dz=z1-z0,L=Math.hypot(dx,dy,dz);const m=mesh(new THREE.CylinderGeometry(r,r,L,5),mat,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,scene,false);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/L,dy/L,dz/L));return m;}
 /* the point moved across to the curb edge of the sidewalk (3.85 m off the centre line) of the nearest street, ring or outer */
 function curbSnap(x,z){let best=null,bd=1e9;const L=RSEG.map(s=>s.slice());for(const v of [-RZ,RZ])L.push(['h',v,-RX,RX]);for(const v of [-RX,RX])L.push(['v',v,-RZ,RZ]);
  for(const s of L){const along=s[0]==='h'?x:z,off=s[0]==='h'?z-s[1]:x-s[1];if(along<s[2]-1||along>s[3]+1)continue;if(Math.abs(off)<bd){bd=Math.abs(off);best=[s,off];}}
@@ -75,7 +87,9 @@ function cowsUpdate(dt){for(const c of COWS){if(dist(c.pos,camera.position)>140&
  if(c.flee>0){c.flee-=dt;const a=Math.atan2(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);c.rot+=clamp(angD(c.rot,a),-4*dt,4*dt);sp=3.2;}
  else{if(!c.tgt||c.t<=0){c.tgt={x:rand(c.pen[0]+2.5,c.pen[1]-2.5),z:rand(c.pen[2]+2.5,c.pen[3]-2.5)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}
  c.pos.x+=Math.sin(c.rot)*sp*dt;c.pos.z+=Math.cos(c.rot)*sp*dt;c.pos.x=clamp(c.pos.x,c.pen[0],c.pen[1]);c.pos.z=clamp(c.pos.z,c.pen[2],c.pen[3]);collide(c.pos,.6,0);
- c.g.position.set(c.pos.x,0,c.pos.z);c.g.rotation.y=c.rot;c.hd.rotation.x=sp<.1?.5+Math.sin(G.t*2+c.t)*.1:0;const sw=Math.sin(G.t*sp*3.2)*.45*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}}
+ c.g.position.set(c.pos.x,0,c.pos.z);c.g.rotation.y=c.rot;c.hd.rotation.x=sp<.1?.5+Math.sin(G.t*2+c.t)*.1:0;c.sv=(c.sv||0)+(sp-(c.sv||0))*Math.min(1,dt*4);const sw=cowStride(c,dt,c.sv);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}}
+/* a stride cycle that advances with distance walked (about 1.2 m a stride), so a change of pace never jerks the legs */
+function cowStride(c,dt,sp){c.ph=((c.ph||0)+dt*sp*5.2/(1+sp*.15))%(Math.PI*2);return Math.sin(c.ph)*Math.min(.42,.3+sp*.04)*Math.min(1,sp*1.5);}
 /* ---------- distance culling (keeps far props out of the draw list) ---------- */
 let cullT=0;function farCull(dt){cullT-=dt;if(cullT>0)return;cullT=.4;const cp=camera.position;const set=(g,far)=>{if(g._far===far)return;g._far=far;g.traverse(o=>o.layers.set(far?1:0));};
  for(const c of PARKED)if(c!==DRV.car)set(c.g,Math.hypot(c.pos.x-cp.x,c.pos.z-cp.z)>150);for(const c of cars)set(c.g,Math.hypot(c.pos.x-cp.x,c.pos.z-cp.z)>170);

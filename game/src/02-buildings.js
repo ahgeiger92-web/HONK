@@ -152,6 +152,20 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  // street lamps along the new roads
  const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
  for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-3.85:3.85);}else{x=s[1]+(s[1]>0?-3.85:3.85);z=a;}/* at the curb edge of the sidewalk, out of the walking line */if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
+ /* power lines: wooden utility poles on the far curb from the lamps, every 30 m, a crossarm with three insulators, three sagging
+    wires to the next pole (each span is three straight pieces, which from a goose's height is a catenary) */
+ {const wd=M(0x5b4632,{roughness:.95}),ins=M(0x5a6b5e,{roughness:.4,metalness:.1}),wm=M(0x1a1a1a,{roughness:.8});
+  const pg=new THREE.CylinderGeometry(.13,.17,8.4,7),ag=new THREE.BoxGeometry(2.1,.12,.12),ig=new THREE.CylinderGeometry(.05,.07,.22,6),wg=new THREE.CylinderGeometry(.014,.014,1,4),tg=new THREE.CylinderGeometry(.28,.28,.75,8);
+  const up=new THREE.Vector3(0,1,0),dv=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),mm=new THREE.Matrix4();
+  const seg=(a,b)=>{dv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=dv.length();dv.multiplyScalar(1/L);q.setFromUnitVectors(up,dv);ps.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);sc.set(1,L,1);mm.compose(ps,q,sc);if(!INST.pwire)INST.pwire={geo:wg,mat:wm,list:[]};INST.pwire.list.push({m:mm.clone()});};
+  for(const s of RSEG){const L=s[3]-s[2],side=s[1]>0?1:-1;let last=null;
+   for(let t=6;t<=L-4;t+=30){const a=s[2]+t,h=s[0]==='h';const x=h?a:s[1]+side*3.85,z=h?s[1]+side*3.85:a;
+    if(onNewRoad(x,z,.2)||occupied(x,z,.3)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8)){last=null;continue;}
+    inst('upole',pg,wd,x,4.2,z);inst('uarm',ag,wd,x,7.7,z,0,h?0:Math.PI/2,0);addCol(x-.17,x+.17,z-.17,z+.17,8.4);
+    if(Math.abs(t-40)<16)inst('utrans',tg,M(0x6d7377,{metalness:.4,roughness:.5}),x+(h?0:-side*.35),6.4,z+(h?-side*.35:0));/* one transformer per street */
+    const tips=[-.9,0,.9].map(o=>[x+(h?o:0),7.94,z+(h?0:o)]);for(const p of tips)inst('uins',ig,ins,p[0],p[1]-.08,p[2]);
+    if(last&&Math.hypot(x-last.x,z-last.z)<62){for(let w=0;w<3;w++){const A=last.tips[w],B=tips[w],sag=.55;let pv=A;for(let i=1;i<=3;i++){const f=i/3,P=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f-sag*4*f*(1-f),A[2]+(B[2]-A[2])*f];seg(pv,P);pv=P;}}}
+    last={x,z,tips};}}}
 }
 // ---- downtown ----
 {const bg=dist2('downtown');

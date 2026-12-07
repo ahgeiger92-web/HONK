@@ -737,6 +737,20 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  // street lamps along the new roads
  const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
  for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-3.85:3.85);}else{x=s[1]+(s[1]>0?-3.85:3.85);z=a;}/* at the curb edge of the sidewalk, out of the walking line */if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
+ /* power lines: wooden utility poles on the far curb from the lamps, every 30 m, a crossarm with three insulators, three sagging
+    wires to the next pole (each span is three straight pieces, which from a goose's height is a catenary) */
+ {const wd=M(0x5b4632,{roughness:.95}),ins=M(0x5a6b5e,{roughness:.4,metalness:.1}),wm=M(0x1a1a1a,{roughness:.8});
+  const pg=new THREE.CylinderGeometry(.13,.17,8.4,7),ag=new THREE.BoxGeometry(2.1,.12,.12),ig=new THREE.CylinderGeometry(.05,.07,.22,6),wg=new THREE.CylinderGeometry(.014,.014,1,4),tg=new THREE.CylinderGeometry(.28,.28,.75,8);
+  const up=new THREE.Vector3(0,1,0),dv=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),mm=new THREE.Matrix4();
+  const seg=(a,b)=>{dv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=dv.length();dv.multiplyScalar(1/L);q.setFromUnitVectors(up,dv);ps.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);sc.set(1,L,1);mm.compose(ps,q,sc);if(!INST.pwire)INST.pwire={geo:wg,mat:wm,list:[]};INST.pwire.list.push({m:mm.clone()});};
+  for(const s of RSEG){const L=s[3]-s[2],side=s[1]>0?1:-1;let last=null;
+   for(let t=6;t<=L-4;t+=30){const a=s[2]+t,h=s[0]==='h';const x=h?a:s[1]+side*3.85,z=h?s[1]+side*3.85:a;
+    if(onNewRoad(x,z,.2)||occupied(x,z,.3)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8)){last=null;continue;}
+    inst('upole',pg,wd,x,4.2,z);inst('uarm',ag,wd,x,7.7,z,0,h?0:Math.PI/2,0);addCol(x-.17,x+.17,z-.17,z+.17,8.4);
+    if(Math.abs(t-40)<16)inst('utrans',tg,M(0x6d7377,{metalness:.4,roughness:.5}),x+(h?0:-side*.35),6.4,z+(h?-side*.35:0));/* one transformer per street */
+    const tips=[-.9,0,.9].map(o=>[x+(h?o:0),7.94,z+(h?0:o)]);for(const p of tips)inst('uins',ig,ins,p[0],p[1]-.08,p[2]);
+    if(last&&Math.hypot(x-last.x,z-last.z)<62){for(let w=0;w<3;w++){const A=last.tips[w],B=tips[w],sag=.55;let pv=A;for(let i=1;i<=3;i++){const f=i/3,P=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f-sag*4*f*(1-f),A[2]+(B[2]-A[2])*f];seg(pv,P);pv=P;}}}
+    last={x,z,tips};}}}
 }
 // ---- downtown ----
 {const bg=dist2('downtown');
@@ -3708,10 +3722,20 @@ const LMAT={r:M(0xff2a20,{emi:0xff2a20,emissiveIntensity:2.2}),y:M(0xffb020,{emi
 function lightFor(j,axis){const t=j.t%25,x=axis==='x';if(t<9)return x?'g':'r';if(t<11.5)return x?'y':'r';if(t<12.5)return 'r';if(t<21.5)return x?'r':'g';if(t<24)return x?'r':'y';return 'r';}
 (()=>{const poleM=M(0x3a3f45,{metalness:.5,roughness:.5}),headM=M(0x1d2024,{roughness:.6});
  const stopT=ctex(256,256,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,256,256);g.fillStyle='#c0392b';g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g.lineTo(128+118*Math.cos(a),128+118*Math.sin(a));}g.fill();g.fillStyle='#fff';g.font='900 74px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',128,132);},false);
- const stopM=new THREE.MeshStandardMaterial({map:stopT,roughness:.6});const backM=M(0x9aa0a6,{metalness:.4});
+ const stopM=new THREE.MeshStandardMaterial({map:stopT,roughness:.6});const lensGeo=new THREE.CircleGeometry(.12,14),lensM=M(0x141414,{roughness:.3});const backM=M(0x9aa0a6,{metalness:.4});
  for(const j of TR.J){j.heads=[];
-  if(j.kind==='light'){for(const s of [1,-1]){const px=j.x+s*3.95,pz=j.z+s*3.95;/* the corner of the two sidewalks, at the curb */if(onRoad(px,pz))continue;const g=new THREE.Group();g.position.set(px,0,pz);scene.add(g);cyl(.07,.09,4.2,poleM,0,2.1,0,g,8);addKnock(addCol(px-.13,px+.13,pz-.13,pz+.13,4.2),{x:px,z:pz,group:g,what:'a traffic light'});
-    for(const axis of ['x','z']){const h=new THREE.Group();h.position.set(axis==='x'?0:-s*.0,3.6,0);g.add(h);h.rotation.y=axis==='x'?(s>0?Math.PI/2:-Math.PI/2):(s>0?0:Math.PI);h.translateZ(.18);box(.32,.95,.26,headM,0,0,0,h);
+  if(j.kind==='light'){/* span-wire signals: a pole on two opposite corners, a sagging wire across the junction, four heads hanging
+    over the middle (one for each way in). One corner is in the road → a single pole with a mast arm out to the middle instead. */
+   const C=[[1,1],[-1,-1],[1,-1],[-1,1]].map(([a,b])=>({x:j.x+a*3.95,z:j.z+b*3.95})).map(p=>onRoad(p.x,p.z)?null:p);
+   let P=C[0]&&C[1]?[C[0],C[1]]:C[2]&&C[3]?[C[2],C[3]]:[C.find(Boolean)].filter(Boolean);
+   for(const p of P){cyl(.1,.14,7.2,poleM,p.x,3.6,p.z,scene,8);cyl(.16,.16,.5,poleM,p.x,.25,p.z,scene,8);addCol(p.x-.16,p.x+.16,p.z-.16,p.z+.16,7.2);}
+   const hy=6.1,cx=j.x,cz=j.z;
+   if(P.length===2)for(const p of P){const n=4;let px=p.x,py=6.9,pz=p.z;for(let i=1;i<=n;i++){const f=i/n,x=p.x+(cx-p.x)*f,z=p.z+(cz-p.z)*f,y=6.9-(6.9-hy-.25)*Math.sin(f*Math.PI/2);spanSeg(px,py,pz,x,y,z,.016,poleM);px=x;py=y;pz=z;}}
+   else if(P.length===1){const p=P[0];spanSeg(p.x,6.4,p.z,cx,6.4,cz,.07,poleM);spanSeg(p.x,7.1,p.z,(p.x+cx)/2,6.42,(p.z+cz)/2,.02,poleM);}
+   if(P.length){const hang=new THREE.Group();hang.position.set(cx,hy,cz);scene.add(hang);cyl(.03,.03,P.length===1?.3:.35,poleM,0,.1,0,hang,6);
+    for(const [axis,ry] of [['x',Math.PI/2],['x',-Math.PI/2],['z',0],['z',Math.PI]]){const h=new THREE.Group();hang.add(h);h.rotation.y=ry;h.translateZ(.2);h.position.y=-.55;
+     box(.36,1.02,.3,headM,0,0,0,h);box(.5,1.16,.03,headM,0,0,-.13,h);/* backplate */
+     for(const y of [.3,0,-.3]){mesh(lensGeo,lensM,0,y,.151,h,false);box(.26,.03,.16,headM,0,y+.13,.23,h);}/* dark lenses and their visors */
      const lamp=mesh(new THREE.SphereGeometry(.11,10,8),LMAT.r,0,.3,.14,h,false);j.heads.push({axis,lamp,st:''});}}}
   else for(const u of j.arms){const rx=u.z,rz=-u.x;const px=j.x+u.x*6.2+rx*3.85,pz=j.z+u.z*6.2+rz*3.85;/* at the curb edge of the sidewalk, like the lamps, not in the walking line */if(onRoad(px,pz))continue;const g=new THREE.Group();g.position.set(px,0,pz);g.rotation.y=Math.atan2(u.x,u.z);scene.add(g);addKnock(addCol(px-.1,px+.1,pz-.1,pz+.1,2.3),{x:px,z:pz,group:g,what:'a stop sign'});
    cyl(.04,.04,2.3,poleM,0,1.15,0,g,6);/* the octagon's corners match the painted one, so STOP reads level; both faces sit in front of the pole */const og=new THREE.CircleGeometry(.38,8,Math.PI/8);mesh(og,stopM,0,2.2,.07,g,false);const bk=mesh(og,backM,0,2.2,.055,g,false);bk.rotation.y=Math.PI;}}
@@ -3719,6 +3743,8 @@ function lightFor(j,axis){const t=j.t%25,x=axis==='x';if(t<9)return x?'g':'r';if
  const slT=ctex(200,260,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,200,260);g.strokeStyle='#111';g.lineWidth=8;g.strokeRect(8,8,184,244);g.fillStyle='#111';g.textAlign='center';g.font='900 30px Arial';g.fillText('SPEED',100,48);g.fillText('LIMIT',100,82);g.font='900 92px Arial';g.fillText('25',100,160);g.font='700 17px Arial';g.fillText('GEESE: PLEASE',100,212);g.fillText('DON’T',100,234);},false);
  const slM=new THREE.MeshStandardMaterial({map:slT,roughness:.6});
  for(let [x,z,ry] of [[0,-31,0],[0,31,Math.PI],[-41,0,Math.PI/2],[41,0,-Math.PI/2],[110,-123,0],[-110,123,Math.PI],[-153,60,Math.PI/2],[153,-10,-Math.PI/2],[60,-73,0]]){const cs=curbSnap(x,z);x=cs.x;z=cs.z;if(onRoad(x,z))continue;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);cyl(.04,.04,2.2,poleM,0,1.1,0,g,6);addKnock(addCol(x-.1,x+.1,z-.1,z+.1,2.2),{x,z,group:g,what:'a speed limit sign'});mesh(new THREE.PlaneGeometry(.55,.72),slM,0,2.1,.07,g,false);mesh(new THREE.PlaneGeometry(.55,.72),backM,0,2.1,.055,g,false).rotation.y=Math.PI;}})();
+/* one straight piece of wire or arm between two points */
+function spanSeg(x0,y0,z0,x1,y1,z1,r,mat){const dx=x1-x0,dy=y1-y0,dz=z1-z0,L=Math.hypot(dx,dy,dz);const m=mesh(new THREE.CylinderGeometry(r,r,L,5),mat,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,scene,false);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/L,dy/L,dz/L));return m;}
 /* the point moved across to the curb edge of the sidewalk (3.85 m off the centre line) of the nearest street, ring or outer */
 function curbSnap(x,z){let best=null,bd=1e9;const L=RSEG.map(s=>s.slice());for(const v of [-RZ,RZ])L.push(['h',v,-RX,RX]);for(const v of [-RX,RX])L.push(['v',v,-RZ,RZ]);
  for(const s of L){const along=s[0]==='h'?x:z,off=s[0]==='h'?z-s[1]:x-s[1];if(along<s[2]-1||along>s[3]+1)continue;if(Math.abs(off)<bd){bd=Math.abs(off);best=[s,off];}}
@@ -3755,7 +3781,9 @@ function cowsUpdate(dt){for(const c of COWS){if(dist(c.pos,camera.position)>140&
  if(c.flee>0){c.flee-=dt;const a=Math.atan2(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);c.rot+=clamp(angD(c.rot,a),-4*dt,4*dt);sp=3.2;}
  else{if(!c.tgt||c.t<=0){c.tgt={x:rand(c.pen[0]+2.5,c.pen[1]-2.5),z:rand(c.pen[2]+2.5,c.pen[3]-2.5)};c.t=rand(6,14);}if(Math.hypot(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)>1.2&&c.t<10){c.rot+=clamp(angD(c.rot,Math.atan2(c.tgt.x-c.pos.x,c.tgt.z-c.pos.z)),-1.5*dt,1.5*dt);sp=.8;}}
  c.pos.x+=Math.sin(c.rot)*sp*dt;c.pos.z+=Math.cos(c.rot)*sp*dt;c.pos.x=clamp(c.pos.x,c.pen[0],c.pen[1]);c.pos.z=clamp(c.pos.z,c.pen[2],c.pen[3]);collide(c.pos,.6,0);
- c.g.position.set(c.pos.x,0,c.pos.z);c.g.rotation.y=c.rot;c.hd.rotation.x=sp<.1?.5+Math.sin(G.t*2+c.t)*.1:0;const sw=Math.sin(G.t*sp*3.2)*.45*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}}
+ c.g.position.set(c.pos.x,0,c.pos.z);c.g.rotation.y=c.rot;c.hd.rotation.x=sp<.1?.5+Math.sin(G.t*2+c.t)*.1:0;c.sv=(c.sv||0)+(sp-(c.sv||0))*Math.min(1,dt*4);const sw=cowStride(c,dt,c.sv);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}}
+/* a stride cycle that advances with distance walked (about 1.2 m a stride), so a change of pace never jerks the legs */
+function cowStride(c,dt,sp){c.ph=((c.ph||0)+dt*sp*5.2/(1+sp*.15))%(Math.PI*2);return Math.sin(c.ph)*Math.min(.42,.3+sp*.04)*Math.min(1,sp*1.5);}
 /* ---------- distance culling (keeps far props out of the draw list) ---------- */
 let cullT=0;function farCull(dt){cullT-=dt;if(cullT>0)return;cullT=.4;const cp=camera.position;const set=(g,far)=>{if(g._far===far)return;g._far=far;g.traverse(o=>o.layers.set(far?1:0));};
  for(const c of PARKED)if(c!==DRV.car)set(c.g,Math.hypot(c.pos.x-cp.x,c.pos.z-cp.z)>150);for(const c of cars)set(c.g,Math.hypot(c.pos.x-cp.x,c.pos.z-cp.z)>170);
@@ -11164,9 +11192,9 @@ function cowRideUpdate(dt){const c=RIDE.c,k=keys,g=goose,input=!(G.cut>0);
  const bx=c.pos.x,bz=c.pos.z;collide(c.pos,.7,RIDE.y);if(Math.hypot(c.pos.x-bx,c.pos.z-bz)>.02&&Math.abs(RIDE.sp)>3)RIDE.sp*=.6;
  let gy=groundY(c.pos.x,c.pos.z);if(gy<-.25){c.pos.x=ox;c.pos.z=oz;RIDE.sp=0;gy=groundY(ox,oz);if(G.t>(c.mooCD||0)){c.mooCD=G.t+4;c.sayCD=0;sayText(c,'Moo. (The cow does not do water.)',true);}}
  const base=Math.max(0,gy);c.g.position.set(c.pos.x,base+RIDE.y,c.pos.z);c.g.rotation.y=c.rot;c.g.rotation.x=RIDE.y>0?clamp(-RIDE.vy*.045,-.25,.25):0;
- const sp=Math.abs(RIDE.sp);if(RIDE.y>0)c.legs.forEach((l,i)=>l.rotation.x=i<2?-.7:.7);else{const sw=Math.sin(G.t*(3+sp*1.3))*.5*Math.min(1,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}
+ const sp=Math.abs(RIDE.sp);if(RIDE.y>0)c.legs.forEach((l,i)=>l.rotation.x=i<2?-.7:.7);else{const sw=cowStride(c,dt,sp);c.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?sw:-sw));}
  c.hd.rotation.x=sp>4?-.15:0;
- g.pos.set(c.pos.x-Math.sin(c.rot)*.15,base+RIDE.y+1.3+(sp>4&&RIDE.y<=0?Math.abs(Math.sin(G.t*(3+sp*1.3)))*.08:0),c.pos.z-Math.cos(c.rot)*.15);g.h=c.rot;g.sit=true;g.sleep=false;g.speed=0;g.air=false;g.vy=0;g.swim=false;
+ g.pos.set(c.pos.x-Math.sin(c.rot)*.15,base+RIDE.y+1.3+(sp>4&&RIDE.y<=0?Math.abs(Math.sin(c.ph||0))*.08:0),c.pos.z-Math.cos(c.rot)*.15);g.h=c.rot;g.sit=true;g.sleep=false;g.speed=0;g.air=false;g.vy=0;g.swim=false;
  g.peckT=Math.max(0,g.peckT-dt);g.honkT=Math.max(0,g.honkT-dt);g.hissT=Math.max(0,g.hissT-dt);g.flapT=Math.max(0,g.flapT-dt);g.eatT=Math.max(0,g.eatT-dt);
  if(!RIDE.out&&!cowInPen(c.pos.x,c.pos.z)){RIDE.out=true;chaos(8,'Broke a cow out of Holloway Dairy',c.pos);post('Westhaven Neighbors (Admin)','A goose is riding one of Dolores’s cows down the road. Not walking it. Riding it. Dolores says it’s fine. Dolores is lying.');}
  if(sp>4&&G.t>RIDE.yell){const n=NPCS.find(n=>n.active!==false&&!n.inCar&&!n.rag&&Math.hypot(n.pos.x-c.pos.x,n.pos.z-c.pos.z)<6);
@@ -11183,6 +11211,20 @@ DET.prompt.push(()=>{if(RIDE.c)return '<span class="kbd">Shift</span> Gallop &nb
    title, what the giver says when they ask, and what they say when you're done. Only what was changed is in it;
    anything left out keeps the game's own words. Applied once, at load, straight onto QUESTS. */
 {const QT=window.HONK_QTEXT||{};for(const q of QUESTS){const o=QT[q.id];if(!o)continue;for(const k of ['t','a','d'])if(typeof o[k]==='string'&&o[k].trim())q[k]=o[k];}}
+/* ---------- getting hit by something thrown ----------
+   bonk (09) used to be words only. Now where it lands matters (the head is the top fifth of them) and so does how
+   hard (mass × speed): the head snaps back and a hand goes to it, or they double over; they stagger along the line
+   of the throw; something heavy enough, or hard enough to the head, puts them on the ground (blastNPC's ragdoll). */
+HCLIPS.headhit=[[0,{}],[.06,{Head:[-40,0,10],Chest:[-18,0,0],ArmL:[-30,0,20],ArmR:[-30,0,-20]}],[.28,{Head:[-18,0,5],Chest:[-10,0,0],ArmR:[-150,0,-20],ElbowR:[-115,0,0],ArmL:[-25,0,20]}],[.95,{Head:[14,0,0],Chest:[8,0,0],ArmR:[-150,0,-20],ElbowR:[-118,0,0]}],[1.6,{}]];
+HCLIPS.bodyhit=[[0,{}],[.08,{Chest:[32,0,0],Head:[14,0,0],ArmL:[-40,0,15],ArmR:[-40,0,-15],ElbowL:[-60,0,0],ElbowR:[-60,0,0],ThighL:[-10,0,0],ThighR:[-10,0,0],KneeL:[18,0,0],KneeR:[18,0,0]},-.06],[.5,{Chest:[22,0,0],Head:[10,0,0],ArmL:[-35,0,15],ArmR:[-35,0,-15],ElbowL:[-60,0,0],ElbowR:[-60,0,0],KneeL:[12,0,0],KneeR:[12,0,0]},-.04],[1.15,{}]];
+{const _b=bonk;bonk=function(n,o){_b.apply(this,arguments);if(!n||!o||n.rag||n.active===false||n.inCar)return;
+  const v=o.vel,sp=Math.hypot(v.x,v.z)||1,hard=(o.mass||.3)*Math.hypot(v.x,v.y,v.z),head=o.pos.y>(n.h2||1.85)*.8;
+  sTone(n.pos,head?180:120,head?90:70,.1,'square',.25);
+  if(n.h)humanReact(n.h,head?'headhit':'bodyhit','angry',10);
+  if(!n.sit)n.knock={x:v.x/sp,z:v.z/sp,v:clamp(hard*(head?.45:.35),.7,3.4),t:.45};
+  if(n.role!=='kid'&&(hard>=7||head&&hard>=4.5)&&!n.sit)blastNPC(n,o.pos.x-v.x*.2,o.pos.z-v.z*.2,Math.min(9,hard*.9),`Knocked ${n.name} flat with ${o.name.replace(/^(.*?)'s /,'')}`);};}
+{const _u=npcUpdate;npcUpdate=function(n,dt){_u.apply(this,arguments);const k=n.knock;if(!k)return;if(n.rag||n.active===false||n.sit){n.knock=null;return;}
+  const f=Math.max(0,k.t/.45);n.pos.x+=k.x*k.v*f*2*dt;n.pos.z+=k.z*k.v*f*2*dt;collide(n.pos,.3,0);k.t-=dt;if(k.t<=0)n.knock=null;};}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
