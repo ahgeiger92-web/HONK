@@ -115,7 +115,7 @@ function complete(id){if(SAVE.done.includes(id))return;SAVE.done.push(id);const 
    spot (or close enough to hear it) with no building in the way, a driver passing by, police, or a security camera. */
 function losClear(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/1.5);for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;for(const c of CL){if(c.h<1.6||c.noStand&&c.h>50)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1)return false;}}return true;}
 function witnesses(pos){if(INSIDE)return 2;const p=pos||goose.pos;let n=0;
- for(const m of NPCS){if(m.active===false||m.role==='animal'||m.state==='hurt'||m.rag||m.sleep||m.h&&m.h.g.visible===false)continue;const dx=p.x-m.pos.x,dz=p.z-m.pos.z,d=Math.hypot(dx,dz);if(d>24)continue;
+ for(const m of NPCS){if(m.active===false||m.distractT>0||m.role==='animal'||m.state==='hurt'||m.rag||m.sleep||m.h&&m.h.g.visible===false)continue;const dx=p.x-m.pos.x,dz=p.z-m.pos.z,d=Math.hypot(dx,dz);if(d>24)continue;
   const facing=Math.cos(angD(m.rot,Math.atan2(dx,dz)));if(d>6&&facing<.1)continue;if(d>3&&!losClear(m.pos.x,m.pos.z,p.x,p.z))continue;n++;if(n>=3)return n;}
  for(const c of cars){if(c.stolen||c.v<1||c.g.visible===false)continue;if(Math.hypot(p.x-c.pos.x,p.z-c.pos.z)<16){n++;if(n>=3)return n;}}
  for(const r of RESP){if(r.car&&r.car.g.visible&&Math.hypot(p.x-r.car.pos.x,p.z-r.car.pos.z)<35)return 3;}

@@ -49,10 +49,12 @@ DET.tick.push(dt=>{const cp=camera.position;
   a.y=flockY(a,a.y);a.m.g.position.set(a.pos.x,a.y,a.pos.z);a.m.g.rotation.y=a.rot;critterAnim(a.m,dt,a.spd,{});a.m._t=G.t;}
  // the flock: a V behind you, both arms, nearest ranks first
  const h=DRV.car?DRV.car.hd||goose.h:goose.h,fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);
- const src=DRV.car?DRV.car.pos:goose.pos,air=!!DRV.car||goose.air||goose.glide;const stay=FLOCK.mode!=='follow'||!!INSIDE||G.prison;
+ const src=DRV.car?DRV.car.pos:goose.pos,air=!!DRV.car||goose.air||goose.glide;const stay=FLOCK.mode!=='follow'||G.prison;const J=FLOCK.job&&FLOCK.job.t>0?FLOCK.job:null,L=goose.holding&&goose.holding.flockLift||0;
  FLOCK.mem.forEach((a,i)=>{let tx,tz,sp,fly=false,ty=null;a.away=stay;
   if(G.prison||FLOCK.mode==='home'){if(!a.hp){const an=i*.9;a.hp={x:NEST.x+Math.cos(an)*(2+i*.25),z:NEST.z+Math.sin(an)*(2+i*.25)};}tx=a.hp.x;tz=a.hp.z;sp=2.2;}
   else if(stay){if(!a.wp2){const an=rand(0,6.28);a.wp2={x:a.pos.x+Math.cos(an)*.6,z:a.pos.z+Math.sin(an)*.6};}tx=a.wp2.x;tz=a.wp2.z;sp=.5;}
+  else if(J&&i<J.k){a.hp=null;a.wp2=null;const an=i*6.283/J.k+G.t*(J.spin||0);tx=J.x+Math.sin(an)*J.R;tz=J.z+Math.cos(an)*J.R;sp=4.5;if(Math.hypot(tx-a.pos.x,tz-a.pos.z)>45){a.pos.set(tx+3,0,tz+3);a.y=surfaceY(tx,tz,a.y+.1);}if(Math.random()<dt*(J.loud||0))flockHonk(a,.35);}
+  else if(L&&a.lift>0){a.hp=null;a.wp2=null;const an=(a.lift-1)*6.283/L+h;tx=src.x+Math.sin(an)*.8;tz=src.z+Math.cos(an)*.8;const d=Math.hypot(tx-a.pos.x,tz-a.pos.z);sp=Math.max(3.2,Math.abs(goose.speed||0)*1.3)*(d>1.2?2.2:1);if(d>45){a.pos.set(tx,0,tz);a.y=surfaceY(tx,tz,goose.pos.y+.1);}}
   else{a.hp=null;a.wp2=null;const rank=(i>>1)+1,side=i%2?1:-1;const back=rank*(air?1.9:.95)+.45,wide=rank*(air?1.5:.75)*side;
    tx=src.x-fx*back+rx*wide;tz=src.z-fz*back+rz*wide;
    const d=Math.hypot(tx-a.pos.x,tz-a.pos.z);sp=DRV.car?Math.max(9,Math.abs(DRV.car.sp||0)*1.25+6):Math.max(2.4,Math.abs(goose.speed||0)*1.15)*(d>3?1.8:1);
@@ -94,6 +96,7 @@ function flockOrders(){if(!G.started||G.dlg||G.prison)return;const n=FLOCK.mem.l
   ['Follow me',()=>{FLOCK.mode='follow';FLOCK.mem.forEach((a,i)=>setTimeout(()=>flockHonk(a,.25),i*80));}],
   ['Wait here',()=>{FLOCK.mode='wait';toast('<em>The flock waits.</em>They stand exactly where they are. They are good at this.');}],
   ['Go home to the nest',()=>{FLOCK.mode='home';FLOCK.mem.forEach(a=>a.hp=null);toast('<em>The flock goes home.</em>They walk. In a line. Across the road. Traffic stops.');}],
+  ['Make a scene (distract the nearest person)',()=>{FLOCK.mode='follow';flockDistract();}],
   ['Let one go',()=>{const a=FLOCK.mem.pop();if(!a)return;SAVE.flock.names=FLOCK.mem.map(m=>m.name);persist();scene.remove(a.m.g);CRITS.delete(a.m);toast(`<em>${esc(a.name)} left.</em>No hard feelings. ${esc(a.name)} takes off and does not look back.`);}],
   ['Leave',()=>{}]]);}
 KEYACT.push(['KeyU','Flock orders']);KEYDEF.KeyU='KeyU';try{const s=JSON.parse(localStorage.getItem('honk-keys')||'{}');KEYB.KeyU=s.KeyU||'KeyU';}catch(e){KEYB.KeyU='KeyU';}keyRev();KEYLBL[keyName('KeyU')]='KeyU';
@@ -102,3 +105,33 @@ addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||!G.started)return;c
 {const w=$('wallet');if(w){const el=document.createElement('div');el.id='flockn';el.style.cssText='font-size:12px;opacity:.85;margin-top:3px;display:none';w.after(el);}}
 DET.slow.push(()=>{const el=$('flockn');if(!el)return;const n=FLOCK.mem.length;el.style.display=n?'':'none';if(!n)return;const need=flockNeed(),cov=flockCover();
  el.innerHTML=`Flock <b>${n}</b> <span style="opacity:.5">·</span> ${FLOCK.mode==='follow'?(FLOCK.hid?'<b style="color:#8fe07a">hidden in the flock</b>':`cover ${cov}/${need}`):FLOCK.mode==='wait'?'waiting':'at the nest'} <span class="kbd" style="font-size:10px">${esc(keyName(KEYB.KeyU))}</span>`;});
+/* =====================================================================
+   THE FLOCK (stage 2): heists
+   Lift together: anything too heavy for a goose (toolbox, dumbbell, watermelon, grill, pallet, trash can) can
+   be carried if enough of the flock is close: one extra goose per 1.5 kg over what you can lift. They walk
+   round it with you; if they drift off, it drops. Make a scene (U): the flock surrounds the nearest person and
+   honks; for twenty seconds that person sees nothing (not a witness, doesn't notice their things going).
+   The bank vault: four geese can lean on the wheel. It takes longer than Rocco. The flock follows you indoors.
+   ===================================================================== */
+function flockLiftNeed(o){return Math.max(1,Math.min(6,Math.ceil((o.mass-(EQ('backpack')?5.5:2))/1.5)));}
+function flockClose(){return FLOCK.mode==='follow'?flockCover():0;}
+{const _gd=grabDrop;grabDrop=function(){if(!goose.holding&&!DRV.car){const o=grabTarget(),lim=EQ('backpack')?5.5:2;
+  if(o&&o.mass>lim&&FLOCK.mem.length){const need=flockLiftNeed(o),have=flockClose();
+   if(have>=need){const m=o.mass;o.mass=lim-.01;try{_gd.apply(this,arguments);}finally{o.mass=m;}
+    if(goose.holding===o){o.flockLift=need;FLOCK.mem.forEach(a=>a.lift=0);FLOCK.mem.slice().sort((a,b)=>dist(a.pos,goose.pos)-dist(b.pos,goose.pos)).slice(0,need).forEach((a,k)=>a.lift=k+1);FLOCK.liftT=0;toast(`<em>Lift.</em>${need===1?'One goose':need+' geese'} and you. The ${esc(o.name).toLowerCase()} leaves the ground. Nobody is in charge.`);}return;}
+   toast(`<em>Too heavy.</em>${esc(o.name)} needs ${need} of the flock close by. You have ${have}.`,'bad');goose.peckT=.25;return;}}
+ const h=goose.holding;const r=_gd.apply(this,arguments);if(h&&goose.holding!==h)h.flockLift=0;return r;};}
+DET.tick.push(dt=>{const o=goose.holding;if(!o||!o.flockLift)return;if(flockCover()<o.flockLift||FLOCK.mode!=='follow'){FLOCK.liftT=(FLOCK.liftT||0)+dt;if(FLOCK.liftT>1.6){o.flockLift=0;dropHeld(true);toast('<em>Dropped.</em>The flock wandered off. It was them holding it, mostly.');}}else FLOCK.liftT=0;});
+DET.prompt.push(()=>{if(goose.holding||DRV.car||!FLOCK.mem.length)return null;const o=grabTarget();if(!o||o.mass<=(EQ('backpack')?5.5:2))return null;const need=flockLiftNeed(o),have=flockClose();
+ return have>=need?`<span class="kbd">${esc(keyName(KEYB.KeyE))}</span> Lift the ${esc(o.name).toLowerCase()} together (${need} ${need===1?'goose':'geese'})`:`${esc(o.name)}: needs ${need} of the flock close by (${have} now)`;});
+/* jobs: somewhere for the flock to stand and something to do there */
+DET.tick.push(dt=>{const J=FLOCK.job;if(!J)return;J.t-=dt;if(J.n){J.x=J.n.pos.x;J.z=J.n.pos.z;J.n.distractT=Math.max(0,J.t);if(J.n.h&&J.n.state!=='hurt'){const a=FLOCK.mem[Math.floor(G.t*.7)%Math.max(1,J.k)];if(a)face(J.n,a.pos.x,a.pos.z,dt);}
+  if(G.t>(J.sayT||0)){J.sayT=G.t+4.5;sayText(J.n,pick(['Shoo. SHOO.','Why are there so many.','Okay. Okay okay okay.','Somebody call someone.','I am not a bread person! I don’t have bread!','Is this about the pond?','They’re looking at me. All of them.']),true);}}
+ if(J.t<=0){if(J.n)J.n.distractT=0;FLOCK.job=null;}});
+function flockDistract(){let best=null,bd=16;for(const n of NPCS){if(n.active===false||n.role==='animal'||n.state==='hurt'||n.rag||n.sleep||n.h&&n.h.g.visible===false)continue;const d=dist(n.pos,goose.pos);if(d<bd){bd=d;best=n;}}
+ if(!best){toast('<em>Nobody here.</em>The flock makes a scene anyway. Nobody sees it. It was a good scene.');return;}
+ const k=Math.min(FLOCK.mem.length,Math.max(3,FLOCK.mem.length-1));FLOCK.job={n:best,x:best.pos.x,z:best.pos.z,R:1.3,k,t:20,spin:.6,loud:.5};best.distractT=20;
+ toast(`<em>A scene.</em>${k} geese surround ${esc(best.name||'someone')}. For twenty seconds, ${esc(best.name||'they')} can see nothing but geese.`);chaos(3,'The flock made a scene',best.pos);}
+{const _vo=sbVaultOpts;sbVaultOpts=function(){const o=_vo.apply(this,arguments);if(VAULT.open||VAULT.crack>0)return o;const have=flockClose();
+ o.push([have>=4?'Put the flock on the wheel (4 geese)':`Put the flock on the wheel (needs 4 geese, ${have} close)`,()=>{if(flockClose()<4){toast('<em>Not enough geese.</em>The wheel needs four. Geese, that is. Not the wheel.');return;}
+  VAULT.crack=16;FLOCK.job={x:VAULT.x,z:VAULT.z-.3,R:.9,k:4,t:16,spin:.35,loud:.3};toast('<em>Four geese lean on the wheel.</em>It turns. Slowly. Everyone pushes the same way, which has never happened before.');}]);return o;};}

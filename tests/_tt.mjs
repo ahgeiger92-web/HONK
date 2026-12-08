@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+import path from 'node:path';
+const URL='file://'+path.resolve(process.cwd(),'dev/index.html');
+const b = await chromium.launch({args:['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p = await b.newPage({viewport:{width:1000,height:560}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
+await p.goto(URL);await p.waitForTimeout(1500);await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(1500);await p.click('#bNew',{timeout:120000});await p.waitForTimeout(3000);
+const hide=()=>p.evaluate(()=>{for(const id of ['tut','banner','hint'])document.getElementById(id)?.classList.add('hidden');});
+console.log(await p.evaluate(()=>{const H=window.__honk,F=H.FLOCK,g=H.goose;g.pos.set(-60,0,-120);g.h=0;H.step(5,1/60);for(const a of F.wild.slice(0,6))H.flockJoin(a);
+ const o=H.addObj('grill','Grill',g.pos.x,0,g.pos.z+.9,'none',{});g.h=0;H.step(240,1/60);const pr=document.getElementById('prompt')?.textContent;g.pos.set(o.pos.x,0,o.pos.z-.95);g.h=0;const t=H.grabTarget();const dbg='grill '+o.pos.x.toFixed(2)+','+o.pos.y.toFixed(2)+','+o.pos.z.toFixed(2)+' goose '+g.pos.x.toFixed(2)+','+g.pos.y.toFixed(2)+','+g.pos.z.toFixed(2)+' h'+g.h.toFixed(2)+' r'+o.r+' oh'+o.h;H.grabDrop();
+ let out=dbg+' target '+(t&&t.name)+' mass '+(t&&t.mass)+' prompt: '+pr+' holding '+(g.holding&&g.holding.name)+' lift '+(g.holding&&g.holding.flockLift);
+ let mc=99,dropAt=-1;for(let i=0;i<120;i++){g.pos.z+=.04;g.speed=2.4;H.step(1,1/60);mc=Math.min(mc,H.flockCover());if(!g.holding&&dropAt<0)dropAt=i;}out+=' goose '+g.pos.x.toFixed(1)+','+g.pos.z.toFixed(1)+' mem '+H.FLOCK.mem.map(a=>a.pos.x.toFixed(1)+','+a.pos.z.toFixed(1)).join(' ')+' mincover '+mc+' dropAt '+dropAt+' toasts '+[...document.querySelectorAll('.toast')].slice(-2).map(e=>e.textContent.slice(0,60)).join(' / ');g.speed=0;H.step(60,1/60);out+=' | after walk holding '+(g.holding&&g.holding.name)+' cover '+H.flockCover();return out;}));
+await hide();await p.evaluate(()=>{const H=window.__honk;H.cam.yaw=Math.PI*.8;H.cam.pitch=.35;});await p.waitForTimeout(600);await p.screenshot({path:'fl_lift.png'});
+console.log(await p.evaluate(()=>{const H=window.__honk,g=H.goose;H.grabDrop();const n=H.NPCS.find(n=>n.active!==false&&n.role!=='animal'&&n.h&&n.h.g.visible);g.pos.set(n.pos.x+3,0,n.pos.z+3);H.step(60,1/60);H.flockDistract();H.step(300,1/60);
+ return 'distract '+n.name+' t '+(n.distractT||0).toFixed(1)+' job '+!!H.FLOCK.job+' ring '+H.FLOCK.mem.map(a=>Math.hypot(a.pos.x-n.pos.x,a.pos.z-n.pos.z).toFixed(1)).join(',');}));
+await hide();await p.waitForTimeout(600);await p.screenshot({path:'fl_scene.png'});
+console.log(errs.join('\n')||'no errors');await b.close();

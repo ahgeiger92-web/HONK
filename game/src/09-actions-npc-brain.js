@@ -62,7 +62,7 @@ function grabDrop(){standUp();if(goose.holding){dropHeld(true);return;}const o=g
  const prev=o.heldBy;if(prev&&prev.carry===o){prev.carry=null;}if(prev&&prev.isFriend)prev.carryObj=null;if(prev===DOG){DOG.carryObj=null;DOG.state='return';}o.worn=false;o.heldBy=goose;if(o.tipped){o.tipped=false;o.tip=0;}o.rest=false;goose.holding=o;if(o.qid)sqGrab(o);sPop();goose.peckT=.2;
  const owner=NPCS.find(n=>n.id===o.owner);
  if(o.product&&goose.inStore)o.fromStore=true;
- if(owner){if(prev===owner||!o.stolenOnce||dist(o.pos,o.home)<1.5){o.stolenOnce=true;const near=dist(owner.pos,goose.pos)<20;chaos(o.headOf?14:o.deco?9:o.food?8:6,`Stole ${o.name}`,goose.pos);
+ if(owner){if(prev===owner||!o.stolenOnce||dist(o.pos,o.home)<1.5){o.stolenOnce=true;const near=dist(owner.pos,goose.pos)<20&&!(owner.distractT>0);chaos(o.headOf?14:o.deco?9:o.food?8:6,`Stole ${o.name}`,goose.pos);
   owner.enc++;if((near||prev===owner)&&!(owner.id==='hank'&&EQ('vest'))){startChase(owner,'retrieve',o);say(owner,'stolen',true);crewSee('steal');}else if(owner.id==='hank'&&near)sayText(owner,'Oh, you with the crew? Go ahead, kid. Not the plastic stuff.',true);
   if(o.kind==='chainsaw')playFile('chainsaw_rev',goose.pos,.9);if(o.kind==='clipboard'&&G.meeting)adjourn();if(o.kind==='burrito'){P.burritoSeen=false;}if(o.kind==='wafers')post('Father Patrick',"To whoever took the communion bread: I forgive you. Return it anyway.");if(o.kind==='mic')post('T-Bone Henderson','Show’s on hold. A goose took the mic. Honestly? Respect.');
   if(o.kind==='mailbag')post('Rosa (USPS)','If your mail is late today, it is because a goose has it.');if(o.kind==='chainsaw')post('Dennis Kowalski','Has anyone seen my chainsaw. Not a cordless one. I would never own a cordless one.');
