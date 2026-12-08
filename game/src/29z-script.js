@@ -90,6 +90,7 @@ const RELKIND={
 function relKindOf(label){const s=(label||'').toLowerCase();for(const [k,w] of [['best','best'],['married','married|wife|husband|spouse'],['dating','dating|girlfriend|boyfriend|partner'],['crush','crush|likes|in love|pining'],['exes','ex|divorced|broke up'],['feud','feud|hate|enemy|enemies|grudge'],['rivals','rival|compet'],['siblings','sibling|brother|sister|twin|cousin'],['owes','owe|debt|loan|money'],['boss','boss|employ|work|cowork'],['neighbors','neighbo'],['friends','friend|pal|buddy']])if(new RegExp(w).test(s))return k;return null;}
 function relTick(){for(const e of SCR.web.edges){if(!e||e.off)continue;const key='r'+e.a+'|'+e.b;if((SCR.cd.get(key)||0)>G.t)continue;const a=scrActor(e.a),b=scrActor(e.b);if(!scrCalm(a)||!scrCalm(b))continue;
   if(dist(a.pos,b.pos)>6||!scrSeen(a.pos)&&!scrSeen(b.pos))continue;SCR.cd.set(key,G.t+(e.cd||75));
-  const K=RELKIND[e.kind]||RELKIND[relKindOf(e.label)];let pair;if(e.lines&&e.lines.length)pair=e.lines[Math.floor(Math.random()*e.lines.length)];else if(K)pair=pick(K.lines);else pair=[`So. The ${e.label} thing.`,'We said we wouldn’t do this here.'];
-  scrHold(a,b,7);if(K&&K.angry){a.annoy=(a.annoy||0)+.5;b.annoy=(b.annoy||0)+.5;}scrPlayLines([[a,pair[0]],[b,pair[1]]],2.6);return;}}
+  let A=a,B=b,kind=e.kind,label=e.label;if(('bk' in e||'bl' in e)&&!(e.lines&&e.lines.length)&&Math.random()<.5){A=b;B=a;kind=e.bk;label=e.bl;}// b→a can differ: then sometimes b opens, in b's mood
+  const K=RELKIND[kind]||RELKIND[relKindOf(label)];let pair;if(e.lines&&e.lines.length)pair=e.lines[Math.floor(Math.random()*e.lines.length)];else if(K)pair=pick(K.lines);else pair=[`So. The ${label||'whatever this is'} thing.`,'We said we wouldn’t do this here.'];
+  scrHold(a,b,7);if(K&&K.angry){a.annoy=(a.annoy||0)+.5;b.annoy=(b.annoy||0)+.5;}scrPlayLines([[A,pair[0]],[B,pair[1]]],2.6);return;}}
 DET.slow.push(()=>{if(!SCR.ready||G.paused||INSIDE)return;scrAmbTick();relTick();});

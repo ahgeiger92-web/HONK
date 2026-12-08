@@ -587,3 +587,8 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - Walls: 12 more colours pushed onto HSWALL; 8 patterns (`HSPAT2`: subway, polka, gingham, chevron, geometric, wainscoting, pinstripe, goose print) pushed onto HSPAT and FPPAT; `wallpaperTex` is wrapped to draw them.
 - Floors: 12 more for the Floor tool (`FLX2`, pushed onto FLEXTRA); `flSrc` is wrapped. They are zone floors (a box covering the whole room if nothing is boxed), like FLEXTRA's.
 - dev hook: `shopT()` gives the keys, a mesh builder, the textures and `thumbs()` for a contact sheet.
+
+## Relationship web: two-way statuses, notes, Claude lines (Story Tree)
+- Edges can now differ by direction: `kind`/`label` is how `a` feels about `b`; `bk`/`bl` is how `b` feels about `a` (absent = same both ways). `note` is the writer's, the game ignores it.
+- relTick (29z-script.js): when an edge is two-way-different and has no written lines, half the time `b` opens the exchange with stock lines for `b`'s status.
+- The Story Tree's Connections panel: drag one person onto another to link them, click a label pill (one per direction) for a quick status picker, a Notes box, and "✨ Write lines with Claude" (the page's `sample` capability) which appends six exchanges to the lines box. The in-game Dev Mode web still edits only `kind`/`label`.
