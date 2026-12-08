@@ -536,3 +536,10 @@ Also fixed alongside this: `applyHumanModel` now updates the body's world matric
   - The ticket counter is outside the terminal (`airNear`/`airTalk`, T). Flight 7 to East Haven costs $180 and uses `rgBuild('east')` + `rgMove('east')` behind a loader. The shuttle to the Westhaven exit costs $15 and uses `rgGo('west',true)`. Flight 12 to Westhaven is always cancelled.
   - People: Brenda (counter), Officer Pruitt (security), Doug (delayed).
 - Dev hook: `RGN`, `RGDEF`, `rgGo(id,back)`.
+
+## The flock (`29zf-flock.js`)
+Stage 1 of the flock work (the thing that makes this not just a crime sandbox).
+- Wild geese (`SPEC.goose`, a white domestic goose) live in `GAGGLES`: the lake, the duck pond, the river bank below the nest, the mini golf. T near one: give it food you're holding, or 5 bread, and it joins (`flockJoin`). Max 12. `SAVE.flock.names` persists; members come back at the nest on load.
+- `FLOCK.mem` follow in a V behind the goose (wider when flying), swim, fly up to roofs, fly behind the car when you drive, honk when you honk (`doHonk` wrapper). U opens orders: follow, wait here, go home, let one go (`KeyU` is added to the rebindable keys).
+- Hiding: `flockCover()` (members within 4.4 m) ≥ `flockNeed()` (3, plus one per worn item, +3 for the jumpsuit, +1 for holding non-food, +2 for non-white feathers), not sprinting, not in a car, no fed helicopter → `goose.hidden=true` after `gooseUpdate`, so police lose you the same way a hedge does. `witnesses()` returns at most 1 for chaos done inside the flock. HUD line `#flockn` under the wallet.
+- Next stages: heist roles and carrying together (2), nest/goslings/seasons/migration (3), swans in East Haven and pigeons in Calder (4).

@@ -1,0 +1,104 @@
+/* =====================================================================
+   THE FLOCK (stage 1)
+   Wild geese live in gaggles around town: the lake, the duck pond, the river bank below the nest and the
+   mini golf. Give one bread (T) and it joins you. The flock follows in a V, swims when you swim, flies when
+   you fly or drive, and honks when you honk. U gives orders (follow, wait here, go home, let one go).
+   Hiding in the flock: with enough geese close round you, nobody can say which goose it was. Police lose
+   you the way they lose you in a hedge, and a crime done inside the flock has at most one witness who can
+   pick you out. Being distinctive (anything worn, the jumpsuit most of all, holding something that is not
+   food, feathers that aren't white) needs more geese for the same cover. The cover count is on the HUD.
+   SAVE.flock.names keeps who joined; they come back near the nest when the game loads.
+   ===================================================================== */
+SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:.95,name:'goose'};
+const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Lorraine','Mitch'];
+const GAGGLES=[{name:'the lake',x:-100,z:-144,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-77,z:-82,n:3,r:6}];
+const FLOCK={wild:[],mem:[],mode:'follow',hid:false,hidT:0,said:0,max:12};
+if(!SAVE.flock)SAVE.flock={names:[]};
+function flockMake(x,z,o){const m=critter(SPEC.goose);
+ // a domestic goose: a longer neck, a bigger orange bill, a white rump
+ if(m.head){m.head.position.y=.27;const nk=m.head.children[0];if(nk){nk.scale.set(1,1.75,1);nk.position.y=-.22;}}
+ m.g.traverse(q=>{if(q.isMesh&&q.geometry&&q.geometry.type==='BoxGeometry'&&q.parent===m.head)q.scale.set(1.15,1.1,1.25);});
+ scene.add(m.g);const a=Object.assign({m,pos:V(x,0,z),home:V(x,0,z),rot:rand(0,6.28),spd:0,y:0,wp:null,wt:rand(0,4),flee:0,honkCD:rand(2,9),fly:false},o||{});m.g.position.copy(a.pos);return a;}
+for(const g of GAGGLES)for(let i=0;i<g.n;i++){const an=rand(0,6.28),r=rand(0,g.r*.6);FLOCK.wild.push(flockMake(g.x+Math.cos(an)*r,g.z+Math.sin(an)*r,{gag:g}));}
+for(const nm of SAVE.flock.names.slice(0,FLOCK.max)){const an=rand(0,6.28);FLOCK.mem.push(flockMake(NEST.x+Math.cos(an)*3,NEST.z+Math.sin(an)*3,{name:nm,mem:true}));}
+if(FLOCK.mem.length)FLOCK.mode='home';
+function flockHonk(a,v){if(G.t<(a.hT||0))return;a.hT=G.t+.6;playFile('honk',a.pos,v||.35,rand(.82,1.12));critterReact&&critterReact(a.m,'angry');}
+/* where the goose stands, for the water and the roofs */
+function flockY(a,ref){if(inPond(a.pos.x,a.pos.z,.95))return wY(a.pos.x,a.pos.z)-.24;return Math.max(0,surfaceY(a.pos.x,a.pos.z,ref+.1));}
+function flockStep(a,tx,tz,sp,dt){const dx=tx-a.pos.x,dz=tz-a.pos.z,d=Math.hypot(dx,dz);if(d<.15||sp<=0){a.spd=lerp(a.spd,0,Math.min(1,dt*6));return d;}
+ const v=Math.min(sp,d/Math.max(dt,.016));a.spd=lerp(a.spd,v,Math.min(1,dt*5));a.pos.x+=dx/d*a.spd*dt;a.pos.z+=dz/d*a.spd*dt;
+ const want=Math.atan2(dx,dz);a.rot+=angD(a.rot,want)*Math.min(1,dt*8);return d;}
+/* cover: how many of the flock are close enough to hide you, and how many you need */
+function flockNeed(){let d=0;for(const k in (SAVE.equip||{}))if(k!=='jumpsuit'&&EQ(k))d++;if(EQ('jumpsuit'))d+=3;if(goose.holding&&!goose.holding.food)d+=1;if(SAVE.feather&&SAVE.feather!=='white')d+=2;return 3+d;}
+function flockCover(){let n=0;for(const a of FLOCK.mem)if(!a.away&&Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z)<4.4&&Math.abs(a.y-goose.pos.y)<1.6)n++;return n;}
+function flockHides(){return !DRV.car&&!G.prison&&!INSIDE&&!(HELI.on&&HELI.fed)&&FLOCK.mem.length>0&&Math.abs(goose.speed||0)<3.6&&flockCover()>=flockNeed();}
+{const _gu=gooseUpdate;gooseUpdate=function(dt){_gu.apply(this,arguments);FLOCK.hid=false;if(!goose.hidden&&flockHides()){goose.hidden=true;FLOCK.hid=true;}
+ if(FLOCK.hid&&G.level>=2&&G.t>FLOCK.said){FLOCK.said=G.t+90;const n=flockCover()+1;toast(pick([`<em>The flock.</em>${n} geese. The police are looking at all of them. They are all looking back.`,`<em>Which one?</em>There are ${n} geese here. Officer Dan has a description: “a goose.”`,`<em>Hidden in the flock.</em>Nobody can say which goose it was. Including some of the geese.`]));}};}
+{const _w=witnesses;witnesses=function(pos){const n=_w.apply(this,arguments);if(n>1&&(!pos||Math.hypot(pos.x-goose.pos.x,pos.z-goose.pos.z)<6)&&flockHides())return 1;return n;};}
+/* every frame */
+DET.tick.push(dt=>{const cp=camera.position;
+ for(const a of FLOCK.wild){if(a.gone)continue;const far=Math.abs(a.pos.x-cp.x)+Math.abs(a.pos.z-cp.z)>110;a.m.g.visible=!far&&!G.region;if(far)continue;
+  const gd=Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);let tx,tz,sp;
+  if(a.flee>0){a.flee-=dt;const an=Math.atan2(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);tx=a.pos.x+Math.sin(an)*4;tz=a.pos.z+Math.cos(an)*4;sp=3.4;}
+  else{a.wt-=dt;if(!a.wp||a.wt<=0){a.wt=rand(3,9);const an=rand(0,6.28),r=Math.random()*a.gag.r;a.wp={x:a.home.x+Math.cos(an)*r,z:a.home.z+Math.sin(an)*r};}tx=a.wp.x;tz=a.wp.z;sp=.7;
+   if(gd<2.4&&Math.abs(goose.speed||0)>4&&!DRV.car){a.flee=1.6;flockHonk(a,.45);}
+   if(gd<4&&gd>.9&&!goose.holding){tx=goose.pos.x;tz=goose.pos.z;sp=.5;}}
+  if(DRV.car&&Math.hypot(a.pos.x-DRV.car.pos.x,a.pos.z-DRV.car.pos.z)<6){a.flee=1.5;flockHonk(a,.5);}
+  flockStep(a,tx,tz,sp,dt);if(Math.hypot(a.pos.x-a.home.x,a.pos.z-a.home.z)>a.gag.r*2.2)a.wp={x:a.home.x,z:a.home.z};
+  a.honkCD-=dt;if(a.honkCD<=0){a.honkCD=rand(8,26);if(gd<18)flockHonk(a,.22);}
+  a.y=flockY(a,a.y);a.m.g.position.set(a.pos.x,a.y,a.pos.z);a.m.g.rotation.y=a.rot;critterAnim(a.m,dt,a.spd,{});a.m._t=G.t;}
+ // the flock: a V behind you, both arms, nearest ranks first
+ const h=DRV.car?DRV.car.hd||goose.h:goose.h,fx=Math.sin(h),fz=Math.cos(h),rx=Math.cos(h),rz=-Math.sin(h);
+ const src=DRV.car?DRV.car.pos:goose.pos,air=!!DRV.car||goose.air||goose.glide;const stay=FLOCK.mode!=='follow'||!!INSIDE||G.prison;
+ FLOCK.mem.forEach((a,i)=>{let tx,tz,sp,fly=false,ty=null;a.away=stay;
+  if(G.prison||FLOCK.mode==='home'){if(!a.hp){const an=i*.9;a.hp={x:NEST.x+Math.cos(an)*(2+i*.25),z:NEST.z+Math.sin(an)*(2+i*.25)};}tx=a.hp.x;tz=a.hp.z;sp=2.2;}
+  else if(stay){if(!a.wp2){const an=rand(0,6.28);a.wp2={x:a.pos.x+Math.cos(an)*.6,z:a.pos.z+Math.sin(an)*.6};}tx=a.wp2.x;tz=a.wp2.z;sp=.5;}
+  else{a.hp=null;a.wp2=null;const rank=(i>>1)+1,side=i%2?1:-1;const back=rank*(air?1.9:.95)+.45,wide=rank*(air?1.5:.75)*side;
+   tx=src.x-fx*back+rx*wide;tz=src.z-fz*back+rz*wide;
+   const d=Math.hypot(tx-a.pos.x,tz-a.pos.z);sp=DRV.car?Math.max(9,Math.abs(DRV.car.sp||0)*1.25+6):Math.max(2.4,Math.abs(goose.speed||0)*1.15)*(d>3?1.8:1);
+   if(d>45){a.pos.set(tx-fx*8,0,tz-fz*8);a.y=air?(DRV.car?4:goose.pos.y):surfaceY(tx,tz,goose.pos.y+.1);}
+   if(air){fly=true;ty=(DRV.car?Math.max(3.4,src.y+3):goose.pos.y)+(i%3)*.25;}
+   else if(Math.hypot(a.pos.x-src.x,a.pos.z-src.z)>6&&a.y<goose.pos.y-1.5)fly=true;}
+  // keep a little apart
+  for(let j=0;j<FLOCK.mem.length;j++){if(j===i)continue;const b=FLOCK.mem[j],dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z,dd=dx*dx+dz*dz;if(dd<.36&&dd>1e-4){const k=(.6-Math.sqrt(dd))*dt*3;a.pos.x+=dx*k;a.pos.z+=dz*k;}}
+  flockStep(a,tx,tz,sp,dt);if(a.spd<.1&&!stay)a.rot+=angD(a.rot,h)*Math.min(1,dt*3);
+  const gy=flockY(a,Math.max(a.y,ty===null?goose.pos.y:a.y));
+  if(fly&&ty!==null)a.y=lerp(a.y,Math.max(gy,ty),Math.min(1,dt*2.5));else if(a.y>gy+.3){a.y=Math.max(gy,a.y-dt*5);fly=true;}else if(a.y<gy-.6){a.y=Math.min(gy,a.y+dt*6);fly=true;}else a.y=gy;
+  a.fly=fly;a.m.g.position.set(a.pos.x,a.y,a.pos.z);a.m.g.rotation.y=a.rot;a.m.g.visible=true;critterAnim(a.m,dt,fly?3:a.spd,{fly});a.m._t=G.t;});});
+/* recruiting */
+function flockNearWild(){if(DRV.car||G.dlg||G.prison||INSIDE||G.region)return null;let best=null,bd=2.3;for(const a of FLOCK.wild){if(a.gone)continue;const d=Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z);if(d<bd){bd=d;best=a;}}return best;}
+function flockJoin(a){const used=new Set(FLOCK.mem.map(m=>m.name));const nm=FLOCKNAMES.find(n=>!used.has(n))||('Goose '+(FLOCK.mem.length+1));
+ a.gone=true;FLOCK.wild.splice(FLOCK.wild.indexOf(a),1);Object.assign(a,{name:nm,mem:true,flee:0,wp:null});FLOCK.mem.push(a);SAVE.flock.names=FLOCK.mem.map(m=>m.name);persist();
+ if(FLOCK.mode==='home')FLOCK.mode='follow';flockHonk(a,.5);critterReact&&critterReact(a.m,'happy');
+ const n=FLOCK.mem.length;toast(`<em>${esc(nm)} joined the flock.</em>`+(n===1?'A flock of one. It follows you now. Stand in a crowd of geese and nobody can say which one you are. Press U for orders.':pick([`Flock: ${n}. ${esc(nm)} has not said why.`,`Flock: ${n}. ${esc(nm)} ate the bread and stayed. That’s the deal.`,`Flock: ${n}. ${esc(nm)} looks at you. You look at ${esc(nm)}. It’s settled.`,`Flock: ${n}. Nobody voted.`])));
+ // the gaggle refills overnight, more or less
+ setTimeout(()=>{if(FLOCK.wild.filter(w=>w.gag===a.gag).length<a.gag.n){const an=rand(0,6.28);FLOCK.wild.push(flockMake(a.gag.x+Math.cos(an)*a.gag.r,a.gag.z+Math.sin(an)*a.gag.r,{gag:a.gag}));}},240000);}
+function flockFeed(){const a=flockNearWild();if(!a)return false;
+ if(FLOCK.mem.length>=FLOCK.max){toast(`<em>The flock is full.</em>Twelve geese. The thirteenth looks at the bread, looks at the twelve, and stays where it is.`);return true;}
+ const food=goose.holding&&goose.holding.food?goose.holding:null;
+ showDlg('A goose · '+a.gag.name,pick(['It looks at you. It looks at your beak. It is looking for bread.','It hisses. It is not personal. It is a goose.','It has one eye on you and one on the bread you might have.','It honks once, flatly, like a question it already knows the answer to.']),[
+  ...(food?[[`Give it the ${esc(food.name||'food')}`,()=>{goose.holding=null;food.heldBy=null;food.gone=true;if(food.mesh)food.mesh.visible=false;if(food.g)food.g.visible=false;flockJoin(a);}]]:[]),
+  [`Give it some bread (5 bread)`,()=>{if(!spend(5))return;flockJoin(a);}],
+  ['Honk at it',()=>{doHonk(1);a.flee=1.2;flockHonk(a,.5);toast('<em>It honks back.</em>Louder. You’ve lost this one.');}],
+  ['Leave',()=>{}]]);return true;}
+{const _fi=friendInteract;friendInteract=function(){if(flockFeed())return;return _fi.apply(this,arguments);};}
+DET.prompt.push(()=>flockNearWild()?'<span class="kbd">T</span> Feed the goose (it joins your flock)':null);
+/* honk and the flock honks */
+{const _dh=doHonk;doHonk=function(p){const r=_dh.apply(this,arguments);if(!G.prison)FLOCK.mem.forEach((a,i)=>{if(!a.away&&Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z)<30)setTimeout(()=>flockHonk(a,.3),120+i*90+Math.random()*120);});
+ for(const a of FLOCK.wild)if(!a.gone&&Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z)<14)setTimeout(()=>flockHonk(a,.3),300+Math.random()*500);return r;};}
+/* orders (U) */
+function flockOrders(){if(!G.started||G.dlg||G.prison)return;const n=FLOCK.mem.length;
+ if(!n){toast('<em>No flock.</em>Wild geese live at the lake, the duck pond, the river bank below your nest and the mini golf. They work for bread.');return;}
+ const need=flockNeed(),cov=flockCover();
+ showDlg(`Your flock · ${n} ${n===1?'goose':'geese'}`,`${FLOCK.mem.map(a=>a.name).join(', ')}.<br><small>Cover: ${cov} close by, ${need} needed to hide you${need>3?' (you stand out: '+[Object.keys(SAVE.equip||{}).some(k=>EQ(k))?'what you’re wearing':'',goose.holding&&!goose.holding.food?'what you’re carrying':'',SAVE.feather!=='white'?'your feathers':''].filter(Boolean).join(', ')+')':''}.</small>`,[
+  ['Follow me',()=>{FLOCK.mode='follow';FLOCK.mem.forEach((a,i)=>setTimeout(()=>flockHonk(a,.25),i*80));}],
+  ['Wait here',()=>{FLOCK.mode='wait';toast('<em>The flock waits.</em>They stand exactly where they are. They are good at this.');}],
+  ['Go home to the nest',()=>{FLOCK.mode='home';FLOCK.mem.forEach(a=>a.hp=null);toast('<em>The flock goes home.</em>They walk. In a line. Across the road. Traffic stops.');}],
+  ['Let one go',()=>{const a=FLOCK.mem.pop();if(!a)return;SAVE.flock.names=FLOCK.mem.map(m=>m.name);persist();scene.remove(a.m.g);CRITS.delete(a.m);toast(`<em>${esc(a.name)} left.</em>No hard feelings. ${esc(a.name)} takes off and does not look back.`);}],
+  ['Leave',()=>{}]]);}
+KEYACT.push(['KeyU','Flock orders']);KEYDEF.KeyU='KeyU';try{const s=JSON.parse(localStorage.getItem('honk-keys')||'{}');KEYB.KeyU=s.KeyU||'KeyU';}catch(e){KEYB.KeyU='KeyU';}keyRev();KEYLBL[keyName('KeyU')]='KeyU';
+addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||!G.started)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;flockOrders();});
+/* HUD: flock size and cover */
+{const w=$('wallet');if(w){const el=document.createElement('div');el.id='flockn';el.style.cssText='font-size:12px;opacity:.85;margin-top:3px;display:none';w.after(el);}}
+DET.slow.push(()=>{const el=$('flockn');if(!el)return;const n=FLOCK.mem.length;el.style.display=n?'':'none';if(!n)return;const need=flockNeed(),cov=flockCover();
+ el.innerHTML=`Flock <b>${n}</b> <span style="opacity:.5">·</span> ${FLOCK.mode==='follow'?(FLOCK.hid?'<b style="color:#8fe07a">hidden in the flock</b>':`cover ${cov}/${need}`):FLOCK.mode==='wait'?'waiting':'at the nest'} <span class="kbd" style="font-size:10px">${esc(keyName(KEYB.KeyU))}</span>`;});
