@@ -8,7 +8,7 @@
 const RGDEF={
  east:{id:'east',name:'EAST HAVEN',sub:'A private community. Est. 1891. Rivals of Westhaven since 1892.',ox:2600,oz:HWY.z,b:{x0:-120,x1:120,z0:-100,z1:100},ent:-1,
   tips:['East Haven has a lake. It is four feet bigger than Lake Westhaven. They had it measured. Twice.','The Haven Cup sits on the country club terrace. East Haven has won it 41 years running.','Luxury cars in East Haven driveways. The chop shop back home pays more for those.','The gate guard waves everyone through. He has been asked to stop.','Haven Patrol is private security. They can’t arrest you. They can write you a very strongly worded letter.']},
- west:{id:'west',name:'CALDER CITY',sub:'Population 2.4 million. None of them have heard of Westhaven.',ox:-2600,oz:HWY.z,b:{x0:-120,x1:120,z0:-110,z1:110},ent:1,
+ west:{id:'west',name:'CALDER CITY',sub:'Population 2.4 million. None of them have heard of Westhaven.',ox:-2600,oz:HWY.z,b:{x0:-120,x1:120,z0:-110,z1:340},ent:1,
   tips:['Calder City traffic stops for nobody. Except a goose. Apparently.','Sal sells hot dogs on the plaza. He has opinions about bread.','Nobody in Calder City has heard of Westhaven. Some of them have heard of geese.','The subway has been closed since 2009. There is a sign.','Calder Tower is the tallest building in the state. The doorman will tell you.']}};
 const RGN={going:false,built:{},ppl:{east:[],west:[]},maps:{},last:null,mats:[],traf:[],cup:null};
 function rgOf(x){return x>2000?'east':x<-2000?'west':null;}
@@ -205,6 +205,19 @@ function rgBuildEast(){const D=RGDEF.east,bg=new THREE.Group();scene.add(bg);con
  for(const n of RGN.ppl.east){const C=CHAT[n.id];n.lines=n.lines||{};for(const k in C.lines)n.lines[k]=(n.lines[k]||[]).concat(C.lines[k]);if(!n.lines.first)n.lines.first=[C.first.split('|')[0]];}}
 
 /* ---------- Calder City ---------- */
+/* ---------- an airliner: nose to +z, wheels at y 0 ---------- */
+const AIRLIV=[[0x1a3a7a,0xc0392b,'CALDER AIR'],[0x0a7a7a,0xf2c230,'PELICAN PACIFIC'],[0xe8731a,0x1a1a1a,'BUDGETWING'],[0x1a3a7a,0xc0392b,'CALDER AIR']];
+function airliner(li){const [a,b]=AIRLIV[li%AIRLIV.length],g=new THREE.Group(),W=M(0xf4f4f2,{roughness:.4}),A=M(a,{roughness:.45}),B=M(b),dk=M(0x1a2430,{roughness:.2}),gr=M(0x8a8e94,{metalness:.6,roughness:.35}),y=3.3;
+ const f=cyl(1.9,1.9,26,W,0,y,0,g,18);f.rotation.x=Math.PI/2;const n=sp0(1.9,W,0,y,13,g);n.scale.set(1,1,1.7);
+ const t=cyl(.5,1.9,8,W,0,y+.55,-17,g,18);t.rotation.x=-Math.PI/2;t.scale.set(1,1,1);
+ for(const s of [-1,1]){box(.05,.32,24,dk,s*1.88,y+.55,0,g);box(.05,.5,26,A,s*1.85,y-.5,0,g);
+  const w=box(13,.32,4.2,W,s*7.6,y-1,.5,g);w.rotation.y=s*.32;w.rotation.z=s*-.06;const e=cyl(.85,.85,3.2,gr,s*5.6,y-2,2.2,g,14);e.rotation.x=Math.PI/2;cyl(.6,.6,.1,dk,s*5.6,y-2,3.82,g,14).rotation.x=Math.PI/2;
+  const h=box(4.6,.22,2,W,s*2.6,y+.9,-18.6,g);h.rotation.y=s*.3;cyl(.12,.12,y-1.2,gr,s*2.4,(y-1.2)/2,-.5,g,6);cyl(.55,.55,.5,dk,s*2.4,.55,-.5,g,12).rotation.z=Math.PI/2;}
+ const fin=box(.3,5.6,4.4,A,0,y+4,-17.8,g);fin.rotation.x=-.42;box(.32,1,3,B,0,y+5.2,-18.6,g).rotation.x=-.42;
+ box(2.2,.5,1.2,dk,0,y+.9,14.6,g).rotation.x=.5;cyl(.1,.1,y-1.4,gr,0,(y-1.4)/2,10,g,6);cyl(.45,.45,.4,dk,0,.45,10,g,10).rotation.z=Math.PI/2;
+ const nav=[sp0(.18,M(0xff2020,{emi:0xff2020,emissiveIntensity:2}),-13.4,y-.8,-1.8,g),sp0(.18,M(0x20ff40,{emi:0x20ff40,emissiveIntensity:2}),13.4,y-.8,-1.8,g)];g.userData.nav=nav;
+ return g;}
+function sp0(r,m,x,y,z,p){return mesh(new THREE.SphereGeometry(r,14,10),m,x,y,z,p);}
 function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);const K=rgKit(D,bg),{X,Z,pl,disc,bx,cy,sp,col:cl,mr,me,ml,grp,sign,post}=K;
  const conc=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xc8c4bc),roughness:.95}),walk=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0xd8d4cc),roughness:.9}),black=M(0x1a1a1a,{roughness:.5}),white=M(0xf2f2ee),yel=M(0xe8c040),glass=M(0x2a3a44,{roughness:.15,metalness:.4});
  {const g=new THREE.PlaneGeometry(560,560);scaleUV(g,140,140);const m=mesh(g,conc,X(0),0,Z(0),bg,false);m.rotation.x=-Math.PI/2;}
@@ -387,6 +400,55 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
  // the way in: the expressway becomes Broad Street. A sign, and Calder’s idea of a welcome.
  post(150,-8.5,-Math.PI/2,'WELCOME TO CALDER CITY · KEEP MOVING',4,'#2a3440','#fff');post(140,8.5,-Math.PI/2,'NO HONKING · $350 FINE',2.8,'#fff','#c0392b');
  ml(160,-12,'EXPRESSWAY','#ddd');ml(0,-3,'BROAD ST','#ddd');
+ // —— Calder International Airport: south of the city, down Plaza Avenue ——
+ {const grass=new THREE.MeshStandardMaterial({map:TX.grass,color:col(0xb8c890),roughness:.95}),tarmac=new THREE.MeshStandardMaterial({map:TX.concrete,color:col(0x9a9890),roughness:.9}),RZ=300,RX0=-112,RX1=112;
+  pl(-300,300,108.5,420,.012,grass,8);mr(-125,110,125,340,'#7f9a5c');
+  // the road out of town, the drop-off loop, the car park
+  pl(-6,6,110,166,.02,asph,8);pl(-72,72,156,166,.021,asph,8);pl(-72,72,166,170,.03,walk,3);mr(-6,110,6,166,'#4a4c50');mr(-72,156,72,166,'#4a4c50');
+  for(let z=113;z<156;z+=6)pl(-.06,.06,z,z+3,.026,yel);
+  pl(74,122,114,166,.021,asph,8);mr(74,114,122,166,'#55575c');ml(98,140,'PARKING','#ddd');for(let x=76;x<122;x+=3.2)for(const z of [118,130,142,154])pl(x-.06,x+.06,z,z+5,.026,white);
+  {const PC=[0x7b1e1e,0x8d99a6,0x1a1a1a,0xe3e3df,0x2a4a8a,0xf2c230,0x23402e,0x8d99a6];let n=0;for(const z of [120.5,132.5,144.5,156.5])for(let k=0;k<4;k++){if((n*5)%3===0){n++;continue;}const c=makeCar(n%3?'sedan':'suv',PC[n%PC.length]);c.g.position.set(X(77.6+k*3.2*(1+n%3)),0,Z(z));c.g.rotation.y=z%24<12?0:Math.PI;bg.add(c.g);cl(76+k*3.2*(1+n%3),79.2+k*3.2*(1+n%3),z-2.3,z+2.3,1.5);n++;}}
+  post(9,116,0,'CALDER INTERNATIONAL ✈ AIRPORT',3.6,'#1a4a8a','#fff');
+  // the terminal: a long glass box, a roof that sticks out, a canopy over the kerb
+  {const x0=-66,x1=58,z0=176,z1=200,cx=(x0+x1)/2,cz=(z0+z1)/2;fb(x1-x0,13,z1-z0,'glass',1,cx,0,cz);bx(x1-x0+8,1,z1-z0+10,cream,cx,13.5,cz);bx(x1-x0+8.4,.4,z1-z0+10.4,silver,cx,13.1,cz);
+   {const v=new THREE.CylinderGeometry(24,24,x1-x0+6,28,1,true,-.62,1.24);v.rotateX(-Math.PI/2);v.rotateY(Math.PI/2);mesh(v,M(0xf4f0e6,{side:THREE.DoubleSide}),X(cx),14-24*Math.cos(.62),Z(cz),bg);}
+   bx(x1-x0,.4,7,cream,cx,6,z0-3.5);for(let x=x0+4;x<x1;x+=12)cy(.25,.25,6,silver,x,3,z0-6.6,8);
+   const s=grp(cx,z0-.08,Math.PI);sign(s,'CALDER INTERNATIONAL',22,2.2,'#1a4a8a','#fff',10.2,'900 120px Inter, Arial',.3);
+   const d=grp(cx,z0-.04,Math.PI);box(5,3.2,.1,glass,0,1.6,0,d);sign(d,'DEPARTURES · ALL GEESE MUST BE TICKETED',5,.45,'#1a1a1a','#f2c230',3.6,'bold 54px Inter, Arial',.06);
+   cl(x0,x1,z0,z1,13);mr(x0,z0,x1,z1,'#c8d4e0');ml(cx,cz,'TERMINAL','#1a2a3a');
+   // the ticket counter, outside, because the doors don’t open for geese
+   {const g=grp(0,173.2);box(6,1.1,.9,M(0x1a4a8a),0,.55,0,g);box(6.2,.08,1.1,silver,0,1.14,0,g);sign(g,'CALDER AIR · TICKETS',4,.5,'#c0392b','#fff',2.6,'bold 70px Inter, Arial',-.2);
+    cy(.06,.06,2,silver,X(-2.8),1.9,Z(173.4),6);cy(.06,.06,2,silver,X(2.8),1.9,Z(173.4),6);cl(-3,3,172.7,173.7,1.2);}
+   // jet bridges out to the gates
+   for(const gx of [-40,-6,28])bx(3,3,12,M(0xb8bcc0,{metalness:.5,roughness:.4}),gx-4,4.5,z1+6);}
+  // the apron, the taxiway, the runway
+  pl(-90,90,200,250,.02,tarmac,6);mr(-90,200,90,250,'#a8a49c');pl(-118,118,258,266,.021,asph,8);mr(-118,258,118,266,'#4a4c50');
+  for(const x of [-100,0,100])pl(x-5,x+5,250,RZ-12,.021,asph,8),mr(x-5,250,x+5,RZ-12,'#4a4c50');
+  for(let x=-116;x<116;x+=4)pl(x,x+2,261.9,262.1,.027,yel);
+  pl(-118,118,RZ-12,RZ+12,.022,asph,8);mr(-118,RZ-12,118,RZ+12,'#3a3c40');ml(0,RZ+16,'RUNWAY 9/27','#fff');
+  for(let x=-96;x<96;x+=10)pl(x,x+5,RZ-.25,RZ+.25,.028,white);
+  for(const s of [-1,1]){pl(-118,118,RZ+s*11.2-.15,RZ+s*11.2+.15,.028,white);for(let k=-4;k<=4;k++)if(k)pl(s*107-3,s*107+3,RZ+k*2.1-.45,RZ+k*2.1+.45,.028,white);
+   const t=ctex(256,128,(c,w,h)=>{c.fillStyle='rgba(0,0,0,0)';c.clearRect(0,0,w,h);c.fillStyle='#fff';c.font='900 110px Inter, Arial';c.textAlign='center';c.fillText(s<0?'09':'27',w/2,104);},false);
+   const m=pl(s*98-5,s*98+5,RZ-5,RZ+5,.029,new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.8}));m.rotation.z=s<0?-Math.PI/2:Math.PI/2;
+   for(let x=-116;x<=116;x+=16)sp(.18,M(0xfff0c0,{emi:0xffe0a0,emissiveIntensity:1.2}),x,.2,RZ+s*12.6);}
+  for(let k=-5;k<=5;k++){sp(.2,M(0x40ff60,{emi:0x30ff50,emissiveIntensity:1.5}),-117.5,.2,RZ+k*2.2);sp(.2,M(0xff3020,{emi:0xff3020,emissiveIntensity:1.5}),117.5,.2,RZ+k*2.2);}
+  // the tower
+  {const x=92,z=222;cy(2.2,2.8,30,cream,x,15,z,16);cy(4.4,3.2,1.4,cream,x,30.7,z,16);const gm=new THREE.MeshStandardMaterial({color:col(0x6a9ab8),roughness:.1,metalness:.4,emissive:col(0x9ad0ff),emissiveIntensity:0});RGN.mats.push(gm);
+   cy(4.6,4.2,4,gm,x,33.4,z,16);cy(5,5,.6,darkM,x,35.7,z,16);cy(.06,.15,6,silver,x,39,z,6);sp(.25,M(0xff2a1a,{emi:0xff2a1a,emissiveIntensity:2}),x,42.1,z);cl(x-2.8,x+2.8,z-2.8,z+2.8,36);mr(x-3,z-3,x+3,z+3,'#e8e4dc');ml(x,z-6,'TOWER','#222');}
+  // the hangar, a Quonset hut for planes
+  {const x0=-118,x1=-82,cz=226,r=15,g=new THREE.CylinderGeometry(r,r,x1-x0,20,1,true,-Math.PI/2,Math.PI);g.rotateX(-Math.PI/2);g.rotateY(Math.PI/2);
+   mesh(g,M(0xa8acb0,{metalness:.6,roughness:.45,side:THREE.DoubleSide}),X((x0+x1)/2),0,Z(cz),bg);const bk=new THREE.CircleGeometry(r,20,0,Math.PI);const b=mesh(bk,M(0x8a8e92,{side:THREE.DoubleSide}),X(x0),0,Z(cz),bg);b.rotation.y=Math.PI/2;
+   pl(x0,x1,cz-r,cz+r,.022,M(0x3a3a3a),4);cl(x0,x1,cz-r-.3,cz-r+.6,8);cl(x0,x1,cz+r-.6,cz+r+.3,8);cl(x0-.3,x0+.6,cz-r,cz+r,12);
+   const s=grp(x1+.05,cz,Math.PI/2);sign(s,'HANGAR 2 · HANGAR 1 IS A PARKING LOT NOW',14,1.2,'#1a1a1a','#f2c230',r-2.2,'bold 60px Inter, Arial',.02);
+   mr(x0,cz-r,x1,cz+r,'#a8acb0');ml((x0+x1)/2,cz,'HANGAR','#222');}
+  // a windsock
+  {const x=104,z=RZ-20;cy(.08,.1,7,M(0xdddddd),x,3.5,z,6);const s=new THREE.CylinderGeometry(.35,.6,2.6,10,1,true);s.rotateZ(Math.PI/2);mesh(s,M(0xff7a1a,{side:THREE.DoubleSide}),X(x+1.4),6.7,Z(z),bg);}
+  // the planes at the gates, nose in
+  [[-40,0],[-6,1],[28,2]].forEach(([gx,li])=>{const g=airliner(li);g.position.set(X(gx),0,Z(228));g.rotation.y=Math.PI;bg.add(g);cl(gx-1.9,gx+1.9,213,243,5);cl(gx-13,gx+13,226,231,2.2);mr(gx-2,213,gx+2,243,'#f4f4f4');mr(gx-13,227,gx+13,231,'#f4f4f4');
+   for(let k=0;k<3;k++){box(1.4,.8,2,M(0x5a6a7a),X(gx+5),.6,Z(214+k*2.4),bg);}});
+  ml(-6,208,'GATES 1–3','#222');
+  // the one that flies
+  {const g=airliner(3);scene.add(g);g.rotation.order='YXZ';RGN.air={g,st:'hold',t:6,x:RX0+4,y:0,v:0,h:1,RZ,RX0,RX1,turn:0};g.position.set(X(RGN.air.x),0,Z(RZ));g.rotation.y=Math.PI/2;}}
  // streetlights (cobra-head) along Broad Street
  for(let x=-110;x<=110;x+=22)for(const s of [-1,1]){cy(.1,.14,7,M(0x6a6e74,{metalness:.5}),x,3.5,s*10.5,8);const a=bx(.2,.2,2.4,M(0x6a6e74,{metalness:.5}),x,7,s*9.4);bx(.5,.18,.8,M(0xfff0c0,{emi:0xffe0a0,emissiveIntensity:.6}),x,6.85,s*8.4);}
  mergeStatic(bg);
@@ -405,8 +467,17 @@ function rgBuildWest(){const D=RGDEF.west,bg=new THREE.Group();scene.add(bg);con
   ['cc_kenzie','Kenzie',{skin:0xf2d0b5,shirt:0xf0a0c8,pants:0xe8e8e8,hair:0xf2e0b0,hairStyle:'long',sunglasses:true},[[S[1]+14,S[2]-14,8],[S[1]+28,S[2]-12,8],[S[2]-14,S[2]-30,8]]],
   ['cc_ruth','Ruth',{skin:0xe8c4a8,shirt:0x8a6a9a,pants:0x4a4a4a,hair:0xd8d8d8,bun:true,glasses:0x444444},[[S[1]+10+12.5,S[1]+10+12.5-8,1e9,0,'sit',.5]]],
   ['cc_mime','A mime',{skin:0xf8f8f8,shirt:0xf8f8f8,pants:0x1a1a1a,hair:0x1a1a1a,cap:0x1a1a1a},[[S[2]-12,S[1]+12,1e9]]]];
+ P.push(['cc_brenda','Brenda',{skin:0xe8c0a0,shirt:0xf4f4f0,pants:0x1a3a7a,hair:0x8a5a2a,bun:true,jacket:0x1a3a7a,tie:0xc0392b},[[0,174.4,1e9,Math.PI]]],
+  ['cc_pruitt','Officer Pruitt',{skin:0x8a6040,shirt:0x9ab8d8,pants:0x1a2a4a,hair:0x1a1a1a,cap:0x1a2a4a},[[9,170.5,1e9,Math.PI]]],
+  ['cc_doug','Doug',{skin:0xf0c8a8,shirt:0xe8d870,pants:0xc8b890,hair:0x9a7a5a,cap:0x2a6a3a,sunglasses:true},[[-34,168.6,6],[-12,168.6,9],[-26,168.6,4]]]);
  for(const [id,name,look,r] of P){const seat=r[0][4]==='sit';addNPC(id,name,'neighbor',look,r,{speed:id==='cc_preston'?1.9:1.2,run:3.8,tol:7,h2:1.85,sit:seat,sitRot:seat?r[0][3]:0});const n=NPCS[NPCS.length-1];n.extra=true;n.rgn='west';n.h.g.position.copy(n.pos);RGN.ppl.west.push(n);}
  Object.assign(CHAT,{
+  cc_brenda:{t:'Brenda · Calder Air',first:`Next.|*She looks over the counter. Then down.*|Tickets are at the counter. You’re at the counter. Go ahead.`,
+   amb:[`Nineteen years. One goose before you. He wanted Toledo.`,`We don’t fly to Westhaven. Nobody flies to Westhaven.`],lines:{near:[`Next.`,`Boarding passes out, please.`]}},
+  cc_pruitt:{t:'Officer Pruitt · Airport Security',first:`Sir. Ma’am. Bird.|*He looks at a laminated card.*|There’s nothing on here about geese. There’s a section on liquids.|Are you a liquid?|*You honk.*|I’ll allow it.`,
+   amb:[`I’ve confiscated eleven thousand water bottles. I have never confiscated a goose. Don’t make me start.`,`Shoes off. You don’t have shoes. Feet off. No. Forget it.`,`The body scanner can’t see you. That’s a you problem or a scanner problem. I’m writing it down.`],lines:{near:[`Keep the line moving.`,`No honking in the screening area.`]}},
+  cc_doug:{t:'Doug · Delayed',first:`Four hours. They said four hours.|*He shows you his phone. It says DELAYED.*|I was supposed to be in East Haven for a regatta. I don’t know what a regatta is. My boss said go.|You want a pretzel? I bought nine.`,
+   amb:[`Gate 2. No, gate 3. No. They moved it again.`,`I have been to this airport more than my own house this year.`,`The man at the counter told me to “sit tight.” I have been sitting tight since Tuesday.`],lines:{near:[`Is that my flight? That’s not my flight.`,`Four hours.`]}},
   cc_sal:{t:'Sal · Sal’s Dogs',first:`Dog? Four bucks.|*You honk.*|No bread. I don’t do bread. A hot dog bun is not bread. It’s a bun. Big difference. Legally.|You want one or not.`,
    amb:[`Thirty-one years on this corner. I seen everything. I seen a goose before. It was you? No. It was bigger.`,`Westhaven? Is that the one with the lake? Everybody’s got a lake.`,`The mime owes me eleven dollars. He says nothing about it. Obviously.`],lines:{near:[`Dogs! Four bucks!`,`Hey, no feathers in the relish.`]}},
   cc_preston:{t:'Preston',first:`—no, SELL. Sell it. I don’t care what it is.|*He looks at you.*|I’m going to have to call you back. There’s a goose.|*He doesn’t call them back.*`,
@@ -471,6 +542,35 @@ DET.tick.push(dt=>{const R=G.region;if(R!==RGN.last){for(const k in RGN.ppl)for(
 /* the L: rolls to a stop, waits, rolls on. Back and forth all day. */
 DET.tick.push(dt=>{const T=RGN.L;if(!T||G.region!=='west')return;if(T.wait>0){T.wait-=dt;return;}const d=T.stops[T.si]-T.z,v=Math.min(15,Math.sqrt(2*2.5*Math.abs(d))+.4);
  T.z+=Math.sign(d)*Math.min(Math.abs(d),v*dt);if(Math.abs(d)<.05){T.wait=T.stops[T.si]===22?7:3;T.si=(T.si+1)%T.stops.length;}T.g.position.z=RGDEF.west.oz+T.z;});
+/* the plane that flies: holds, rolls, climbs out, comes back, lands, turns round, taxis back to the end. It won't take off or land over a goose. */
+function airGooseOn(A){const D=RGDEF.west,p=DRV.car?DRV.car.pos:goose.pos,lx=p.x-D.ox,lz=p.z-D.oz;return Math.abs(lz-A.RZ)<13&&lx>A.RX0-8&&lx<A.RX1+8?lx:null;}
+DET.tick.push(dt=>{const A=RGN.air;if(!A||G.region!=='west')return;const gx=airGooseOn(A);A.t-=dt;let pitch=0;
+ const turn=next=>{A.st='turn';A.turn=0;A.yaw0=A.yaw;A.next=next;A.v=0;};
+ switch(A.st){
+  case 'hold':A.v=0;if(A.t<=0){if(gx!==null){if(!A.said){A.said=1;toast('<em>Tower</em>“Calder 7, hold position. There is a goose on the runway.”');}A.t=3;}else{A.said=0;A.st='roll';sNoise(A.g.position,{len:5,type:'lowpass',f:220,vol:.3});}}break;
+  case 'roll':if(gx!==null&&gx>A.x&&gx-A.x<150&&A.v<34){A.st='abort';toast('<em>Tower</em>“Calder 7, abort takeoff. Goose on the runway. Again.”');break;}A.v=Math.min(62,A.v+7*dt);A.x+=A.v*dt;if(A.x>20&&A.v>32)A.st='climb';break;
+  case 'abort':A.v=Math.max(0,A.v-18*dt);A.x+=A.v*dt;if(A.v<=0)turn('back');break;
+  case 'climb':A.v=Math.min(75,A.v+5*dt);A.x+=A.v*dt;A.y+=A.v*.24*dt;pitch=.2;if(A.x>900){A.st='away';A.t=16;A.g.visible=false;}break;
+  case 'away':if(A.t<=0){A.st='final';A.x=-900;A.y=120;A.v=58;A.yaw=Math.PI/2;A.g.visible=true;}break;
+  case 'final':{if(gx!==null&&A.x<-160){A.st='climb';A.y=Math.max(A.y,40);toast('<em>Tower</em>“Calder 12, go around. Goose on the runway.” The plane goes around. The goose does not.');break;}
+   const td=A.RX0+30;A.x+=A.v*dt;A.y=Math.max(0,120*(td-A.x)/(td+900));pitch=-.05;if(A.x>=td){A.y=0;A.st='rollout';sNoise(A.g.position,{len:1.2,type:'bandpass',f:400,vol:.2});}break;}
+  case 'rollout':{const stop=A.RX1-14;A.v=Math.max(7,A.v-(A.v*A.v)/(2*Math.max(4,stop-A.x))*dt);A.x+=A.v*dt;if(A.x>=stop)turn('back');break;}
+  case 'turn':{A.turn=Math.min(1,A.turn+dt/4);A.yaw=A.yaw0+Math.PI*A.turn;if(A.turn>=1){A.yaw%=Math.PI*2;A.st=A.next;if(A.st==='hold')A.t=8;}break;}
+  case 'back':if(gx!==null&&A.x-gx>0&&A.x-gx<30)break;A.x-=8*dt;if(A.x<=A.RX0+4){A.x=A.RX0+4;turn('hold');}break;}
+ const D=RGDEF.west;A.g.position.set(D.ox+A.x,A.y,D.oz+A.RZ);A.g.rotation.set(-pitch,A.yaw,0);const on=Math.sin(G.t*6)>0;for(const n of A.g.userData.nav)n.visible=on;});
+/* the ticket counter */
+function airNear(){if(G.region!=='west'||DRV.car||G.dlg)return false;const D=RGDEF.west,lx=goose.pos.x-D.ox,lz=goose.pos.z-D.oz;return Math.abs(lx)<3.6&&lz>168&&lz<172.8;}
+function airFly(){if(RGN.going)return;RGN.going=true;G.cut=Math.max(G.cut,1.2);showLoader('FLIGHT 7 · CALDER → EAST HAVEN','Pretzels were served. You ate the bag.',()=>{try{rgBuild('east');rgMove('east',false);}finally{RGN.going=false;}});
+ $('ltip').textContent=pick(['You had the window seat. You were the window seat.','The man in 14C asked to be moved. He was moved.','Flight time: eleven minutes. Delay: four hours.','The safety card has a picture of a goose on it. It is not a good picture.']);}
+function airTalk(){if(!airNear())return false;
+ showDlg('Brenda · Calder Air',pick(['Where to? Don’t say Westhaven.','ID? No? Feathers. Sure. Fine.','I’ve been at this counter nineteen years. You’re the second goose.','Window or aisle. You’re getting the middle.']),[
+  [`Flight 7 to East Haven ($${priceOf(180)})`,()=>{if(!spendCash(180)){toast('<em>Brenda</em>“That’s not enough. That’s not even a checked bag.”');return;}toast('<em>Boarding pass issued.</em>Seat 14B. The middle seat. You are a goose. It’s fine.');airFly();}],
+  ['Flight 12 to Westhaven',()=>toast('<em>Cancelled.</em>Westhaven doesn’t have an airport. It has a field, a windsock and a man named Gus.')],
+  [`Airport shuttle to the Westhaven exit ($${priceOf(15)})`,()=>{if(!spendCash(15)){toast('<em>Brenda</em>“Fifteen dollars. The shuttle does not take bread.”');return;}rgGo('west',true);}],
+  ['Ask about the goose policy',()=>toast('<em>Brenda</em>“Birds fly free. Under their own power. Outside the aircraft. That’s the policy.”')],
+  ['Leave',()=>{}]]);return true;}
+{const _fi=friendInteract;friendInteract=function(){if(airTalk())return;return _fi.apply(this,arguments);};}
+DET.prompt.push(()=>airNear()?'<span class="kbd">T</span> Buy a plane ticket from Brenda':null);
 /* bounds: each place keeps you inside its edge, except down the road you came in on */
 {const _c=collide;collide=function(p,r,y,car){_c.apply(this,arguments);const id=rgOf(p.x);if(!id)return;const D=RGDEF[id],B=D.b,lx=p.x-D.ox,lz=p.z-D.oz;
   const out=id==='east'?lx<B.x0+1:lx>B.x1-1;if(out&&Math.abs(lz)<6.5){p.z=clamp(p.z,D.oz-6,D.oz+6);p.x=clamp(p.x,D.ox-190,D.ox+190);return;}
@@ -492,6 +592,7 @@ function rgMap(full){const R=G.region,MP=RGN.maps[R],D=RGDEF[R];if(!MP)return;le
  for(const [x,z,rx,rz,cl] of MP.o){const [a,b]=P(x,z);mg.fillStyle=cl;mg.beginPath();mg.ellipse(a,b,rx*k,rz*k,0,0,7);mg.fill();}
  const cnt={people:0,cars:0,places:MP.t.length};
  if(R==='west'&&show('cars'))for(const t of RGN.traf){const [a,b]=P(t.g.position.x-D.ox,t.g.position.z-D.oz),r=full?Math.max(2,k*1.2):2;mg.fillStyle='#f2c230';mg.fillRect(a-r,b-r,r*2,r*2);cnt.cars++;}
+ if(R==='west'&&RGN.air&&RGN.air.g.visible&&show('cars')){const A=RGN.air,[a,b]=P(A.x,A.RZ),sc=full?Math.max(1,k*.9):1;mg.save();mg.translate(a,b);mg.rotate(Math.atan2(Math.cos(A.yaw),Math.sin(A.yaw)));mg.scale(sc,sc);mg.fillStyle='#fff';mg.strokeStyle='#111';mg.lineWidth=1/sc;mg.beginPath();mg.moveTo(9,0);mg.lineTo(-7,-1.5);mg.lineTo(-7,1.5);mg.closePath();mg.moveTo(2,-1);mg.lineTo(-2,-9);mg.lineTo(-4,-9);mg.lineTo(-3,0);mg.lineTo(-4,9);mg.lineTo(-2,9);mg.lineTo(2,1);mg.closePath();mg.fill();mg.stroke();mg.restore();}
  if(R==='west'&&RGN.L&&show('cars')){const [a,b]=P(45,RGN.L.z),hw=1.6*k,hl=25*k;mg.fillStyle='#c8ccd2';mg.fillRect(a-hw,b-hl,hw*2,hl*2);mg.fillStyle='#c0392b';mg.fillRect(a-hw,b-hl,hw*.5,hl*2);}
  if(show('places')){const fs=full?Math.round(clamp(k*3.2,11,22)):11;mg.font=`800 ${fs}px Inter, Arial`;mg.textAlign='center';for(const [x,z,t,cl] of MP.t){const [a,b]=P(x,z);mg.fillStyle='rgba(0,0,0,.45)';mg.fillText(t,a+1,b+1);mg.fillStyle=cl;mg.fillText(t,a,b);}}
  if(show('people'))for(const n of RGN.ppl[R]){const [a,b]=P(n.pos.x-D.ox,n.pos.z-D.oz);mg.fillStyle='#fff';mg.strokeStyle='#111';mg.lineWidth=1.5;mg.beginPath();mg.arc(a,b,full?4.5:3.4,0,7);mg.fill();if(full)mg.stroke();cnt.people++;}
