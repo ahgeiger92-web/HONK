@@ -758,6 +758,19 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
     if(last&&Math.hypot(x-last.x,z-last.z)<62){for(let w=0;w<3;w++){const A=last.tips[w],B=tips[w],sag=.55;let pv=A;for(let i=1;i<=3;i++){const f=i/3,P=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f-sag*4*f*(1-f),A[2]+(B[2]-A[2])*f];seg(pv,P);pv=P;}}}
     last={x,z,tips};}}}
 }
+/* a residential front door on a south face (z = the wall): steps, a panelled double door (or a glass lobby door),
+   a canopy on posts, sconces, a brass number plate and a path out to zTo. Visual only; the interior's door does the rest. */
+function aptDoor(bg,x,z,zTo,o={}){PLX.push([x-2.6,x+2.6,z-.5,Math.max(zTo,z+3)]);// no bushes, tufts or flowers on the steps
+ const g=new THREE.Group();g.position.set(x,0,z);bg.add(g);const tr=M(o.trim||0xf1ece0),brass=M(0xc9a24c,{metalness:.8,roughness:.3}),dk=M(0x2a2c30,{metalness:.5,roughness:.45});
+ box(3.2,.14,1.3,M(0xbfb8aa,{roughness:.95}),0,.07,.65,g);box(2.6,.14,.75,M(0xc9c2b4,{roughness:.95}),0,.21,.4,g);
+ if(o.glass){box(3.4,3.3,.16,dk,0,1.65+.14,.1,g);for(const s of [-1,1]){box(1.4,2.7,.05,sharedWin,s*.78,1.5,.2,g,false);box(.06,2.5,.08,brass,s*.16,1.4,.25,g,false);}box(3.2,.5,.05,sharedWin,0,3.15,.2,g,false);}
+ else{box(2.3,3.25,.14,tr,0,1.76,.08,g);const dm=M(o.door||0x24443a,{roughness:.55});for(const s of [-1,1]){box(.84,2.45,.08,dm,s*.43,1.5,.18,g);box(.6,.9,.03,M(o.door||0x24443a,{roughness:.4}),s*.43,1.0,.235,g,false);box(.6,.75,.03,sharedWin,s*.43,2.05,.235,g,false);sph(.045,brass,s*.1,1.35,.26,g,8,6);}
+  box(1.8,.45,.04,sharedWin,0,3.0,.18,g,false);box(.34,.16,.03,brass,0,3.0,.21,g,false);}
+ // canopy on two posts
+ const cv=M(o.awn||0x1f3a5f,{roughness:.85});box(3.6,.16,2.2,cv,0,3.55,1.1,g);box(3.7,.28,.05,cv,0,3.42,2.2,g);for(const s of [-1,1]){cyl(.05,.05,3.4,brass,s*1.7,1.72,2.1,g,8);box(.05,.28,2.2,cv,s*1.85,3.42,1.1,g);}
+ for(const s of [-1,1]){box(.16,.3,.12,dk,s*(o.glass?1.95:1.4),2.3,.18,g);const l=sph(.09,M(0xfff1c4,{emi:0xffd98a,emissiveIntensity:.9}),s*(o.glass?1.95:1.4),2.3,.28,g,8,6);l.castShadow=false;}
+ box(1.4,.02,.7,M(0x5a4030,{roughness:1}),0,.29,.55,g,false);
+ if(zTo>z+1.3)strip(x-1.1,x+1.1,z+1.3,zTo,.016,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);}
 // ---- downtown ----
 {const bg=dist2('downtown');
  bldg(bg,41,51,-43,-31,6,0xd8c3a5,{sign:"SUNNY'S DINER",signBg:'#c0392b',awning:0xc0392b});
@@ -767,6 +780,7 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  strip(40,86,-66,-48,.013,asph,8);
  bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER'});
  bldg(bg,68,86,-112,-94,15,0xa2876c,{windows:true,sign:'HARBOR APARTMENTS',signY:4.5,label:'APTS'});
+ aptDoor(bg,82.4,-94,-88,{door:0x24443a,awn:0x1f3a5f});aptDoor(bg,58.4,-90,-88,{glass:true,awn:0x2a2c30,trim:0x6d6a64});
  strip(44,86,-88,-76,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);
  bldg(bg,96,118,-52,-37,7,0x3a4a66,{map:TX.concrete,sign:'WESTHAVEN POLICE',signBg:'#1d2b4a',label:'POLICE'});
  bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signY:6.15,signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT'});
