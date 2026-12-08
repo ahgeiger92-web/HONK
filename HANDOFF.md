@@ -550,3 +550,11 @@ The heist storyline: eight specialist geese, each a different breed with its own
 - Each is a normal quest giver (`wildActor` + `WILDID`, `MEET` intro, one audition pushed into `QUESTS`/`QBY`). The quest's `done` calls `crewJoin(id)`: `SAVE.crew[id]=1`, they move to a ring round the nest.
 - New audition types checked in a `DET.slow`: `perch` (goose y ≥ p.y), `vault` (`VAULT.open`), `disguise` (2+ worn items within 4.5 m of Officer Dan, standing still, p.t seconds), `cams` (CAMS broken since accepting).
 - `crewRoster()` (also in the U menu). Next: the Swan, his place in East Haven, casing it, the plan at the nest, and the heist itself, with a job for each specialist.
+
+## Build mode (isometric) — `29zh-build-iso.js`
+B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js` FB*, `29b-decor.js`, `29z3-home-style.js`, `29zd-home-furn.js`).
+- Camera: `camUpdate` wrapper, fov 20 at a fixed iso elevation, yaw `BMI.yaw` (R or ⟲⟳ turn 90°), wheel zooms. `bmFrame()` centres on the room or the yard. Fog is pushed out each frame (never null it).
+- The goose (`GZ.g`) is hidden; HUD panels (`menace`, `obj`, `feed`, `prompt`) are hidden. In a home, walls are clipped above 1.15 m (`renderer.localClippingEnabled`).
+- Mouse: `fbClick` is replaced. Left-click selects and drags (0.25 m snap); right-click turns; click a wall (`bmWallHit`) to open the walls/floor panel (`hsUI`).
+- Colour: `furnTint(id,hex)`; stored as `SAVE.flay[id].c`, reapplied in `furnApply`. `BMCOL` palette, null = original.
+- Shop: `#bmshop` cards with thumbnails rendered once by an offscreen renderer (`bmThumbs`). Click a card, then the ground (`bmPlaceAt`); bread is refunded if the spot is invalid. `decorShop()` now opens this.
