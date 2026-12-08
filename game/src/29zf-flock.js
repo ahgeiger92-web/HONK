@@ -9,8 +9,8 @@
    food, feathers that aren't white) needs more geese for the same cover. The cover count is on the HUD.
    SAVE.flock.names keeps who joined; they come back near the nest when the game loads.
    ===================================================================== */
-SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:.95,name:'goose'};
-const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Lorraine','Mitch'];
+SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:1.25,name:'goose'};
+const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Bea','Mitch'];
 const GAGGLES=[{name:'the lake',x:-100,z:-144,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-77,z:-82,n:3,r:6}];
 const FLOCK={wild:[],mem:[],mode:'follow',hid:false,hidT:0,said:0,max:12};
 if(!SAVE.flock)SAVE.flock={names:[]};
@@ -90,12 +90,13 @@ DET.prompt.push(()=>flockNearWild()?'<span class="kbd">T</span> Feed the goose (
  for(const a of FLOCK.wild)if(!a.gone&&Math.hypot(a.pos.x-goose.pos.x,a.pos.z-goose.pos.z)<14)setTimeout(()=>flockHonk(a,.3),300+Math.random()*500);return r;};}
 /* orders (U) */
 function flockOrders(){if(!G.started||G.dlg||G.prison)return;const n=FLOCK.mem.length;
- if(!n){toast('<em>No flock.</em>Wild geese live at the lake, the duck pond, the river bank below your nest and the mini golf. They work for bread.');return;}
+ if(!n){if(typeof crewCount==='function'&&crewCount()){crewRoster();return;}toast('<em>No flock.</em>Wild geese live at the lake, the duck pond, the river bank below your nest and the mini golf. They work for bread.');return;}
  const need=flockNeed(),cov=flockCover();
- showDlg(`Your flock · ${n} ${n===1?'goose':'geese'}`,`${FLOCK.mem.map(a=>a.name).join(', ')}.<br><small>Cover: ${cov} close by, ${need} needed to hide you${need>3?' (you stand out: '+[Object.keys(SAVE.equip||{}).some(k=>EQ(k))?'what you’re wearing':'',goose.holding&&!goose.holding.food?'what you’re carrying':'',SAVE.feather!=='white'?'your feathers':''].filter(Boolean).join(', ')+')':''}.</small>`,[
+ showDlg(`Your flock · ${n} ${n===1?'goose':'geese'}`,`${FLOCK.mem.map(a=>a.name).join(', ')}.\n\nCover: ${cov} close by, ${need} needed to hide you${need>3?' (you stand out: '+[Object.keys(SAVE.equip||{}).some(k=>EQ(k))?'what you’re wearing':'',goose.holding&&!goose.holding.food?'what you’re carrying':'',SAVE.feather!=='white'?'your feathers':''].filter(Boolean).join(', ')+')':''}.</small>`,[
   ['Follow me',()=>{FLOCK.mode='follow';FLOCK.mem.forEach((a,i)=>setTimeout(()=>flockHonk(a,.25),i*80));}],
   ['Wait here',()=>{FLOCK.mode='wait';toast('<em>The flock waits.</em>They stand exactly where they are. They are good at this.');}],
   ['Go home to the nest',()=>{FLOCK.mode='home';FLOCK.mem.forEach(a=>a.hp=null);toast('<em>The flock goes home.</em>They walk. In a line. Across the road. Traffic stops.');}],
+  ...(typeof crewRoster==='function'?[['The crew (specialists)',()=>setTimeout(crewRoster,60)]]:[]),
   ['Make a scene (distract the nearest person)',()=>{FLOCK.mode='follow';flockDistract();}],
   ['Let one go',()=>{const a=FLOCK.mem.pop();if(!a)return;SAVE.flock.names=FLOCK.mem.map(m=>m.name);persist();scene.remove(a.m.g);CRITS.delete(a.m);toast(`<em>${esc(a.name)} left.</em>No hard feelings. ${esc(a.name)} takes off and does not look back.`);}],
   ['Leave',()=>{}]]);}
