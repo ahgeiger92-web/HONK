@@ -592,3 +592,8 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - Edges can now differ by direction: `kind`/`label` is how `a` feels about `b`; `bk`/`bl` is how `b` feels about `a` (absent = same both ways). `note` is the writer's, the game ignores it.
 - relTick (29z-script.js): when an edge is two-way-different and has no written lines, half the time `b` opens the exchange with stock lines for `b`'s status.
 - The Story Tree's Connections panel: drag one person onto another to link them, click a label pill (one per direction) for a quick status picker, a Notes box, and "✨ Write lines with Claude" (the page's `sample` capability) which appends six exchanges to the lines box. The in-game Dev Mode web still edits only `kind`/`label`.
+
+## Store shop panel (29zm-store-ui.js)
+- `showDlg` is wrapped: when a dialog has two or more priced options (`shuParse` reads "($8)", "(3 cash)", "— 6 bread", ": $10"; labels starting Pay/Collect/Sell are ignored), `DLG.shop.items` is set and `#pdopts` is redrawn as cards (emoji picture from `SHUEMO` keywords, name, the label's parenthetical as a subline, price; greyed out when unaffordable) plus the other options as buttons. Same `data-i` buttons, so clicks, number keys and Esc are unchanged. `#shuw` shows cash (or prison bread).
+- `dlgPick` is wrapped: a priced pick runs the option without closing the dialog and redraws the cards, unless the label matches `SHUGO` (activities, travel, services, big one-offs) or the option opened another dialog. If the goose has moved >3 m, changed interior or prison state 0.7 s later, the shop closes.
+- Prices on cards are whatever the label says; spendCash still applies its multipliers.
