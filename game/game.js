@@ -4438,7 +4438,7 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
  const run=(prof,y)=>{for(const [x,z,ry,L] of walls)moulding(prof,L,trim,x,y,z,dec,ry);for(const sx of [-1,1])moulding(prof,w/2-1.2,trim,sx*(w/4+.6),y,d/2,dec,Math.PI);};
  run(PROF.base,0);run(PROF.crown,h-.23);
  // homes: a chair rail with raised-panel wainscot below it
- if(home){const wn=M(home?0xf1ede4:0xddd6c8,{roughness:.7});run(PROF.chair,.92);
+ if(home&&!(I.listing&&I.listing.bare)){const wn=M(home?0xf1ede4:0xddd6c8,{roughness:.7});run(PROF.chair,.92);
   for(const [x,z,ry,L] of walls){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;dec.add(g);const n=Math.max(1,Math.round(L/1.1));for(let i=0;i<n;i++){const px=-L/2+(i+.5)*L/n;roundedBox(L/n-.22,.52,.03,.01,wn,px,.5,.01,g,false);}}}
  // the door: a moulded casing round the opening
  {const cg=new THREE.Group();cg.position.set(0,0,d/2);cg.rotation.y=Math.PI;dec.add(cg);for(const sx of [-1,1])box(.14,2.42,.05,trim,sx*1.27,1.21,.03,cg);moulding(PROF.band,2.72,trim,0,2.42,0,cg);}
@@ -4446,7 +4446,7 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
  if(!home)for(const fx of [-w/4,w/4]){cyl(.01,.01,.14,M(0x333333),fx,h-.07,0,dec,4).castShadow=false;
   lathe('shade',[[.05,0],[.07,0],[.24,-.22],[.25,-.24],[.05,-.03]],M(home?0xf2e2c0:0xd8dde2,{emi:0xffe8b0,emissiveIntensity:.25,side:2}),fx,h-.13,0,dec,14,false);}// kept above the camera's 2.85 m ceiling
  // art on the side walls in homes, in thin gilt or black frames
- if(home&&!(I.listing&&I.listing.id==='penthouse'))for(const [sx,ry] of [[-1,Math.PI/2],[1,-Math.PI/2]])for(const fz of [-d/4,d/4]){if(R(fz+sx*3)<.35)continue;const fw=.7+R(fz*2+sx)*.5,fh=fw*.75,g=new THREE.Group();g.position.set(sx*(w/2-.02),1.75,fz);g.rotation.y=ry;dec.add(g);
+ if(home&&!(I.listing&&(I.listing.id==='penthouse'||I.listing.bare)))for(const [sx,ry] of [[-1,Math.PI/2],[1,-Math.PI/2]])for(const fz of [-d/4,d/4]){if(R(fz+sx*3)<.35)continue;const fw=.7+R(fz*2+sx)*.5,fh=fw*.75,g=new THREE.Group();g.position.set(sx*(w/2-.02),1.75,fz);g.rotation.y=ry;dec.add(g);
   const fm=M(R(sx+fz)<.5?0xb8902a:0x1d1d1f,{metalness:.3,roughness:.4});box(fw+.12,fh+.12,.04,fm,0,0,.02,g,false);mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshStandardMaterial({map:roomArtTex(Math.floor(R(fz+sx*7)*8)),roughness:.7}),0,0,.045,g,false);}
  return dec;}
 function buildRoom(I,w,d,wallHex,floorHex,parts){const bg=new THREE.Group();scene.add(bg);const X=x=>I.ox+x,Z=z=>I.oz+z;const t=.3,h=3.2;
@@ -4521,7 +4521,9 @@ const LISTINGS=[
  {id:'loft',name:'Westhaven Apartments, unit 4C',kind:'Downtown loft',price:1600,floor:4,door:{x:82.4,z:-93.4},out:{x:82.4,z:-91.8,h:0},w:18,d:12,wall:0x9a5a44,fl:0x6a5040,minK:.92,
   blurb:'Exposed brick, exposed ducts, exposed to the neighbours through very large windows. Fourth floor. The elevator works on weekdays.'},
  {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:58.4,z:-89.4},out:{x:58.4,z:-87.8,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
-  blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'}];
+  blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'},
+ {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-125,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
+  blurb:'A slab, a permit and a porta-potty. Build whatever you like. The survey says it is bigger on the inside. Nobody at the county could explain it, so they stamped it.'}];
 function reState(id){SAVE.re=SAVE.re||{};return SAVE.re[id]||(SAVE.re[id]={st:'sale'});}
 // a few things the plain interior builder doesn't have
 function decoBox(I,w,h,d,hex,x,y,z,ry,o){const m=box(w,h,d,M(hex,o||{}),I.X(x),y,I.Z(z),I.bg);if(ry)m.rotation.y=ry;return m;}
@@ -4538,6 +4540,7 @@ function homeFurn(I,L){const X=I.X,Z=I.Z,bg=I.bg,w=L.w,d=L.d;
  const plant=(x,z)=>{const [g]=mv2('plant',x,z);lathe('fpot',[[0,0],[.14,0],[.17,.05],[.2,.34],[.23,.36],[.23,.4],[0,.4]],M(pick([0xb5651d,0xe8e3d8,0x2f3a48])),0,0,0,g,14);for(let k=0;k<9;k++){const a=k*2.4,r=.08+(k%3)*.07,lf=mesh(new THREE.ConeGeometry(.09,.7+(k%4)*.12,5),M(k%2?0x3f7a3a:0x4f8a44,{roughness:.9}),Math.cos(a)*r,.72+(k%3)*.08,Math.sin(a)*r,g);lf.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);}};
  const lamp=(x,z)=>{const [g]=mv2('lamp',x,z);const bm=M(0x2b2b2b,{metalness:.6,roughness:.4});lathe('flbase',[[0,0],[.18,0],[.18,.03],[.06,.06],[0,.07]],bm,0,0,0,g,14);lathe('flpole',[[0,0],[.018,0],[.018,1.4],[.03,1.42],[.03,1.46],[0,1.46]],bm,0,.06,0,g,8);lathe('flshade',[[.12,0],[.24,.3],[.25,.32],[.11,.02]],M(0xf6e6c0,{emi:0xffe0a0,emissiveIntensity:.6}),0,1.3,0,g,14);};
  // kitchen and bath along the back, bedroom on the right, living room (where your catalog furniture goes) on the left
+ if(L.bare){furn(I,'bed',w/2-2,-d/2+1.6);I.bed={x:w/2-2,z:-d/2+1.6};return;}// a mattress the realtor threw in, and nothing else
  if(L.id==='fixer'){
   rug(-3,1,3,2,0x5a4a3a);furn(I,'bed',4.4,-3.6);furn(I,'armchair',-5.6,-3.6);furn(I,'counter',-1.6,-4.9);toilet(5.8,3.8,Math.PI);
   for(const [x,z,s] of [[-2,2.5,1.6],[3,0,1.1],[-5,-1,.9]]){const m=mesh(new THREE.CircleGeometry(s,10),M(0x3a3226,{roughness:1}),X(x),.065,Z(z),bg,false);m.rotation.x=-Math.PI/2;}
@@ -4579,6 +4582,17 @@ for(const L of LISTINGS){const door=L.door||{x:L.cx+L.face*1,z:L.cz+L.face*4.05}
  // the sign on the lawn
  const sx=door.x+(L.face?L.face*-3.2:-3),sz=door.z+(L.face?L.face*2.6:1.6);const sg=new THREE.Group();sg.position.set(sx,0,sz);scene.add(sg);cyl(.05,.05,1.4,M(0xf4f4f4),0,.7,0,sg,6);box(.9,.05,.05,M(0xf4f4f4),.4,1.35,0,sg);
  I.signM=new THREE.MeshStandardMaterial({roughness:.6});const sp=mesh(new THREE.PlaneGeometry(.8,.55),I.signM,.45,1.0,.03,sg,false);const sp2=mesh(new THREE.PlaneGeometry(.8,.55),I.signM,.45,1.0,-.03,sg,false);sp2.rotation.y=Math.PI;if((L.face||1)<0)sg.rotation.y=Math.PI;I.sign=sg;}
+/* the vacant lot from outside: a slab, a framed-up doorway, studs on three sides, a porta-potty, some lumber */
+{const L=LISTINGS.find(l=>l.bare),I=REI[L.id],bg=new THREE.Group();scene.add(bg);const wd=M(0xc8a46a,{roughness:.9}),cx=L.cx,z0=I.door.z+.15,z1=z0+7,x0=cx-4.5,x1=cx+4.5;
+ box(9,.25,7,new THREE.MeshStandardMaterial({color:col(0xa8a59e),map:TX.concrete,roughness:.95}),cx,.125,(z0+z1)/2,bg);
+ for(const x of [I.door.x-.6,I.door.x+.6])box(.1,2.3,.1,wd,x,1.4,z0+.05,bg);box(1.4,.12,.12,wd,I.door.x,2.6,z0+.05,bg);box(.98,2.1,.05,M(0xd8c39a,{roughness:.8}),I.door.x,1.3,z0+.05,bg);
+ for(let x=x0;x<=x1+.01;x+=1.2){box(.09,2.4,.09,wd,x,1.45,z1-.05,bg);}box(9,.09,.12,wd,cx,2.68,z1-.05,bg);
+ for(const xx of [x0+.05,x1-.05]){for(let z=z0+1.2;z<=z1;z+=1.2)box(.09,2.4,.09,wd,xx,1.45,z,bg);box(.12,.09,7,wd,xx,2.68,(z0+z1)/2,bg);}
+ addCol(x0-.06,x1+.06,z1-.12,z1+.02,2.7);addCol(x0-.06,x0+.1,z0+1,z1,2.7);addCol(x1-.1,x1+.06,z0+1,z1,2.7);
+ box(1.1,2.2,1.1,M(0x2f6fb5,{roughness:.6}),x1-1,1.35,z0+1.6,bg);box(1.2,.12,1.2,M(0xe8e8e8),x1-1,2.5,z0+1.6,bg);addCol(x1-1.55,x1-.45,z0+1.05,z0+2.15,2.5);
+ for(let i=0;i<5;i++)box(3.2,.1,.2,wd,cx-1.5,.32+i*.1,z1-1.4-((i%2)*.05),bg);addCol(cx-3.1,cx+.1,z1-1.6,z1-1.2,.8);
+ const sh=M(0xe8742a,{roughness:.6});box(1.4,.18,.08,sh,x0+1.4,.8,z0+.9,bg);for(const dx of [-.55,.55])box(.06,.8,.3,sh,x0+1.4+dx,.4,z0+.9,bg);
+ occupy(x0-.5,x1+.5,z0-.5,z1+.5);mergeStatic(bg);}
 const RESIGN={};function reSignTex(k){if(RESIGN[k])return RESIGN[k];return RESIGN[k]=ctex(256,176,(g,w,h)=>{const bgc=k==='sold'?'#c0392b':k==='home'?'#2f6b49':k==='fore'?'#2b2b2b':'#f4f1ea';g.fillStyle=bgc;g.fillRect(0,0,w,h);g.fillStyle=k==='sale'?'#c0392b':'#fff';g.textAlign='center';
  g.font='900 44px Arial';g.fillText(k==='sold'?'SOLD':k==='home'?'HOME':k==='fore'?'FORECLOSED':'FOR SALE',w/2,k==='fore'?78:80);g.font='700 22px Arial';g.fillStyle=k==='sale'?'#1d2b44':'#fff';g.fillText(k==='home'?'(of a goose)':'STERLING REALTY',w/2,124);g.font='600 16px Arial';if(k!=='home')g.fillText('Sterling Realty, downtown',w/2,152);},false);}
 function reSigns(){for(const L of LISTINGS){const I=REI[L.id],st=reState(L.id).st;const k=st==='own'?'home':st==='sold'||st==='pending'?'sold':L.id==='fixer'?'fore':'sale';if(I.signK!==k){I.signK=k;I.signM.map=reSignTex(k);I.signM.needsUpdate=true;}I.sign.visible=!(L.floor>0&&st!=='sale');}}
@@ -4590,9 +4604,9 @@ const RE={x:49.8,z:-74.4,showing:null,offer:null};
 const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.8,z:-74.4},out:{x:49.8,z:-72.8,h:0}});
 {const I=REOFFICE;buildRoom(I,12,9,0xefe9dc,0x8a7a6a);furn(I,'counter',0,-1.6);furn(I,'shelf',-5.4,-3.6);furn(I,'armchair',-3.6,2,Math.PI/2);furn(I,'armchair',3.6,2,-Math.PI/2);
  // the listings on the back wall, each with its price
- LISTINGS.forEach((L,i)=>{const t=ctex(256,200,(g,w,h)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);g.fillStyle=['#8a7a6a','#d8c9a8','#c7d6cc','#9a5a44','#a9b4bf'][i];g.fillRect(14,14,w-28,110);g.fillStyle='#1d2b44';g.font='800 20px Arial';g.textAlign='center';g.fillText(L.kind.toUpperCase(),w/2,150);g.font='700 30px Arial';g.fillStyle='#c0392b';g.fillText(money(L.price),w/2,186);
-   g.fillStyle='#4a3a2a';if(L.floor){g.fillRect(w/2-28,30,56,90);g.fillStyle='#cfe6f0';for(let y=38;y<110;y+=14)for(let x=w/2-22;x<w/2+22;x+=14)g.fillRect(x,y,8,8);}else{g.beginPath();g.moveTo(w/2-50,70);g.lineTo(w/2,36);g.lineTo(w/2+50,70);g.fill();g.fillRect(w/2-40,70,80,46);}},false);
-  const m=mesh(new THREE.PlaneGeometry(1.4,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),I.X(-4.2+i*2.1),1.8,I.Z(-4.33),I.bg,false);});
+ LISTINGS.forEach((L,i)=>{const t=ctex(256,200,(g,w,h)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);g.fillStyle=['#8a7a6a','#d8c9a8','#c7d6cc','#9a5a44','#a9b4bf','#b8b2a6'][i];g.fillRect(14,14,w-28,110);g.fillStyle='#1d2b44';g.font='800 20px Arial';g.textAlign='center';g.fillText(L.kind.toUpperCase(),w/2,150);g.font='700 30px Arial';g.fillStyle='#c0392b';g.fillText(money(L.price),w/2,186);
+   g.fillStyle='#4a3a2a';if(L.bare){g.strokeStyle='#4a3a2a';g.lineWidth=3;g.setLineDash([8,6]);g.strokeRect(w/2-50,40,100,76);g.setLineDash([]);}else if(L.floor){g.fillRect(w/2-28,30,56,90);g.fillStyle='#cfe6f0';for(let y=38;y<110;y+=14)for(let x=w/2-22;x<w/2+22;x+=14)g.fillRect(x,y,8,8);}else{g.beginPath();g.moveTo(w/2-50,70);g.lineTo(w/2,36);g.lineTo(w/2+50,70);g.fill();g.fillRect(w/2-40,70,80,46);}},false);
+  const m=mesh(new THREE.PlaneGeometry(1.4,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),I.X(-4.5+i*1.8),1.8,I.Z(-4.33),I.bg,false);});
  cyl(.22,.18,.4,M(0xb5651d),I.X(5.3),.2,I.Z(-3.8),I.bg,10);sph(.45,M(0x3f7a3a,{roughness:.9}),I.X(5.3),.85,I.Z(-3.8),I.bg,8,6);
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
@@ -9151,7 +9165,8 @@ const SDBROWSE=new Set(['gondolaW','bookcase','dispcase','arcade','jukebox','sid
 const SDMAP={hendersons:'home',vandermeer:'home',mayor:'home',home_fixer:'shabby',home_cottage:'home',home_colonial:'home',home_loft:'loft',home_penthouse:'modern',realty:'office',cityhall:'office',bank:'office',
  club:'gym',bakery:'cafe',donut:'diner',pharmacy:'pharm',laundry:'laund',salon:'tattoo',comedy:'tiki',tavern:'pub',casino:'casino',comm:'hall',mall:'mall',school:'class',gala:'gala',pawn:'pawn',threads:'boutique'};
 function sdDress(I){return withSeed('dress'+I.id,()=>sdDressRaw(I));}
-function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
+function sdDressRaw(I){if(I.listing&&I.listing.bare){const m=I.floorMesh&&I.floorMesh.material;if(m){m.map=sdFloorTex('concrete');m.color.set(0xffffff);m.needsUpdate=true;}return;}// the vacant lot: bare concrete, nothing else
+ const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
  const dg=new THREE.Group();scene.add(dg);I.sdg=dg;SDCUR={dg,seats:[],spots:[]};const HM=I.kind==='home'&&!!I.listing,MV=[],mvr=(g,kind,c)=>{if(HM)MV.push({g,kind,col:c||null});};/* in a home, each piece stays whole and joins build mode (29zd/29zi) *//* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
  const surfIn=(g)=>(lx,ly,lz,sw,sd)=>{dg.updateMatrixWorld(true);// from the top, or R's matrix is still identity and the clutter lands in town
  const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2,g});};
@@ -9177,7 +9192,7 @@ I.sdFeat=feat;
  // hung pieces wherever the wall is clear at their height
  let hi=Math.floor(Math.random()*th.hung.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.4;while(s<Wd.L/2-.4){const k=th.hung[hi%th.hung.length],sp=SDWALL[k];const r=place(Wd,s+sp.w/2,sp,0,.3,sp.y0,sp.y1);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);hg.userData.side=['N','W','E','S'][WALLS.indexOf(Wd)];sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);hg.userData.side=['N','W','E','S'][WALLS.indexOf(Wd)];hg.userData.wk=k;sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
  // groups on the open floor: keep a walkway round each
  const area=w*d,nG=Math.max(1,Math.round(area/45));let gi=0;
  for(let tries=0;tries<120&&gi<nG;tries++){const k=th.groups[gi%th.groups.length],sp=SDGRP[k];const rot=Math.random()<.5?0:Math.PI/2,gw=rot?sp.d:sp.w,gd=rot?sp.w:sp.d;
@@ -9197,8 +9212,8 @@ I.sdFeat=feat;
  let nc=0;for(const [x,y,z] of cand){if(nc>=Math.round(area/9))break;if(!ok(x,z))continue;spots.push([x,z]);const k2=pick(th.clutter);onto(()=>SDCL[k2](R,x,y+.002,z),x,z,null);nc++;}
  I.amb=th.amb;I.seats=SDCUR.seats;I.spots=SDCUR.spots;I.sdS=S;SDCUR=null;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};
  if(HM){dg.updateMatrixWorld(true);for(const m of MV){scene.attach(m.g);m.g.userData.mv=true;mergeDeep(m.g);}I.mv=(I.mv||[]).concat(MV,S.I.mvL||[]);I.mvL=null;// lights stay unmerged: their glow is per mesh
-  const side={};for(const hg of R.children.filter(c=>c.userData.side)){const k=hg.userData.side;if(!side[k]){side[k]=new THREE.Group();scene.add(side[k]);}side[k].attach(hg);}
-  I.sdSide={};for(const k in side)I.sdSide[k]=mergeDeep(side[k]);if(I.sdTop){scene.attach(I.sdTop);mergeDeep(I.sdTop);}}
+  /* hung pieces: each its own piece too, kept apart (I.mvW, ids hw0…) so the house's hf ids keep their numbers; 29zj slides them along the walls */
+  I.mvW=[];for(const hg of R.children.filter(c=>c.userData.side)){scene.attach(hg);hg.userData.mv=true;hg.userData.wall=1;mergeDeep(hg);I.mvW.push({g:hg,kind:'sdw_'+hg.userData.wk,col:null});}I.sdSide={};if(I.sdTop){scene.attach(I.sdTop);mergeDeep(I.sdTop);}}
  mergeDeep(dg);}
 {const t0=performance.now();for(const I of INTL){try{sdDress(I);}catch(e){console.warn('set dressing',I.id,e);}}window.__sdms=performance.now()-t0;}
 /* ---------- patrons: every business has people in it, and nobody wants an animal in the store ----------
@@ -12263,7 +12278,7 @@ function crewRoster(){const rows=CREWG.map(C=>{const a=CREWID[C.id],q=SAVE.q['q_
    - click an object to select it, drag it to move it (0.25 m snap); a panel has rotate buttons, colours, sell/reset
    - click a wall (in a home) to open the walls & floor panel (29z3's paint, pattern and floor choices)
    - the shop is a strip along the bottom with a picture of each item: click one, then click where it goes
-   - R or the ⟲ ⟳ buttons turn the view; the wheel zooms; Q/E still rotate the selection; Enter saves, Esc cancels
+   - R or the ⟲ ⟳ buttons turn the view; the wheel zooms toward the mouse; Q/E still rotate the selection; Enter saves, Esc cancels
    Colours are saved per piece in SAVE.flay[id].c and applied by furnApply, so Esc puts the old colours back.
    The old keyboard flow (29-prompts-tick, 29b, 29z3, 29zd) still runs underneath: this layer replaces its UI.
    ===================================================================== */
@@ -12277,7 +12292,7 @@ function furnTint(id,hex){const g=FURN[id];if(!g)return;g.traverse(o=>{if(!o.isM
 {const _fa=furnApply;furnApply=function(id){_fa.apply(this,arguments);const L=SAVE.flay&&SAVE.flay[id];furnTint(id,L&&L.c!=null?L.c:null);};}
 for(const id in (SAVE.flay||{}))if(FURN[id]&&SAVE.flay[id].c!=null)furnTint(id,SAVE.flay[id].c);
 /* where the view centres, and how big the area is */
-function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx=I.X(0);BMI.cz=I.Z(0);BMI.size=Math.max(I.w,I.d)*.62+1;}else{BMI.cx=FO.x;BMI.cz=FO.z;BMI.size=LOTR*1.05;}}
+function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx=I.X(0);BMI.cz=I.Z(0);BMI.size=Math.max(I.w,I.d)*.62+1;}else{BMI.cx=FO.x;BMI.cz=FO.z;BMI.size=LOTR*1.05;}BMI.ox=BMI.cx;BMI.oz=BMI.cz;}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe.apply(this,arguments);if(!r||!FB.on)return r;
   FB.sel=null;bmFrame();BMI.zoom=1;BMI.drag=null;BMI.place=null;BMI.wall=false;GZ.g.visible=false;
   try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}
@@ -12285,10 +12300,13 @@ function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx
 {const _fx=fbExit;fbExit=function(save){bmCancelPlace();BMI.drag=null;BMI.wall=false;const r=_fx.apply(this,arguments);
   GZ.g.visible=true;bmUI();return r;};}
 /* the camera */
-{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);if(!FB.on)return;
-  const fov=20,D=BMI.size/Math.tan(fov/2*Math.PI/180)/BMI.zoom,el=.6155,h=Math.cos(el)*D;
+function bmCamPlace(){const fov=20,D=BMI.size/Math.tan(fov/2*Math.PI/180)/BMI.zoom,el=.6155,h=Math.cos(el)*D;
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  camera.position.set(BMI.cx+Math.sin(BMI.yaw)*h,Math.sin(el)*D,BMI.cz+Math.cos(BMI.yaw)*h);camera.lookAt(BMI.cx,.3,BMI.cz);if(scene.fog){scene.fog.near=900;scene.fog.far=1800;}};}
+  camera.position.set(BMI.cx+Math.sin(BMI.yaw)*h,Math.sin(el)*D,BMI.cz+Math.cos(BMI.yaw)*h);camera.lookAt(BMI.cx,.3,BMI.cz);camera.updateMatrixWorld();}
+/* the centre may wander from the room's middle only as far as the zoom allows: zoomed all the way out, it's back in the middle */
+function bmClampC(){const r=BMI.size*Math.max(0,1-1/BMI.zoom)*1.3,dx=BMI.cx-BMI.ox,dz=BMI.cz-BMI.oz,d=Math.hypot(dx,dz);if(d>r){const k=d?r/d:0;BMI.cx=BMI.ox+dx*k;BMI.cz=BMI.oz+dz*k;}}
+{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);if(!FB.on)return;
+  bmCamPlace();if(scene.fog){scene.fog.near=900;scene.fog.far=1800;}};}
 function bmTurn(k){BMI.yaw+=k*Math.PI/2;sTone(null,600,640,.05,'triangle',.05);}
 /* the old helper box follows the selection; with nothing selected it goes */
 {const _fu=fbUpdate;fbUpdate=function(dt){if(FB.on){GZ.g.visible=false;cam.pitch=.85;}_fu.apply(this,arguments);if(FB.on&&!FB.sel&&FB.helper){scene.remove(FB.helper);FB.helper=null;}
@@ -12310,7 +12328,8 @@ addEventListener('mousemove',e=>{if(!FB.on)return;
  if(BMI.place&&BMI.place.g){const p=bmGround(e,BMI.place.g.userData.ceil||0);if(p){BMI.place.g.position.set(Math.round(p.x*4)/4,0,Math.round(p.z*4)/4);BMI.place.g.visible=bmInArea(p.x,p.z);}}});
 addEventListener('mouseup',e=>{if(BMI.drag){if(BMI.drag.moved)sTone(null,900,880,.03,'square',.03);BMI.drag=null;bmUI();}});
 addEventListener('contextmenu',e=>{if(FB.on)e.preventDefault();});
-addEventListener('wheel',e=>{if(!FB.on)return;const t=e.target;if(t&&t.closest&&t.closest('#bmshop,#bmsel,#hsui'))return;e.preventDefault();e.stopPropagation();BMI.zoom=clamp(BMI.zoom*(e.deltaY<0?1.12:1/1.12),.6,3);},{capture:true,passive:false});
+addEventListener('wheel',e=>{if(!FB.on)return;const t=e.target;if(t&&t.closest&&t.closest('#bmshop,#bmsel,#hsui'))return;e.preventDefault();e.stopPropagation();// zoom toward whatever is under the mouse
+ const p0=bmGround(e,.3),z0=BMI.zoom;BMI.zoom=clamp(BMI.zoom*(e.deltaY<0?1.12:1/1.12),.6,3);if(BMI.zoom===z0)return;bmCamPlace();const p1=p0&&bmGround(e,.3);if(p1){BMI.cx+=p0.x-p1.x;BMI.cz+=p0.z-p1.z;}bmClampC();bmCamPlace();},{capture:true,passive:false});
 /* keys on top of the old ones */
 {const _fk=fbKey;fbKey=function(code){if(FB.on){if(code==='KeyR'){bmTurn(1);return true;}if(code==='Escape'&&BMI.place){bmCancelPlace();bmUI();return true;}
   if(code==='Delete'||code==='Backspace'){if(FB.sel&&String(FB.sel)[0]==='d')decorSell(FB.sel);bmUI();return true;}
@@ -12721,6 +12740,27 @@ function flHTML(btn){const r=FLZ.rect,S=FP.S,area=r?(r.x1-r.x0)*(r.z1-r.z0)*S*S:
   if(d.bmm==='clear'){BMS.multi=[];FB.sel=null;bmHelpers();bmUI();return;}
   if(d.bmm==='sell'||d.bmm==='gone'){BMS.multi=BMS.multi.filter(id=>d.bmm==='sell'?String(id)[0]==='d':String(id)[0]!=='d');bmMultiRemove();bmUI();return;}};}
 {const _fu=fbUpdate;fbUpdate=function(dt){_fu.apply(this,arguments);if(FB.on&&BMS.helpers.length)for(const h of BMS.helpers)h.update();};}
+/* ---------- pieces on the walls (29j's hung set-dressing, ids hw0…) ----------
+   Drag one and it slides along whichever full-height wall is under the mouse, turning to face the room. Its side's
+   cutaway hides it like the wall. Colour it, throw it out, select all of a kind: like any other piece. */
+Object.assign(HFN,{sdw_gallery:'Gallery wall',sdw_poster:'Poster',sdw_posters:'Posters',sdw_flash:'Flash sheets',sdw_shelfW:'Wall shelf',sdw_mask:'Mask',sdw_neon:'Neon sign',sdw_whiteboard:'Whiteboard',sdw_menu:'Menu board',sdw_cork:'Corkboard',sdw_kidart:'Kid’s drawings',sdw_airplants:'Air plants',sdw_mirrorR:'Round mirror',sdw_tvW:'Wall TV',sdw_pennants:'Pennants'});
+const WSIDE={N:0,W:Math.PI/2,E:-Math.PI/2,S:Math.PI};
+function hwSide(I,x,z){const rx=x-I.X(0),rz=z-I.Z(0),hw=I.w/2,hd=I.d/2,d={N:Math.abs(rz+hd),S:Math.abs(rz-hd),W:Math.abs(rx+hw),E:Math.abs(rx-hw)};return Object.keys(d).reduce((a,b)=>d[a]<=d[b]?a:b);}
+function hwHalf(I,k){return FB.on&&fpHome()===I&&(FP.mode==='down'||fpFront(k));}
+{const _hr=hfRegister;hfRegister=function(){_hr.apply(this,arguments);const I=HF.I;if(!I||!I.mvW)return;
+  I.mvW.forEach((m,i)=>{const id='hw'+i,g=m.g;FURN[id]=g;g.userData.c0=g.userData.c0||{x:g.position.x,z:g.position.z};g.userData.r0=0;g.userData.hf=m;FCOL[id]=[];FCOL0[id]=[];
+   FNAME[id]=(HFN[m.kind]||'Wall piece')+' (came with the place)';HF.ids.push(id);furnApply(id);});};}
+{const _fa=furnApply;furnApply=function(id){_fa.apply(this,arguments);const g=FURN[id],I=HF.I;if(!g||!g.userData.wall||!I)return;const k=hwSide(I,g.position.x,g.position.z);g.rotation.y=WSIDE[k];g.userData.wside=k;if(!fpGone(id)&&hwHalf(I,k))g.visible=false;};}
+{const _fb=fpBuild;fpBuild=function(I){const r=_fb.apply(this,arguments);for(const id of HF.ids)if(id[1]==='w'&&FURN[id])furnApply(id);return r;};}
+{const _fv=fbValid;fbValid=function(id){const g=FURN[id];if(g&&g.userData.wall)return true;return _fv.apply(this,arguments);};}
+addEventListener('mousemove',e=>{const D=BMI.drag;if(!FB.on||!D)return;const g=FURN[D.id];if(!g||!g.userData.wall)return;e.stopPropagation();const I=HF.I;if(!I)return;
+ const ray=fbRay(e).ray,hw=I.w/2,hd=I.d/2,cx=I.X(0),cz=I.Z(0);let best=null;
+ for(const k of ['N','S','W','E']){if(hwHalf(I,k))continue;const ns=k==='N'||k==='S',pos=k==='N'?cz-hd:k==='S'?cz+hd:k==='W'?cx-hw:cx+hw;
+  const dir=ns?ray.direction.z:ray.direction.x,o=ns?ray.origin.z:ray.origin.x;if(Math.abs(dir)<1e-6)continue;const t=(pos-o)/dir;if(t<=0)continue;const p=ray.origin.clone().addScaledVector(ray.direction,t);
+  if(p.y<.2||p.y>FP.H)continue;const along=ns?p.x-cx:p.z-cz;if(Math.abs(along)>(ns?hw:hd)-.4)continue;if(k==='S'&&Math.abs(along)<1.5)continue;// not over the door
+  if(!best||t<best.t)best={t,x:ns?Math.round(p.x*4)/4:pos,z:ns?pos:Math.round(p.z*4)/4};}
+ if(!best)return;const L=Object.assign({},furnLay(D.id));if(L.x===best.x&&L.z===best.z)return;L.x=best.x;L.z=best.z;SAVE.flay[D.id]=L;furnApply(D.id);D.moved=true;bmUI(true);},true);
+if(HF.I)hfRegister();
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

@@ -239,7 +239,8 @@ const SDBROWSE=new Set(['gondolaW','bookcase','dispcase','arcade','jukebox','sid
 const SDMAP={hendersons:'home',vandermeer:'home',mayor:'home',home_fixer:'shabby',home_cottage:'home',home_colonial:'home',home_loft:'loft',home_penthouse:'modern',realty:'office',cityhall:'office',bank:'office',
  club:'gym',bakery:'cafe',donut:'diner',pharmacy:'pharm',laundry:'laund',salon:'tattoo',comedy:'tiki',tavern:'pub',casino:'casino',comm:'hall',mall:'mall',school:'class',gala:'gala',pawn:'pawn',threads:'boutique'};
 function sdDress(I){return withSeed('dress'+I.id,()=>sdDressRaw(I));}
-function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
+function sdDressRaw(I){if(I.listing&&I.listing.bare){const m=I.floorMesh&&I.floorMesh.material;if(m){m.map=sdFloorTex('concrete');m.color.set(0xffffff);m.needsUpdate=true;}return;}// the vacant lot: bare concrete, nothing else
+ const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
  const dg=new THREE.Group();scene.add(dg);I.sdg=dg;SDCUR={dg,seats:[],spots:[]};const HM=I.kind==='home'&&!!I.listing,MV=[],mvr=(g,kind,c)=>{if(HM)MV.push({g,kind,col:c||null});};/* in a home, each piece stays whole and joins build mode (29zd/29zi) *//* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
  const surfIn=(g)=>(lx,ly,lz,sw,sd)=>{dg.updateMatrixWorld(true);// from the top, or R's matrix is still identity and the clutter lands in town
  const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2,g});};
@@ -265,7 +266,7 @@ I.sdFeat=feat;
  // hung pieces wherever the wall is clear at their height
  let hi=Math.floor(Math.random()*th.hung.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.4;while(s<Wd.L/2-.4){const k=th.hung[hi%th.hung.length],sp=SDWALL[k];const r=place(Wd,s+sp.w/2,sp,0,.3,sp.y0,sp.y1);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);hg.userData.side=['N','W','E','S'][WALLS.indexOf(Wd)];sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);hg.userData.side=['N','W','E','S'][WALLS.indexOf(Wd)];hg.userData.wk=k;sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
  // groups on the open floor: keep a walkway round each
  const area=w*d,nG=Math.max(1,Math.round(area/45));let gi=0;
  for(let tries=0;tries<120&&gi<nG;tries++){const k=th.groups[gi%th.groups.length],sp=SDGRP[k];const rot=Math.random()<.5?0:Math.PI/2,gw=rot?sp.d:sp.w,gd=rot?sp.w:sp.d;
@@ -285,7 +286,7 @@ I.sdFeat=feat;
  let nc=0;for(const [x,y,z] of cand){if(nc>=Math.round(area/9))break;if(!ok(x,z))continue;spots.push([x,z]);const k2=pick(th.clutter);onto(()=>SDCL[k2](R,x,y+.002,z),x,z,null);nc++;}
  I.amb=th.amb;I.seats=SDCUR.seats;I.spots=SDCUR.spots;I.sdS=S;SDCUR=null;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};
  if(HM){dg.updateMatrixWorld(true);for(const m of MV){scene.attach(m.g);m.g.userData.mv=true;mergeDeep(m.g);}I.mv=(I.mv||[]).concat(MV,S.I.mvL||[]);I.mvL=null;// lights stay unmerged: their glow is per mesh
-  const side={};for(const hg of R.children.filter(c=>c.userData.side)){const k=hg.userData.side;if(!side[k]){side[k]=new THREE.Group();scene.add(side[k]);}side[k].attach(hg);}
-  I.sdSide={};for(const k in side)I.sdSide[k]=mergeDeep(side[k]);if(I.sdTop){scene.attach(I.sdTop);mergeDeep(I.sdTop);}}
+  /* hung pieces: each its own piece too, kept apart (I.mvW, ids hw0…) so the house's hf ids keep their numbers; 29zj slides them along the walls */
+  I.mvW=[];for(const hg of R.children.filter(c=>c.userData.side)){scene.attach(hg);hg.userData.mv=true;hg.userData.wall=1;mergeDeep(hg);I.mvW.push({g:hg,kind:'sdw_'+hg.userData.wk,col:null});}I.sdSide={};if(I.sdTop){scene.attach(I.sdTop);mergeDeep(I.sdTop);}}
  mergeDeep(dg);}
 {const t0=performance.now();for(const I of INTL){try{sdDress(I);}catch(e){console.warn('set dressing',I.id,e);}}window.__sdms=performance.now()-t0;}

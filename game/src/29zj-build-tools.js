@@ -174,3 +174,24 @@ function flHTML(btn){const r=FLZ.rect,S=FP.S,area=r?(r.x1-r.x0)*(r.z1-r.z0)*S*S:
   if(d.bmm==='clear'){BMS.multi=[];FB.sel=null;bmHelpers();bmUI();return;}
   if(d.bmm==='sell'||d.bmm==='gone'){BMS.multi=BMS.multi.filter(id=>d.bmm==='sell'?String(id)[0]==='d':String(id)[0]!=='d');bmMultiRemove();bmUI();return;}};}
 {const _fu=fbUpdate;fbUpdate=function(dt){_fu.apply(this,arguments);if(FB.on&&BMS.helpers.length)for(const h of BMS.helpers)h.update();};}
+/* ---------- pieces on the walls (29j's hung set-dressing, ids hw0…) ----------
+   Drag one and it slides along whichever full-height wall is under the mouse, turning to face the room. Its side's
+   cutaway hides it like the wall. Colour it, throw it out, select all of a kind: like any other piece. */
+Object.assign(HFN,{sdw_gallery:'Gallery wall',sdw_poster:'Poster',sdw_posters:'Posters',sdw_flash:'Flash sheets',sdw_shelfW:'Wall shelf',sdw_mask:'Mask',sdw_neon:'Neon sign',sdw_whiteboard:'Whiteboard',sdw_menu:'Menu board',sdw_cork:'Corkboard',sdw_kidart:'Kid’s drawings',sdw_airplants:'Air plants',sdw_mirrorR:'Round mirror',sdw_tvW:'Wall TV',sdw_pennants:'Pennants'});
+const WSIDE={N:0,W:Math.PI/2,E:-Math.PI/2,S:Math.PI};
+function hwSide(I,x,z){const rx=x-I.X(0),rz=z-I.Z(0),hw=I.w/2,hd=I.d/2,d={N:Math.abs(rz+hd),S:Math.abs(rz-hd),W:Math.abs(rx+hw),E:Math.abs(rx-hw)};return Object.keys(d).reduce((a,b)=>d[a]<=d[b]?a:b);}
+function hwHalf(I,k){return FB.on&&fpHome()===I&&(FP.mode==='down'||fpFront(k));}
+{const _hr=hfRegister;hfRegister=function(){_hr.apply(this,arguments);const I=HF.I;if(!I||!I.mvW)return;
+  I.mvW.forEach((m,i)=>{const id='hw'+i,g=m.g;FURN[id]=g;g.userData.c0=g.userData.c0||{x:g.position.x,z:g.position.z};g.userData.r0=0;g.userData.hf=m;FCOL[id]=[];FCOL0[id]=[];
+   FNAME[id]=(HFN[m.kind]||'Wall piece')+' (came with the place)';HF.ids.push(id);furnApply(id);});};}
+{const _fa=furnApply;furnApply=function(id){_fa.apply(this,arguments);const g=FURN[id],I=HF.I;if(!g||!g.userData.wall||!I)return;const k=hwSide(I,g.position.x,g.position.z);g.rotation.y=WSIDE[k];g.userData.wside=k;if(!fpGone(id)&&hwHalf(I,k))g.visible=false;};}
+{const _fb=fpBuild;fpBuild=function(I){const r=_fb.apply(this,arguments);for(const id of HF.ids)if(id[1]==='w'&&FURN[id])furnApply(id);return r;};}
+{const _fv=fbValid;fbValid=function(id){const g=FURN[id];if(g&&g.userData.wall)return true;return _fv.apply(this,arguments);};}
+addEventListener('mousemove',e=>{const D=BMI.drag;if(!FB.on||!D)return;const g=FURN[D.id];if(!g||!g.userData.wall)return;e.stopPropagation();const I=HF.I;if(!I)return;
+ const ray=fbRay(e).ray,hw=I.w/2,hd=I.d/2,cx=I.X(0),cz=I.Z(0);let best=null;
+ for(const k of ['N','S','W','E']){if(hwHalf(I,k))continue;const ns=k==='N'||k==='S',pos=k==='N'?cz-hd:k==='S'?cz+hd:k==='W'?cx-hw:cx+hw;
+  const dir=ns?ray.direction.z:ray.direction.x,o=ns?ray.origin.z:ray.origin.x;if(Math.abs(dir)<1e-6)continue;const t=(pos-o)/dir;if(t<=0)continue;const p=ray.origin.clone().addScaledVector(ray.direction,t);
+  if(p.y<.2||p.y>FP.H)continue;const along=ns?p.x-cx:p.z-cz;if(Math.abs(along)>(ns?hw:hd)-.4)continue;if(k==='S'&&Math.abs(along)<1.5)continue;// not over the door
+  if(!best||t<best.t)best={t,x:ns?Math.round(p.x*4)/4:pos,z:ns?pos:Math.round(p.z*4)/4};}
+ if(!best)return;const L=Object.assign({},furnLay(D.id));if(L.x===best.x&&L.z===best.z)return;L.x=best.x;L.z=best.z;SAVE.flay[D.id]=L;furnApply(D.id);D.moved=true;bmUI(true);},true);
+if(HF.I)hfRegister();

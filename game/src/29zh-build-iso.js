@@ -6,7 +6,7 @@
    - click an object to select it, drag it to move it (0.25 m snap); a panel has rotate buttons, colours, sell/reset
    - click a wall (in a home) to open the walls & floor panel (29z3's paint, pattern and floor choices)
    - the shop is a strip along the bottom with a picture of each item: click one, then click where it goes
-   - R or the ⟲ ⟳ buttons turn the view; the wheel zooms; Q/E still rotate the selection; Enter saves, Esc cancels
+   - R or the ⟲ ⟳ buttons turn the view; the wheel zooms toward the mouse; Q/E still rotate the selection; Enter saves, Esc cancels
    Colours are saved per piece in SAVE.flay[id].c and applied by furnApply, so Esc puts the old colours back.
    The old keyboard flow (29-prompts-tick, 29b, 29z3, 29zd) still runs underneath: this layer replaces its UI.
    ===================================================================== */
@@ -20,7 +20,7 @@ function furnTint(id,hex){const g=FURN[id];if(!g)return;g.traverse(o=>{if(!o.isM
 {const _fa=furnApply;furnApply=function(id){_fa.apply(this,arguments);const L=SAVE.flay&&SAVE.flay[id];furnTint(id,L&&L.c!=null?L.c:null);};}
 for(const id in (SAVE.flay||{}))if(FURN[id]&&SAVE.flay[id].c!=null)furnTint(id,SAVE.flay[id].c);
 /* where the view centres, and how big the area is */
-function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx=I.X(0);BMI.cz=I.Z(0);BMI.size=Math.max(I.w,I.d)*.62+1;}else{BMI.cx=FO.x;BMI.cz=FO.z;BMI.size=LOTR*1.05;}}
+function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx=I.X(0);BMI.cz=I.Z(0);BMI.size=Math.max(I.w,I.d)*.62+1;}else{BMI.cx=FO.x;BMI.cz=FO.z;BMI.size=LOTR*1.05;}BMI.ox=BMI.cx;BMI.oz=BMI.cz;}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe.apply(this,arguments);if(!r||!FB.on)return r;
   FB.sel=null;bmFrame();BMI.zoom=1;BMI.drag=null;BMI.place=null;BMI.wall=false;GZ.g.visible=false;
   try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}
@@ -28,10 +28,13 @@ function bmFrame(){const I=reHomeInside&&reHomeInside()?INSIDE:null;if(I){BMI.cx
 {const _fx=fbExit;fbExit=function(save){bmCancelPlace();BMI.drag=null;BMI.wall=false;const r=_fx.apply(this,arguments);
   GZ.g.visible=true;bmUI();return r;};}
 /* the camera */
-{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);if(!FB.on)return;
-  const fov=20,D=BMI.size/Math.tan(fov/2*Math.PI/180)/BMI.zoom,el=.6155,h=Math.cos(el)*D;
+function bmCamPlace(){const fov=20,D=BMI.size/Math.tan(fov/2*Math.PI/180)/BMI.zoom,el=.6155,h=Math.cos(el)*D;
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-  camera.position.set(BMI.cx+Math.sin(BMI.yaw)*h,Math.sin(el)*D,BMI.cz+Math.cos(BMI.yaw)*h);camera.lookAt(BMI.cx,.3,BMI.cz);if(scene.fog){scene.fog.near=900;scene.fog.far=1800;}};}
+  camera.position.set(BMI.cx+Math.sin(BMI.yaw)*h,Math.sin(el)*D,BMI.cz+Math.cos(BMI.yaw)*h);camera.lookAt(BMI.cx,.3,BMI.cz);camera.updateMatrixWorld();}
+/* the centre may wander from the room's middle only as far as the zoom allows: zoomed all the way out, it's back in the middle */
+function bmClampC(){const r=BMI.size*Math.max(0,1-1/BMI.zoom)*1.3,dx=BMI.cx-BMI.ox,dz=BMI.cz-BMI.oz,d=Math.hypot(dx,dz);if(d>r){const k=d?r/d:0;BMI.cx=BMI.ox+dx*k;BMI.cz=BMI.oz+dz*k;}}
+{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);if(!FB.on)return;
+  bmCamPlace();if(scene.fog){scene.fog.near=900;scene.fog.far=1800;}};}
 function bmTurn(k){BMI.yaw+=k*Math.PI/2;sTone(null,600,640,.05,'triangle',.05);}
 /* the old helper box follows the selection; with nothing selected it goes */
 {const _fu=fbUpdate;fbUpdate=function(dt){if(FB.on){GZ.g.visible=false;cam.pitch=.85;}_fu.apply(this,arguments);if(FB.on&&!FB.sel&&FB.helper){scene.remove(FB.helper);FB.helper=null;}
@@ -53,7 +56,8 @@ addEventListener('mousemove',e=>{if(!FB.on)return;
  if(BMI.place&&BMI.place.g){const p=bmGround(e,BMI.place.g.userData.ceil||0);if(p){BMI.place.g.position.set(Math.round(p.x*4)/4,0,Math.round(p.z*4)/4);BMI.place.g.visible=bmInArea(p.x,p.z);}}});
 addEventListener('mouseup',e=>{if(BMI.drag){if(BMI.drag.moved)sTone(null,900,880,.03,'square',.03);BMI.drag=null;bmUI();}});
 addEventListener('contextmenu',e=>{if(FB.on)e.preventDefault();});
-addEventListener('wheel',e=>{if(!FB.on)return;const t=e.target;if(t&&t.closest&&t.closest('#bmshop,#bmsel,#hsui'))return;e.preventDefault();e.stopPropagation();BMI.zoom=clamp(BMI.zoom*(e.deltaY<0?1.12:1/1.12),.6,3);},{capture:true,passive:false});
+addEventListener('wheel',e=>{if(!FB.on)return;const t=e.target;if(t&&t.closest&&t.closest('#bmshop,#bmsel,#hsui'))return;e.preventDefault();e.stopPropagation();// zoom toward whatever is under the mouse
+ const p0=bmGround(e,.3),z0=BMI.zoom;BMI.zoom=clamp(BMI.zoom*(e.deltaY<0?1.12:1/1.12),.6,3);if(BMI.zoom===z0)return;bmCamPlace();const p1=p0&&bmGround(e,.3);if(p1){BMI.cx+=p0.x-p1.x;BMI.cz+=p0.z-p1.z;}bmClampC();bmCamPlace();},{capture:true,passive:false});
 /* keys on top of the old ones */
 {const _fk=fbKey;fbKey=function(code){if(FB.on){if(code==='KeyR'){bmTurn(1);return true;}if(code==='Escape'&&BMI.place){bmCancelPlace();bmUI();return true;}
   if(code==='Delete'||code==='Backspace'){if(FB.sel&&String(FB.sel)[0]==='d')decorSell(FB.sel);bmUI();return true;}

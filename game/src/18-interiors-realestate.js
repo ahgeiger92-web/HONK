@@ -22,7 +22,7 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
  const run=(prof,y)=>{for(const [x,z,ry,L] of walls)moulding(prof,L,trim,x,y,z,dec,ry);for(const sx of [-1,1])moulding(prof,w/2-1.2,trim,sx*(w/4+.6),y,d/2,dec,Math.PI);};
  run(PROF.base,0);run(PROF.crown,h-.23);
  // homes: a chair rail with raised-panel wainscot below it
- if(home){const wn=M(home?0xf1ede4:0xddd6c8,{roughness:.7});run(PROF.chair,.92);
+ if(home&&!(I.listing&&I.listing.bare)){const wn=M(home?0xf1ede4:0xddd6c8,{roughness:.7});run(PROF.chair,.92);
   for(const [x,z,ry,L] of walls){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;dec.add(g);const n=Math.max(1,Math.round(L/1.1));for(let i=0;i<n;i++){const px=-L/2+(i+.5)*L/n;roundedBox(L/n-.22,.52,.03,.01,wn,px,.5,.01,g,false);}}}
  // the door: a moulded casing round the opening
  {const cg=new THREE.Group();cg.position.set(0,0,d/2);cg.rotation.y=Math.PI;dec.add(cg);for(const sx of [-1,1])box(.14,2.42,.05,trim,sx*1.27,1.21,.03,cg);moulding(PROF.band,2.72,trim,0,2.42,0,cg);}
@@ -30,7 +30,7 @@ function dressRoom(I,w,d,h,wallHex,home){const bg=I.bg,X=I.X,Z=I.Z,R=k=>hrand(I.
  if(!home)for(const fx of [-w/4,w/4]){cyl(.01,.01,.14,M(0x333333),fx,h-.07,0,dec,4).castShadow=false;
   lathe('shade',[[.05,0],[.07,0],[.24,-.22],[.25,-.24],[.05,-.03]],M(home?0xf2e2c0:0xd8dde2,{emi:0xffe8b0,emissiveIntensity:.25,side:2}),fx,h-.13,0,dec,14,false);}// kept above the camera's 2.85 m ceiling
  // art on the side walls in homes, in thin gilt or black frames
- if(home&&!(I.listing&&I.listing.id==='penthouse'))for(const [sx,ry] of [[-1,Math.PI/2],[1,-Math.PI/2]])for(const fz of [-d/4,d/4]){if(R(fz+sx*3)<.35)continue;const fw=.7+R(fz*2+sx)*.5,fh=fw*.75,g=new THREE.Group();g.position.set(sx*(w/2-.02),1.75,fz);g.rotation.y=ry;dec.add(g);
+ if(home&&!(I.listing&&(I.listing.id==='penthouse'||I.listing.bare)))for(const [sx,ry] of [[-1,Math.PI/2],[1,-Math.PI/2]])for(const fz of [-d/4,d/4]){if(R(fz+sx*3)<.35)continue;const fw=.7+R(fz*2+sx)*.5,fh=fw*.75,g=new THREE.Group();g.position.set(sx*(w/2-.02),1.75,fz);g.rotation.y=ry;dec.add(g);
   const fm=M(R(sx+fz)<.5?0xb8902a:0x1d1d1f,{metalness:.3,roughness:.4});box(fw+.12,fh+.12,.04,fm,0,0,.02,g,false);mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshStandardMaterial({map:roomArtTex(Math.floor(R(fz+sx*7)*8)),roughness:.7}),0,0,.045,g,false);}
  return dec;}
 function buildRoom(I,w,d,wallHex,floorHex,parts){const bg=new THREE.Group();scene.add(bg);const X=x=>I.ox+x,Z=z=>I.oz+z;const t=.3,h=3.2;
@@ -105,7 +105,9 @@ const LISTINGS=[
  {id:'loft',name:'Westhaven Apartments, unit 4C',kind:'Downtown loft',price:1600,floor:4,door:{x:82.4,z:-93.4},out:{x:82.4,z:-91.8,h:0},w:18,d:12,wall:0x9a5a44,fl:0x6a5040,minK:.92,
   blurb:'Exposed brick, exposed ducts, exposed to the neighbours through very large windows. Fourth floor. The elevator works on weekdays.'},
  {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:58.4,z:-89.4},out:{x:58.4,z:-87.8,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
-  blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'}];
+  blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'},
+ {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-125,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
+  blurb:'A slab, a permit and a porta-potty. Build whatever you like. The survey says it is bigger on the inside. Nobody at the county could explain it, so they stamped it.'}];
 function reState(id){SAVE.re=SAVE.re||{};return SAVE.re[id]||(SAVE.re[id]={st:'sale'});}
 // a few things the plain interior builder doesn't have
 function decoBox(I,w,h,d,hex,x,y,z,ry,o){const m=box(w,h,d,M(hex,o||{}),I.X(x),y,I.Z(z),I.bg);if(ry)m.rotation.y=ry;return m;}
@@ -122,6 +124,7 @@ function homeFurn(I,L){const X=I.X,Z=I.Z,bg=I.bg,w=L.w,d=L.d;
  const plant=(x,z)=>{const [g]=mv2('plant',x,z);lathe('fpot',[[0,0],[.14,0],[.17,.05],[.2,.34],[.23,.36],[.23,.4],[0,.4]],M(pick([0xb5651d,0xe8e3d8,0x2f3a48])),0,0,0,g,14);for(let k=0;k<9;k++){const a=k*2.4,r=.08+(k%3)*.07,lf=mesh(new THREE.ConeGeometry(.09,.7+(k%4)*.12,5),M(k%2?0x3f7a3a:0x4f8a44,{roughness:.9}),Math.cos(a)*r,.72+(k%3)*.08,Math.sin(a)*r,g);lf.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);}};
  const lamp=(x,z)=>{const [g]=mv2('lamp',x,z);const bm=M(0x2b2b2b,{metalness:.6,roughness:.4});lathe('flbase',[[0,0],[.18,0],[.18,.03],[.06,.06],[0,.07]],bm,0,0,0,g,14);lathe('flpole',[[0,0],[.018,0],[.018,1.4],[.03,1.42],[.03,1.46],[0,1.46]],bm,0,.06,0,g,8);lathe('flshade',[[.12,0],[.24,.3],[.25,.32],[.11,.02]],M(0xf6e6c0,{emi:0xffe0a0,emissiveIntensity:.6}),0,1.3,0,g,14);};
  // kitchen and bath along the back, bedroom on the right, living room (where your catalog furniture goes) on the left
+ if(L.bare){furn(I,'bed',w/2-2,-d/2+1.6);I.bed={x:w/2-2,z:-d/2+1.6};return;}// a mattress the realtor threw in, and nothing else
  if(L.id==='fixer'){
   rug(-3,1,3,2,0x5a4a3a);furn(I,'bed',4.4,-3.6);furn(I,'armchair',-5.6,-3.6);furn(I,'counter',-1.6,-4.9);toilet(5.8,3.8,Math.PI);
   for(const [x,z,s] of [[-2,2.5,1.6],[3,0,1.1],[-5,-1,.9]]){const m=mesh(new THREE.CircleGeometry(s,10),M(0x3a3226,{roughness:1}),X(x),.065,Z(z),bg,false);m.rotation.x=-Math.PI/2;}
@@ -163,6 +166,17 @@ for(const L of LISTINGS){const door=L.door||{x:L.cx+L.face*1,z:L.cz+L.face*4.05}
  // the sign on the lawn
  const sx=door.x+(L.face?L.face*-3.2:-3),sz=door.z+(L.face?L.face*2.6:1.6);const sg=new THREE.Group();sg.position.set(sx,0,sz);scene.add(sg);cyl(.05,.05,1.4,M(0xf4f4f4),0,.7,0,sg,6);box(.9,.05,.05,M(0xf4f4f4),.4,1.35,0,sg);
  I.signM=new THREE.MeshStandardMaterial({roughness:.6});const sp=mesh(new THREE.PlaneGeometry(.8,.55),I.signM,.45,1.0,.03,sg,false);const sp2=mesh(new THREE.PlaneGeometry(.8,.55),I.signM,.45,1.0,-.03,sg,false);sp2.rotation.y=Math.PI;if((L.face||1)<0)sg.rotation.y=Math.PI;I.sign=sg;}
+/* the vacant lot from outside: a slab, a framed-up doorway, studs on three sides, a porta-potty, some lumber */
+{const L=LISTINGS.find(l=>l.bare),I=REI[L.id],bg=new THREE.Group();scene.add(bg);const wd=M(0xc8a46a,{roughness:.9}),cx=L.cx,z0=I.door.z+.15,z1=z0+7,x0=cx-4.5,x1=cx+4.5;
+ box(9,.25,7,new THREE.MeshStandardMaterial({color:col(0xa8a59e),map:TX.concrete,roughness:.95}),cx,.125,(z0+z1)/2,bg);
+ for(const x of [I.door.x-.6,I.door.x+.6])box(.1,2.3,.1,wd,x,1.4,z0+.05,bg);box(1.4,.12,.12,wd,I.door.x,2.6,z0+.05,bg);box(.98,2.1,.05,M(0xd8c39a,{roughness:.8}),I.door.x,1.3,z0+.05,bg);
+ for(let x=x0;x<=x1+.01;x+=1.2){box(.09,2.4,.09,wd,x,1.45,z1-.05,bg);}box(9,.09,.12,wd,cx,2.68,z1-.05,bg);
+ for(const xx of [x0+.05,x1-.05]){for(let z=z0+1.2;z<=z1;z+=1.2)box(.09,2.4,.09,wd,xx,1.45,z,bg);box(.12,.09,7,wd,xx,2.68,(z0+z1)/2,bg);}
+ addCol(x0-.06,x1+.06,z1-.12,z1+.02,2.7);addCol(x0-.06,x0+.1,z0+1,z1,2.7);addCol(x1-.1,x1+.06,z0+1,z1,2.7);
+ box(1.1,2.2,1.1,M(0x2f6fb5,{roughness:.6}),x1-1,1.35,z0+1.6,bg);box(1.2,.12,1.2,M(0xe8e8e8),x1-1,2.5,z0+1.6,bg);addCol(x1-1.55,x1-.45,z0+1.05,z0+2.15,2.5);
+ for(let i=0;i<5;i++)box(3.2,.1,.2,wd,cx-1.5,.32+i*.1,z1-1.4-((i%2)*.05),bg);addCol(cx-3.1,cx+.1,z1-1.6,z1-1.2,.8);
+ const sh=M(0xe8742a,{roughness:.6});box(1.4,.18,.08,sh,x0+1.4,.8,z0+.9,bg);for(const dx of [-.55,.55])box(.06,.8,.3,sh,x0+1.4+dx,.4,z0+.9,bg);
+ occupy(x0-.5,x1+.5,z0-.5,z1+.5);mergeStatic(bg);}
 const RESIGN={};function reSignTex(k){if(RESIGN[k])return RESIGN[k];return RESIGN[k]=ctex(256,176,(g,w,h)=>{const bgc=k==='sold'?'#c0392b':k==='home'?'#2f6b49':k==='fore'?'#2b2b2b':'#f4f1ea';g.fillStyle=bgc;g.fillRect(0,0,w,h);g.fillStyle=k==='sale'?'#c0392b':'#fff';g.textAlign='center';
  g.font='900 44px Arial';g.fillText(k==='sold'?'SOLD':k==='home'?'HOME':k==='fore'?'FORECLOSED':'FOR SALE',w/2,k==='fore'?78:80);g.font='700 22px Arial';g.fillStyle=k==='sale'?'#1d2b44':'#fff';g.fillText(k==='home'?'(of a goose)':'STERLING REALTY',w/2,124);g.font='600 16px Arial';if(k!=='home')g.fillText('Sterling Realty, downtown',w/2,152);},false);}
 function reSigns(){for(const L of LISTINGS){const I=REI[L.id],st=reState(L.id).st;const k=st==='own'?'home':st==='sold'||st==='pending'?'sold':L.id==='fixer'?'fore':'sale';if(I.signK!==k){I.signK=k;I.signM.map=reSignTex(k);I.signM.needsUpdate=true;}I.sign.visible=!(L.floor>0&&st!=='sale');}}
@@ -174,9 +188,9 @@ const RE={x:49.8,z:-74.4,showing:null,offer:null};
 const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.8,z:-74.4},out:{x:49.8,z:-72.8,h:0}});
 {const I=REOFFICE;buildRoom(I,12,9,0xefe9dc,0x8a7a6a);furn(I,'counter',0,-1.6);furn(I,'shelf',-5.4,-3.6);furn(I,'armchair',-3.6,2,Math.PI/2);furn(I,'armchair',3.6,2,-Math.PI/2);
  // the listings on the back wall, each with its price
- LISTINGS.forEach((L,i)=>{const t=ctex(256,200,(g,w,h)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);g.fillStyle=['#8a7a6a','#d8c9a8','#c7d6cc','#9a5a44','#a9b4bf'][i];g.fillRect(14,14,w-28,110);g.fillStyle='#1d2b44';g.font='800 20px Arial';g.textAlign='center';g.fillText(L.kind.toUpperCase(),w/2,150);g.font='700 30px Arial';g.fillStyle='#c0392b';g.fillText(money(L.price),w/2,186);
-   g.fillStyle='#4a3a2a';if(L.floor){g.fillRect(w/2-28,30,56,90);g.fillStyle='#cfe6f0';for(let y=38;y<110;y+=14)for(let x=w/2-22;x<w/2+22;x+=14)g.fillRect(x,y,8,8);}else{g.beginPath();g.moveTo(w/2-50,70);g.lineTo(w/2,36);g.lineTo(w/2+50,70);g.fill();g.fillRect(w/2-40,70,80,46);}},false);
-  const m=mesh(new THREE.PlaneGeometry(1.4,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),I.X(-4.2+i*2.1),1.8,I.Z(-4.33),I.bg,false);});
+ LISTINGS.forEach((L,i)=>{const t=ctex(256,200,(g,w,h)=>{g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);g.fillStyle=['#8a7a6a','#d8c9a8','#c7d6cc','#9a5a44','#a9b4bf','#b8b2a6'][i];g.fillRect(14,14,w-28,110);g.fillStyle='#1d2b44';g.font='800 20px Arial';g.textAlign='center';g.fillText(L.kind.toUpperCase(),w/2,150);g.font='700 30px Arial';g.fillStyle='#c0392b';g.fillText(money(L.price),w/2,186);
+   g.fillStyle='#4a3a2a';if(L.bare){g.strokeStyle='#4a3a2a';g.lineWidth=3;g.setLineDash([8,6]);g.strokeRect(w/2-50,40,100,76);g.setLineDash([]);}else if(L.floor){g.fillRect(w/2-28,30,56,90);g.fillStyle='#cfe6f0';for(let y=38;y<110;y+=14)for(let x=w/2-22;x<w/2+22;x+=14)g.fillRect(x,y,8,8);}else{g.beginPath();g.moveTo(w/2-50,70);g.lineTo(w/2,36);g.lineTo(w/2+50,70);g.fill();g.fillRect(w/2-40,70,80,46);}},false);
+  const m=mesh(new THREE.PlaneGeometry(1.4,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),I.X(-4.5+i*1.8),1.8,I.Z(-4.33),I.bg,false);});
  cyl(.22,.18,.4,M(0xb5651d),I.X(5.3),.2,I.Z(-3.8),I.bg,10);sph(.45,M(0x3f7a3a,{roughness:.9}),I.X(5.3),.85,I.Z(-3.8),I.bg,8,6);
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
