@@ -194,17 +194,18 @@ const SDGRP={
  island:{w:2.0,d:1.2,f:g=>{sdSpot(g,0,.9,Math.PI);const wd=M(0xa88a62,{roughness:.6});box(1.6,.6,.6,wd,0,.3,0,g);box(1.5,.04,.5,M(0x5a4a38),0,.58,0,g,false);for(let k=0;k<4;k++){const s=sdG(g,-.55+k*.37,.6,0);sdPlant(s,0,0,k%2?'snake':'bush',.8);}}},
 };
 /* ---------- ceilings ---------- */
-function sdCeil(S,dg,o){const {w,d}=S,X=S.I.X,Z=S.I.Z,h=SDH,top=new THREE.Group();top.position.set(X(0),0,Z(0));dg.add(top);
+function sdCeil(S,dg,o){const {w,d}=S,X=S.I.X,Z=S.I.Z,h=SDH,top=new THREE.Group();top.position.set(X(0),0,Z(0));dg.add(top);const HM=S.I.kind==='home'&&!!S.I.listing;if(HM)S.I.sdTop=top;
+ const lgrp=(x,z,kind)=>{if(!HM)return [top,x,z];const g=new THREE.Group();g.position.set(X(x),0,Z(z));scene.add(g);g.userData.mv=true;g.userData.ceil=h-.25;(S.I.mvL=S.I.mvL||[]).push({g,kind,col:null});return [g,0,0];};
  if(o.beams){const wd=M(o.beams,{roughness:.8});const along=w>=d;const L=along?d:w,n=Math.floor((along?w:d)/1.1);for(let k=0;k<=n;k++){const t=-(along?w:d)/2+(k+.5)*(along?w:d)/(n+1);if(along)box(.14,.22,L,wd,t,h-.11,0,top,false);else box(L,.22,.14,wd,0,h-.11,t,top,false);}
   for(const s of [-1,1]){if(along)box(w,.2,.22,wd,0,h-.32,s*d/4,top,false);else box(.22,.2,d,wd,s*w/4,h-.32,0,top,false);}}
  if(o.ducts){const dm=M(0xc8ccd0,{metalness:.85,roughness:.35});const z=-d/2+.9,r=.19;const du=cyl(r,r,w-.4,dm,0,h-.24,z,top,16);du.rotation.z=Math.PI/2;for(let x=-w/2+.6;x<w/2-.4;x+=1.1){const ring=mesh(new THREE.TorusGeometry(r+.005,.018,5,18),dm,x,h-.24,z,top,false);ring.rotation.y=Math.PI/2;}
   for(let k=0;k<2;k++){const x=(k?1:-1)*w/4+1;const br=cyl(.12,.12,1.1,dm,x,h-.24,z+.6,top,12);br.rotation.x=Math.PI/2;lathe('sddiff',[[0,0],[.3,0],[.28,.03],[.18,.06],[.12,.1],[0,.1]],dm,x,h-.36,z+1.15,top,18,false);cyl(.12,.12,.2,dm,x,h-.18,z+1.15,top,12);}}
  const L=o.lights,cord=M(0x1d1d1f);const hang=(x,z,len)=>cyl(.006,.006,len,cord,x,h-len/2,z,top,4);
  const pts=[];for(let i=0;i<Math.max(2,Math.round(w/2.6));i++)for(let j=0;j<Math.max(2,Math.round(d/2.6));j++){const x=-w/2+(i+.5)*w/Math.max(2,Math.round(w/2.6)),z=-d/2+(j+.5)*d/Math.max(2,Math.round(d/2.6));if(Math.abs(z)<.5&&Math.abs(Math.abs(x)-w/4)<.8)continue;pts.push([x,z]);}
- if(L==='edison'){const bm=M(0xffd890,{emi:0xffb040,emissiveIntensity:1.6});for(const [x,z] of pts){const n=3+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const lx=x+(Math.random()-.5)*.5,lz=z+(Math.random()-.5)*.5,len=.08+Math.random()*.16;hang(lx,lz,len);cyl(.025,.025,.06,M(0x6a5030,{metalness:.7}),lx,h-len-.02,lz,top,8);const b=sph(.04,bm,lx,h-len-.09,lz,top,7,5);b.scale.y=1.3;b.castShadow=false;}}}
+ if(L==='edison'){const bm=M(0xffd890,{emi:0xffb040,emissiveIntensity:1.6});for(const [x0,z0] of pts){const [tp,x,z]=lgrp(x0,z0,'edison');const n=3+Math.floor(Math.random()*3);for(let k=0;k<n;k++){const lx=x+(Math.random()-.5)*.5,lz=z+(Math.random()-.5)*.5,len=.08+Math.random()*.16;cyl(.006,.006,len,cord,lx,h-len/2,lz,tp,4);cyl(.025,.025,.06,M(0x6a5030,{metalness:.7}),lx,h-len-.02,lz,tp,8);const b=sph(.04,bm,lx,h-len-.09,lz,tp,7,5);b.scale.y=1.3;b.castShadow=false;b.userData.glow=1;}}}
  else if(L==='lantern'){const C=[0xff9030,0x30d0c0,0xc060ff,0x60ff80,0xffd040];for(const [x,z] of pts)for(let k=0;k<2;k++){const lx=x+(k-.5)*.9,lz=z+(Math.random()-.5)*.6,len=.04+Math.random()*.08,c=pick(C);hang(lx,lz,len);const prof=pick([[[0,0],[.12,.04],[.2,.2],[.18,.38],[.08,.48],[0,.5]],[[0,0],[.16,.02],[.16,.42],[0,.44]],[[0,0],[.08,.06],[.22,.25],[.08,.44],[0,.5]]]);
   const m=lathe('sdlan'+prof.length+prof[1][0],prof,M(c,{emi:c,emissiveIntensity:.9,roughness:.9}),lx,h-len-.3,lz,top,10,false);m.scale.set(.65,.6,.65);for(let q=0;q<2;q++){const rr=mesh(new THREE.TorusGeometry(.1+q*.02,.006,4,12),M(0x5a3a1e),lx,h-len-.08-q*.12,lz,top,false);rr.rotation.x=Math.PI/2;}}}
- else if(L==='drum'){const dm=M(o.drum||pick([0xf4f2ec,0x1d1d1f,0xc8b48a]),{emi:0xffe0a0,emissiveIntensity:.35,side:2,roughness:.9});for(const [x,z] of pts){hang(x,z,.12);mesh(new THREE.CylinderGeometry(.15,.15,.16,20,1,true),dm,x,h-.2,z,top,false);mesh(new THREE.CircleGeometry(.14,20),M(0xfff4d8,{emi:0xffe8b0,emissiveIntensity:1}),x,h-.27,z,top,false).rotation.x=Math.PI/2;}}
+ else if(L==='drum'){const dm=M(o.drum||pick([0xf4f2ec,0x1d1d1f,0xc8b48a]),{emi:0xffe0a0,emissiveIntensity:.35,side:2,roughness:.9});for(const [x0,z0] of pts){const [tp,x,z]=lgrp(x0,z0,'drum');cyl(.006,.006,.12,cord,x,h-.06,z,tp,4);mesh(new THREE.CylinderGeometry(.15,.15,.16,20,1,true),dm,x,h-.2,z,tp,false).userData.glow=1;const dk=mesh(new THREE.CircleGeometry(.14,20),M(0xfff4d8,{emi:0xffe8b0,emissiveIntensity:1}),x,h-.27,z,tp,false);dk.rotation.x=Math.PI/2;dk.userData.glow=1;}}
  else if(L==='linear'){const lm=M(0xffffff,{emi:0xf4f8ff,emissiveIntensity:1.3});for(let j=0;j<Math.max(2,Math.round(d/2.8));j++){const z=-d/2+(j+.5)*d/Math.max(2,Math.round(d/2.8));if(Math.abs(z)<.6)continue;for(const sx of [-1,1]){hang(sx*w/5,z,.22);}box(w*.62,.05,.12,M(0x2b2b2b),0,h-.24,z,top,false);box(w*.6,.02,.08,lm,0,h-.275,z,top,false);}}
  else if(L==='chandelier'){const gm=M(0xc9a24c,{metalness:.8,roughness:.25}),cm=M(0xeef6ff,{roughness:.05,metalness:.3,transparent:true,opacity:.8}),fm=M(0xffe0a0,{emi:0xffc060,emissiveIntensity:1.5});for(const [x,z] of pts.filter((p,i)=>i%2===0)){hang(x,z,.2);const r=mesh(new THREE.TorusGeometry(.42,.025,6,24),gm,x,h-.32,z,top,false);r.rotation.x=Math.PI/2;
   for(let k=0;k<8;k++){const a=k*Math.PI/4,cx=x+Math.cos(a)*.42,cz=z+Math.sin(a)*.42;cyl(.015,.015,.1,M(0xf4efe0),cx,h-.26,cz,top,6);sph(.02,fm,cx,h-.19,cz,top,5,4).castShadow=false;sph(.025,cm,x+Math.cos(a+.4)*.3,h-.4,z+Math.sin(a+.4)*.3,top,6,4);}cyl(.02,.02,.2,gm,x,h-.3,z,top,6);sph(.06,cm,x,h-.42,z,top,8,6);}}
@@ -239,14 +240,16 @@ const SDMAP={hendersons:'home',vandermeer:'home',mayor:'home',home_fixer:'shabby
  club:'gym',bakery:'cafe',donut:'diner',pharmacy:'pharm',laundry:'laund',salon:'tattoo',comedy:'tiki',tavern:'pub',casino:'casino',comm:'hall',mall:'mall',school:'class',gala:'gala',pawn:'pawn',threads:'boutique'};
 function sdDress(I){return withSeed('dress'+I.id,()=>sdDressRaw(I));}
 function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office')];if(!th||!I.w)return;const S=sdScan(I),{w,d}=S,X=I.X,Z=I.Z;
- const dg=new THREE.Group();scene.add(dg);I.sdg=dg;SDCUR={dg,seats:[],spots:[]};/* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
+ const dg=new THREE.Group();scene.add(dg);I.sdg=dg;SDCUR={dg,seats:[],spots:[]};const HM=I.kind==='home'&&!!I.listing,MV=[],mvr=(g,kind,c)=>{if(HM)MV.push({g,kind,col:c||null});};/* in a home, each piece stays whole and joins build mode (29zd/29zi) *//* mergeStatic detaches I.bg once it has merged it, so this goes straight into the scene */const R=new THREE.Group();R.position.set(X(0),0,Z(0));dg.add(R);// R: room-local frame
  const surfIn=(g)=>(lx,ly,lz,sw,sd)=>{dg.updateMatrixWorld(true);// from the top, or R's matrix is still identity and the clutter lands in town
- const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2});};
+ const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2,g});};
  // floor finish and a feature wall
  if(th.floor){const g=new THREE.PlaneGeometry(w,d);scaleUV(g,w/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4),d/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4));mesh(g,new THREE.MeshStandardMaterial({map:sdFloorTex(th.floor),roughness:th.floor==='concrete'?.45:.9,metalness:th.floor==='concrete'?.05:0}),0,.057,0,R,false).rotation.x=-Math.PI/2;}
  const feat=th.feat?pick(th.feat):null;const wallPlane=(map,hex,len,x,z,ry)=>{const g=new THREE.PlaneGeometry(len,SDH);if(map)scaleUV(g,len/(map===TX.brick?2.2:1.6),SDH/(map===TX.brick?2.2:1.6));const m=mesh(g,new THREE.MeshStandardMaterial({map:map||null,color:col(hex||0xffffff),roughness:.85}),x,SDH/2,z,R,false);m.rotation.y=ry;};
- if(feat)wallPlane(feat==='brick'?TX.brick:sdWallTex(feat),feat==='brick'?0xd8b8a8:0xffffff,w,0,-d/2+.006,0);
- if(th.paint){wallPlane(null,th.paint,w,0,-d/2+.006,0);wallPlane(null,th.paint,d,-w/2+.006,0,Math.PI/2);wallPlane(null,th.paint,d,w/2-.006,0,-Math.PI/2);}
+I.sdFeat=feat;
+ if(feat&&!HM)wallPlane(feat==='brick'?TX.brick:sdWallTex(feat),feat==='brick'?0xd8b8a8:0xffffff,w,0,-d/2+.006,0);
+ if(th.paint&&HM&&I.wallMat){I.wallMat.color.copy(col(th.paint));I.wallMat.map=wallpaperTex('plain');I.wallMat.needsUpdate=true;}
+ if(th.paint&&!HM){wallPlane(null,th.paint,w,0,-d/2+.006,0);wallPlane(null,th.paint,d,-w/2+.006,0,Math.PI/2);wallPlane(null,th.paint,d,w/2-.006,0,-Math.PI/2);}
  sdCeil(S,dg,th);
  // the walls: back, left, right, and the front either side of the door
  const WALLS=[{L:w,at:s=>[s,-d/2],ry:0,n:[0,1]},{L:d,at:s=>[-w/2,s],ry:Math.PI/2,n:[1,0]},{L:d,at:s=>[w/2,-s],ry:-Math.PI/2,n:[-1,0]},{L:w,at:s=>[-s,d/2],ry:Math.PI,n:[0,-1],door:1}];
@@ -256,25 +259,32 @@ function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office
  // standing pieces first, with gaps, so the walls don't become one long cabinet
  let si=Math.floor(Math.random()*th.stand.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.5;while(s<Wd.L/2-.5){const k=th.stand[si%th.stand.length],sp=SDFLOOR[k];const r=place(Wd,s+sp.w/2,sp,.12,sp.dep+.05,0,sp.h);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);const g=sdG(R,x+Wd.n[0]*.04,0,z+Wd.n[1]*.04,Wd.ry);sp.f(g,th,S,surfIn(g));if(SDBROWSE.has(k))sdSpot(g,0,sp.dep+.6);if(sp.col)addCol(X(r[0]+.05),X(r[1]-.05),Z(r[2]+.05),Z(r[3]-.05),sp.h);
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const g=sdG(R,x+Wd.n[0]*.04,0,z+Wd.n[1]*.04,Wd.ry);sp.f(g,th,S,surfIn(g));if(SDBROWSE.has(k))sdSpot(g,0,sp.dep+.6);const cc=sp.col?addCol(X(r[0]+.05),X(r[1]-.05),Z(r[2]+.05),Z(r[3]-.05),sp.h):null;mvr(g,'sd_'+k,cc);
    sdMark(S,r[0]-.2,r[1]+.2,r[2],r[3]+.55,0,1.2,false);si++;s+=sp.w+.6+Math.random()*1.4;}else s+=.25;}}
  // hung pieces wherever the wall is clear at their height
  let hi=Math.floor(Math.random()*th.hung.length);
  for(const Wd of WALLS){let s=-Wd.L/2+.4;while(s<Wd.L/2-.4){const k=th.hung[hi%th.hung.length],sp=SDWALL[k];const r=place(Wd,s+sp.w/2,sp,0,.3,sp.y0,sp.y1);
-  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
+  if(r){const [x,z]=Wd.at(s+sp.w/2);const hg=sdG(R,x,0,z,Wd.ry);hg.userData.side=['N','W','E','S'][WALLS.indexOf(Wd)];sp.f(hg,th);if(SDLOOK.has(k)&&sdFree(S,...rect(Wd,s+sp.w/2,-.3,.3,.7,1.1),0,1.8))sdSpot(hg,0,.9);hi++;s+=sp.w+.25+Math.random()*.6;}else s+=.25;}}
  // groups on the open floor: keep a walkway round each
  const area=w*d,nG=Math.max(1,Math.round(area/45));let gi=0;
  for(let tries=0;tries<120&&gi<nG;tries++){const k=th.groups[gi%th.groups.length],sp=SDGRP[k];const rot=Math.random()<.5?0:Math.PI/2,gw=rot?sp.d:sp.w,gd=rot?sp.w:sp.d;
   const x=(Math.random()-.5)*(w-gw-1),z=(Math.random()-.5)*(d-gd-1);const m=.55;if(!sdFree(S,x-gw/2-m,x+gw/2+m,z-gd/2-m,z+gd/2+m,0,2.2))continue;
-  sdMark(S,x-gw/2-.3,x+gw/2+.3,z-gd/2-.3,z+gd/2+.3,0,2.2,false);const g=sdG(R,x,0,z,rot+(Math.random()<.5?0:Math.PI));sp.f(g,th,S,surfIn(g));addCol(X(x-gw/2+.25),X(x+gw/2-.25),Z(z-gd/2+.25),Z(z+gd/2-.25),.8);gi++;}
+  sdMark(S,x-gw/2-.3,x+gw/2+.3,z-gd/2-.3,z+gd/2+.3,0,2.2,false);const g=sdG(R,x,0,z,rot+(Math.random()<.5?0:Math.PI));sp.f(g,th,S,surfIn(g));const cc=addCol(X(x-gw/2+.25),X(x+gw/2-.25),Z(z-gd/2+.25),Z(z+gd/2-.25),.8);mvr(g,'sd_'+k,cc);gi++;}
  // clutter on every flat surface: ours, and the room's own counters and tables
  const spots=[];const ok=(x,z)=>spots.every(p=>Math.hypot(p[0]-x,p[1]-z)>.5);
- for(const s of S.surf){const n=Math.max(1,Math.min(3,Math.round((s.hw||s.r||.3)*2.2)));for(let k=0;k<n;k++){const x=s.x+(s.hw!==undefined?(Math.random()-.5)*2*s.hw*.8:(Math.random()-.5)*s.r),z=s.z+(s.hd!==undefined?(Math.random()-.5)*2*s.hd*.6:(Math.random()-.5)*s.r);if(!ok(x,z))continue;spots.push([x,z]);SDCL[pick(th.clutter)](R,x,s.y,z);}}
+ const owners=HM?[...MV,...(I.mv||[])].map(m=>{dg.updateMatrixWorld(true);m.g.updateMatrixWorld(true);return {g:m.g,b:new THREE.Box3().setFromObject(m.g)};}):[];
+ const onto=(fn,x,z,g)=>{const n0=R.children.length;fn();if(!HM)return;let o=g;if(!o){const wx=X(x),wz=Z(z);const hit=owners.find(q=>wx>q.b.min.x&&wx<q.b.max.x&&wz>q.b.min.z&&wz<q.b.max.z);o=hit&&hit.g;}
+  if(!o)return;dg.updateMatrixWorld(true);for(const c of R.children.slice(n0))o.attach(c);};
+ for(const s of S.surf){const n=Math.max(1,Math.min(3,Math.round((s.hw||s.r||.3)*2.2)));for(let k=0;k<n;k++){const x=s.x+(s.hw!==undefined?(Math.random()-.5)*2*s.hw*.8:(Math.random()-.5)*s.r),z=s.z+(s.hd!==undefined?(Math.random()-.5)*2*s.hd*.6:(Math.random()-.5)*s.r);if(!ok(x,z))continue;spots.push([x,z]);const k2=pick(th.clutter);onto(()=>SDCL[k2](R,x,s.y,z),x,z,s.g);}}
  const {nx,nz,T,B}=S;const cand=[];for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const t=T[j*nx+i];if(t<.6||t>1.25)continue;let flat=true;for(let dj=-1;dj<=1&&flat;dj++)for(let di=-1;di<=1;di++){if(Math.abs(T[(j+dj)*nx+i+di]-t)>.025){flat=false;break;}}
   if(!flat||(B[j*nx+i]&sdBits(Math.floor((t+.06)/SDB),Math.floor((t+.4)/SDB))))continue;
   const run=(di,dj)=>{let n=0;for(let q=1;q<12;q++){const ii=i+di*q,jj=j+dj*q;if(ii<0||jj<0||ii>=nx||jj>=nz||Math.abs(T[jj*nx+ii]-t)>.025)break;n++;}return n;};if((run(1,0)+run(-1,0))*SDC>1.3&&(run(0,1)+run(0,-1))*SDC>1.3)continue;// a bed, a tub, a ring: not a table
   cand.push([-w/2+(i+.5)*SDC,t,-d/2+(j+.5)*SDC]);}
  for(let k=cand.length-1;k>0;k--){const q=Math.floor(Math.random()*(k+1));[cand[k],cand[q]]=[cand[q],cand[k]];}
- let nc=0;for(const [x,y,z] of cand){if(nc>=Math.round(area/9))break;if(!ok(x,z))continue;spots.push([x,z]);SDCL[pick(th.clutter)](R,x,y+.002,z);nc++;}
- I.amb=th.amb;I.seats=SDCUR.seats;I.spots=SDCUR.spots;I.sdS=S;SDCUR=null;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};mergeDeep(dg);}
+ let nc=0;for(const [x,y,z] of cand){if(nc>=Math.round(area/9))break;if(!ok(x,z))continue;spots.push([x,z]);const k2=pick(th.clutter);onto(()=>SDCL[k2](R,x,y+.002,z),x,z,null);nc++;}
+ I.amb=th.amb;I.seats=SDCUR.seats;I.spots=SDCUR.spots;I.sdS=S;SDCUR=null;I.sdStat={stand:si,hung:hi,groups:gi,clutter:nc,surf:S.surf.length,free:S.B.filter(b=>!(b&7)).length+'/'+S.B.length};
+ if(HM){dg.updateMatrixWorld(true);for(const m of MV){scene.attach(m.g);m.g.userData.mv=true;mergeDeep(m.g);}I.mv=(I.mv||[]).concat(MV,S.I.mvL||[]);I.mvL=null;// lights stay unmerged: their glow is per mesh
+  const side={};for(const hg of R.children.filter(c=>c.userData.side)){const k=hg.userData.side;if(!side[k]){side[k]=new THREE.Group();scene.add(side[k]);}side[k].attach(hg);}
+  I.sdSide={};for(const k in side)I.sdSide[k]=mergeDeep(side[k]);if(I.sdTop){scene.attach(I.sdTop);mergeDeep(I.sdTop);}}
+ mergeDeep(dg);}
 {const t0=performance.now();for(const I of INTL){try{sdDress(I);}catch(e){console.warn('set dressing',I.id,e);}}window.__sdms=performance.now()-t0;}

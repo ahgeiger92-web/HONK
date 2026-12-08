@@ -26,14 +26,14 @@ function hsUI(){const id=hsHere();let e=$('hsui');
   e.addEventListener('mousedown',ev=>ev.stopPropagation());
   e.addEventListener('click',ev=>{const b=ev.target.closest('[data-w],[data-p],[data-f]');if(!b)return;const id=hsHere();if(!id)return;const st=SAVE.hstyle[id]||(SAVE.hstyle[id]={});
    if(b.dataset.w||b.dataset.p){const nw={pat:b.dataset.p||(st.wall&&st.wall.pat)||'plain',hex:b.dataset.w?+b.dataset.w:(st.wall?st.wall.hex:0xf1ead8)};if(st.wall&&st.wall.pat===nw.pat&&st.wall.hex===nw.hex)return;
-    if(!HSB.paid.wall&&!spendCash(HSPRICE.wall,'Paint')){toast(`<em>Paint costs ${money(priceOf(HSPRICE.wall))}.</em>You have ${money(SAVE.cash)}. The walls stay as they are.`);return;}HSB.paid.wall=true;st.wall=nw;}
+    if(!HSB.paid.wall&&!spendCash(HSPRICE.wall,'Paint')){toast(`<em>Paint costs ${money(priceOf(HSPRICE.wall))}.</em>You have ${money(SAVE.cash)}. The walls stay as they are.`);return;}HSB.paid.wall=true;st.wall=nw;if(typeof fpPaintAll==='function')fpPaintAll(id);}
    else{if(st.floor===b.dataset.f)return;if(!HSB.paid.floor&&!spendCash(HSPRICE.floor,'Flooring')){toast(`<em>A new floor costs ${money(priceOf(HSPRICE.floor))}.</em>You have ${money(SAVE.cash)}.`);return;}HSB.paid.floor=true;st.floor=b.dataset.f;}
    hsApply(id);sNoise(goose.pos,{len:.18,type:'bandpass',f:900,vol:.18});hsUI();});}
  const st=SAVE.hstyle[id]||{},wh=st.wall?st.wall.hex:null,wp=st.wall?st.wall.pat:null;
  const k=JSON.stringify([id,st,HSB.paid]);if(e._k===k&&e.style.display==='block')return;e._k=k;e.style.display='block';
  const sw=(h,n)=>`<button data-w="${h}" title="${n}" style="width:30px;height:30px;border-radius:50%;cursor:pointer;background:#${h.toString(16).padStart(6,'0')};border:${wh===h?'3px solid #f2c230':'2px solid #222'}"></button>`;
  const chip=(a,v,t,on)=>`<button ${a}="${v}" style="padding:5px 9px;border-radius:14px;cursor:pointer;font:700 11px Inter,Arial;border:1px solid ${on?'#f2c230':'#444'};background:${on?'#f2c230':'#262a30'};color:${on?'#111':'#ddd'}">${t}</button>`;
- e.innerHTML=`<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:6px">WALLS · ${HSB.paid.wall?'paid for this visit':money(priceOf(HSPRICE.wall))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${HSWALL.map(([n,h])=>sw(h,n)).join('')}</div>
+ e.innerHTML=`<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:6px">EVERY WALL · ${HSB.paid.wall?'paid for this visit':money(priceOf(HSPRICE.wall))}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${HSWALL.map(([n,h])=>sw(h,n)).join('')}</div>
  <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px">${HSPAT.map(([p,t])=>chip('data-p',p,t,wp===p)).join('')}</div>
  <div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:6px">FLOOR · ${HSB.paid.floor?'paid for this visit':money(priceOf(HSPRICE.floor))}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${HSFLOOR.map(([f,t])=>chip('data-f',f,t,st.floor===f)).join('')}</div>
  <div style="font-weight:400;color:#999;margin-top:10px;line-height:1.5">Pay once per build session, then try as many as you like. You hold the brush in your beak. It shows.</div>`;}
