@@ -82,7 +82,7 @@ function bmThumbs(){if(BMI.thumbsDone)return;BMI.thumbsDone=true;let r;try{r=new
 /* the panels */
 const BMCSS='background:rgba(18,20,26,.93);color:#eee;font:600 12px Inter,Arial;border-radius:12px;z-index:62';
 function bmUI(light){const on=FB.on;['fbui','decshop'].forEach(i=>{const e=$(i);if(e)e.style.display='none';});
- ['obj','feed','chatfeed','prompt','menace','clock'].forEach(i=>{const e=$(i);if(e)e.style.visibility=on?'hidden':'';});
+ ['obj','feed','chatfeed','prompt','menace','clock','mapwrap'].forEach(i=>{const e=$(i);if(e)e.style.visibility=on?'hidden':'';});
  const top=sbEl('bmtop','position:fixed;left:50%;top:14px;transform:translateX(-50%);padding:8px 10px 6px 16px;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 32px);'+BMCSS);
  const shop=sbEl('bmshop','position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(980px,calc(100vw - 32px));padding:10px 12px;display:none;'+BMCSS);
  const sel=sbEl('bmsel','position:fixed;right:16px;top:50%;transform:translateY(-50%);width:230px;padding:12px 14px;display:none;'+BMCSS);
@@ -93,18 +93,18 @@ function bmUI(light){const on=FB.on;['fbui','decshop'].forEach(i=>{const e=$(i);
  const hint=(BMI.place?null:fpHint())||(BMI.place?`Click to place the ${esc(DECOR[BMI.place.k].n.toLowerCase())} · Q/E turn it · right-click cancels`:BMI.wall?'Floor and house paint (every wall at once)':FB.sel?'Drag to move · right-click turns it':'Click something to move it'+(reHomeInside&&reHomeInside()?', or click a wall to paint it':''));
  top.innerHTML=`<b style="color:#f2c230;letter-spacing:.08em;font-size:11px;white-space:nowrap">BUILD MODE</b><span style="font-weight:400;color:#bbb;flex-basis:100%;text-align:center;order:9;font-size:11.5px">${hint}</span>${fpTopHTML(btn)}${btn('data-bm="turnL" title="Turn the view"','⟲')}${btn('data-bm="turnR" title="Turn the view (R)"','⟳')}${btn('data-bm="cancel"','Cancel')}${btn('data-bm="done"','Done','background:#f2c230;color:#111;border-color:#f2c230')}`;
  // the selected piece
- const id=FB.sel;if(id&&FURN[id]){const L=furnLay(id)||{},ok=fbValid(id),dec=String(id)[0]==='d'&&SAVE.decor.find(d=>d.id===id);sel.style.display='block';
+ const id=FB.sel;if(BMS.multi.length>1){sel.style.display='block';sel._id=null;sel.innerHTML=bmMultiHTML(btn);}
+ else if(id&&FURN[id]){const L=furnLay(id)||{},ok=fbValid(id),dec=String(id)[0]==='d'&&SAVE.decor.find(d=>d.id===id);sel.style.display='block';
   if(!light||!sel._id||sel._id!==id){sel._id=id;sel.innerHTML=`<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:4px">SELECTED</div><div style="font-size:14px;margin-bottom:2px">${esc(FNAME[id]||'')}</div><div id="bmok" style="font-weight:400;color:${ok?'#8fe07a':'#ff7a7a'};margin-bottom:10px">${ok?'Fits here.':'Can’t go here. Something’s in the way.'}</div>
    <div style="display:flex;gap:6px;margin-bottom:12px">${btn('data-bm="rotL"','⟲ Turn')}${btn('data-bm="rotR"','Turn ⟳')}</div>
    <div style="color:#aaa;margin-bottom:6px">Colour</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${BMCOL.map(h=>`<button data-bmc="${h==null?'':h}" title="${h==null?'Original':''}" style="width:26px;height:26px;border-radius:50%;cursor:pointer;border:${(L.c??null)===h?'3px solid #f2c230':'2px solid #222'};background:${h==null?'conic-gradient(#e44,#ee4,#4e4,#4ee,#44e,#e4e,#e44)':'#'+h.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap">${dec?btn('data-bm="sell"',`Sell (${Math.floor(DECOR[dec.k].p/2)} 🍞)`):''}${btn('data-bm="reset"','Reset')}${fpSelExtra(id,btn)}</div>`;}
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${dec?btn('data-bm="sell"',`Sell (${money(Math.floor(bmCost(dec.k)/2))})`):''}${btn('data-bm="reset"','Reset')}${fpSelExtra(id,btn)}</div>`;}
   else{const o=$('bmok');if(o){o.style.color=ok?'#8fe07a':'#ff7a7a';o.textContent=ok?'Fits here.':'Can’t go here. Something’s in the way.';}}}
  else if(FP.sel){sel.style.display='block';sel._id=null;sel.innerHTML=fpSelHTML(btn);}
+ else if(FP.tool==='floor'&&fpHome()){sel.style.display='block';sel._id=null;sel.innerHTML=flHTML(btn);}
  else{sel.style.display='none';sel._id=null;}
  // the shop
- shop.style.display=BMI.wall?'none':'block';if(!light&&!BMI.wall){bmThumbs();const b=SAVE.bread|0;
-  shop.innerHTML=`<div style="display:flex;justify-content:space-between;color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:8px"><span>SHOP · CLICK AN ITEM, THEN CLICK WHERE IT GOES</span><span>${b} BREAD</span></div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">`+DECORK.filter(k=>!DECOR[k].ceil||fpHome()).map(k=>{const D=DECOR[k],can=b>=D.p,on=BMI.place&&BMI.place.k===k;
-   return `<button data-bk="${k}" title="${esc(D.d)}" style="flex:0 0 96px;padding:6px 4px;border-radius:10px;cursor:${can?'pointer':'default'};border:2px solid ${on?'#f2c230':'rgba(255,255,255,.1)'};background:${on?'rgba(242,194,48,.15)':'rgba(255,255,255,.05)'};color:#eee;font:600 11px Inter,Arial;opacity:${can?1:.45}">${BMI.thumbs[k]?`<img src="${BMI.thumbs[k]}" style="width:80px;height:80px;display:block;margin:0 auto 4px">`:'<div style="height:80px"></div>'}<div style="line-height:1.2;min-height:26px">${esc(D.n)}</div><div style="color:#f2c230">${D.p} 🍞</div></button>`;}).join('')+'</div>';}
+ shop.style.display=BMI.wall?'none':'block';if(!light&&!BMI.wall){bmThumbs();shop.innerHTML=bmShopHTML();}
  if(typeof hsUI==='function')hsUI();}
 function bmClickUI(ev){const b=ev.target.closest('[data-bm],[data-bmc],[data-bk]');if(!b)return;ev.stopPropagation();
  if(b.dataset.bk!==undefined){bmStartPlace(b.dataset.bk);return;}

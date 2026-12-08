@@ -9,7 +9,7 @@
    full, interior walls follow the walls switch (Cutaway: low, Walls up: full, Walls down: everything low). Whatever
    hangs on a lowered outside wall (art, windows, crown: 18's wallDecorSplit) hides with it.
    Tools (top bar, homes only): Move (click a wall to paint just that wall), Walls (drag along the grid to build,
-   2 bread a metre), Knock down (drag over walls, or click one). Esc puts the plan back and refunds the drywall.
+   $10 a metre), Knock down (drag over walls, or click one). Esc puts the plan back and refunds the drywall.
    Ceiling lights: the house's own pendants are movable pieces now (hf ids after the furniture), and the shop sells
    four more. Plants, lamps, rugs, toilets and tubs move too (18 tags them).
    ===================================================================== */
@@ -68,6 +68,8 @@ function fpPaint(hex,pat){const s=FP.sel;if(!s)return;const P=fpEdit(s.I),cur=s.
  FP.ver++;fpBuild(s.I);sNoise(goose.pos,{len:.18,type:'bandpass',f:900,vol:.18});bmUI();}
 /* 29z3's "every wall" paints the house paint and wipes the one-off coats */
 function fpPaintAll(id){const P=fpPlans()[id],I=REI[id];if(P){P.ext={};for(const k in P.cells)P.cells[k]=0;}FP.ver++;if(I)fpBuild(I);}
+function fpPaintEvery(){const s=FP.sel;if(!s)return;const P=fpEdit(s.I),cur=s.kind==='ext'?P.ext[s.side]:P.cells[s.keys[0]];
+ for(const k of ['N','S','W','E']){if(cur)P.ext[k]=cur.slice();else delete P.ext[k];}for(const k in P.cells)P.cells[k]=cur?cur.slice():0;FP.ver++;fpBuild(s.I);sNoise(goose.pos,{len:.3,type:'bandpass',f:900,vol:.2});}
 function fpKnock(I,keys){const P=fpEdit(I);let n=0;for(const k of keys)if(k in P.cells){delete P.cells[k];n++;}if(!n)return 0;FP.ver++;if(FP.sel&&FP.sel.keys&&FP.sel.keys.some(k=>!(k in P.cells)))FP.sel=null;fpBuild(I);
  sNoise(goose.pos,{len:.35,type:'lowpass',f:300,vol:.35});for(let i=0;i<4;i++)puff(V(I.X(0)+rand(-1,1),.6,I.Z(0)+rand(-1,1)),1,0xe8e2d4);return n;}
 /* a grid edge as a world rectangle (for furniture checks) */
@@ -90,12 +92,12 @@ function fpCommit(){const D=FP.drag;FP.drag=null;fpGhost();if(!D)return;const I=
   const n=fpKnock(I,keys);if(n&&!SAVE.det.fpknock){SAVE.det.fpknock=1;toast('<em>Down it comes.</em>Nobody stops you. Nobody ever does.');}bmUI();return;}
  const want=fpDragKeys(I,D.a,D.b).filter(k=>!(k in P.cells));let blocked=null;const ok=want.filter(k=>{const b=fpBlocked(I,k);if(b)blocked=b;return !b;});
  if(blocked)toast(`<em>${esc(String(blocked).replace(/ \(came with the place\)/,''))} is in the way.</em>Move it, or build round it.`);if(!ok.length){bmUI();return;}
- const cost=ok.length;if((SAVE.bread|0)<cost){toast(`<em>Drywall</em>That wall costs ${cost} bread. You have ${SAVE.bread|0}.`,'bad');bmUI();return;}
- addBread(-cost,'Drywall',true);FP.spent+=cost;for(const k of ok)P.cells[k]=0;FP.ver++;fpBuild(I);sTone(null,300,260,.12,'square',.05);
- if(!SAVE.det.fpwall){SAVE.det.fpwall=1;toast('<em>A new wall.</em>Two bread a metre. You did it without thumbs. The inspector will have questions.');}bmUI();}
+ const cost=ok.length*5;if(!spendCash(cost,'Drywall')){toast(`<em>Drywall</em>That wall costs ${money(priceOf(cost))}. You have ${money(SAVE.cash)}.`,'bad');bmUI();return;}
+ FP.spent+=cost;for(const k of ok)P.cells[k]=0;FP.ver++;fpBuild(I);sTone(null,300,260,.12,'square',.05);
+ if(!SAVE.det.fpwall){SAVE.det.fpwall=1;toast('<em>A new wall.</em>Ten dollars a metre. You did it without thumbs. The inspector will have questions.');}bmUI();}
 {const _fc=fbClick;fbClick=function(e){const I=fpHome();
   if(!FB.on||!I)return _fc.apply(this,arguments);
-  if(FP.tool!=='move'){if(e.button===2){FP.drag=null;fpGhost();FP.tool='move';bmUI();return true;}if(e.button!==0)return true;const a=fpGrid(e);if(!a)return true;
+  if(FP.tool==='build'||FP.tool==='erase'){if(e.button===2){FP.drag=null;fpGhost();FP.tool='move';bmUI();return true;}if(e.button!==0)return true;const a=fpGrid(e);if(!a)return true;
    FP.drag={I,a,b:a.slice(),click:FP.tool==='erase'?fpWallAt(e):null};fpGhost();return true;}
   if(e.button===0||(e.button===2&&FP.sel&&!FB.sel&&!BMI.place)){const had=!!FP.sel;FP.sel=null;fpHilite();if(e.button===2&&had){bmUI();return true;}}
   return _fc.apply(this,arguments);};}
@@ -105,7 +107,7 @@ addEventListener('mouseup',e=>{if(FP.drag)fpCommit();});
 {const _fu=fbUpdate;fbUpdate=function(dt){_fu.apply(this,arguments);const I=fpHome();if(FB.on&&I&&I.fpSig!==fpSig(I))fpBuild(I);};}
 {const _fe=fbEnter;fbEnter=function(){const r=_fe.apply(this,arguments);if(FB.on){FP.tool='move';FP.sel=null;FP.drag=null;FP.spent=0;FP.backup=JSON.stringify(fpPlans());const I=fpHome();if(I)fpBuild(I);bmUI();}return r;};}
 {const _fx=fbExit;fbExit=function(save){const I=fpHome();FP.drag=null;fpGhost();FP.sel=null;fpHilite();
-  if(!save&&FP.backup!==null){SAVE.hplan=JSON.parse(FP.backup);if(FP.spent)addBread(FP.spent,'Drywall refund',true);FP.ver++;}
+  if(!save&&FP.backup!==null){SAVE.hplan=JSON.parse(FP.backup);FP.ver++;}
   FP.backup=null;FP.spent=0;FP.tool='move';const r=_fx.apply(this,arguments);if(I)fpBuild(I);return r;};}
 {const _fk=fbKey;fbKey=function(code){if(FB.on&&fpHome()&&code==='Escape'&&(FP.tool!=='move'||FP.sel)){FP.tool='move';FP.sel=null;FP.drag=null;fpGhost();fpHilite();bmUI();return true;}
   if(FB.on&&fpHome()&&(code==='Delete'||code==='Backspace')&&FP.sel&&FP.sel.kind==='int'){fpKnock(FP.sel.I,FP.sel.keys);FP.sel=null;fpHilite();bmUI();return true;}return _fk.apply(this,arguments);};}
@@ -145,21 +147,23 @@ function fpGoneIds(){return HF.ids.filter(fpGone);}
 /* ---------- panel bits that 29zh's bmUI asks for ---------- */
 function fpTopHTML(btn){if(!fpHome())return '';const t=FP.tool,on='background:#f2c230;color:#111;border-color:#f2c230',n=fpGoneIds().length;
  const mode={cut:'Cutaway',up:'Walls up',down:'Walls down'}[FP.mode];
- return `<span style="width:1px;height:22px;background:#444"></span>${btn('data-fp="move"','Move',t==='move'?on:'')}${btn('data-fp="build" title="Drag along the floor to build a wall"','Walls',t==='build'?on:'')}${btn('data-fp="erase" title="Drag over walls, or click one"','Knock down',t==='erase'?on:'')}${btn('data-fp="mode" title="Change how tall the walls show"',mode)}${btn('data-fp="floor"','Floor',BMI.wall?on:'')}${n?btn('data-fp="back"',`Bring back (${n})`):''}<span style="width:1px;height:22px;background:#444"></span>`;}
-function fpHint(){if(!fpHome())return null;if(FP.tool==='build')return 'Drag along the floor to build a wall · 2 🍞 a metre · right-click stops';if(FP.tool==='erase')return 'Drag over walls, or click one, to knock it down';if(FP.sel)return 'Paint this wall · Delete knocks it down';return null;}
+ return `<span style="width:1px;height:22px;background:#444"></span>${btn('data-fp="move"','Move',t==='move'?on:'')}${btn('data-fp="build" title="Drag along the floor to build a wall"','Walls',t==='build'?on:'')}${btn('data-fp="erase" title="Drag over walls, or click one"','Knock down',t==='erase'?on:'')}${btn('data-fp="mode" title="Change how tall the walls show"',mode)}${btn('data-fp="floor" title="Drag a box on the floor, then pick a floor"','Floor',t==='floor'?on:'')}${n?btn('data-fp="back"',`Bring back (${n})`):''}<span style="width:1px;height:22px;background:#444"></span>`;}
+function fpHint(){if(!fpHome())return null;if(FP.tool==='build')return 'Drag along the floor to build a wall · $10 a metre · right-click stops';if(FP.tool==='floor')return 'Drag a box on the floor, then pick a floor for it · nothing boxed = every floor';if(FP.tool==='erase')return 'Drag over walls, or click one, to knock it down';if(FP.sel)return 'Paint this wall · Delete knocks it down';return null;}
 function fpSelHTML(btn){const s=FP.sel;if(!s)return '';const P=fpPlan(s.I),cur=s.kind==='ext'?P.ext[s.side]:P.cells[s.keys[0]],len=s.kind==='ext'?(s.side==='N'||s.side==='S'?s.I.w:s.I.d):s.keys.length*FP.S;
  const ch=(a,v,t,on)=>`<button ${a}="${v}" style="padding:5px 9px;border-radius:14px;cursor:pointer;font:700 11px Inter,Arial;border:1px solid ${on?'#f2c230':'#444'};background:${on?'#f2c230':'#262a30'};color:${on?'#111':'#ddd'}">${t}</button>`;
  return `<div style="color:#f2c230;letter-spacing:.08em;font-size:11px;margin-bottom:4px">WALL</div><div style="font-size:14px;margin-bottom:2px">${s.kind==='ext'?{N:'Back',S:'Front',W:'Left',E:'Right'}[s.side]+' wall (outside)':'Wall'}</div><div style="font-weight:400;color:#aaa;margin-bottom:10px">${len.toFixed(1)} m · paint ${HSB.paid.wall?'paid for this visit':money(priceOf(HSPRICE.wall))}</div>
   <div style="color:#aaa;margin-bottom:6px">Colour</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"><button data-fpw="orig" title="House paint" style="width:26px;height:26px;border-radius:50%;cursor:pointer;border:${!cur?'3px solid #f2c230':'2px solid #222'};background:conic-gradient(#e44,#ee4,#4e4,#4ee,#44e,#e4e,#e44)"></button>${HSWALL.map(([n,h])=>`<button data-fpw="${h}" title="${n}" style="width:26px;height:26px;border-radius:50%;cursor:pointer;border:${cur&&cur[0]===h?'3px solid #f2c230':'2px solid #222'};background:#${h.toString(16).padStart(6,'0')}"></button>`).join('')}</div>
   <div style="color:#aaa;margin-bottom:6px">Pattern</div><div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">${FPPAT.map(([p,t])=>ch('data-fpp',p,t,cur&&cur[1]===p)).join('')}</div>
+  <div style="margin-bottom:8px">${btn('data-fp="every" title="Give every wall this paint"','Paint every wall like this')}</div>
   ${s.kind==='int'?btn('data-fp="knock"','Knock it down'):'<div style="font-weight:400;color:#888">Outside walls stay. The roof insists.</div>'}`;}
 function fpSelExtra(id,btn){const g=FURN[id];if(!g||!g.userData.hf)return '';const k=g.userData.hf.kind;if(k==='bed'||k==='fridge')return '';return btn('data-fp="gone"','Throw it out');}
 {const _bc=bmClickUI;bmClickUI=function(ev){const b=ev.target.closest('[data-fp],[data-fpw],[data-fpp]');if(!b)return _bc.apply(this,arguments);ev.stopPropagation();
   if(b.dataset.fpw!==undefined){fpPaint(b.dataset.fpw==='orig'?'orig':+b.dataset.fpw,null);return;}if(b.dataset.fpp!==undefined){fpPaint(null,b.dataset.fpp);return;}
   const a=b.dataset.fp;
-  if(a==='move'||a==='build'||a==='erase'){bmCancelPlace();FP.tool=a;FP.sel=null;FB.sel=null;BMI.wall=false;fpHilite();}
+  if(a==='move'||a==='build'||a==='erase'){bmCancelPlace();flClear();FP.tool=a;FP.sel=null;FB.sel=null;BMI.wall=false;fpHilite();}
   else if(a==='mode'){FP.mode={cut:'up',up:'down',down:'cut'}[FP.mode];}
-  else if(a==='floor'){BMI.wall=!BMI.wall;FP.sel=null;FB.sel=null;FP.tool='move';fpHilite();}
+  else if(a==='floor'){bmCancelPlace();FP.tool=FP.tool==='floor'?'move':'floor';FP.sel=null;FB.sel=null;BMI.wall=false;fpHilite();}
+  else if(a==='every'&&FP.sel){fpPaintEvery();}
   else if(a==='knock'&&FP.sel){fpKnock(FP.sel.I,FP.sel.keys);FP.sel=null;fpHilite();}
   else if(a==='gone'&&FB.sel){const id=FB.sel,L=Object.assign({},furnLay(id),{gone:1});SAVE.flay[id]=L;furnApply(id);FB.sel=null;FB.list=fbItems();sNoise(goose.pos,{len:.3,type:'lowpass',f:400,vol:.3});toast('<em>Out it goes.</em>The bin can have it. The bin has no opinions.');}
   else if(a==='back'){for(const id of fpGoneIds()){const L=Object.assign({},SAVE.flay[id]);delete L.gone;SAVE.flay[id]=L;furnApply(id);}FB.list=fbItems();}

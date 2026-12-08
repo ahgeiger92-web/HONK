@@ -244,7 +244,8 @@ function sdDressRaw(I){const th=SDT[SDMAP[I.id]||(I.kind==='home'?'home':'office
  const surfIn=(g)=>(lx,ly,lz,sw,sd)=>{dg.updateMatrixWorld(true);// from the top, or R's matrix is still identity and the clutter lands in town
  const p=new THREE.Vector3(lx,ly,lz).applyMatrix4(g.matrixWorld);const e=new THREE.Euler().setFromRotationMatrix(g.matrixWorld);const q=Math.abs(Math.sin(e.y))>.7;S.surf.push({x:p.x-X(0),z:p.z-Z(0),y:p.y,hw:(q?sd:sw)/2,hd:(q?sw:sd)/2,g});};
  // floor finish and a feature wall
- if(th.floor){const g=new THREE.PlaneGeometry(w,d);scaleUV(g,w/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4),d/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4));mesh(g,new THREE.MeshStandardMaterial({map:sdFloorTex(th.floor),roughness:th.floor==='concrete'?.45:.9,metalness:th.floor==='concrete'?.05:0}),0,.057,0,R,false).rotation.x=-Math.PI/2;}
+ if(th.floor&&HM&&I.floorMesh){const m=I.floorMesh.material;m.map=sdFloorTex(th.floor);m.color.set(0xffffff);m.roughness=th.floor==='concrete'?.45:.9;m.needsUpdate=true;}
+ else if(th.floor){const g=new THREE.PlaneGeometry(w,d);scaleUV(g,w/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4),d/(th.floor==='checker'?1.2:th.floor==='carpet'?3:4));mesh(g,new THREE.MeshStandardMaterial({map:sdFloorTex(th.floor),roughness:th.floor==='concrete'?.45:.9,metalness:th.floor==='concrete'?.05:0}),0,.057,0,R,false).rotation.x=-Math.PI/2;}
  const feat=th.feat?pick(th.feat):null;const wallPlane=(map,hex,len,x,z,ry)=>{const g=new THREE.PlaneGeometry(len,SDH);if(map)scaleUV(g,len/(map===TX.brick?2.2:1.6),SDH/(map===TX.brick?2.2:1.6));const m=mesh(g,new THREE.MeshStandardMaterial({map:map||null,color:col(hex||0xffffff),roughness:.85}),x,SDH/2,z,R,false);m.rotation.y=ry;};
 I.sdFeat=feat;
  if(feat&&!HM)wallPlane(feat==='brick'?TX.brick:sdWallTex(feat),feat==='brick'?0xd8b8a8:0xffffff,w,0,-d/2+.006,0);
