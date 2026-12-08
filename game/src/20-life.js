@@ -41,7 +41,7 @@ function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  if(m<30&&!G.prison&&!g.sit&&!g.sleep&&G.t>(G.grumpT||0)){G.grumpT=G.t+rand(16,28);doHonk(1);toast('<em>Grumpy.</em>You honked at nobody in particular.');}
  if(LF.energy<25&&!DRV.car&&!g.sit&&!g.sleep&&modv('tiredSlow')>0&&G.t>(G.lampT||0)){G.lampT=G.t+rand(20,35);const lp=Math.random()<.6;doHonk(1);toast(lp?'<em>Tired.</em>You honked at a lamppost. It didn’t flinch.':'<em>Tired.</em>You honked at nothing. Nothing honked back.');}
  G.nodT=Math.max(0,(G.nodT||0)-dt);if(LF.energy<8&&modv('tiredSlow')>0&&G.t>(G.nodNext||0)&&!g.sleep&&!g.sit){G.nodNext=G.t+rand(45,75);G.nodT=1.5;toast(DRV.car?'<em>You nodded off at the wheel.</em>Briefly. Very briefly. The car didn’t.':'<em>You nodded off.</em>Standing up. In public.','bad');if(DRV.car)DRV.car.yawV=(DRV.car.yawV||0)+rand(-1.5,1.5);}
- if(LF.hyg<30&&!G.prison&&Math.random()<dt*4)puff(V(g.pos.x+rand(-.4,.4),g.pos.y+.6,g.pos.z+rand(-.4,.4)),1,0x8ab04a);
+ if(LF.hyg<30&&!G.prison&&Math.random()<dt*2.5)stinkPuff(g);
  if(lifeDay===null)lifeDay=G.day;if(G.day!==lifeDay){lifeDay=G.day;newMorning();}
  const low=['hunger','energy','hyg'].filter(k=>LF[k]<20).length;if(low>=2&&neglectDay!==G.day){neglectDay=G.day;post('Westhaven Neighbors (Admin)',pick(['Has anyone seen the goose eat lately? Asking for a concerned neighbor.','The goose looks rough. Like, emotionally. Someone check on it. Not me.','I saw the goose asleep standing up outside the diner. Should we… do something? (No.)']));}
  lifeT-=dt;if(lifeT<=0){lifeT=5;persist();}}
@@ -335,3 +335,8 @@ function spendCash(n,who){n=Math.round(n*(EQ('pocketsquare')?.85:1)*priceMul());
  if(SAVE.bread>=n)toast(`<em>${esc(who||'The cashier')}</em>“${pick(BREADNO)}”`,'bad');else toast(`<em>Not enough cash.</em>You need $${n}. You have $${SAVE.cash}.`,'bad');return false;}
 /* ---------- thumbs ---------- */
 const THUMBGAG={};function thumbs(k,txt){THUMBGAG[k]=1;}
+
+/* low-hygiene stink: faint green wisps that rise and fade. Not feathers, so they used to read as shedding */
+const STINK=[];{const sg=new THREE.SphereGeometry(.07,8,6);for(let i=0;i<14;i++){const m=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0x9ac25a,transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);STINK.push({m,t:0,ph:0});}}
+function stinkPuff(g){const s=STINK.find(q=>q.t<=0);if(!s)return;s.t=1.8;s.ph=rand(0,6.28);s.m.visible=true;s.m.position.set(g.pos.x+rand(-.3,.3),g.pos.y+.5,g.pos.z+rand(-.3,.3));}
+function stinkTick(dt){for(const s of STINK){if(s.t<=0)continue;s.t-=dt;s.ph+=dt*3;const m=s.m;m.position.y+=dt*.45;m.position.x+=Math.sin(s.ph)*dt*.25;const k=s.t/1.8;m.material.opacity=Math.sin(k*Math.PI)*.35;m.scale.setScalar(1+(1-k)*1.6);if(s.t<=0)m.visible=false;}}

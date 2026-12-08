@@ -85,7 +85,7 @@ const MALLI=interior('mall',{name:'Westhaven Mall',kind:'biz',hours:[10,21],door
  furn(I,'table',9,6.2);wallSign(I,'MALL WALKERS WELCOME 7–9AM','#f2f2ee','#7a2a4a',0,-7.85,4.6,2.7);
  mergeStatic(I.bg);}
 // the classroom (the school was always there; now there's a door)
-const CLASS=interior('school',{name:'Westhaven Elementary · Room 4',kind:'biz',hours:[7,17],door:{x:-100,z:-65.4},out:{x:-100,z:-64.2,h:0},face:1,hello:'Tiny desks. A chalkboard. A science fair table with a suspicious empty spot in the middle.'});
+const CLASS=interior('school',{name:'Westhaven Elementary · Room 4',kind:'biz',hours:[7,17],door:{x:-140.6,z:-76},out:{x:-141.8,z:-76,h:-Math.PI/2},face:1,hello:'Tiny desks. A chalkboard. A science fair table with a suspicious empty spot in the middle.'});
 {const I=bizRoom(CLASS,14,11,0xe8dcc0,0x9a7a5a);
  for(let r=0;r<3;r++)for(let c=0;c<4;c++){const x=-4.5+c*2.4,z=-1+r*1.8;box(.9,.06,.6,M(0xc9a26a),I.X(x),.6,I.Z(z),I.bg);for(const sx of [-.38,.38])box(.05,.6,.05,M(0x555555),I.X(x+sx),.3,I.Z(z),I.bg);box(.45,.05,.45,M(0x3a6ab0),I.X(x),.38,I.Z(z+.55),I.bg);addCol(I.X(x-.45),I.X(x+.45),I.Z(z-.3),I.Z(z+.3),.65);}
  box(6,2,.08,M(0x2a3a2e),I.X(-1),1.8,I.Z(-5.45),I.bg);

@@ -500,12 +500,19 @@ function snowPeck(){if(WX.cover<.35||DRV.car||INSIDE||G.prison)return false;if(B
 function onWalkOrLawn(x,z){return !onRoad(x,z)&&!CL.some(c=>c.h>0&&x>c.x0-.4&&x<c.x1+.4&&z>c.z0-.4&&z<c.z1+.4);}
 /* --- holidays --- */
 const HOL={props:[],lights:[],nestLights:0,did:{}};
-function holClear(){for(const p of HOL.props)scene.remove(p);HOL.props.length=0;for(const n of NPCS)if(n.costume){n.h.g.remove(n.costume);n.costume=null;}}
+function holClear(){for(const p of HOL.props)scene.remove(p);HOL.props.length=0;for(const n of NPCS)if(n.costume){(n.costume.userData.par||n.h.g).remove(n.costume);n.costume=null;}}
+/* Halloween costumes: a witch hat that sits on the head (brim, band, a tip that flops over) and a ghost sheet with eye holes */
+function witchHat(){const g=new THREE.Group(),blk=M(0x1c1a22,{roughness:.85}),band=M(0x7a3fb0,{roughness:.6});
+ cyl(.2,.2,.016,blk,0,0,0,g,20);cyl(.105,.11,.05,band,0,.03,0,g,16);const c1=cone(.105,.2,blk,0,.15,0,g,14);const c2=cone(.06,.13,blk,0,.29,-.02,g,10);c2.rotation.x=-.5;
+ const bk=box(.035,.03,.01,M(0xd8b040,{metalness:.6,roughness:.3}),0,.03,.11,g);g.traverse(o=>{o.castShadow=true;});return g;}
+function ghostSheet(){const g=new THREE.Group(),w=new THREE.MeshStandardMaterial({color:col(0xf2f2f2),side:THREE.DoubleSide,roughness:.9});
+ const sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.44,1.3,16,1,true),w);sh.position.y=1.05;g.add(sh);sph(.26,w,0,1.72,0,g,16,10).scale.y=1.05;
+ for(const s of [-1,1]){const e=sph(.045,M(0x111111),s*.09,1.76,.235,g,8,6);e.scale.set(1,1.4,.5);}return g;}
 function frontOf(h){return {x:h.x,z:h.z-Math.sign(h.z)*4.6};}
 function rowHouses(){return HOUSES.filter(h=>Math.abs(Math.abs(h.z)-42)<1.2||Math.abs(Math.abs(h.z)-40)<1.2);}
 function holSetup(){holClear();HOL.lights.length=0;const h=holiday();
  if(h==='halloween'){for(const ho of rowHouses()){const f=frontOf(ho);const g=new THREE.Group();g.position.set(f.x+1.6,0,f.z-Math.sign(ho.z)*.6);const p=sph(.24,M(0xe06a10,{roughness:.6}),0,.24,0,g);p.scale.y=.82;cyl(.03,.03,.1,M(0x4a3a1a),0,.47,0,g,5);const face=new THREE.Mesh(new THREE.PlaneGeometry(.22,.12),new THREE.MeshBasicMaterial({color:0xffc24a}));face.position.set(0,.24,-Math.sign(ho.z)*.245);face.rotation.y=ho.z>0?Math.PI:0;g.add(face);scene.add(g);HOL.props.push(g);}
-  NPCS.forEach((n,i)=>{if(n.active===false||i%3)return;const c=i%2?(()=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.26,.5,10),M(0x161616));m.position.y=2.05;return m;})():(()=>{const m=new THREE.Mesh(new THREE.ConeGeometry(.42,1.5,12,1,true),new THREE.MeshStandardMaterial({color:0xf2f2f2,side:THREE.DoubleSide,roughness:.9}));m.position.y=1.35;return m;})();n.h.g.add(c);n.costume=c;});post('Westhaven Neighbors (Admin)','Trick-or-treating is 6 to 8 PM. Porch light on means candy.');}
+  NPCS.forEach((n,i)=>{if(n.active===false||i%3||!n.h||!n.h.g)return;const hd=i%2&&n.h.head;const c=hd?witchHat():ghostSheet();if(hd){c.position.set(0,(n.h.hatY||.09)-.02,-.01);n.h.head.add(c);c.userData.par=n.h.head;}else n.h.g.add(c);n.costume=c;});post('Westhaven Neighbors (Admin)','Trick-or-treating is 6 to 8 PM. Porch light on means candy.');}
  if(h==='christmas'||yday()>=17&&yday()<=24){const cols=[0xff3b3b,0x3bff6b,0x3b8bff,0xffd23b];for(const ho of rowHouses()){const f=frontOf(ho);const g=new THREE.Group();g.position.set(f.x,3.05,f.z);const bulbs=[];for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.06,6,5),new THREE.MeshStandardMaterial({color:cols[i%4],emissive:cols[i%4],emissiveIntensity:1.4}));b.position.set(-3.9+i*.6,-Math.abs(Math.sin(i*.9))*.12,0);g.add(b);bulbs.push(b);}scene.add(g);HOL.props.push(g);HOL.lights.push({g,ho,f,bulbs,taken:false});}}
  if(h==='thanksgiving')post('Westhaven Gazette','Grocers report record turkey sales ahead of Thanksgiving.');
  if(h==='christmas')post('St. Brendan’s Parish','Christmas services at 10 AM and midnight.');

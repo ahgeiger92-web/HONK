@@ -47,7 +47,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  for(const o of OBJS)objUpdate(o,dt);
  lifeUpdate(dt);moneyUpdate(dt);sbUpdate(dt);wxUpdate(dt);wpUpdate(dt);
  // particles
- for(const f of FEATH){if(f.t<=0)continue;f.t-=dt;f.vel.y=Math.max(f.vel.y-3*dt,-.6);f.vel.x*=.98;f.vel.z*=.98;f.m.position.addScaledVector(f.vel,dt);f.m.rotation.set(G.t*3+f.t,G.t*2,G.t);if(f.m.position.y<.02){f.m.position.y=.02;f.vel.set(0,0,0);}if(f.t<=0)f.m.visible=false;}
+ stinkTick(dt);for(const f of FEATH){if(f.t<=0)continue;f.t-=dt;f.vel.y=Math.max(f.vel.y-3*dt,-.6);f.vel.x*=.98;f.vel.z*=.98;f.m.position.addScaledVector(f.vel,dt);f.m.rotation.set(G.t*3+f.t,G.t*2,G.t);if(f.m.position.y<.02){f.m.position.y=.02;f.vel.set(0,0,0);}if(f.t<=0)f.m.visible=false;}
  for(const r of RIPS){if(r.t<=0)continue;r.t-=dt;const k=1.4-r.t;r.m.scale.setScalar(.2+k*1.2*r.s);r.m.material.opacity=Math.max(0,r.t/1.4)*.5;}
  TX.water.offset.x+=dt*.01;TX.water.offset.y+=dt*.006;
  // doors

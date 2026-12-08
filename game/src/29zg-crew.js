@@ -21,10 +21,9 @@ const BREEDS={
  egyptian:{c:0xc0a07c,headC:0xd8c4a8,bill:0xe0909a,bird:true,s:.92,name:'egyptian',B:{neck:1.4,neckC:0xc8b090,patches:true,legs:0xe0909a}},
  snow:{c:0xfbfbf8,headC:0xfbfbf8,bill:0xf0909a,bird:true,s:.95,name:'snow',B:{neck:1.45,tips:true,grin:true}}};
 for(const k in BREEDS){BREEDS[k].s*=1.35;SPEC['goose_'+k]=BREEDS[k];}
-function breedRig(m,sp){const B=sp.B||{},hd=m.head;if(!hd)return;const L=B.neck||1;const kids=hd.children,nk=kids[0],ball=kids[1],bl=kids.find(c=>c.geometry&&c.geometry.type==='BoxGeometry');
- hd.position.y=.16+.15*(L-1);if(nk){nk.scale.set(1,L,1);nk.position.y=-.14-.11*(L-1);if(B.neckC)nk.material=M(B.neckC,{roughness:.9});}
- if(bl&&B.bill)bl.scale.set(...B.bill);else if(bl)bl.scale.set(1.15,1.1,1.25);
- const body=m.body&&m.body.children[0];if(body&&B.body){body.scale.set(.85*B.body[0],.8*B.body[1],1.25*B.body[2]);}if(B.low&&m.body)m.body.position.y-=B.low;
+function breedRig(m,sp){const B=sp.B||{},hd=m.head;if(!hd)return;const L=B.neck||1;const kids=neckStretch(hd,L,B.neckC),bl=kids.slice(1).find(c=>kidCen(c).z>.08);
+ if(bl)kidScale(bl,...(B.bill||[1.15,1.1,1.25]));
+ const body=m.body&&m.body.children.find(c=>c.isMesh);if(body&&B.body){if(body.geometry.type==='SphereGeometry')body.scale.set(.85*B.body[0],.8*B.body[1],1.25*B.body[2]);else body.scale.set(...B.body);}if(B.low&&m.body)m.body.position.y-=B.low;
  if(body&&B.upright)body.rotation.x=-.42;
  const blk=M(0x161616,{roughness:.8}),wht=M(0xf8f8f4,{roughness:.8});
  if(B.belly&&m.body){const b=sph(.2,M(B.belly,{roughness:.95}),0,-.06,.04,m.body,12,8);b.scale.set(.9,.75,1.1);}
@@ -34,7 +33,7 @@ function breedRig(m,sp){const B=sp.B||{},hd=m.head;if(!hd)return;const L=B.neck|
  if(B.patches){for(const x of [-1,1]){const p=sph(.032,M(0x6a3a1a,{roughness:.8}),x*.095,.03,.05,hd,8,6);p.scale.set(.5,1,1.2);}}
  if(B.knob){sph(.045,M(B.knob,{roughness:.5}),0,.06,.11,hd,8,6);}
  if(B.grin&&bl){const g=box(.092,.018,.12,blk,0,-.035,.13,hd);}
- if(B.stripe&&nk){const s=cyl(.022,.03,.3,M(B.stripeC||0x2a2a2a,{roughness:.9}),0,0,-.055,nk,6);}
+ const nk=kids[0];if(B.stripe&&nk){const s=cyl(.022,.03,.3,M(B.stripeC||0x2a2a2a,{roughness:.9}),0,-.14,-.055,nk,6);}
  if(B.tips)for(const w of m.wings){const t=sph(.06,blk,w.userData.s*.03,-.02,-.24,w,8,6);t.scale.set(.35,.5,1.4);}
  if(B.curls&&m.body){for(let i=0;i<34;i++){const a=rand(-1.2,1.2),z=rand(-.28,.2),c=cone(.035,.13,M(0xf6f4ee,{roughness:1}),Math.sin(a)*.2,Math.cos(a)*.15+.02,z,m.body,5);c.rotation.set(rand(.6,1.6),rand(-1,1),Math.sin(a)*1.2);}for(const w of m.wings)w.rotation.z=w.userData.s*.35;}
  if(B.legs)m.g.traverse(q=>{if(q.isMesh&&q.material&&q.material.color&&q.material.color.getHex()===sp.bill&&q.parent!==hd)q.material=M(B.legs,{roughness:.8});});}

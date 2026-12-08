@@ -201,11 +201,10 @@ const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0
  for(const x of [-62,-79,-96,-113,-130]){house(x,-39.5,1,...HC2[i++%7],bg);house(x,-106.5,-1,...HC2[i++%7],bg);}
  /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
  house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
- bldg(bg,-132,-92,-86,-66,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'s',label:'SCHOOL'});
- strip(-88,-64,-90,-60,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9b08a)}),3);
- // playground
- const pm=M(0xd84b3a,{roughness:.5}),pb=M(0x2c5fa8,{roughness:.5});for(const z of [-84,-78]){box(.12,2.6,.12,pm,-84,1.3,z,bg);box(.12,2.6,.12,pm,-80,1.3,z,bg);}box(4.2,.14,.14,pm,-82,2.6,-84,bg);box(4.2,.14,.14,pm,-82,2.6,-78,bg);
- box(1.2,2,1.2,pb,-72,1,-70,bg);const sl=box(1,.1,4,M(0xf2c230),-72,1,-67.4,bg);sl.rotation.x=-.45;addCol(-72.6,-71.4,-70.6,-69.4,2);occupy(-90,-64,-90,-60);
+ // the school faces the west road (x -150), with a path to it; the playground is out the side, where the mini golf was
+ bldg(bg,-140,-120,-96,-56,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'w',label:'SCHOOL'});
+ strip(-147,-140,-78,-74,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4ba)}),3);
+ schoolPlayground(bg);
  mergeStatic(bg);}
 // ---- farm (SW) ----
 const COWS=[];
@@ -317,7 +316,7 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  for(let i=0;i<10;i++){const s=1-i/12;box(.12,3,.12,M(0xc0201e),118+(-1.2*s),1.5+i*3,100+(-1.2*s),bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100-1.2*s,bg);box(.12,3,.12,M(0xc0201e),118-1.2*s,1.5+i*3,100+1.2*s,bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100+1.2*s,bg);}
  addCol(116.6,119.4,98.6,101.4,30).noStand=true;occupy(115,121,97,103);
  mergeStatic(bg);}
-occupy(-174,-152,35,48);occupy(-93,-61,-95,-69);// pickleball court and mini golf (built later)
+occupy(-174,-152,35,48);occupy(-46,-14,-113,-87);// pickleball court and mini golf (built later)
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
@@ -328,3 +327,32 @@ for(const r of PLX)occupy(...r);
  for(let i=0;i<200;i++){const side=i%3,d=rand(2,26);let x,z;if(side===0){z=rand(ANX.z0-26,ANX.z1+26);x=ANX.x1+d;}else if(side===1){x=rand(ANX.x0,ANX.x1);z=ANX.z0-d;}else{x=rand(EDGE_X+26,ANX.x1+26);z=ANX.z1+d;}tree(x,z,rand(1.3,2.2),false);}
  for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_N-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_N-6,ANX.z0],[ANX.x0,ANX.x1+6,ANX.z0-6,ANX.z0],[ANX.x1,ANX.x1+6,ANX.z0-6,ANX.z1+6],[EDGE_X,ANX.x1+6,EDGE_Z,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
 
+
+/* Westhaven Elementary's playground: rubber surfacing, a fence, swings, a slide tower with a tube, monkey bars, a seesaw,
+   a merry-go-round, a climbing dome, a sandbox and benches for the parents */
+function schoolPlayground(bg){const X0=-112,X1=-72,Z0=-90,Z1=-62;
+ strip(X0,X1,Z0,Z1,.014,M(0x3f7f9a,{roughness:1}),3);strip(-120,X0,-77.5,-74.5,.013,M(0xc9c4ba,{roughness:.95}),3);
+ const post=M(0xe8e4dc,{roughness:.6}),rail=M(0x5b6670,{roughness:.5,metalness:.4});
+ for(let x=X0;x<=X1;x+=2.5)for(const z of [Z0,Z1])box(.06,1.1,.06,rail,x,.55,z,bg,false);for(let z=Z0;z<=Z1;z+=2.5)for(const x of [X0,X1])if(!(x===X0&&z>-78&&z<-74))box(.06,1.1,.06,rail,x,.55,z,bg,false);
+ for(const z of [Z0,Z1])box(X1-X0,.05,.05,rail,(X0+X1)/2,1.08,z,bg,false);box(.05,.05,Z1-Z0,rail,X1,1.08,(Z0+Z1)/2,bg,false);box(.05,.05,-78-Z0,rail,X0,1.08,(Z0-78)/2,bg,false);box(.05,.05,Z1+74,rail,X0,1.08,(Z1-74)/2,bg,false);
+ const red=M(0xd84b3a,{roughness:.5}),blu=M(0x2c5fa8,{roughness:.5}),yel=M(0xf2c230,{roughness:.5}),grn=M(0x3aa655,{roughness:.5}),blk=M(0x222222,{roughness:.8});
+ // swings: an A-frame each end, three seats on chains
+ {const sx=-104,sz=-84,L=6;for(const e of [-1,1])for(const d of [-1,1]){const p=box(.12,3,.12,red,sx+e*L/2,1.45,sz+d*.7,bg);p.rotation.x=-d*.25;}box(L+.3,.14,.14,red,sx,2.85,sz,bg);
+  for(let i=0;i<3;i++){const x=sx-2+i*2;for(const e of [-.25,.25])cyl(.012,.012,2.1,rail,x+e,1.8,sz,bg,4);box(.6,.05,.22,blk,x,.72,sz,bg);}addCol(sx-L/2-.2,sx+L/2+.2,sz-.9,sz+.9,2.9);}
+ // slide tower: a deck on four posts, a roof, a ladder, a straight slide and a tube
+ {const tx=-90,tz=-80;for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(.14,3.4,.14,grn,tx+a*1,1.7,tz+b*1,bg);box(2.2,.12,2.2,yel,tx,1.6,tz,bg);const r=cone(1.7,1.1,red,tx,3.9,tz,bg,4);r.rotation.y=Math.PI/4;
+  for(let i=0;i<5;i++)box(.9,.05,.08,rail,tx,.3+i*.3,tz+1.2+i*.02,bg);for(const e of [-.45,.45])box(.06,1.7,.06,rail,tx+e,.85,tz+1.25,bg);
+  const sl=box(.8,.08,3.4,yel,tx+2.5,.85,tz,bg);sl.rotation.z=.45;sl.rotation.y=Math.PI/2;for(const e of [-.42,.42]){const s2=box(.06,.18,3.4,yel,tx+2.5,.95,tz+e,bg);s2.rotation.y=Math.PI/2;s2.rotation.z=.45;}
+  const tube=mesh(new THREE.TorusGeometry(1.4,.42,10,18,Math.PI*1.1),blu,tx,1.25,tz-2.2,bg);tube.rotation.y=Math.PI/2;addCol(tx-1.2,tx+1.2,tz-1.2,tz+1.2,1.6);}
+ // monkey bars
+ {const mx=-96,mz=-70;for(const e of [-1,1])for(const d of [-.5,.5])box(.1,2.2,.1,blu,mx+e*2.2,1.1,mz+d,bg);for(const d of [-.5,.5])box(4.5,.08,.08,blu,mx,2.2,mz+d,bg);for(let i=-4;i<=4;i++)box(.05,.05,1,rail,mx+i*.5,2.22,mz,bg);}
+ // seesaw
+ {const ex=-80,ez=-86;box(.4,.5,.3,red,ex,.25,ez,bg);const pl=box(4,.1,.3,yel,ex,.55,ez,bg);pl.rotation.z=.18;for(const e of [-1.8,1.8])box(.05,.3,.4,blk,ex+e,.65+e*.1,ez,bg);}
+ // merry-go-round
+ {const gx=-80,gz=-70;cyl(1.5,1.5,.12,red,gx,.35,gz,bg,20);cyl(.12,.12,.9,rail,gx,.8,gz,bg,8);for(let k=0;k<4;k++){const b=box(1.4,.05,.05,rail,gx,1.05,gz,bg);b.rotation.y=k*Math.PI/4;}addCol(gx-1.5,gx+1.5,gz-1.5,gz+1.5,.4);}
+ // climbing dome
+ {const dm=mesh(new THREE.SphereGeometry(1.8,10,6,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:col(0xf2c230),wireframe:true}),-106,0,-69,bg,false);}
+ // sandbox and benches
+ {box(4,.3,.2,M(0xa07850),-88,.15,-66.2,bg);box(4,.3,.2,M(0xa07850),-88,.15,-69.8,bg);box(.2,.3,3.6,M(0xa07850),-90,.15,-68,bg);box(.2,.3,3.6,M(0xa07850),-86,.15,-68,bg);box(3.8,.12,3.4,M(0xe6d29a,{roughness:1}),-88,.08,-68,bg,false);
+  for(const [x,z] of [[-110,-64],[-74,-64],[-74,-88]]){box(1.8,.08,.45,M(0x8a6a4a),x,.45,z,bg);box(1.8,.4,.06,M(0x8a6a4a),x,.75,z+(z<-80?-.2:.2),bg);}}
+ occupy(X0-1,X1+1,Z0-1,Z1+1);}

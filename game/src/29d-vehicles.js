@@ -38,7 +38,7 @@ function vehFree(x,z,r,water){for(let d=0;d<14;d+=.5)for(let a=0;a<6.28;a+=.4){c
 function vehPark(c,x,z,hd,water){const [px,pz]=vehFree(x,z,Math.max(c.L,c.W)/2+.2,water);c.g.position.set(px,water?wY(px,pz)-.09:0,pz);c.g.rotation.y=hd;scene.add(c.g);PARKED.push(Object.assign(c,{pos:V(px,0,pz),parked:true,v:0,sp:0,hd,h:1.2,sayCD:0,bubbleT:0,lines:{},dir:{x:Math.sin(hd),z:Math.cos(hd)},home:{x:px,z:pz,hd}}));parkCar(c);return c;}
 const VEH2={};
 VEH2.forklift=vehPark(makeForklift(),161,87,Math.PI/2);
-VEH2.golf=vehPark(makeGolfCart(),-62,-80,0);
+VEH2.golf=vehPark(makeGolfCart(),-48,-100,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
 VEH2.tractor=vehPark(makeTractor(),254,142,-Math.PI/2);
 VEH2.cart1=vehPark(makeShopCart(),23,34,Math.PI);VEH2.cart2=vehPark(makeShopCart(),24.2,34,Math.PI);

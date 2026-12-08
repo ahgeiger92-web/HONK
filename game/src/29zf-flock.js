@@ -11,13 +11,18 @@
    ===================================================================== */
 SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:1.25,name:'goose'};
 const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Bea','Mitch'];
-const GAGGLES=[{name:'the lake',x:-100,z:-144,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-77,z:-82,n:3,r:6}];
+const GAGGLES=[{name:'the lake',x:-100,z:-144,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-30,z:-100,n:3,r:6}];
 const FLOCK={wild:[],mem:[],mode:'follow',hid:false,hidT:0,said:0,max:12};
 if(!SAVE.flock)SAVE.flock={names:[]};
+/* critter() merges each group's meshes, so a part's geometry is already placed inside its group: find the bill by where
+   it sits, and scale parts about their own centre (kidScale) instead of about the group's origin */
+function kidCen(o){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();return g.boundingBox.getCenter(V());}
+function kidScale(o,sx,sy,sz,cy){const c=kidCen(o);o.scale.set(sx,sy,sz);o.position.set(c.x-c.x*sx,(cy??c.y)-c.y*sy,c.z-c.z*sz);}
+function neckStretch(hd,L,neckC){const kids=hd.children.filter(c=>c.isMesh),nk=kids[0];hd.position.y=.16+.15*(L-1);
+ if(nk){kidScale(nk,1,L,1,-.14-.11*(L-1));if(neckC)nk.material=M(neckC,{roughness:.9});}return kids;}
 function flockMake(x,z,o){const m=critter(SPEC.goose);
  // a domestic goose: a longer neck, a bigger orange bill, a white rump
- if(m.head){m.head.position.y=.27;const nk=m.head.children[0];if(nk){nk.scale.set(1,1.75,1);nk.position.y=-.22;}}
- m.g.traverse(q=>{if(q.isMesh&&q.geometry&&q.geometry.type==='BoxGeometry'&&q.parent===m.head)q.scale.set(1.15,1.1,1.25);});
+ if(m.head){const kids=neckStretch(m.head,1.75),bl=kids.slice(1).find(c=>kidCen(c).z>.08);if(bl)kidScale(bl,1.15,1.1,1.25);}
  scene.add(m.g);const a=Object.assign({m,pos:V(x,0,z),home:V(x,0,z),rot:rand(0,6.28),spd:0,y:0,wp:null,wt:rand(0,4),flee:0,honkCD:rand(2,9),fly:false},o||{});m.g.position.copy(a.pos);return a;}
 for(const g of GAGGLES)for(let i=0;i<g.n;i++){const an=rand(0,6.28),r=rand(0,g.r*.6);FLOCK.wild.push(flockMake(g.x+Math.cos(an)*r,g.z+Math.sin(an)*r,{gag:g}));}
 for(const nm of SAVE.flock.names.slice(0,FLOCK.max)){const an=rand(0,6.28);FLOCK.mem.push(flockMake(NEST.x+Math.cos(an)*3,NEST.z+Math.sin(an)*3,{name:nm,mem:true}));}
