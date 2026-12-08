@@ -456,7 +456,8 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  for(const [lx,lz] of [[-W/2-.6,D/2-.4],[W/2+.6,D/2-.4],[-W/2-.6,-D/2+.8]]){if(R(11+lx)<.75){const [x,z]=L(lx,lz);bushAt(x,z,1+R(12)*.5,Math.floor(R(13+lz)*40));}}
  const drv=new THREE.PlaneGeometry(3,6);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3,g,false);dm.rotation.x=-Math.PI/2;
  const wk=new THREE.PlaneGeometry(1.1,4.3);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95,g,false);wm.rotation.x=-Math.PI/2;
- {const mp=box(.09,1.1,.09,M(0x5a4636,{roughness:.9}),4.3,.55,D/2+5.5,g),mb=new THREE.Group();mb.position.set(4.3,1.1,D/2+5.5);g.add(mb);{const ms=new THREE.Shape();ms.moveTo(-.12,0);ms.lineTo(.12,0);ms.lineTo(.12,.16);ms.absarc(0,.16,.12,0,Math.PI,false);ms.lineTo(-.12,0);const mg=new THREE.ExtrudeGeometry(ms,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:1,curveSegments:8});mg.translate(0,0,-.24);const mm2=M(pk([0x2b2b2b,0x2c4a6a,0x8a2a22,0x2f4a35],15),{metalness:.5,roughness:.4});mesh(mg,mm2,0,0,0,mb);box(.02,.16,.04,M(0xd62828),.135,.24,-.1,mb);box(.02,.05,.1,M(0xd62828),.135,.31,-.06,mb);box(.16,.04,.16,M(0x5a4636),0,-.02,0,mb);}const [mx,mz]=L(4.3,D/2+5.5);addKnock(addCol(mx-.2,mx+.2,mz-.2,mz+.2,1.3),{x:mx,z:mz,meshes:[mp,mb],what:'a mailbox'});}
+ let mzL=D/2+5.5;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
+ {const mp=box(.09,1.1,.09,M(0x5a4636,{roughness:.9}),4.3,.55,mzL,g),mb=new THREE.Group();mb.position.set(4.3,1.1,mzL);g.add(mb);{const ms=new THREE.Shape();ms.moveTo(-.12,0);ms.lineTo(.12,0);ms.lineTo(.12,.16);ms.absarc(0,.16,.12,0,Math.PI,false);ms.lineTo(-.12,0);const mg=new THREE.ExtrudeGeometry(ms,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:1,curveSegments:8});mg.translate(0,0,-.24);const mm2=M(pk([0x2b2b2b,0x2c4a6a,0x8a2a22,0x2f4a35],15),{metalness:.5,roughness:.4});mesh(mg,mm2,0,0,0,mb);box(.02,.16,.04,M(0xd62828),.135,.24,-.1,mb);box(.02,.05,.1,M(0xd62828),.135,.31,-.06,mb);box(.16,.04,.16,M(0x5a4636),0,-.02,0,mb);}const [mx,mz]=L(4.3,mzL);addKnock(addCol(mx-.2,mx+.2,mz-.2,mz+.2,1.3),{x:mx,z:mz,meshes:[mp,mb],what:'a mailbox'});}
  {const hc=addCol(cx-W/2-.15,cx+W/2+.15,cz-D/2-.15,cz+D/2+.15,H+.3);hc.top=hip?(x,z)=>H+.3+rise*Math.max(0,Math.min(1-Math.abs(z-cz)/(D/2+.6),1-Math.abs(x-cx)/(W/2+.6))):(x,z)=>H+.3+rise*Math.max(0,1-Math.abs(z-cz)/(D/2+.6));}
  if(wide)PLAT.push({x0:cx+face*.3-4.3,x1:cx+face*.3+4.3,z0:cz+face*pz-1.1,z1:cz+face*pz+1.1,y:.28});
  else PLAT.push({x0:cx+face*1.5-1.8,x1:cx+face*1.5+1.8,z0:cz+face*(D/2+.9)-.9,z1:cz+face*(D/2+.9)+.9,y:.28});
@@ -768,8 +769,8 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
  bldg(bg,68,86,-112,-94,15,0xa2876c,{windows:true,sign:'HARBOR APARTMENTS',signY:4.5,label:'APTS'});
  strip(44,86,-88,-76,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);
  bldg(bg,96,118,-52,-37,7,0x3a4a66,{map:TX.concrete,sign:'WESTHAVEN POLICE',signBg:'#1d2b4a',label:'POLICE'});
- bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT'});
- for(let i=0;i<3;i++)box(5.4,5,.12,M(0xe9e3d6),125.5+i*7,2.6,-36.9,bg);
+ bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signY:6.15,signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT'});
+ /* bay doors stop under the sign (it sits at 4.5–7.8) */for(let i=0;i<3;i++){box(5.4,4.2,.12,M(0xe9e3d6),125.5+i*7,2.15,-36.9,bg);for(let k=1;k<6;k++)box(5.4,.05,.04,M(0xc9c1b2),125.5+i*7,.05+k*.7,-36.82,bg);}
  strip(95,145,-37,-29.5,.013,asph,8);
  /* City Hall faces the z−70 road (it used to face the alley behind the police station) */
  bldg(bg,100,140,-61.5,-52.5,9,0xd8d2c6,{map:TX.concrete,label:'CITY HALL',front:'n'});BIG.push({x:120,z:-57,name:'CITY HALL'});
@@ -2144,10 +2145,7 @@ const GRUNT={last:{},hist:{},t:-9};
 function gruntPlay(k,p,vol,rate){const a=SND[k];if(!AC||!a||!a.length)return false;const now=AC.currentTime;if(now-GRUNT.t<1.1)return true;
  const h=GRUNT.hist[k]||(GRUNT.hist[k]=[]);const opts=a.map((_,i)=>i).filter(i=>!h.includes(i));const i=opts.length?pick(opts):Math.floor(Math.random()*a.length);h.push(i);while(h.length>Math.min(3,a.length-1))h.shift();
  GRUNT.t=now;return playFile(k,p,vol*rand(.8,1),rate*rand(.9,1.1),i);}
-function sVoice(p,pitch,n=2,e,txt){if(!AC)return;if(e&&txt&&!e.vkey&&e.id!=='dan'&&e.id!=='frank'&&simVoice(p,pitch,e,txt))return;if(e&&txt&&txt.length>24&&e.id!=='dan'&&e.id!=='frank'){const angry=ANGRY.has(e._k)||/!.*!|[A-Z]{5}/.test(txt);if(playFile(angry?'talk_angry':'talk',p,.85,(e.vrate||1)*rand(.95,1.06)))return;}if(e&&e.vkey&&(SND[e.vkey]||[]).length>1&&Math.random()<.55&&simVoice(p,pitch,e,txt||'hm'))return;if(e&&e.vkey&&gruntPlay(e.vkey,p,.95,e.vrate||1))return;const kind=pitch>280?'kid':pitch>190?'f':'m';if(gruntPlay('grunt_'+kind,p,.9,1))return;
- for(let i=0;i<n;i++){const t=AC.currentTime+i*.19;const o=AC.createOscillator();o.type='sawtooth';const f=pitch*rand(.85,1.15);o.frequency.setValueAtTime(f*1.2,t);o.frequency.exponentialRampToValueAtTime(f*.7,t+.16);
-  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=pitch*rand(3.5,5.5);bp.Q.value=2.2;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1500;const g=AC.createGain();env(g,t,.025,.28,.05,.12);
-  o.connect(bp);bp.connect(lp);lp.connect(g);g.connect(bus(p));o.start(t);o.stop(t+.3);}}
+function sVoice(p,pitch,n=2,e,txt){if(!AC)return;/* people no longer grunt: lines with words get the babble (simVoice), the rest is silence */if(e&&txt)simVoice(p,pitch,e,txt);}
 function sMega(){if(!AC)return;if(SND.honk_long&&SND.honk_long.length){const t=AC.currentTime;const src=AC.createBufferSource();src.buffer=SND.honk_long[0];src.playbackRate.value=SAVE.honk==='foghorn'?.62:SAVE.honk==='squeak'?1.6:.92;const ws=AC.createWaveShaper();const c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;c[i]=Math.tanh(x*8);}ws.curve=c;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const g=AC.createGain();g.gain.value=.55;src.connect(hp);hp.connect(ws);ws.connect(g);g.connect(bus(null,1));src.start(t+.15);sTone(null,2600,2900,.2,'sine',.07);return;}sTone(null,2600,2900,.25,'sine',.08);const t=AC.currentTime;const ws=AC.createWaveShaper();const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*6);}ws.curve=c;
  const out=bus(null,1);const g=AC.createGain();env(g,t+.1,.02,.6,.9,.2);ws.connect(g);g.connect(out);const f=300*HONKV[SAVE.honk];for(const ty of ['sawtooth','square']){const o=AC.createOscillator();o.type=ty;o.frequency.setValueAtTime(f*1.2,t+.1);o.frequency.linearRampToValueAtTime(f*.8,t+1.1);const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1200;bp.Q.value=1;o.connect(bp);bp.connect(ws);o.start(t+.1);o.stop(t+1.3);}}
 function sChainsaw(len=1.4){if(!AC)return;if(playFile(len>1?'chainsaw':'chainsaw_rev',goose.pos,1))return;const t=AC.currentTime;const o=AC.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(140,t+.3);o.frequency.setValueAtTime(140,t+len-.2);o.frequency.linearRampToValueAtTime(80,t+len);
@@ -2787,7 +2785,7 @@ function addPrint(x,z,h,c){const o=_o3;o.position.set(x,.03,z);o.rotation.set(0,
 /* ---------- lost & found boxes ---------- */
 const BOXES=FOUND.map(([id,x,y,z,hint])=>{if(id==='propeller')y=PLAT[0].y;if(id==='hawaiian')y=PARKED[0].roofY;const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);box(.5,.4,.5,M(0xb98a52,{roughness:.9}),0,.2,0,g);box(.52,.05,.16,M(0x8a6a3e),0,.41,0,g);
  const q=mesh(new THREE.TorusGeometry(.45,.035,6,28),new THREE.MeshBasicMaterial({color:0xffb357}),0,.05,0,g,false);q.rotation.x=-Math.PI/2;const qt=signTex('?','#ffb357','#1a0f02',128,128,'900 100px Inter, Arial');const qm=mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:qt}),0,.85,0,g,false);
- const b={id,x,y,z,hint,g,ring:q,qm,got:SAVE.found.includes(id)};g.visible=!b.got;return b;});
+ if(/Floating/.test(hint))q.position.y=.18;/* a floating box (the monocle, in the river): its ring sits on the water, not under it, where it flickered */const b={id,x,y,z,hint,g,ring:q,qm,got:SAVE.found.includes(id)};g.visible=!b.got;return b;});
 function boxesUpdate(dt){for(const b of BOXES){if(b.got)continue;b.ring.scale.setScalar(1+Math.sin(G.t*4)*.08);b.qm.position.y=.85+Math.sin(G.t*2)*.08;b.qm.rotation.y+=dt*1.5;
   if(Math.hypot(goose.pos.x-b.x,goose.pos.z-b.z)<.9&&Math.abs(goose.pos.y-b.y)<.9){b.got=true;b.g.visible=false;SAVE.found.push(b.id);const w=WARD.find(x=>x.id===b.id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[w.id]=true;persist();applyLook();banner('LOST & FOUND',w.name,w.fx+' Equipped. Change it in Tab › Wardrobe.');sFanfare();}}}
 /* ---------- injuries ---------- */
@@ -2876,6 +2874,13 @@ function vehicleFor(kind){const spec={police:['sedan',0xf2f2f2,'POLICE','#1d2b4a
  const c=makeCar(spec[0],spec[1]);c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const t=signTex(spec[2],kind==='fire'?'#c0201e':kind==='fed'?'#111111':'#f6f6f6',spec[3],1024,130,`900 ${spec[2].length>14?46:84}px Impact, Arial`);
  for(const s2 of [-1,1]){const pl=mesh(new THREE.PlaneGeometry(Math.min(c.L*.8,3.4),.4),new THREE.MeshStandardMaterial({map:t,roughness:.5}),s2*(c.W/2+.01),kind==='fire'||kind==='ambulance'?1.1:.7,0,c.g,false);pl.rotation.y=s2*Math.PI/2;}
  if(kind==='police'){box(c.W+.02,.25,1.2,M(0x161616),0,.7,c.L/2-.6,c.g);box(c.W+.02,.25,1.2,M(0x161616),0,.7,-c.L/2+.6,c.g);}
+ if(kind==='fire'){/* a fire engine, not a red ambulance: cab glass only up front, a white band, chrome lockers down both sides, a hose reel at the back */
+  const gb=c.g.children.find(o=>o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===col(0x16222b).getHex()&&Math.abs(o.position.y-1.9)<.05);if(gb){gb.scale.z=1.5/(c.L*.92);gb.position.z=c.L/2-.85;}
+  const wb=M(0xf4f2ec,{roughness:.5});for(const o of c.g.children)if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===col(0xd35400).getHex()){o.material=wb;o.scale.z=1.9;o.position.z=0;}
+  const lk=M(0xb8bcc0,{metalness:.75,roughness:.3}),ln=M(0x8a8e92,{metalness:.6,roughness:.4});for(const s2 of [-1,1]){for(let k=0;k<3;k++){const z=-c.L/2+.75+k*1.05;box(.05,.9,.95,lk,s2*(c.W/2+.03),.95,z,c.g,false);for(let r=1;r<5;r++)box(.06,.02,.95,ln,s2*(c.W/2+.04),.55+r*.18,z,c.g,false);}
+   box(.08,.08,1.6,lk,s2*(c.W/2+.06),1.75,-c.L/2+1.4,c.g,false);}
+  const reel=cyl(.38,.38,1.4,M(0x2a2a2a,{roughness:.8}),0,c.roofY-.15,-c.L/2-.15,c.g,14);reel.rotation.z=Math.PI/2;cyl(.4,.4,.06,lk,.72,c.roofY-.15,-c.L/2-.15,c.g,14).rotation.z=Math.PI/2;cyl(.4,.4,.06,lk,-.72,c.roofY-.15,-c.L/2-.15,c.g,14).rotation.z=Math.PI/2;
+  box(c.W*.7,.35,.06,lk,0,.75,c.L/2+.02,c.g,false);}
  if(kind==='fire'){box(.25,.15,c.L*.9,M(0xc8c8c8,{metalness:.7}),.4,c.roofY+.1,0,c.g);box(.25,.15,c.L*.9,M(0xc8c8c8,{metalness:.7}),-.4,c.roofY+.1,0,c.g);for(let k=-3;k<=3;k++)box(.9,.05,.05,M(0xc8c8c8,{metalness:.7}),0,c.roofY+.18,k*.7,c.g);}
  const lr=new THREE.MeshStandardMaterial({color:col(0xff2020),emissive:col(0xff2020),emissiveIntensity:1}),lb=new THREE.MeshStandardMaterial({color:col(kind==='fire'?0xff2020:0x2060ff),emissive:col(kind==='fire'?0xff2020:0x2060ff),emissiveIntensity:1});
  box(.5,.12,.22,lr,-.3,c.roofY+.06,.2,c.g,false);box(.5,.12,.22,lb,.3,c.roofY+.06,.2,c.g,false);
@@ -3596,7 +3601,7 @@ function progressText(id){switch(id){
  case 'fivealarm':return `${FIRES.length}/3 fires burning right now`;
  case 'codethree':return RESP.length?'Responders are in town. Wait until they get out of the vehicle.':'Cause an emergency first';
  case 'mostwanted':return `Now: level ${G.level} of 8`;
- case 'gtg':return DALE.active?(DRV.car===TRUCK?'You have the truck!':'Chad’s truck is parked nearby. Press V next to it.'):'Animal Control comes at menace level 4 (or 3 if Linda calls)';
+ case 'gtg':return DALE.active&&DALE.cmode!=='patrol'&&TRUCK.g.visible?(DRV.car===TRUCK?'You have the truck!':'Chad’s truck is parked nearby. Press V next to it.'):'Animal Control comes at menace level 4 (or 3 if Linda calls)';
  case 'joyride':return `${Math.min(3,DRV.stolen.size)}/3 vehicles stolen`;
  case 'airmail':return `${P.beaned.size}/3 people beaned`;
  case 'fetch':return `${Math.min(3,P.fetches)}/3 fetches · the frisbee is by the pond`;
@@ -3616,7 +3621,7 @@ function renderObj(){const list=(G.prison?MISSIONS.filter(m=>PRM.includes(m.id))
 let hudT=0;
 function hudUpdate(dt){const lv=G.level;$('lvname').textContent=LEVELS[lv][1];pips.forEach((p,i)=>{p.className='pip'+(i<lv?(lv>=4?' on hot':' on'):'');});$('pips').classList.toggle('alarm',lv>=6);
  const next=LEVELS[Math.min(LEVELS.length-1,lv+1)][0],prev=LEVELS[lv][0];$('mbar').firstChild.style.width=(lv>=LEVELS.length-1?100:(G.menace-prev)/(next-prev)*100)+'%';$('stam').firstChild.style.width=goose.stam+'%';
- let st='';if(DRV.car)st=`Driving ${carLabel(DRV.car)} · ${Math.round(Math.abs(DRV.car.sp)*2.237)} mph`;else if(goose.jet||(EQ('jetpack')&&goose.air))st=`Jetpack fuel: ${Math.max(0,goose.fuel||0).toFixed(1)}s`;else if(goose.paint&&goose.paint.t>0)st='Painted feet. Go make a mess.';else if(RESP.some(r=>r.kind==='fed'&&r.state!=='leave'))st='Federal agents are hunting you. Get in the pond.';else if(RESP.some(r=>r.kind==='police'&&r.state!=='leave'))st='Police pursuit! Lose them, or hide until things cool down.';else if(DALE.active&&DALE.cmode!=='leave')st='Animal Control is after you. Swim or hide.';else if(goose.swim)st='Swimming. The town forgets faster.';else if(goose.hidden)st=typeof FLOCK!=='undefined'&&FLOCK.hid?'Hidden in the flock. One of several geese.':'Hidden in the hedge.';else if(goose.sleep)st='Asleep in the nest.';else if(goose.inStore)st='Inside Westhaven Market.';else if(goose.tired)st='Out of breath.';$('status').textContent=st;
+ let st='';if(DRV.car)st=`Driving ${carLabel(DRV.car)} · ${Math.round(Math.abs(DRV.car.sp)*2.237)} mph`;else if(goose.jet||(EQ('jetpack')&&goose.air))st=`Jetpack fuel: ${Math.max(0,goose.fuel||0).toFixed(1)}s`;else if(goose.paint&&goose.paint.t>0)st='Painted feet. Go make a mess.';else if(RESP.some(r=>r.kind==='fed'&&r.state!=='leave'))st='Federal agents are hunting you. Get in the pond.';else if(RESP.some(r=>r.kind==='police'&&r.state!=='leave'))st='Police pursuit! Lose them, or hide until things cool down.';else if(DALE.active&&DALE.cmode!=='leave'&&DALE.cmode!=='patrol')st='Animal Control is after you. Swim or hide.';else if(goose.swim)st='Swimming. The town forgets faster.';else if(goose.hidden)st=typeof FLOCK!=='undefined'&&FLOCK.hid?'Hidden in the flock. One of several geese.':'Hidden in the hedge.';else if(goose.sleep)st='Asleep in the nest.';else if(goose.inStore)st='Inside Westhaven Market.';else if(goose.tired)st='Out of breath.';$('status').textContent=st;
  if(G.prison)prisonHud();$('breadn').textContent=SAVE.bread;$('cashn').textContent='$'+SAVE.cash;lifeHud();
  hudT-=dt;if(hudT<=0){hudT=.25;renderObj();}
  // prompt
@@ -4918,7 +4923,7 @@ function lifeSpeedMul(){return (LF.hunger<20?.85:1)*(has('coma')?.6:1)*(LF.energ
 let lifeT=0,lastWake=false,lifeDay=null,neglectDay=-1;
 function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  VIBEID=calcVibe();VIBE=VIBES[VIBEID];G.attn=attnMul();
- const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate||1/120);
+ const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate??1/120);
  if(!g.sleep){LF.hunger-=gh*11*act*modv('hunger');LF.energy-=gh*4*modv('tireRate')*(g.air?1.3:1)*(G.time<6||G.time>22?1.15:1);}
  else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);if(LF.energy>=99.5)G.sleepIn=(G.sleepIn||0)+gh;LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
  if(G.prison){if(['breakfast','lunch','dinner'].includes(G.prison.period)&&pIn('mess'))LF.hunger=Math.min(100,LF.hunger+dt*4);LF.hyg=Math.min(100,LF.hyg+dt*.05);}
@@ -5160,6 +5165,11 @@ function spaDlg(){showDlg('The Westhaven Inn · Day Spa','Full treatment: mud ba
 const THERAPY=['“I want revenge on a swan.” The owl writes something down. You lean over to see. It says “honk.”','“My lawyer keeps making my sentences longer.” “And how does that make you feel?” You honk. The owl writes “honk.”','“I think my friends are hiding something.” The owl pauses. Writes “honk.” Underlines it twice.','“I can’t do laundry.” “Nobody can, really.” He writes “honk.”','You lie on the couch and say nothing for 45 minutes. The owl says this is a breakthrough. He wrote “honk.”'];
 function therapyDlg(a){showDlg('Dr. Featherstone · Licensed Therapist','Please. Lie down. Tell me what’s been on your mind. Sessions are 20 bread. I take cash, bread, and shiny objects.',[[`Have a session (${priceOf(20)} bread)`,()=>{if(!spend(20))return;setTimeout(()=>{showDlg('Therapy',pick(THERAPY)+' “We’re out of time.”',[]);buff('therapy',900,true);},60);}]]);}
 wildActor({id:'featherstone',name:'Dr. Featherstone',sp:'owl',at:[43.5,22.4],giver:true,therapist:true,r:.4,h2:1.1,bio:'Therapist. Owl. Has a fainting couch.'});WILDID.featherstone=WILD[WILD.length-1];
+/* the therapist dresses like one: a knitted cardigan, round tortoiseshell glasses, a bow tie (it read as an orange blob before) */
+{const m=WILDID.featherstone.mesh,kn=M(0x6a5a8a,{roughness:1}),tr=M(0x3a2414,{roughness:.4}),bt=M(0x8a1e2a,{roughness:.6});
+ const cd=mesh(new THREE.SphereGeometry(.25,18,12,0,Math.PI*2,.25,1.6),kn,0,.0,.06,m.body);cd.scale.set(.88,.82,1.02);cd.rotation.x=.35;for(const y of [.06,-.02,-.1])sph(.014,M(0xd8c8a8),0,y,.285-Math.abs(y)*.25,m.body,6,5);
+ for(const x of [-1,1]){const r=mesh(new THREE.TorusGeometry(.05,.008,6,18),tr,x*.052,.03,.125,m.head,false);}box(.035,.008,.008,tr,0,.04,.126,m.head);
+ for(const x of [-1,1]){const c=cone(.03,.05,bt,x*.026,-.13,.11,m.head,6);c.rotation.z=x*Math.PI/2;}sph(.012,bt,0,-.13,.11,m.head,6,5);}
 /* ---------- gas & the car wash ---------- */
 const PUMPS=[[104,-92],[110,-92],[116,-92]];const WASHBAY={x0:97,x1:103,z0:-110,z1:-102};
 {const g=new THREE.Group();scene.add(g);for(const x of [WASHBAY.x0,WASHBAY.x1])for(const z of [WASHBAY.z0,WASHBAY.z1])box(.3,4,.3,M(0x2c5fa8),x,2,z,g);box(6.3,.4,8.3,M(0x2c5fa8),100,4.1,-106,g);
@@ -5184,7 +5194,7 @@ function renderLifeTab(){$('lifep').onclick=e=>{if(e.target.closest('[data-lifem
  <div class="mi"><h4>Mail & bills</h4><p>${SAVE.mail.length} unread · ${SAVE.unpaid.length} unpaid${SAVE.lien?' · LIEN ON YOUR HOT TUB':''}</p><div class="rw">Bills are paid in cash. Mailbox is next to your nest. Jury duty and taxes show up in your side quests and are handled at City Hall.</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-lifemag="1">Read the NESTIA catalog</button> <button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-lifemail="1">Old mail (${(SAVE.mailOld||[]).length})</button></div>
  <div class="mi"><h4>Around town</h4><p>Park benches: sit (Z) and feed pigeons (Click). Burger Barn drive-thru window: work a shift (T). Bessie’s Barnyard Gym at the farm (T). Westhaven Inn spa (T at the motel door). Dr. Featherstone, therapist, outside the office tower (T). Gas-N-Go: park at a pump to refuel. Suds-N-Go car wash: drive through.</div></div>${licenseHTML()}`;}
 /* ---------- glue ---------- */
-function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
+function lifeTalk(){if((INSIDE&&!reHomeInside())||G.prison)return false;const g=goose.pos;
  if(Math.hypot(g.x-MAILBOX.x,g.z-MAILBOX.z)<1.8){mailboxDlg();return true;}
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2){laundryDlg();return true;}
  if(SAVE.furn.includes('tv')&&Math.hypot(g.x-FPX('tv',-7.6,.6),g.z-FPZ('tv',-7.6,.6))<2){tvDlg();return true;}
@@ -5196,7 +5206,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  return false;}
 function lifePeck(){if(sbPeck())return true;if(BENCH){tossCrumb();return true;}if(SHIFT.on&&shiftServe())return true;if(knockMug())return true;if(tryPickpocket())return true;return false;}
 function lifeSit(){if(BENCH){BENCH=null;goose.sit=false;goose.pos.y=.5;return true;}const b=benchNear();if(b&&!goose.air){sitBench(b);return true;}return false;}
-function lifePrompt(){if(INSIDE||G.prison||DRV.car)return null;const g=goose.pos;if(BENCH)return '<span class="kbd">Click</span> Toss a crumb (1 bread) · <span class="kbd">Z</span> Stand up';if(SHIFT.on)return `<span class="kbd">Click</span> Serve · ${Math.ceil(SHIFT.t)}s left · ${SHIFT.served} served`;if(GYM.on)return `<span class="kbd">Space</span> LIFT · ${GYM.reps} reps · ${Math.ceil(GYM.t)}s`;
+function lifePrompt(){if((INSIDE&&!reHomeInside())||G.prison||DRV.car)return null;const g=goose.pos;if(BENCH)return '<span class="kbd">Click</span> Toss a crumb (1 bread) · <span class="kbd">Z</span> Stand up';if(SHIFT.on)return `<span class="kbd">Click</span> Serve · ${Math.ceil(SHIFT.t)}s left · ${SHIFT.served} served`;if(GYM.on)return `<span class="kbd">Space</span> LIFT · ${GYM.reps} reps · ${Math.ceil(GYM.t)}s`;
  if(benchNear())return '<span class="kbd">Z</span> Sit on the bench (feed pigeons)';if(Math.hypot(g.x-MAILBOX.x,g.z-MAILBOX.z)<1.8)return `<span class="kbd">T</span> Check the mail${SAVE.mail.length?` (${SAVE.mail.length} new)`:''}`;
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2)return WASH.state==='idle'?'<span class="kbd">T</span> Do laundry (badly)':`Laundry running · ${Math.ceil(WASH.t)}s`;
  if(FURN.mug&&Math.hypot(g.x-FURN.mug.position.x,g.z-FURN.mug.position.z)<1.4&&!FURN.mug.userData.down)return '<span class="kbd">Click</span> Knock your coffee off the table';
@@ -12761,6 +12771,45 @@ addEventListener('mousemove',e=>{const D=BMI.drag;if(!FB.on||!D)return;const g=F
   if(!best||t<best.t)best={t,x:ns?Math.round(p.x*4)/4:pos,z:ns?pos:Math.round(p.z*4)/4};}
  if(!best)return;const L=Object.assign({},furnLay(D.id));if(L.x===best.x&&L.z===best.z)return;L.x=best.x;L.z=best.z;SAVE.flay[D.id]=L;furnApply(D.id);D.moved=true;bmUI(true);},true);
 if(HF.I)hfRegister();
+/* ---------- the clock stops while you build (needs too: 20-life reads G.hourRate) ---------- */
+{const _tu=timeUpdate;timeUpdate=function(dt){if(FB.on){const r=_tu.call(this,0);G.hourRate=0;return r;}return _tu.apply(this,arguments);};}
+/* =====================================================================
+   ANIMAL CONTROL IS ALWAYS OUT
+   Chad patrols Westhaven on foot all day (cmode 'patrol'), chasing the town's strays: pigeons, squirrels, rabbits,
+   cats, goats (WILD entries with amb:true). He runs one down, it goes in the van (hidden, home after 3–5 minutes),
+   and Animal Control posts about it now and then. When the goose's menace reaches level 4 (3 if Linda called)
+   he drops everything and the old chase takes over (spawnDale: truck, lines, Grand Theft Goose). When the chase
+   ends he walks back to the truck as before, and a minute later he is out on patrol again.
+   ===================================================================== */
+const ACP={offT:0,n:0};
+const ACLINES=['Here, kitty. County business.','Step one: approach calmly. Step two: also calmly.','Squirrel. Squirrel. Not the goose. Squirrel.','You are not in trouble. You are in a net.','Seventeen years. Never lost one.','That one looked at me funny.'];
+const ACPOST={pigeon:['Pigeon detained on Main Street. It had a whole crumb.','Pigeon in custody. It will not say who sent it.'],squirrel:['Squirrel apprehended. Released to a different tree. It is furious.','Squirrel caught. Nuts confiscated as evidence.'],
+ rabbit:['Rabbit caught in a front yard. It was eating the front yard.','Rabbit in custody. Very soft. Still a suspect.'],cat:['Cat returned to an owner who says it is not their cat. It is their cat.','Cat detained. It did not care.'],goat:['Goat on the loose. Goat no longer on the loose.','Goat recovered. It had eaten a parking ticket.']};
+function acTown(){return !G.prison&&(INSIDE||(Math.abs(goose.pos.x)<300&&goose.pos.z>-300&&goose.pos.z<250));}
+function acPick(n){let best=null,bd=1e9;for(const a of WILD){if(!a.amb||a.caught||(a.skipT&&G.t<a.skipT))continue;if(inPond(a.pos.x,a.pos.z,1))continue;
+  const d=dist(n.pos,a.pos)+Math.random()*25;if(d<bd&&d<160){bd=d;best=a;}}return best;}
+function acRelease(a){a.caught=0;a.pos.copy(a.home);a.mesh.g.position.copy(a.home);a.mesh.g.visible=true;}
+function acPatrol(n,dt,gd){
+ const lv=G.level;if(lv>=4||(lv>=3&&G.chadCalled)){n.acT=null;n.active=false;spawnDale();return;}// the goose: the old chase, from the truck
+ if(n.acWait>0){n.acWait-=dt;n.mode='idle';n.spd=0;return;}// paperwork
+ let a=n.acT;if(!a||a.caught){a=n.acT=acPick(n);n.acTT=0;}
+ if(!a){if(walk(n,ACHQ.x,78.5,n.speed,dt))n.mode='idle';return;}
+ n.acTT=(n.acTT||0)+dt;if(n.acTT>45){a.skipT=G.t+240;n.acT=null;return;}// couldn't get to it: try another
+ const d=dist(n.pos,a.pos);const w=d<14?a.pos:acStep(n,a.pos);walk(n,w.x,w.z,d<9?n.run*.85:n.speed*1.3,dt);n.mode='walk';
+ if(n.sayCD<=0&&gd<25&&Math.random()<dt*.12)sayText(n,pick(ACLINES),false);
+ if(d<1.15){a.caught=G.t+rand(180,300);a.mesh.g.visible=false;n.acT=null;n.mode='reach';n.acWait=rand(10,30);ACP.n++;
+  if(gd<30)sayText(n,pick(['Got one.','Gotcha. Nice and easy.','In you go.','That’s one for the flowchart.']),true);
+  if(ACP.n%3===1)post('Westhaven Animal Control',pick(ACPOST[a.sp]||['Animal detained.']));}}
+/* the long way round: along the road graph (15's NAV, the cars' one) toward the node nearest the target, then straight in */
+function acStep(n,t){const D=NAV.distFrom(NAV.near(t.x,t.z));let c=n.acN;if(c==null||Math.hypot(NAV.nodes[c].x-n.pos.x,NAV.nodes[c].z-n.pos.z)<1.6||n.acNT>12){const cn=NAV.near(n.pos.x,n.pos.z);
+  c=cn;if(Math.hypot(NAV.nodes[cn].x-n.pos.x,NAV.nodes[cn].z-n.pos.z)<1.6){for(const v of NAV.adj[cn])if(D[v]<D[c])c=v;}n.acN=c;n.acNT=0;}
+ n.acNT=(n.acNT||0)+1/60;const nd=NAV.nodes[c];if(D[c]<8)return t;return nd;}
+{const _d=dale;dale=function(n,dt,gd){if(n.cmode==='patrol')return acPatrol(n,dt,gd);return _d.apply(this,arguments);};}
+/* back on patrol a minute after the chase ends (or he loses his truck); never in prison or another county */
+DET.tick.push(dt=>{if(!G.started)return;
+ for(const a of WILD)if(a.caught&&G.t>a.caught)acRelease(a);
+ if(DALE.active){ACP.offT=0;return;}if(!acTown())return;ACP.offT+=dt;if(ACP.offT<60&&G.t>90)return;
+ const t=TRUCK.g.visible?TRUCK.pos:{x:ACHQ.x,z:78.5};/* the street side of HQ's yard wall (z 84) */DALE.pos.set(t.x+1.6,0,t.z);DALE.active=true;DALE.h.g.visible=true;DALE.state='hunt';DALE.cmode='patrol';DALE.leaveT=0;DALE.acT=null;ACP.offT=0;});
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

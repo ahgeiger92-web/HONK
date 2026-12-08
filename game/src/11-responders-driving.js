@@ -9,6 +9,13 @@ function vehicleFor(kind){const spec={police:['sedan',0xf2f2f2,'POLICE','#1d2b4a
  const c=makeCar(spec[0],spec[1]);c.g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const t=signTex(spec[2],kind==='fire'?'#c0201e':kind==='fed'?'#111111':'#f6f6f6',spec[3],1024,130,`900 ${spec[2].length>14?46:84}px Impact, Arial`);
  for(const s2 of [-1,1]){const pl=mesh(new THREE.PlaneGeometry(Math.min(c.L*.8,3.4),.4),new THREE.MeshStandardMaterial({map:t,roughness:.5}),s2*(c.W/2+.01),kind==='fire'||kind==='ambulance'?1.1:.7,0,c.g,false);pl.rotation.y=s2*Math.PI/2;}
  if(kind==='police'){box(c.W+.02,.25,1.2,M(0x161616),0,.7,c.L/2-.6,c.g);box(c.W+.02,.25,1.2,M(0x161616),0,.7,-c.L/2+.6,c.g);}
+ if(kind==='fire'){/* a fire engine, not a red ambulance: cab glass only up front, a white band, chrome lockers down both sides, a hose reel at the back */
+  const gb=c.g.children.find(o=>o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===col(0x16222b).getHex()&&Math.abs(o.position.y-1.9)<.05);if(gb){gb.scale.z=1.5/(c.L*.92);gb.position.z=c.L/2-.85;}
+  const wb=M(0xf4f2ec,{roughness:.5});for(const o of c.g.children)if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===col(0xd35400).getHex()){o.material=wb;o.scale.z=1.9;o.position.z=0;}
+  const lk=M(0xb8bcc0,{metalness:.75,roughness:.3}),ln=M(0x8a8e92,{metalness:.6,roughness:.4});for(const s2 of [-1,1]){for(let k=0;k<3;k++){const z=-c.L/2+.75+k*1.05;box(.05,.9,.95,lk,s2*(c.W/2+.03),.95,z,c.g,false);for(let r=1;r<5;r++)box(.06,.02,.95,ln,s2*(c.W/2+.04),.55+r*.18,z,c.g,false);}
+   box(.08,.08,1.6,lk,s2*(c.W/2+.06),1.75,-c.L/2+1.4,c.g,false);}
+  const reel=cyl(.38,.38,1.4,M(0x2a2a2a,{roughness:.8}),0,c.roofY-.15,-c.L/2-.15,c.g,14);reel.rotation.z=Math.PI/2;cyl(.4,.4,.06,lk,.72,c.roofY-.15,-c.L/2-.15,c.g,14).rotation.z=Math.PI/2;cyl(.4,.4,.06,lk,-.72,c.roofY-.15,-c.L/2-.15,c.g,14).rotation.z=Math.PI/2;
+  box(c.W*.7,.35,.06,lk,0,.75,c.L/2+.02,c.g,false);}
  if(kind==='fire'){box(.25,.15,c.L*.9,M(0xc8c8c8,{metalness:.7}),.4,c.roofY+.1,0,c.g);box(.25,.15,c.L*.9,M(0xc8c8c8,{metalness:.7}),-.4,c.roofY+.1,0,c.g);for(let k=-3;k<=3;k++)box(.9,.05,.05,M(0xc8c8c8,{metalness:.7}),0,c.roofY+.18,k*.7,c.g);}
  const lr=new THREE.MeshStandardMaterial({color:col(0xff2020),emissive:col(0xff2020),emissiveIntensity:1}),lb=new THREE.MeshStandardMaterial({color:col(kind==='fire'?0xff2020:0x2060ff),emissive:col(kind==='fire'?0xff2020:0x2060ff),emissiveIntensity:1});
  box(.5,.12,.22,lr,-.3,c.roofY+.06,.2,c.g,false);box(.5,.12,.22,lb,.3,c.roofY+.06,.2,c.g,false);

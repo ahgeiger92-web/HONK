@@ -195,3 +195,5 @@ addEventListener('mousemove',e=>{const D=BMI.drag;if(!FB.on||!D)return;const g=F
   if(!best||t<best.t)best={t,x:ns?Math.round(p.x*4)/4:pos,z:ns?pos:Math.round(p.z*4)/4};}
  if(!best)return;const L=Object.assign({},furnLay(D.id));if(L.x===best.x&&L.z===best.z)return;L.x=best.x;L.z=best.z;SAVE.flay[D.id]=L;furnApply(D.id);D.moved=true;bmUI(true);},true);
 if(HF.I)hfRegister();
+/* ---------- the clock stops while you build (needs too: 20-life reads G.hourRate) ---------- */
+{const _tu=timeUpdate;timeUpdate=function(dt){if(FB.on){const r=_tu.call(this,0);G.hourRate=0;return r;}return _tu.apply(this,arguments);};}

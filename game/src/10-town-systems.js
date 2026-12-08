@@ -80,7 +80,7 @@ function addPrint(x,z,h,c){const o=_o3;o.position.set(x,.03,z);o.rotation.set(0,
 /* ---------- lost & found boxes ---------- */
 const BOXES=FOUND.map(([id,x,y,z,hint])=>{if(id==='propeller')y=PLAT[0].y;if(id==='hawaiian')y=PARKED[0].roofY;const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);box(.5,.4,.5,M(0xb98a52,{roughness:.9}),0,.2,0,g);box(.52,.05,.16,M(0x8a6a3e),0,.41,0,g);
  const q=mesh(new THREE.TorusGeometry(.45,.035,6,28),new THREE.MeshBasicMaterial({color:0xffb357}),0,.05,0,g,false);q.rotation.x=-Math.PI/2;const qt=signTex('?','#ffb357','#1a0f02',128,128,'900 100px Inter, Arial');const qm=mesh(new THREE.PlaneGeometry(.3,.3),new THREE.MeshBasicMaterial({map:qt}),0,.85,0,g,false);
- const b={id,x,y,z,hint,g,ring:q,qm,got:SAVE.found.includes(id)};g.visible=!b.got;return b;});
+ if(/Floating/.test(hint))q.position.y=.18;/* a floating box (the monocle, in the river): its ring sits on the water, not under it, where it flickered */const b={id,x,y,z,hint,g,ring:q,qm,got:SAVE.found.includes(id)};g.visible=!b.got;return b;});
 function boxesUpdate(dt){for(const b of BOXES){if(b.got)continue;b.ring.scale.setScalar(1+Math.sin(G.t*4)*.08);b.qm.position.y=.85+Math.sin(G.t*2)*.08;b.qm.rotation.y+=dt*1.5;
   if(Math.hypot(goose.pos.x-b.x,goose.pos.z-b.z)<.9&&Math.abs(goose.pos.y-b.y)<.9){b.got=true;b.g.visible=false;SAVE.found.push(b.id);const w=WARD.find(x=>x.id===b.id);for(const x of WARD)if(x.slot===w.slot)delete SAVE.equip[x.id];SAVE.equip[w.id]=true;persist();applyLook();banner('LOST & FOUND',w.name,w.fx+' Equipped. Change it in Tab › Wardrobe.');sFanfare();}}}
 /* ---------- injuries ---------- */

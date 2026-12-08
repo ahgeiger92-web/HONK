@@ -23,7 +23,7 @@ function lifeSpeedMul(){return (LF.hunger<20?.85:1)*(has('coma')?.6:1)*(LF.energ
 let lifeT=0,lastWake=false,lifeDay=null,neglectDay=-1;
 function lifeTick(dt){for(const k in BUFF)if(BUFF[k]>0)BUFF[k]-=dt;
  VIBEID=calcVibe();VIBE=VIBES[VIBEID];G.attn=attnMul();
- const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate||1/120);
+ const g=goose;const act=(g.air?1.3:1)*(Math.abs(g.speed)>4?1.2:1)*(DRV.car?.8:1);const gh=dt*(G.hourRate??1/120);
  if(!g.sleep){LF.hunger-=gh*11*act*modv('hunger');LF.energy-=gh*4*modv('tireRate')*(g.air?1.3:1)*(G.time<6||G.time>22?1.15:1);}
  else{const tier=SAVE.nest+(SAVE.furn.includes('comforter')?1:0)+(HOME&&HOME.own?2:0);if(LF.energy>=99.5)G.sleepIn=(G.sleepIn||0)+gh;LF.energy=Math.min(100,LF.energy+gh*(11+tier*2));LF.hunger-=gh*3;}
  if(G.prison){if(['breakfast','lunch','dinner'].includes(G.prison.period)&&pIn('mess'))LF.hunger=Math.min(100,LF.hunger+dt*4);LF.hyg=Math.min(100,LF.hyg+dt*.05);}
@@ -265,6 +265,11 @@ function spaDlg(){showDlg('The Westhaven Inn · Day Spa','Full treatment: mud ba
 const THERAPY=['“I want revenge on a swan.” The owl writes something down. You lean over to see. It says “honk.”','“My lawyer keeps making my sentences longer.” “And how does that make you feel?” You honk. The owl writes “honk.”','“I think my friends are hiding something.” The owl pauses. Writes “honk.” Underlines it twice.','“I can’t do laundry.” “Nobody can, really.” He writes “honk.”','You lie on the couch and say nothing for 45 minutes. The owl says this is a breakthrough. He wrote “honk.”'];
 function therapyDlg(a){showDlg('Dr. Featherstone · Licensed Therapist','Please. Lie down. Tell me what’s been on your mind. Sessions are 20 bread. I take cash, bread, and shiny objects.',[[`Have a session (${priceOf(20)} bread)`,()=>{if(!spend(20))return;setTimeout(()=>{showDlg('Therapy',pick(THERAPY)+' “We’re out of time.”',[]);buff('therapy',900,true);},60);}]]);}
 wildActor({id:'featherstone',name:'Dr. Featherstone',sp:'owl',at:[43.5,22.4],giver:true,therapist:true,r:.4,h2:1.1,bio:'Therapist. Owl. Has a fainting couch.'});WILDID.featherstone=WILD[WILD.length-1];
+/* the therapist dresses like one: a knitted cardigan, round tortoiseshell glasses, a bow tie (it read as an orange blob before) */
+{const m=WILDID.featherstone.mesh,kn=M(0x6a5a8a,{roughness:1}),tr=M(0x3a2414,{roughness:.4}),bt=M(0x8a1e2a,{roughness:.6});
+ const cd=mesh(new THREE.SphereGeometry(.25,18,12,0,Math.PI*2,.25,1.6),kn,0,.0,.06,m.body);cd.scale.set(.88,.82,1.02);cd.rotation.x=.35;for(const y of [.06,-.02,-.1])sph(.014,M(0xd8c8a8),0,y,.285-Math.abs(y)*.25,m.body,6,5);
+ for(const x of [-1,1]){const r=mesh(new THREE.TorusGeometry(.05,.008,6,18),tr,x*.052,.03,.125,m.head,false);}box(.035,.008,.008,tr,0,.04,.126,m.head);
+ for(const x of [-1,1]){const c=cone(.03,.05,bt,x*.026,-.13,.11,m.head,6);c.rotation.z=x*Math.PI/2;}sph(.012,bt,0,-.13,.11,m.head,6,5);}
 /* ---------- gas & the car wash ---------- */
 const PUMPS=[[104,-92],[110,-92],[116,-92]];const WASHBAY={x0:97,x1:103,z0:-110,z1:-102};
 {const g=new THREE.Group();scene.add(g);for(const x of [WASHBAY.x0,WASHBAY.x1])for(const z of [WASHBAY.z0,WASHBAY.z1])box(.3,4,.3,M(0x2c5fa8),x,2,z,g);box(6.3,.4,8.3,M(0x2c5fa8),100,4.1,-106,g);
@@ -289,7 +294,7 @@ function renderLifeTab(){$('lifep').onclick=e=>{if(e.target.closest('[data-lifem
  <div class="mi"><h4>Mail & bills</h4><p>${SAVE.mail.length} unread · ${SAVE.unpaid.length} unpaid${SAVE.lien?' · LIEN ON YOUR HOT TUB':''}</p><div class="rw">Bills are paid in cash. Mailbox is next to your nest. Jury duty and taxes show up in your side quests and are handled at City Hall.</div><button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-lifemag="1">Read the NESTIA catalog</button> <button class="btn" style="margin-top:8px;padding:6px 12px;min-height:0" data-lifemail="1">Old mail (${(SAVE.mailOld||[]).length})</button></div>
  <div class="mi"><h4>Around town</h4><p>Park benches: sit (Z) and feed pigeons (Click). Burger Barn drive-thru window: work a shift (T). Bessie’s Barnyard Gym at the farm (T). Westhaven Inn spa (T at the motel door). Dr. Featherstone, therapist, outside the office tower (T). Gas-N-Go: park at a pump to refuel. Suds-N-Go car wash: drive through.</div></div>${licenseHTML()}`;}
 /* ---------- glue ---------- */
-function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
+function lifeTalk(){if((INSIDE&&!reHomeInside())||G.prison)return false;const g=goose.pos;
  if(Math.hypot(g.x-MAILBOX.x,g.z-MAILBOX.z)<1.8){mailboxDlg();return true;}
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2){laundryDlg();return true;}
  if(SAVE.furn.includes('tv')&&Math.hypot(g.x-FPX('tv',-7.6,.6),g.z-FPZ('tv',-7.6,.6))<2){tvDlg();return true;}
@@ -301,7 +306,7 @@ function lifeTalk(){if(INSIDE||G.prison)return false;const g=goose.pos;
  return false;}
 function lifePeck(){if(sbPeck())return true;if(BENCH){tossCrumb();return true;}if(SHIFT.on&&shiftServe())return true;if(knockMug())return true;if(tryPickpocket())return true;return false;}
 function lifeSit(){if(BENCH){BENCH=null;goose.sit=false;goose.pos.y=.5;return true;}const b=benchNear();if(b&&!goose.air){sitBench(b);return true;}return false;}
-function lifePrompt(){if(INSIDE||G.prison||DRV.car)return null;const g=goose.pos;if(BENCH)return '<span class="kbd">Click</span> Toss a crumb (1 bread) · <span class="kbd">Z</span> Stand up';if(SHIFT.on)return `<span class="kbd">Click</span> Serve · ${Math.ceil(SHIFT.t)}s left · ${SHIFT.served} served`;if(GYM.on)return `<span class="kbd">Space</span> LIFT · ${GYM.reps} reps · ${Math.ceil(GYM.t)}s`;
+function lifePrompt(){if((INSIDE&&!reHomeInside())||G.prison||DRV.car)return null;const g=goose.pos;if(BENCH)return '<span class="kbd">Click</span> Toss a crumb (1 bread) · <span class="kbd">Z</span> Stand up';if(SHIFT.on)return `<span class="kbd">Click</span> Serve · ${Math.ceil(SHIFT.t)}s left · ${SHIFT.served} served`;if(GYM.on)return `<span class="kbd">Space</span> LIFT · ${GYM.reps} reps · ${Math.ceil(GYM.t)}s`;
  if(benchNear())return '<span class="kbd">Z</span> Sit on the bench (feed pigeons)';if(Math.hypot(g.x-MAILBOX.x,g.z-MAILBOX.z)<1.8)return `<span class="kbd">T</span> Check the mail${SAVE.mail.length?` (${SAVE.mail.length} new)`:''}`;
  if(SAVE.furn.includes('washer')&&Math.hypot(g.x-FPX('washer',-6.8,3.8),g.z-FPZ('washer',-6.8,3.8))<2.2)return WASH.state==='idle'?'<span class="kbd">T</span> Do laundry (badly)':`Laundry running · ${Math.ceil(WASH.t)}s`;
  if(FURN.mug&&Math.hypot(g.x-FURN.mug.position.x,g.z-FURN.mug.position.z)<1.4&&!FURN.mug.userData.down)return '<span class="kbd">Click</span> Knock your coffee off the table';
