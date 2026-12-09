@@ -205,8 +205,8 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.
  bldg(bg,68,84.4,-112,-94,15,0xa2876c,{windows:true,shop:false,winFrom:1,signMax:13,front:'e',sign:'HARBOR APARTMENTS',signY:4.85,label:'APTS'});
  aptDoor(bg,84.4,-102,0,{face:'e',cant:true,door:0x24443a,awn:0x1f3a5f});aptDoor(bg,58.4,-90,-88,{glass:true,awn:0x2a2c30,trim:0x6d6a64});
  strip(44,86,-88,-76,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);
- bldg(bg,96,118,-52,-37,7,0x3a4a66,{map:TX.concrete,sign:'WESTHAVEN POLICE',signBg:'#1d2b4a',label:'POLICE'});
- bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signY:6.15,signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT'});
+ bldg(bg,96,118,-52,-37,7,0x3a4a66,{map:TX.concrete,sign:'WESTHAVEN POLICE',signBg:'#1d2b4a',label:'POLICE',fac:{st:'brutal',disp:'office',win:'plate',door:'double',sign:'letters',fg:'#1d2b4a',stroke:'#ffffff',lh:1.4,lw:8,lamp:0x3a7aff,neon:[['24 HRS','#4fd0ff'],['NO LOITERING','#ff3355']]}});
+ bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signY:6.15,signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT',fac:{st:'firehouse',noFront:true,door:'none',sign:'letters',fg:'#f2d27a',stroke:'#5a1a14',lw:12,lh:2.4,signY:6.5,date:'1924',bays:[[-7.5,5.4,4.25],[-.5,5.4,4.25],[6.5,5.4,4.25]]}});
  /* bay doors stop under the sign (it sits at 4.5–7.8) */for(let i=0;i<3;i++){box(5.4,4.2,.12,M(0xe9e3d6),125.5+i*7,2.15,-36.9,bg);for(let k=1;k<6;k++)box(5.4,.05,.04,M(0xc9c1b2),125.5+i*7,.05+k*.7,-36.82,bg);}
  strip(95,145,-37,-29.5,.013,asph,8);
  /* City Hall faces the z−70 road (it used to face the alley behind the police station) */
@@ -232,7 +232,7 @@ const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0
  /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
  house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
  // the school faces the west road (x -150), with a path to it; the playground is out the side, where the mini golf was
- bldg(bg,-140,-120,-96,-56,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'w',label:'SCHOOL'});
+ bldg(bg,-140,-120,-96,-56,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'w',label:'SCHOOL',fac:{st:'civic',disp:'school',win:'grid',door:'double',flag:true,ac:0xb06a52}});
  strip(-147,-140,-78,-74,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4ba)}),3);
  schoolPlayground(bg);
  mergeStatic(bg);}
@@ -263,7 +263,7 @@ const COWS=[];
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 {const bg=dist2('south');
- bldg(bg,-46,-18,88,104,6,0xe6e6e0,{map:TX.concrete,sign:'COUNTY ANIMAL CONTROL',signBg:'#f4f4f4',signFg:'#1a1a1a',front:'s',label:'ANIMAL CONTROL'});
+ bldg(bg,-46,-18,88,104,6,0xe6e6e0,{map:TX.concrete,sign:'COUNTY ANIMAL CONTROL',signBg:'#f4f4f4',signFg:'#1a1a1a',front:'s',label:'ANIMAL CONTROL',fac:{st:'brutal',disp:'animal',win:'plate',door:'steel',sign:'letters',fg:'#1a1a1a',stroke:'#ffffff',lh:1.4,lw:10,neon:[['ADOPT ME','#ffcc33'],['GEESE WELCOME','#ff3355']]}});
  strip(-52,-10,104,118,.013,asph,8);
  const fm=M(0x9aa0a6,{metalness:.6,roughness:.4});const fenceRun=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);for(let t=0;t<=L;t+=3){const x=x0+(x1-x0)*t/L,z=z0+(z1-z0)*t/L;cyl(.05,.05,2.4,fm,x,1.2,z,bg,6);}const p=mesh(new THREE.PlaneGeometry(L,2.2),new THREE.MeshStandardMaterial({color:col(0xb8bec4),transparent:true,opacity:.35,side:THREE.DoubleSide,metalness:.5}),(x0+x1)/2,1.2,(z0+z1)/2,bg,false);p.rotation.y=Math.atan2(-(z1-z0),x1-x0);
   addCol(Math.min(x0,x1)-.08,Math.max(x0,x1)+.08,Math.min(z0,z1)-.08,Math.max(z0,z1)+.08,2.4).noStand=true;};

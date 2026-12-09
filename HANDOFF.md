@@ -623,7 +623,7 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 
 ## Facades (12-09)
 `game/src/01z-facades.js`: no two businesses on a street look alike. `bldg(...,{fac:{...}})` skips the stock pilasters, storefront, windows, cornice and fascia sign and hands the front to `fcdBuild`. The door stays at `along*.3`, because interior doors are placed from it.
-- `st` (style): victorian, deco, mid (1960s), modern, western (false front and porch), colonial, dive, cottage, shopfront, box. Each has its own frame, door, upper windows, parapet and ornament.
+- `st` (style): victorian, deco, mid (1960s), modern, western (false front and porch), colonial, dive, cottage, shopfront, box, civic (stone portico, steps, pediment; `flag` adds a flagpole), brutal (1970s concrete fins, canopy; `lamp` is a globe colour), firehouse (`bays:[[x,w,h]]` get stone arches; `noFront` skips the storefront, `door:'none'` the door). Each has its own frame, door, upper windows, parapet and ornament.
 - `disp`: what's painted in the windows (diner, pawn, bikes, clothes, bakery, donut, rx, laundry, books, bar, realty, plywood, default). These are lit at night.
 - `win`: plate, grid, arched, bay or blocks. `door`: double, glass, steel, arched or wood (`doorCol`). `upper`: sash, arched, ribbon, tall or none.
 - `sign`: board, letters (`lh`, `stroke`), neon (`backer:false` drops the dark board), roof (letters on a steel frame), or painted (`sub` adds a second line).
@@ -634,4 +634,5 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
   - `bars`, `awning`, `date` (Victorian pediment).
 - Heights vary on purpose: Sunny's is 4.8 m and Feathers & Threads is 10.8 m. Holy Donut must stay at 5 m, because the roof donut sits on it.
 - `fcdSite(bg,x0,x1,z0,z1,o)` builds a construction lot: slab, steel frame, block walls, scaffold, fence, signs, dumpster, toilet and a tower crane. The strip mall's west lot (x 1–10) uses it.
-- Has a facade: Main row (Sunny's, Pawn, Cycles, Feathers), the six strip-mall shops, Sterling Realty, Gas-N-Go, Westhaven Inn, The Lucky Duck and Burger Barn. Civic buildings, warehouses and farms keep the stock front.
+- Has a facade: Main row (Sunny's, Pawn, Cycles, Feathers), the six strip-mall shops, Sterling Realty, Gas-N-Go, Westhaven Inn, The Lucky Duck, Burger Barn, the police, fire station, school, animal control, Greenleaf Gardens, the community center and the mall. City Hall, the tower, warehouses, farms and the mod shop keep their own fronts.
+- Front walks (29v): every BLDR building with a front gets concrete from its face to the nearest paving. A gap of 6 m or less is paved edge to edge, a longer one gets a 2.6 m strip along the face and a walk from the door. They're in `FRONTW` (01), so `onPave`/`groundY` see them, and scenery standing on them is hidden.

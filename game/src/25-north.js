@@ -32,7 +32,7 @@ const PL={};
   for(let i=0;i<3;i++){const a=cyl(.22,.22,.05,M(0xd8d8d0),wx+Math.cos(i*2.1)*.5,6.9,wz+Math.sin(i*2.1)*.5,bg,8);a.rotation.z=Math.PI/2;}addCol(wx-.8,wx+.8,wz-.6,wz+.6,1.4);
   post(wx,wz+2.2,'WEATHER STATION (PROBABLY)',2.8,'#2b2b2b','#e8e3d8');PL.wx={x:wx,z:wz};}
  // --- Greenleaf Garden Center (closed) and the pond behind it
- {const gb=new THREE.Group();scene.add(gb);bldg(gb,10,40,-150,-136,4.6,0xa9b8a6,{map:null,sign:'GREENLEAF GARDENS',signBg:'#2f5a2a',label:'GARDEN CTR',trim:0x5a6a5a,mapCol:0x8aa088});
+ {const gb=new THREE.Group();scene.add(gb);bldg(gb,10,40,-150,-136,4.6,0xa9b8a6,{map:null,sign:'GREENLEAF GARDENS',signBg:'#2f5a2a',label:'GARDEN CTR',trim:0x5a6a5a,mapCol:0x8aa088,fac:{st:'box',disp:'plywood',win:'plate',door:'glass',sign:'roof',fg:'#2f5a2a',lw:13}});
   const plank=M(0x8a6a44,{roughness:1});for(const x of [16,25,34]){const a=box(4,.3,.06,plank,x,1.9,-135.82,gb);a.rotation.z=.35;const b2=box(4,.3,.06,plank,x,1.9,-135.8,gb);b2.rotation.z=-.35;}
   {const t=signTex('CLOSED','#c0392b','#ffffff',512,160,'900 100px Impact, Arial');mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({map:t}),25+9,1.4,-135.85,gb,false);}
   const potM=M(0xb05a3a,{roughness:.9}),deadM=M(0x6a5a3a,{roughness:1});for(let i=0;i<16;i++){const x=rand(11,39),z=rand(-134,-126);const p=cyl(.3,.2,.45,potM,x,.22,z,gb,8);if(i%3===0){p.rotation.z=Math.PI/2;p.position.y=.3;}else cyl(.03,.05,.6,deadM,x,.7,z,gb,4);}
@@ -43,13 +43,13 @@ const PL={};
   for(let x=8;x<=42;x+=2.2){if(x>22&&x<27)continue;box(.12,1,.12,postM,x,.5,-155,gb);if(x<41)box(2.2,.1,.06,postM,x+1.1,.8,-155,gb);}
   mergeStatic(gb);}
  // --- Westhaven Community Center
- {const cb=new THREE.Group();scene.add(cb);bldg(cb,58,92,-152,-132,6,0xc9b48a,{sign:'COMMUNITY CENTER',signBg:'#5a3a2a',label:'COMMUNITY CTR',windows:true,trim:0x7a6a54});
+ {const cb=new THREE.Group();scene.add(cb);bldg(cb,58,92,-152,-132,6,0xc9b48a,{sign:'COMMUNITY CENTER',signBg:'#5a3a2a',label:'COMMUNITY CTR',windows:true,trim:0x7a6a54,fac:{st:'mid',disp:'gym',win:'plate',door:'double',sign:'board',band:false,ac:0xc9772a,neon:[['BINGO THURS','#ffcc33'],['OPEN','#ff3355']]}});
   strip(70,90,-131.6,-124,.012,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95}),2);
   // the drain out back (Frank's problem)
   box(1.4,.05,1,M(0x2a2a2a,{metalness:.5,roughness:.5}),75,.03,-154.2,cb,false);for(let i=0;i<5;i++)box(.06,.06,1,M(0x111111),74.5+i*.25,.06,-154.2,cb,false);
   const ball=mesh(new THREE.SphereGeometry(.12,10,8),M(0xd8e83a),75.6,.1,-154.9,cb);mergeStatic(cb);PL.drain={x:75,z:-154.2};}
  // --- Westhaven Mall + its parking lot
- {const mb=new THREE.Group();scene.add(mb);bldg(mb,108,170,-186,-154,9,0xd8cfc0,{map:TX.concrete,sign:'WESTHAVEN MALL',signBg:'#7a2a4a',label:'MALL',windows:true,trim:0x9a8e7e,mapCol:0xc8b8a8});
+ {const mb=new THREE.Group();scene.add(mb);bldg(mb,108,170,-186,-154,9,0xd8cfc0,{map:TX.concrete,sign:'WESTHAVEN MALL',signBg:'#7a2a4a',label:'MALL',windows:true,trim:0x9a8e7e,mapCol:0xc8b8a8,fac:{st:'modern',disp:'mall',win:'plate',door:'double',sign:'letters',fg:'#7a2a4a',stroke:'#ffffff',lh:2.2,lw:16,neon:[['FOOD COURT','#ffcc33'],['ESCALATOR','#4fd0ff']]}});
   strip(108,170,-153.6,-123.6,.012,asph,8);
   const lineM=M(0xe8e8e0,{roughness:.8});for(const row of [-148,-138,-129])for(let x=110;x<=168;x+=3.2)box(.12,.02,4.4,lineM,x,.03,row,mb,false);
   mergeStatic(mb);
