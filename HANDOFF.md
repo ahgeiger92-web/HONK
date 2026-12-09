@@ -620,3 +620,18 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - A sign painted before its face has loaded is repainted when the face arrives (`BRTX` and `brandFontsLoad`). A new face must also be added to the Google Fonts link in both index.html files and in the Story Tree's `tree/game/index.html`.
 - A new business sign gets a brand by adding its exact sign text as a `BRANDS` key.
 - Blade signs: a brand with `blade:{s:'circle'|'oval'|'shield'|'arch'|'rect',n:'Short name'}` also gets a two-sided hanging sign on an iron bracket, square to the street. `bldg` hangs it automatically off the corner pilaster at the end away from the door (`bladeSide:1` flips it, `blade:false` skips it) and narrows the fascia sign to keep that corner clear. Elsewhere, call `bladeSign(parent,text,x,y,z,rot)` (the tavern does). Only some businesses get one, on purpose (six: Pawn & Loan, Westhaven Cycles, Holy Donut, Quack's Rx, Plume & Ink, Murphy's Tavern). A blade suits an old-fashioned trade sign; don't put one on everything.
+
+## Facades (12-09)
+`game/src/01z-facades.js`: no two businesses on a street look alike. `bldg(...,{fac:{...}})` skips the stock pilasters, storefront, windows, cornice and fascia sign and hands the front to `fcdBuild`. The door stays at `along*.3`, because interior doors are placed from it.
+- `st` (style): victorian, deco, mid (1960s), modern, western (false front and porch), colonial, dive, cottage, shopfront, box. Each has its own frame, door, upper windows, parapet and ornament.
+- `disp`: what's painted in the windows (diner, pawn, bikes, clothes, bakery, donut, rx, laundry, books, bar, realty, plywood, default). These are lit at night.
+- `win`: plate, grid, arched, bay or blocks. `door`: double, glass, steel, arched or wood (`doorCol`). `upper`: sash, arched, ribbon, tall or none.
+- `sign`: board, letters (`lh`, `stroke`), neon (`backer:false` drops the dark board), roof (letters on a steel frame), or painted (`sub` adds a second line).
+- Extras:
+  - `neon:[[text,colour,face]]`: window neon.
+  - `pylon:'DINER'`: a 1960s vertical sign with bulbs and a star.
+  - `ghost:{side,lines,...}`: a faded ad painted on the side wall.
+  - `bars`, `awning`, `date` (Victorian pediment).
+- Heights vary on purpose: Sunny's is 4.8 m and Feathers & Threads is 10.8 m. Holy Donut must stay at 5 m, because the roof donut sits on it.
+- `fcdSite(bg,x0,x1,z0,z1,o)` builds a construction lot: slab, steel frame, block walls, scaffold, fence, signs, dumpster, toilet and a tower crane. The strip mall's west lot (x 1–10) uses it.
+- Has a facade: Main row (Sunny's, Pawn, Cycles, Feathers), the six strip-mall shops, Sterling Realty, Gas-N-Go, Westhaven Inn, The Lucky Duck and Burger Barn. Civic buildings, warehouses and farms keep the stock front.

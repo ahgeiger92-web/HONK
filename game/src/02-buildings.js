@@ -129,18 +129,20 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
  const c=addCol(x0,x1,z0,z1,h+.5);proxy(x0,x1,z0,z1,h+.5);occupy(x0-1,x1+1,z0-1,z1+1);BLDR.push([x0,x1,z0,z1,o.mapCol||hex,o.front||"s",o.label||o.sign||""]);
  const f=o.front||'s';const fx=f==='e'?x1:f==='w'?x0:(x0+x1)/2,fz=f==='s'?z1:f==='n'?z0:(z0+z1)/2;const along=f==='s'||f==='n'?w:d;const rot=f==='s'?0:f==='n'?Math.PI:f==='e'?Math.PI/2:-Math.PI/2;
  const fg=new THREE.Group();fg.position.set(fx,0,fz);fg.rotation.y=rot;bg.add(fg);
- if(map!==TX.office)for(const s of [-1,1])box(.45,h,.3,M(o.trim||0x6d6a64),s*(along/2-.2),h/2,.12,fg);
+ if(map!==TX.office&&!o.fac)for(const s of [-1,1])box(.45,h,.3,M(o.trim||0x6d6a64),s*(along/2-.2),h/2,.12,fg);
  const R2=k=>hrand(x0*3+x1,z0*7+z1,k),off=map===TX.office,tr=M(o.trim||(off?0x6d6a64:[0xe9e2d0,0xd8cdb5,0xf4f2ec,0x6d6a64,0x3a3f45][Math.floor(R2(31)*5)]));
- if(o.shop!==false){// a storefront: kick plate, mullions, a transom band, a recessed glass door
+ if(o.shop!==false&&!o.fac){// a storefront: kick plate, mullions, a transom band, a recessed glass door
   const sw=along*.8,dx=along*.3;box(sw,.45,.14,M(0x3a3f45,{roughness:.5}),0,.225,.07,fg);box(sw,1.55,.08,sharedWin,0,1.25,.04,fg,false);
   const nm=Math.max(2,Math.round(sw/1.6));for(let i=0;i<=nm;i++)box(.09,1.6,.12,tr,-sw/2+i*sw/nm,1.25,.08,fg);box(sw+.1,.1,.14,tr,0,2.06,.08,fg);box(sw,.42,.06,sharedWin,0,2.33,.04,fg,false);box(sw+.2,.12,.16,tr,0,2.6,.09,fg);
   moulding(PROF.band,sw+.4,tr,0,2.66,.04,fg);box(1.3,2.3,.3,M(0x1d1f22),dx,1.15,.1,fg);box(1.05,1.95,.05,sharedWin,dx,1.12,.27,fg,false);box(1.05,.08,.06,M(0xb8bcc0,{metalness:.7,roughness:.3}),dx,1.1,.3,fg,false);
   if(o.awning)awning(fg,0,3.05,.12,along*.84,1.3,'#'+o.awning.toString(16).padStart(6,'0'),'#f4f2ec');}
- if(o.windows){const rows=Math.floor((h-2)/3.2),hd=off?'flat':['keystone','pediment','arch','cornice','flat'][Math.floor(R2(32)*5)];
+ if(o.windows&&!o.fac){const rows=Math.floor((h-2)/3.2),hd=off?'flat':['keystone','pediment','arch','cornice','flat'][Math.floor(R2(32)*5)];
   for(let r=o.winFrom||0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
  // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
- const fasc=o.sign&&!o.signY&&h<8;/* a sign set high (signY) that reaches the cornice: no dentils or corbels, or they stick through the name */const sTop=o.sign&&o.signY?o.signY+Math.min(along*.9,o.sign.length*1.2+3)*170/1024/2:0,crowd=sTop>h-1.05;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc&&!crowd)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&!crowd&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
- if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9,o.blade!==false&&o.shop!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade?along-2.6:1e9)/* a blade sign keeps the corner clear */,sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
+ const fasc=o.sign&&!o.signY&&h<8;/* a sign set high (signY) that reaches the cornice: no dentils or corbels, or they stick through the name */const sTop=o.sign&&o.signY?o.signY+Math.min(along*.9,o.sign.length*1.2+3)*170/1024/2:0,crowd=sTop>h-1.05;if(!off&&h<16&&!o.fac){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc&&!crowd)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&!crowd&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
+ if(o.fac)fcdBuild(fg,o.fac,along,h,along*.3,f==='s'||f==='n'?d:w,o,tr);
+ if(o.sign&&!o.fac){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9,o.blade!==false&&o.shop!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade?along-2.6:1e9)/* a blade sign keeps the corner clear */,sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);}
+ if(o.sign){
  /* a blade sign square to the street, off the corner pilaster at the end away from the door */
   if(o.blade!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade&&o.shop!==false){const sd=o.bladeSide||-1;bladeSign(fg,o.sign,sd*(along/2-.2),Math.min(h-.7,4.5),.27,0);}
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
@@ -191,10 +193,12 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.
  if(!E&&zTo>z+1.3)strip(x-1.1,x+1.1,z+1.3,zTo,.016,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);}
 // ---- downtown ----
 {const bg=dist2('downtown');
- bldg(bg,41,51,-43,-31,6,0xd8c3a5,{sign:"SUNNY'S DINER",signBg:'#c0392b',awning:0xc0392b});
- bldg(bg,52,62,-43,-31,5,0xb79a7d,{sign:'PAWN & LOAN',signBg:'#1b1b1b',signFg:'#f2c230',awning:0x2a2a2a});
- bldg(bg,63,75,-43,-31,6,0xc2c7cc,{map:TX.siding,sign:'WESTHAVEN CYCLES',signBg:'#e67e22',awning:0xe67e22,label:'CYCLES'});
- bldg(bg,76,86,-43,-31,5,0xe9d9e6,{sign:'FEATHERS & THREADS',signBg:'#e84393',signFg:'#ffffff',awning:0xe84393,label:'CLOTHES'});
+ /* Main Street: four neighbours, four eras. A 1960s diner with a pylon, a two-storey Victorian pawnbroker (bars on the glass,
+    a ghost ad on the side wall), a false-fronted western cycle shop, and a three-storey deco clothier in neon */
+ bldg(bg,41,51,-43,-31,4.8,0xf2efe8,{map:TX.concrete,sign:"SUNNY'S DINER",signBg:'#c0392b',fac:{st:'mid',disp:'diner',win:'plate',door:'glass',sign:'letters',lh:.95,band:false,fg:'#c0392b',stroke:'#ffffff',pylon:'DINER',neon:[['OPEN','#ff3355','Pacifico'],['PIE','#4fd0ff']],ghost:{side:-1,lines:["EAT AT SUNNY'S",'PIE · COFFEE · MORE PIE'],face:'Pacifico',y:2.4,h:2.6,w:7,bg:'#c0392b',fg:'#fff6e0'}}});
+ bldg(bg,52,62,-43,-31,8.6,0xb0826c,{sign:'PAWN & LOAN',signBg:'#1b1b1b',signFg:'#f2c230',fac:{st:'victorian',disp:'pawn',win:'grid',door:'wood',doorCol:0x1d1f22,frame:0x1d1f22,trim:0xd8c9a8,date:'1901',bars:true,glass:'blinds',neon:[['CASH 4 GOLD','#ffcc33'],['OPEN','#ff3355','Pacifico']],ghost:{side:-1,lines:['LOANS ON ANYTHING','EXCEPT GEESE'],y:6.7,h:2.4,bg:'#2a3a5a',fg:'#f4efe2'}}});
+ bldg(bg,63,75,-43,-31,5,0xe9dcc0,{map:TX.siding,sign:'WESTHAVEN CYCLES',signBg:'#e67e22',label:'CYCLES',blade:false,fac:{st:'western',disp:'bikes',win:'grid',door:'wood',doorCol:0x8a3a22,frame:0x5a3a22,wall:0xe9dcc0,sign:'painted',fg:'#7a2a12',sub:'REPAIRS · RENTALS · AIR (FREE)'}});
+ bldg(bg,76,86,-43,-31,10.8,0xf0d8e2,{map:FCDW.stucco(),sign:'FEATHERS & THREADS',signBg:'#e84393',signFg:'#ffffff',label:'CLOTHES',fac:{st:'deco',disp:'clothes',win:'plate',door:'double',sign:'neon',fg:'#ff5fa8',ac:0x1f6f6a,trim:0xe8d8c8,glass:'blinds',neon:[['NEW SEASON','#ffd36a','Monoton']],ghost:{side:-1,lines:['DRINK FIZZ-O','5¢ · IT FIZZES'],y:8.6,h:2.8,bg:'#8a2a22',fg:'#f4efe2'}}});
  strip(40,86,-66,-48,.013,asph,8);
  bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER'});
  /* Harbor Apartments face the x90 street (their south wall looks at the bank's back) and stop 2 m short of it, so the sidewalk runs past */
@@ -217,9 +221,9 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.
  strip(96,124,-112,-76,.013,asph,8);
  /* the shop faces its pumps (it used to look at the motel's wall); the motel faces the x150 street. Both stop 2 m short of
     that street so its west sidewalk runs past them */
- bldg(bg,126,144.4,-112,-98,4.5,0xf2f2f2,{map:TX.siding,front:'w',sign:'GAS-N-GO',signBg:'#c0201e',label:'GAS-N-GO'});
+ bldg(bg,126,144.4,-112,-98,4.5,0xf2f2f2,{map:TX.siding,front:'w',sign:'GAS-N-GO',signBg:'#c0201e',label:'GAS-N-GO',fac:{st:'box',disp:'default',win:'plate',door:'glass',sign:'roof',fg:'#c0201e',neon:[['ICE · BAIT · JERKY','#4fd0ff'],['ATM','#6fff8a']]}});
  strip(123.6,126,-111,-99,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xe4e0d6)}),2);/* a walk from the forecourt to the door */
- bldg(bg,126,144.4,-94,-78,6,0xe9d9b8,{map:TX.siding,front:'e',sign:'WESTHAVEN INN',signBg:'#2c5f3a',label:'MOTEL'});
+ bldg(bg,126,144.4,-94,-78,6,0xe9d9b8,{map:TX.siding,front:'e',sign:'WESTHAVEN INN',signBg:'#2c5f3a',label:'MOTEL',fac:{st:'mid',disp:'default',win:'plate',door:'glass',sign:'neon',fg:'#7dffb0',lh:1,band:false,pylon:'MOTEL',neon:[['VACANCY','#ff3355'],['COLOR TV','#4fd0ff']]}});
  mergeStatic(bg);}
 // ---- Maple Heights (NW) and the west side ----
 const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0x5a4a3c,0x2d5d3c],[0xd9c9b8,0x463d36,0x6e2f4f],[0xdfe8e1,0x3d4a44,0x8c6b2a],[0xf3d9c4,0x584340,0x234a3c],[0xd0cfc9,0x3b4048,0x7b3d2b]];
@@ -313,7 +317,18 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  BIG.push({x:41,z:99,name:'TRAILER PARK'});
  // strip mall (was self storage): six shops, doors at x+5.6 on the south road
  {const nb=BIG.length;const SH=[['RISE & SHINE','#b5651d','#fff4dc',0xf3e3c3,0xb5651d],['HOLY DONUT','#e84393','#ffffff',0xf7c6d9,0xe84393],["QUACK'S RX",'#2e8b57','#ffffff',0xe8f0ea,0x2e8b57],['SUDS CITY','#2c5fa8','#ffffff',0xcfe3f0,0x2c5fa8],['PLUME & INK','#9b59b6','#ffffff',0x4a4a52,0x9b59b6],['THE HONK HOLE','#111111','#ff4fa8',0x4a3434,0x111111]];
-  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,57,68,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});
+  /* six shops under one roof, and none of them agrees with the others about anything: a cottage bakery, a 1960s donut stand
+     (the donut is on the roof), a clean white pharmacy, a laundromat with its name on the roof, a painted shopfront with a bay
+     window, and a dive bar in glass block and neon */
+  const SHF=[[5.8,TX.brick,0xd8c0a0,{st:'cottage',disp:'bakery',win:'grid',door:'wood',doorCol:0x7a2a2a,frame:0xf4f2ec,riser:0x7a2a2a,flower:true}],
+   [5,TX.concrete,0xf7e3ec,{st:'mid',disp:'donut',win:'plate',door:'glass',sign:'neon',fg:'#ff5fa8',band:false,neon:[['HOT NOW','#ff3355']]}],
+   [6.2,FCDW.stucco(),0xf6f6f4,{st:'modern',disp:'rx',win:'plate',door:'glass',sign:'letters',fg:'#ffffff',lh:1.15}],
+   [4.6,FCDW.block(),0xdfe8ee,{st:'box',disp:'laundry',win:'plate',door:'glass',sign:'roof',neon:[['OPEN 24 HRS','#4fd0ff'],['WASH · DRY · FOLD','#ff5fa8']]}],
+   [7.2,TX.brick,0x9a8a8a,{st:'shopfront',disp:'books',win:'bay',door:'arched',doorCol:0x4a2a5a,frame:0x4a2a5a,glass:'curtain'}],
+   [5.4,TX.brick,0x4a3a40,{st:'dive',disp:'bar',sign:'neon',backer:false,fg:'#ff4fa8',neon:[['KARAOKE','#4fd0ff','Monoton'],['COLD BEER','#ffcc33']],ghost:{side:1,lines:['LIVE KARAOKE','NIGHTLY · NO REFUNDS'],face:'Bungee',y:3,h:2.4,w:7,bg:'#1a1214',fg:'#ff4fa8'}}]];
+  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8,[hh,mp,wc,fac]=SHF[i];bldg(bg,x,x+7,57,68,hh,wc,{map:mp,sign:sg,signBg:sb,signFg:sf,trim:0x8a8a8a,fac});});
+  /* the next lot west is a hole with a crane in it */
+  fcdSite(bg,1,10,57,68,{coming:'MORE STRIP MALL',label:'CONSTRUCTION'});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});
   /* Holy Donut's roof: a giant donut stood on edge on a steel frame, icing to the street, lit at night */
   {const cx=23.5,cz=64.6,R=1.9,T=.72,cy=5.5+.35+R+T;const steel=M(0x5a5e64,{metalness:.6,roughness:.45});
    for(const s2 of [-1,1]){box(.14,cy-5.5,.14,steel,cx+s2*1.1,5.5+(cy-5.5)/2,cz-.45,bg);box(.14,.14,1.4,steel,cx+s2*1.1,5.6,cz-.1,bg);const st=box(.1,1.7,.1,steel,cx+s2*1.1,6.3,cz+.35,bg);st.rotation.x=.55;}
@@ -324,7 +339,7 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
    const spc=[0xffffff,0x7ad0ff,0xf2c230,0x6fd18a,0xc0392b];for(let i=0;i<46;i++){const a=i*2.39996,rr=R+(hrand(i,7,1)-.5)*T*1.3,sp=box(.26,.07,.07,M(spc[i%5]),cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,cz+.2+T*.62*Math.sqrt(Math.max(0,1-((rr-R)/(T*1.04))**2))+.02,bg,false);sp.rotation.z=a*3.1;}}
 }
  // The Lucky Duck casino
- bldg(bg,-54,-32,56,67,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO'});
+ bldg(bg,-54,-32,56,67,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO',fac:{st:'deco',disp:'bar',win:'plate',door:'double',sign:'neon',fg:'#f2c230',ac:0xc9a03a,trim:0x2a1a3a,glass:'curtain',neon:[['SLOTS','#ff4fa8','Monoton'],['LOOSE','#ffcc33']]}});
  for(let i=0;i<9;i++){const b=sph(.09,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(i%2?0xf2c230:0xff4fa8),emissiveIntensity:1.2}),-52+i*2.4,5.6,67.2,bg,6,4);b.castShadow=false;}
  // Feather & Torque Customs: shop building with an open service bay in front
  bldg(bg,64,84,54,60.5,5,0x5a5f66,{map:TX.concrete,shop:false,sign:'FEATHER & TORQUE CUSTOMS',signBg:'#111111',signFg:'#ff8a1f',label:'MOD SHOP',signY:4.2});
@@ -336,7 +351,7 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 // ---- east: burger barn, warehouses, junkyard ----
 {const bg=dist2('east');
  /* Burger Barn moved to the west edge, out of the river (242 m west, 26 m north) */
- bldg(bg,-172,-158,-42,-28,4.5,0xe9b44c,{map:TX.siding,front:'e',sign:'BURGER BARN',signBg:'#8a2a22',signFg:'#f9d65c',awning:0x8a2a22,label:'BURGERS'});
+ bldg(bg,-172,-158,-42,-28,4.5,0xe9b44c,{map:TX.siding,front:'e',sign:'BURGER BARN',signBg:'#8a2a22',signFg:'#f9d65c',awning:0x8a2a22,label:'BURGERS',fac:{st:'western',disp:'diner',win:'grid',door:'wood',doorCol:0x8a2a22,frame:0x5a3a22,wall:0xe9b44c,sign:'painted',fg:'#8a2a22',sub:'FRIES · SHAKES · NO GEESE ON THE MENU',pylon:'EAT'}});
  strip(-176,-152,-62,-44,.013,asph,8);strip(-157.5,-146.5,-38,-32,.013,asph,8);
  // basketball court
  strip(68,84,34,50,.013,new THREE.MeshStandardMaterial({color:col(0x3f6e8a),roughness:.9}),4);for(const z of [34.6,49.4]){box(.15,3,.15,M(0x555555),76,1.5,z,bg);box(1.8,1.1,.08,M(0xf4f4f4),76,3.3,z+(z<40?.3:-.3),bg);}occupy(67,85,33,51);

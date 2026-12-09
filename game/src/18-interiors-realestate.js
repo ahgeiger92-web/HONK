@@ -182,7 +182,7 @@ const RESIGN={};function reSignTex(k){if(RESIGN[k])return RESIGN[k];return RESIG
 function reSigns(){for(const L of LISTINGS){const I=REI[L.id],st=reState(L.id).st;const k=st==='own'?'home':st==='sold'||st==='pending'?'sold':L.id==='fixer'?'fore':'sale';if(I.signK!==k){I.signK=k;I.signM.map=reSignTex(k);I.signM.needsUpdate=true;}I.sign.visible=!(L.floor>0&&st!=='sale');}}
 // Sterling Realty: an office downtown, between the Tower and the road. Candice works at the front desk.
 const RE={x:49.8,z:-74.4,showing:null,offer:null};
-{const og=new THREE.Group();scene.add(og);bldg(og,41,52,-86,-75,5.5,0xe8e2d4,{sign:'STERLING REALTY',signBg:'#1d2b44',signFg:'#f2c230',awning:0x1d2b44,label:'REALTY'});
+{const og=new THREE.Group();scene.add(og);bldg(og,41,52,-86,-75,7.4,0xc8806a,{sign:'STERLING REALTY',signBg:'#1d2b44',signFg:'#f2c230',label:'REALTY',fac:{st:'colonial',disp:'realty',door:'wood',doorCol:0x1d2b44,sign:'letters',fg:'#f2d27a',stroke:'#1d2b44',lh:1,glass:'curtain'}});
  // a little "homes for sale" board out front
  const t=signTex('HOMES FOR SALE · WALK IN','#f2c230','#1d2b44',1024,170,'900 82px Arial');const g=new THREE.Group();g.position.set(44.5,0,-73.6);og.add(g);for(const sx of [-.55,.55])box(.06,1,.06,M(0x333333),sx,.5,0,g);mesh(new THREE.PlaneGeometry(1.4,.24),new THREE.MeshStandardMaterial({map:t}),0,.85,.04,g,false);}
 const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.8,z:-74.4},out:{x:49.8,z:-72.8,h:0}});
