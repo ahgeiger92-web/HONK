@@ -71,6 +71,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if(CSN.on){csFrame(dt);sky.position.copy(camera.position);csRender(scene,camera);return;}
  if(!G.paused&&!G.tab&&!G.dlg&&!G.loading&&!WR.on){update(dt);timeUpdate(G.started?dt:0);wxLight();}
  if(G.started)csTick(dt);
+ if(G.started)mdTick(dt);
  if(WR.on)wrCam(dt);else if(G.started)camUpdate(G.paused||G.tab?0:dt);else menuCam(dt);
  sky.position.copy(camera.position);inkRender(scene,camera);}
 applyNormalMaps();

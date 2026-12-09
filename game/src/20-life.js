@@ -51,6 +51,7 @@ const FURN={};const NX=x=>FO.x+x,NZ=z=>FO.z+z;
 const FCOL={},FCOL0={};
 function buildFurn(id){if(FURN[id])return;const n0=CL.length;buildFurn0(id);FCOL[id]=CL.slice(n0);FCOL0[id]=FCOL[id].map(c=>({x0:c.x0,x1:c.x1,z0:c.z0,z1:c.z1}));furnPivot(id);furnApply(id);}
 function buildFurn0(id){if(FURN[id])return;const g=new THREE.Group();scene.add(g);FURN[id]=g;
+ if(id.startsWith('md_')){mdFurn(id,g);return;}
  if(id==='washer'){for(const [x,hx] of [[-6.2,0],[-7.4,1]]){const b=box(1,1.05,.9,M(0xf2f2f2,{roughness:.3}),NX(x),.53,NZ(3.8),g);const d=mesh(new THREE.CircleGeometry(.3,16),M(hx?0x3a3a3a:0x2a4a6a,{roughness:.05,metalness:.5}),NX(x),.55,NZ(3.34),g,false);d.rotation.y=Math.PI;addCol(NX(x)-.5,NX(x)+.5,NZ(3.35),NZ(4.25),1.05);}FURN.washerBody=g.children[0];}
  if(id==='table'){box(1.8,.08,1.1,M(0x8a6a4a),NX(-6.5),.75,NZ(-1.5),g);for(const sx of [-.8,.8])for(const sz of [-.45,.45])box(.07,.75,.07,M(0x6a4a3a),NX(-6.5+sx),.37,NZ(-1.5+sz),g);for(let i=0;i<4;i++)cyl(.16,.16,.02,M(0xf4f4f4),NX(-7.1+i*.4),.8,NZ(-1.5),g,12);addCol(NX(-7.4),NX(-5.6),NZ(-2.05),NZ(-.95),.8);}
  if(id==='coffee'){box(1,.06,.6,M(0x6a4a3a),NX(-2.2),.42,NZ(3),g);for(const sx of [-.4,.4])box(.06,.42,.5,M(0x5a3a2a),NX(-2.2+sx),.21,NZ(3),g);FURN.mug=cyl(.06,.05,.12,M(0xc0392b),NX(-2),.51,NZ(3),scene,10);addCol(NX(-2.7),NX(-1.7),NZ(2.7),NZ(3.3),.45);}
@@ -89,7 +90,7 @@ const MAGART={ // little line drawings for each product (SVG, 120×90)
  sign:'<rect x="10" y="30" width="100" height="26" rx="3" fill="#f4efe4" stroke="#3a2a1e" stroke-width="2"/><text x="60" y="48" text-anchor="middle" font-size="11" font-style="italic" font-family="Georgia" fill="#3a2a1e">Live · Laugh · Love</text>',
  speaker:'<rect x="46" y="22" width="28" height="56" rx="13" fill="#2a2a2e"/><ellipse cx="60" cy="24" rx="13" ry="4" fill="#2ec4ff"/><g stroke="#444"><line x1="50" y1="40" x2="70" y2="40"/><line x1="50" y1="48" x2="70" y2="48"/><line x1="50" y1="56" x2="70" y2="56"/></g>',
  roomba:'<ellipse cx="60" cy="56" rx="40" ry="14" fill="#2a2a2e"/><ellipse cx="60" cy="52" rx="40" ry="14" fill="#3a3a3e"/><circle cx="60" cy="48" r="4" fill="#2ecc40"/><path d="M96 40 q10 -10 4 -20" stroke="#999" fill="none" stroke-dasharray="3 3"/>'};
-const MAGPAGES=()=>{const C=CATALOG,by=id=>C.find(c=>c[0]===id);return [
+let MAGPAGES=()=>{/* 29z7 adds the studio's props at the back */const C=CATALOG,by=id=>C.find(c=>c[0]===id);return [
  {kind:'cover'},
  {left:{h:'The Kitchen',sub:'Where meals happen. Allegedly.',items:['stove','washer']},right:{h:'Rest',sub:'Sleep like a goose who owns furniture.',items:['comforter','pillows']}},
  {left:{h:'Entertaining',sub:'Host. Impress. Honk.',items:['table','coffee']},right:{h:'Stay Informed',sub:'Know what the town is saying about you.',items:['tv','paper']}},

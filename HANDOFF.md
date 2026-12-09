@@ -636,3 +636,34 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - `fcdSite(bg,x0,x1,z0,z1,o)` builds a construction lot: slab, steel frame, block walls, scaffold, fence, signs, dumpster, toilet and a tower crane. The strip mall's west lot (x 1–10) uses it.
 - Has a facade: Main row (Sunny's, Pawn, Cycles, Feathers), the six strip-mall shops, Sterling Realty, Gas-N-Go, Westhaven Inn, The Lucky Duck, Burger Barn, the police, fire station, school, animal control, Greenleaf Gardens, the community center and the mall. City Hall, the tower, warehouses, farms and the mod shop keep their own fronts.
 - Front walks (29v): every BLDR building with a front gets concrete from its face to the nearest paving. A gap of 6 m or less is paved edge to edge, a longer one gets a 2.6 m strip along the face and a walk from the door. They're in `FRONTW` (01), so `onPave`/`groundY` see them, and scenery standing on them is hidden.
+
+## Model studio (12-09): `29z7-models.js`, `game/models.js`, `tools/story-tree/models.js`
+In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `game/index.html?film` in a hidden frame, so every model except props comes straight out of the game.
+- Library:
+  - Props, made from scratch out of primitives: box, sphere, cylinder, cone, ring, capsule, wedge, panel.
+  - Anything already edited.
+  - The goose, every named townsperson and every named animal (`HONK_MODEL.list()`).
+- Tools:
+  - Click or list selection and a move/turn/size gizmo (W/E/R, local/world, snap).
+  - A number inspector, colour with swatches, shine and metal (added parts only).
+  - Add a shape onto the selected part, copy, and mirror. Mirror moves to the L/R twin joint when the parent is named …L/…R.
+  - Delete: removes an added part, or hides a game part.
+  - Undo/redo, a .glb download, and Export models.js.
+- How a game model gets in:
+  - `HONK_MODEL.glb(kind,id)` exports the live object with GLTFExporter (loaded from jsdelivr on first use).
+  - Outlines go out named `__outline` and earlier studio adds as `__studio`; the studio hides both.
+  - The figurine rig's joints lend names for the trip (Hips, Chest, Neck, Head, HipL/R, KneeL/R, FootL/R, ShoulderL/R, ElbowL/R, HandL/R, Body).
+  - Each node's userData is swapped for `{k: its child-index path in the game, hid:1 if invisible}`. The studio keys everything by `k`, not by counting children, because GLTFLoader wraps a mesh of several materials in an extra group. `HONK_MODEL.check(kind,id,[[k,'m'|'']])` lists paths that don't resolve; the goose, Ed and Gloria came back 0 missing.
+- Data: one db doc per model, `proj/model_<kind>_<id>`:
+  ```
+  {model:1, name, base:{kind,id}, edits:{k:{p,r(rad),s,c,h}}, adds:[{id,prim,parent:k,p,r,s,c,rough,metal,name,h}], price, desc}
+  ```
+- Export writes `window.HONK_MODELS={goose,people:{id:E},animals:{id:E},props:{id:{name,price,desc,adds}}}` into `game/models.js`. Replace the whole file.
+- In the game, `mdTick` runs every 2 s from 30-health.js:
+  - It applies edits and adds with `mdApply` (once per root, re-applied when a figure is rebuilt).
+  - Props become NESTIA catalog items `md_<id>`, with a magazine spread ("Studio Exclusives") and an SVG drawn from the parts.
+  - `buildFurn0` hands `md_` ids to `mdFurn`.
+- Limits:
+  - A person's body is one skinned mesh with one atlas texture, so the studio won't recolour it. Dress people by adding shapes to joints.
+  - Joint turns get overwritten by the game's walk and sit animation. Scale and added shapes stick.
+  - Items that aren't worn (hats, sunglasses) show as "(not worn)" and stay hidden.

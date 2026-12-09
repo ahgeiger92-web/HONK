@@ -155,9 +155,10 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
 .wb .cvw{flex:1;position:relative;min-width:0}.wb canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .wb .ws{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 .wb .ws .f{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}.wb .ws .f input{flex:1}
-.wb #wbS{padding:12px;overflow:auto;flex:1}.wb #wbS textarea,.wb #wbS input{width:100%}
+.wb #wbS{padding:12px;overflow:auto;flex:1}.wbro{display:flex;flex-direction:column;gap:3px}.wbro button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#22272e;border:1px solid #333a44;color:#e9e6df;border-radius:6px;padding:5px 8px;cursor:pointer;font:inherit}.wbro button span{font-size:11px;color:#8b919a}.wbro button:hover{border-color:#ffd84d}.wbro button.on{border-color:#2f9e5a;background:#1d2a22}.wb #wbS textarea,.wb #wbS input{width:100%}
 .wb .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.wb .chips button{border-radius:16px;padding:5px 11px;border:2px solid transparent;color:#111;font:800 12px Inter}.wb .chips button.on{border-color:#fff}
 .wb .tip{position:absolute;left:14px;bottom:10px;pointer-events:none}
+.wb .wbpop{position:absolute;display:none;z-index:3;width:min(330px,calc(100% - 12px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}.wb .wbpop .chips{margin:6px 0}
 @media(max-width:760px){.wb .body{flex-direction:column}.wb .ws{width:auto;height:45%;border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:760px){.qp .body{flex-direction:column}.qp .ql{width:auto;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}}
 @media(max-width:760px){.side{position:absolute;z-index:30;top:0;bottom:0;left:0;transform:translateX(-100%);transition:transform .2s}.side.open{transform:none}.top h1{display:none}#bPanel{display:inline-block!important}}
@@ -172,6 +173,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:#111316;border:1p
   <button class="b" id="bGoose" title="Pose the goose and the townsfolk, and make their reactions and walks">🎬 Studio</button>
   <button class="b" id="bCuts" title="Write and film hidden-camera cutscenes in the town">🎥 Cutscenes</button>
   <button class="b" id="bQuests" title="Rewrite what the townsfolk and animals ask you to do">📋 Quests</button>
+  <button class="b" id="bModels" title="Edit the goose and the townsfolk, or build props for the catalog">🧱 Models</button>
   <button class="b" id="bWeb" title="Who is what to whom: friends, rivals, exes. They act it out when they meet.">👥 Connections</button>
   <button class="b" id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="bRedo" title="Redo (Ctrl+Shift+Z)">Redo</button>
@@ -225,7 +227,7 @@ const undo=[],redo=[];let lastSnap='';
 function snap(){return JSON.stringify(P);}
 function commit(dirty){const s=lastSnap;if(s){undo.push(s);if(undo.length>80)undo.shift();redo.length=0;}lastSnap=snap();markDirty(dirty);updUndo();}
 function updUndo(){$('bUndo').disabled=!undo.length;$('bRedo').disabled=!redo.length;}
-function restore(s){P=JSON.parse(s);P.anims=P.anims||{};if(WB.el&&WB.el.classList.contains('on'))setTimeout(()=>webDraw(),0);if(QP.el&&QP.el.classList.contains('on'))setTimeout(()=>questsDraw(),0);P.cuts=P.cuts||{};if(window.CutRoom)CutRoom.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
+function restore(s){P=JSON.parse(s);P.anims=P.anims||{};if(WB.el&&WB.el.classList.contains('on'))setTimeout(()=>webDraw(),0);if(QP.el&&QP.el.classList.contains('on'))setTimeout(()=>questsDraw(),0);P.cuts=P.cuts||{};P.models=P.models||{};if(window.CutRoom)CutRoom.refresh();if(window.ModelStudio)ModelStudio.refresh();lastSnap=s;if(window.GooseStudio)GooseStudio.refresh();if(view.sid&&!P.scenes[view.sid])view={mode:'map',sid:null};markDirty('all');render();}
 $('bUndo').onclick=()=>{if(!undo.length)return;redo.push(snap());restore(undo.pop());updUndo();};
 $('bRedo').onclick=()=>{if(!redo.length)return;undo.push(snap());restore(redo.pop());updUndo();};
 const castOf=id=>P.meta.cast.find(c=>c.id===id);
@@ -235,13 +237,13 @@ const nodeOf=(S,id)=>S.nodes.find(n=>n.id===id);
 /* ---------- saving: the artifact's database, else this browser ---------- */
 let db=null,dirty=new Set(),saveT=0,canWrite=true,loaded=false;
 function status(t){$('status').textContent=t;}
-function markDirty(d){if(!d)return;if(d==='all'){dirty.add('meta');for(const k in P.scenes)dirty.add(k);for(const k in P.anims||{})dirty.add(k);for(const k in P.cuts||{})dirty.add(k);}else for(const k of [].concat(d))dirty.add(k);clearTimeout(saveT);status('Unsaved changes');saveT=setTimeout(flush,900);}
+function markDirty(d){if(!d)return;if(d==='all'){dirty.add('meta');for(const k in P.scenes)dirty.add(k);for(const k in P.anims||{})dirty.add(k);for(const k in P.cuts||{})dirty.add(k);for(const k in P.models||{})dirty.add(k);}else for(const k of [].concat(d))dirty.add(k);clearTimeout(saveT);status('Unsaved changes');saveT=setTimeout(flush,900);}
 const deleted=new Set();
 async function flush(){if(canWrite)try{localStorage.setItem('honk-tree',snap());}catch(e){}
  if(!db){status('Saved in this browser only');dirty.clear();return;}
  if(!canWrite){status('View only: changes are not saved');return;}
  status('Saving…');const ids=[...dirty];dirty.clear();
- try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);else if(id==='qtext')await db.doc('proj/qtext').set({qtext:1,q:P.qtext||{}});else if(id==='relweb')await db.doc('proj/relweb').set({relweb:1,web:P.relweb||{edges:[],pos:{}}});}
+ try{for(const id of ids){if(id==='meta'){await db.doc('proj/meta').set(P.meta);await db.doc('proj/outline').set({acts:P.meta.acts,chs:P.meta.chs,sc:P.meta.sc});}else if(P.scenes[id])await db.doc('proj/'+id).set(P.scenes[id]);else if(P.anims&&P.anims[id])await db.doc('proj/'+id).set(P.anims[id]);else if(P.cuts&&P.cuts[id])await db.doc('proj/'+id).set(P.cuts[id]);else if(P.models&&P.models[id])await db.doc('proj/'+id).set(P.models[id]);else if(id==='qtext')await db.doc('proj/qtext').set({qtext:1,q:P.qtext||{}});else if(id==='relweb')await db.doc('proj/relweb').set({relweb:1,web:P.relweb||{edges:[],pos:{}}});}
   for(const id of [...deleted]){await db.doc('proj/'+id).delete();deleted.delete(id);}status('Saved');}
  catch(e){for(const id of ids)dirty.add(id);if(e&&(e.code==='not_granted'||e.code==='invalid_argument'&&/permission/i.test(e.message||''))){canWrite=false;status('View only: changes are not saved');}else{status('Not saved: '+((e&&e.code)||'error')+'. Retrying…');saveT=setTimeout(flush,4000);}}}
 /* Load from the artifact's database. The copy in this browser is only used when the database can't be reached at all,
@@ -251,8 +253,8 @@ async function load(){let got=false;const t=setTimeout(()=>{if(!got)status('Stil
  if(!d){clearTimeout(t);got=true;fromLocal('Saved in this browser only');return;}
  for(let tries=0;tries<3&&!got;tries++){
   try{const q=await d.collection('proj').limit(1000).get();got=true;clearTimeout(t);db=d;const N={meta:null,scenes:{},anims:{},cuts:{}};
-   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='qtext')N.qtext=v.q||{};else if(x.id==='relweb')N.relweb=v.web;else if(x.id==='meta')N.meta=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
-   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts,qtext:N.qtext||{},relweb:N.relweb||{edges:[],pos:{}}};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
+   for(const x of q.docs){const v=JSON.parse(JSON.stringify(x.data()));/* saved data comes back read-only: take an editable copy */if(x.id==='outline')N.outline=v;else if(x.id==='qtext')N.qtext=v.q||{};else if(x.id==='relweb')N.relweb=v.web;else if(x.id==='meta')N.meta=v;else if(v&&v.model)(N.models=N.models||{})[x.id]=v;else if(v&&v.anim)N.anims[x.id]=v;else if(v&&v.cut)N.cuts[x.id]=v;else if(v&&v.nodes)N.scenes[x.id]=v;}
+   if(N.meta){P={meta:Object.assign({v:1,cast:[],links:[],pos:{},order:[]},N.meta),scenes:N.scenes,anims:N.anims,cuts:N.cuts,qtext:N.qtext||{},relweb:N.relweb||{edges:[],pos:{}},models:N.models||{}};/* the acts and chapters also live in their own document, in case an older copy of this page saved the map without them */if(N.outline&&!P.meta.acts)Object.assign(P.meta,{acts:N.outline.acts,chs:N.outline.chs,sc:N.outline.sc});status('Saved');}else status('Empty project');
    try{const u=await claude.use('user');if(u&&!(await u.isOwner()))canWrite=false,status('View only');}catch(e){}
    start();}
   catch(e){await new Promise(r=>setTimeout(r,1500));}}
@@ -283,14 +285,17 @@ let actView='all';
 function start(){loaded=true;P.anims=P.anims||{};P.cuts=P.cuts||{};const ch=outlineFix();lastSnap=snap();if(ch&&canWrite)markDirty('all');updUndo();render();toTop();}
 
 /* ---------- Goose studio (studio.js, loaded the first time it's opened) ---------- */
-window.HT={get P(){return P;},cutGate:(s,n)=>cutGate(s,n),gameQuests:()=>gameQuests(),gqOpts:c=>gqOpts(c),gqName:id=>gqName(id),trigText:(K,s,n)=>trigText(K,s,n),pickLocation:(c,t,d)=>pickLocation(c,t,d),castOf:id=>castOf(id),openCut:id=>openCuts(id),delCut:id=>{delete P.cuts[id];deleted.add(id);},openStudio:id=>openStudio(id),status:t=>status(t),commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,del:id=>{delete P.anims[id];deleted.add(id);},undo:()=>$('bUndo').click(),redo:()=>$('bRedo').click(),
+window.HT={get P(){return P;},get WB(){return WB;},cutGate:(s,n)=>cutGate(s,n),gameQuests:()=>gameQuests(),gqOpts:c=>gqOpts(c),gqName:id=>gqName(id),trigText:(K,s,n)=>trigText(K,s,n),pickLocation:(c,t,d)=>pickLocation(c,t,d),castOf:id=>castOf(id),openCut:id=>openCuts(id),delCut:id=>{delete P.cuts[id];deleted.add(id);},delModel:id=>{if(P.models)delete P.models[id];deleted.add(id);markDirty([]);clearTimeout(saveT);saveT=setTimeout(flush,300);},openStudio:id=>openStudio(id),status:t=>status(t),commit:d=>commit(d),uid,esc,canWrite:()=>canWrite,del:id=>{delete P.anims[id];deleted.add(id);},undo:()=>$('bUndo').click(),redo:()=>$('bRedo').click(),
  undoState:()=>({u:undo.length,r:redo.length}),onClose:()=>render(),openNode:(sid,nid)=>{if(!P.scenes[sid])return;openScene(sid);select('node',nid);const e=world.querySelector(`[data-id="${CSS.escape(nid)}"]`);if(e){const c=C(),r=cv.getBoundingClientRect();c.y=r.height/3-e.offsetTop*c.z;applyCam();drawEdges();}}};
-window.addEventListener('honk-lines',()=>{try{if(loaded)render();}catch(e){}});
+window.addEventListener('honk-lines',()=>{try{if(loaded)render();if(WB.el)webDraw();}catch(e){}});
 let studioP=null;
 function openStudio(id){if(!loaded)return;if(window.GooseStudio){GooseStudio.open(id);return;}
  status('Opening the studio…');studioP=studioP||new Promise((res,rej)=>{const s=document.createElement('script');s.src='studio.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
  studioP.then(()=>{status('Saved');GooseStudio.open(id);},()=>{studioP=null;status('Couldn’t open the studio. Check your connection.');});}
 $('bGoose').onclick=()=>openStudio();
+let modelsP=null;
+$('bModels').onclick=()=>{if(!loaded)return;if(window.ModelStudio){ModelStudio.open();return;}status('Opening the model studio…');modelsP=modelsP||new Promise((res,rej)=>{const s=document.createElement('script');s.charset='utf-8';s.src='models.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+ modelsP.then(()=>{status('Saved');ModelStudio.open();},()=>{modelsP=null;status('Couldn’t open the model studio. Check your connection.');});};
 /* ---------- Quests: the game's side quests (HONK_LINES.quests), rewritten here ----------
    P.qtext {questId: {t, a, d}} holds only what was changed, saved as proj/qtext. Export writes game/quest-text.js;
    the game lays it over its own words at load (game/src/29za-quest-text.js). Lines in a or d are said one by one. */
@@ -317,7 +322,7 @@ async function questsExport(){const out='/* Side-quest wording rewritten in the 
  if(dl){try{await dl.save({filename:'quest-text.js',data:out});status('Exported quest-text.js');return;}catch(e){if(e&&e.code==='declined')return;}}
  const m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px';m.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,100%);display:grid;gap:10px"><h3 style="margin:0">quest-text.js</h3><div class="hint">Downloads aren't available here. Copy this into game/quest-text.js.</div><textarea readonly style="width:100%;height:50vh"></textarea><div><button class="b" data-x>Close</button></div></div>`;m.querySelector('textarea').value=out;m.onclick=e=>{if(e.target===m||e.target.closest('[data-x]'))m.remove();};document.body.appendChild(m);}
 $('bQuests').onclick=()=>questsOpen();
-/* ---------- Connections: the relationship web (P.relweb {edges:[{a,b,kind|label,lines,off}], pos:{name:[x,y]}}) ----------
+/* ---------- Connections: the relationship web (P.relweb {edges:[{a,b,kind|label (a→b),bk|bl (b→a, absent = same both ways),note,lines,off}], pos:{name:[x,y]}}) ----------
    Names are the game's own (HONK_LINES.people, from tools/people.json). Export writes game/relationships.js; when two
    connected people meet in view in the game they stop and act it out (relTick, game/src/29z-script.js). */
 const RELK={friends:['#2f9e5a','Friends'],best:['#1fbf7a','Best friends'],crush:['#e84393','Crush'],dating:['#ff6fa8','Dating'],married:['#c98bdb','Married'],exes:['#8a7a9a','Exes'],rivals:['#e67e22','Rivals'],feud:['#c0392b','Feud'],siblings:['#3d8ad6','Siblings'],owes:['#c9a03a','Owes money'],boss:['#6a6f78','Boss and employee'],neighbors:['#7aa36b','Neighbors']};
@@ -327,48 +332,115 @@ const wbPeople=()=>(window.HONK_LINES&&HONK_LINES.people)||[];
 const wbTitle=n=>{const p=wbPeople().find(p=>p.name===n);return p?p.title:'';};
 function wbNodes(){const W=wbWeb(),s=new Set(Object.keys(W.pos));for(const e of W.edges){s.add(e.a);s.add(e.b);}return [...s];}
 function wbPos(n){const W=wbWeb();let p=W.pos[n];if(!p){const L=wbNodes(),k=L.indexOf(n),N=Math.max(6,L.length);p=W.pos[n]=[.5+.36*Math.cos(k/N*6.283),.5+.36*Math.sin(k/N*6.283)];}return p;}
-function webOpen(){if(!loaded)return;if(!WB.el){const o=document.createElement('div');o.className='qp wb';o.innerHTML=`<header><b>👥 Connections</b><span class="hint" id="wbN"></span><span style="flex:1"></span><button class="b y" data-wa="export">⬇ Export relationships.js</button><button class="b" data-wa="close">Close</button></header><div class="body"><div class="cvw"><canvas></canvas><div class="hint tip">Click a person, then another, to connect them. Drag to move. Click a line’s label to change it.</div></div><div class="ws"><div class="f"><input id="wbQ" list="wbL" placeholder="Add someone…"><datalist id="wbL"></datalist><button class="b" data-wa="add">Add</button></div><div id="wbS"></div></div></div>`;document.body.appendChild(o);WB.el=o;
+/* An edge's status runs two ways. a→b is kind/label; b→a is bk/bl, and when neither is there it's the same both ways. note is
+   for the writer only. lines are [first person's line, second person's reply]. */
+const wbMutual=e=>!('bk' in e||'bl' in e);
+const wbSt=(e,dir)=>dir==='ba'&&!wbMutual(e)?{kind:e.bk,label:e.bl}:{kind:e.kind,label:e.label};
+const wbTxt=s=>s.label||(RELK[s.kind]&&RELK[s.kind][1])||'';
+const wbCol=s=>(RELK[s.kind]&&RELK[s.kind][0])||'#9aa3ad';
+const wbWho=(e,dir)=>dir==='ba'?[e.b,e.a]:[e.a,e.b];
+function wbSet(e,dir,kind,label){const both=wbMutual(e);
+ if(both||dir==='ab'){if(label){e.label=label;delete e.kind;}else{e.kind=kind||'friends';delete e.label;}}
+ if(!both&&dir==='ba'){if(label){e.bl=label;delete e.bk;}else{e.bk=kind||'friends';delete e.bl;}}
+ if(!both){const A=wbSt(e,'ab'),B=wbSt(e,'ba');if(A.kind===B.kind&&A.label===B.label){delete e.bk;delete e.bl;}}}
+function wbSplit(e,on){if(on){delete e.bk;delete e.bl;return;}if(!wbMutual(e))return;if(e.label)e.bl=e.label;else e.bk=e.kind||'friends';}
+function webOpen(){if(!loaded)return;if(!WB.el){const o=document.createElement('div');o.className='qp wb';o.innerHTML=`<header><b>👥 Connections</b><span class="hint" id="wbN"></span><span style="flex:1"></span><button class="b y" data-wa="export">⬇ Export relationships.js</button><button class="b" data-wa="close">Close</button></header><div class="body"><div class="cvw"><canvas></canvas><div class="wbpop" id="wbPop"></div><div class="hint tip">Drag one person onto another to connect them. Drag to move. Click a label to change how one feels about the other.</div></div><div class="ws"><div class="f"><input id="wbQ" list="wbL" placeholder="Add someone…"><datalist id="wbL"></datalist><button class="b" data-wa="add">Add</button></div><div id="wbS"></div></div></div>`;document.body.appendChild(o);WB.el=o;
+  (async()=>{try{const s=await window.claude.use('sample');if(s){WB.sample=s;if(WB.edge!=null)webDraw();}}catch(e){}})();
   const cv=o.querySelector('canvas'),R=()=>cv.getBoundingClientRect(),PX=n=>{const p=wbPos(n),r=R();return [p[0]*r.width,p[1]*r.height];};
-  const hit=(x,y)=>wbNodes().find(n=>{const [px,py]=PX(n);return Math.hypot(px-x,py-y)<26;});
-  const mids=()=>wbWeb().edges.map((e,i)=>{const [ax,ay]=PX(e.a),[bx,by]=PX(e.b);return {i,x:(ax+bx)/2,y:(ay+by)/2};});
+  const hit=(x,y,not)=>wbNodes().find(n=>{if(n===not)return false;const [px,py]=PX(n);return Math.hypot(px-x,py-y)<26;});
   const xy=ev=>{const r=R();return [ev.clientX-r.left,ev.clientY-r.top];};
-  cv.onpointerdown=ev=>{const [x,y]=xy(ev),n=hit(x,y);if(n){WB.drag={n,x,y,moved:false};cv.setPointerCapture(ev.pointerId);return;}const m=mids().find(m=>Math.abs(m.x-x)<45&&Math.abs(m.y-y)<13);WB.edge=m?m.i:null;WB.sel=null;webDraw();};
-  cv.onpointermove=ev=>{const D=WB.drag;if(!D)return;const [x,y]=xy(ev),r=R();if(Math.hypot(x-D.x,y-D.y)>4)D.moved=true;if(D.moved){wbWeb().pos[D.n]=[Math.min(.96,Math.max(.04,x/r.width)),Math.min(.93,Math.max(.05,y/r.height))];webDraw(true);}};
-  cv.onpointerup=()=>{const D=WB.drag;WB.drag=null;if(!D)return;const W=wbWeb();if(D.moved){commit('relweb');return;}
-   if(WB.sel&&WB.sel!==D.n){const a=WB.sel,b=D.n;let i=W.edges.findIndex(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(i<0){W.edges.push({a,b,kind:'friends'});i=W.edges.length-1;commit('relweb');}WB.sel=null;WB.edge=i;}
-   else{WB.sel=WB.sel===D.n?null:D.n;WB.edge=null;}webDraw();};
-  const add=()=>{const q=o.querySelector('#wbQ'),v=q.value.trim();if(!v)return;const W=wbWeb();if(!W.pos[v]){W.pos[v]=[.3+Math.random()*.4,.3+Math.random()*.4];commit('relweb');}q.value='';WB.sel=v;WB.edge=null;webDraw();};
+  const pill=(x,y)=>(WB.pills||[]).find(p=>Math.abs(p.x-x)<p.w/2+2&&Math.abs(p.y-y)<12);
+  cv.onpointerdown=ev=>{const [x,y]=xy(ev),n=hit(x,y);if(n){WB.drag={n,x,y,moved:false,orig:wbPos(n).slice()};cv.setPointerCapture(ev.pointerId);return;}
+   const p=pill(x,y);if(p){WB.sel=null;WB.edge=p.i;WB.dir=p.dir;webDraw();webPop(p.x,p.y);return;}
+   WB.edge=null;WB.sel=null;webPop();webDraw();};
+  cv.onpointermove=ev=>{const D=WB.drag,[x,y]=xy(ev);if(!D){cv.style.cursor=hit(x,y)?'grab':pill(x,y)?'pointer':'default';return;}const r=R();if(Math.hypot(x-D.x,y-D.y)>4)D.moved=true;
+   if(D.moved){wbWeb().pos[D.n]=[Math.min(.96,Math.max(.04,x/r.width)),Math.min(.93,Math.max(.05,y/r.height))];WB.hover=hit(x,y,D.n)||null;webDraw(true);}};
+  cv.onpointerup=()=>{const D=WB.drag;WB.drag=null;const tgt=WB.hover;WB.hover=null;if(!D)return;const W=wbWeb();
+   if(D.moved&&tgt){W.pos[D.n]=D.orig;wbLink(D.n,tgt);return;}
+   if(D.moved){commit('relweb');webDraw(true);return;}
+   if(WB.sel&&WB.sel!==D.n){wbLink(WB.sel,D.n);return;}
+   WB.sel=WB.sel===D.n?null:D.n;WB.edge=null;webPop();webDraw();};
+  const add=()=>{const q=o.querySelector('#wbQ'),v=q.value.trim();if(!v)return;const W=wbWeb();if(!W.pos[v]){W.pos[v]=[.3+Math.random()*.4,.3+Math.random()*.4];commit('relweb');}q.value='';WB.sel=v;WB.edge=null;webPop();webDraw();};
   o.querySelector('#wbQ').onkeydown=e=>{if(e.key==='Enter')add();};
-  o.addEventListener('click',ev=>{const b=ev.target.closest('[data-wa]'),k=ev.target.closest('[data-k]');const W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];
-   if(k&&e){e.kind=k.dataset.k;delete e.label;commit('relweb');webDraw();return;}if(!b)return;const a=b.dataset.wa;
-   if(a==='close')o.classList.remove('on');else if(a==='export')webExport();else if(a==='add')add();
-   else if(a==='rmedge'&&e){W.edges.splice(WB.edge,1);WB.edge=null;commit('relweb');webDraw();}
-   else if(a==='rmnode'&&WB.sel){const n=WB.sel;W.edges=W.edges.filter(x=>x.a!==n&&x.b!==n);delete W.pos[n];WB.sel=null;commit('relweb');webDraw();}});
-  o.addEventListener('input',ev=>{const t=ev.target,W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];if(!e)return;
-   if(t.id==='wbLab'){e.label=t.value.trim();if(e.label)delete e.kind;else{delete e.label;e.kind='friends';}commit('relweb');webDraw(true);}
-   else if(t.id==='wbLines'){e.lines=t.value.split('\n').map(r=>r.split(' / ').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]).map(p=>[p[0],p[1]]);if(!e.lines.length)delete e.lines;commit('relweb');}});
-  o.addEventListener('change',ev=>{if(ev.target.id!=='wbOn')return;const e=wbWeb().edges[WB.edge];if(!e)return;if(ev.target.checked)delete e.off;else e.off=true;commit('relweb');webDraw(true);});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WB.el.classList.contains('on')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA')WB.el.classList.remove('on');});
-  addEventListener('resize',()=>{if(WB.el.classList.contains('on'))webDraw(true);});}
+  o.addEventListener('click',ev=>{const wp=ev.target.closest('[data-wp]');if(wp){const v=wp.dataset.wp,W=wbWeb();const had=!!W.pos[v]||wbNodes().includes(v);if(!had){const n=wbNodes().length,a=n*2.39996,rr=.12+.3*Math.min(1,Math.sqrt(n/24));W.pos[v]=[.5+rr*Math.cos(a)*.9,.5+rr*Math.sin(a)];commit('relweb');}
+    if(WB.sel&&WB.sel!==v){wbLink(WB.sel,v);return;}WB.sel=v;WB.edge=null;webPop();webDraw();return;}
+   const b=ev.target.closest('[data-wa]'),k=ev.target.closest('[data-k]');const W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];
+   if(k&&e){wbSet(e,k.dataset.dir||WB.dir||'ab',k.dataset.k,null);commit('relweb');webDraw();if(k.closest('#wbPop'))webPop();return;}if(!b)return;const a=b.dataset.wa;
+   if(a==='close'){o.classList.remove('on');webPop();}else if(a==='export')webExport();else if(a==='add')add();
+   else if(a==='rmedge'&&e){W.edges.splice(WB.edge,1);WB.edge=null;commit('relweb');webPop();webDraw();}
+   else if(a==='rmnode'&&WB.sel){const n=WB.sel;W.edges=W.edges.filter(x=>x.a!==n&&x.b!==n);delete W.pos[n];WB.sel=null;commit('relweb');webDraw();}
+   else if(a==='claude'&&e)wbClaude(e);
+   else if(a==='popmore'){webPop();}});
+  o.addEventListener('input',ev=>{const t=ev.target,W=wbWeb(),e=WB.edge!=null&&W.edges[WB.edge];if(t.id==='wbRq'){WB.rq=t.value;const c=t.selectionStart;webDraw();const n=o.querySelector('#wbRq');if(n){n.focus();n.setSelectionRange(c,c);}return;}if(!e)return;
+   if(t.classList.contains('wbLab')){const v=t.value.trim();wbSet(e,t.dataset.dir,v?null:'friends',v||null);commit('relweb');webDraw(true);}
+   else if(t.id==='wbNote'){const v=t.value;if(v.trim())e.note=v;else delete e.note;commit('relweb');}
+   else if(t.id==='wbLines'){e.lines=wbParseLines(t.value);if(!e.lines.length)delete e.lines;commit('relweb');}});
+  o.addEventListener('change',ev=>{const e=wbWeb().edges[WB.edge];if(!e)return;
+   if(ev.target.id==='wbOn'){if(ev.target.checked)delete e.off;else e.off=true;commit('relweb');webDraw(true);}
+   else if(ev.target.id==='wbBoth'||ev.target.id==='wbBothP'){wbSplit(e,ev.target.checked);commit('relweb');webDraw();if(ev.target.id==='wbBothP'&&WB.popAt)webPop(...WB.popAt);}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&WB.el.classList.contains('on')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){if(WB.popAt)webPop();else WB.el.classList.remove('on');}});
+  addEventListener('resize',()=>{if(WB.el.classList.contains('on')){webPop();webDraw(true);}});}
  WB.el.classList.add('on');webDraw();}
+function wbParseLines(v){return v.split('\n').map(r=>r.split(' / ').map(s=>s.trim())).filter(p=>p.length>=2&&p[0]&&p[1]).map(p=>[p[0],p.slice(1).join(' / ')]);}
+function wbLink(a,b){const W=wbWeb();let i=W.edges.findIndex(e=>e.a===a&&e.b===b||e.a===b&&e.b===a);if(i<0){W.edges.push({a,b,kind:'friends'});i=W.edges.length-1;commit('relweb');}
+ WB.sel=null;WB.edge=i;WB.dir=W.edges[i].a===a?'ab':'ba';webDraw();const r=WB.el.querySelector('canvas').getBoundingClientRect(),pa=wbPos(a),pb=wbPos(b);webPop((pa[0]+pb[0])/2*r.width,(pa[1]+pb[1])/2*r.height);}
+/* the quick picker that opens on a label: how this one feels about that one */
+function webPop(x,y){const p=WB.el&&WB.el.querySelector('#wbPop');if(!p)return;const e=WB.edge!=null&&wbWeb().edges[WB.edge];if(x==null||!e){p.style.display='none';WB.popAt=null;return;}WB.popAt=[x,y];
+ const dir=WB.dir||'ab',[who,whom]=wbWho(e,dir),both=wbMutual(e),cur=wbSt(e,dir);
+ p.innerHTML=`<div class="hint" style="margin-bottom:4px">${both?`<b>${esc(e.a)}</b> and <b>${esc(e.b)}</b>`:`How <b>${esc(who)}</b> feels about <b>${esc(whom)}</b>`}</div><div class="chips">${Object.entries(RELK).map(([k,K])=>`<button data-k="${k}" data-dir="${dir}" class="${cur.kind===k&&!cur.label?'on':''}" style="background:${K[0]}">${K[1]}</button>`).join('')}</div>
+  <label class="hint"><input type="checkbox" id="wbBothP" style="width:auto"${both?' checked':''}> Same both ways</label>`;
+ p.style.display='block';const W=p.parentElement.clientWidth,H=p.parentElement.clientHeight,pw=p.offsetWidth,ph=p.offsetHeight;p.style.left=Math.max(6,Math.min(W-pw-6,x-pw/2))+'px';p.style.top=(y+16+ph<H?y+16:Math.max(6,y-16-ph))+'px';}
+async function wbClaude(e){const S=WB.sample;if(!S)return;const m=WB.el.querySelector('#wbCl');if(WB.claudeBusy)return;WB.claudeBusy=true;const say=t=>{if(m)m.textContent=t;};say('Asking Claude…');
+ const desc=(n,dir)=>{const t=wbTitle(n),s=wbTxt(wbSt(e,dir));return `${n}${t?` (${t})`:''}. How they feel about the other one: ${s||'unspecified'}.`;};
+ const prompt=`You write overheard street dialogue for HONK, a deadpan comedy game set in Westhaven, a small town where a goose commits crimes. Two townspeople pass each other on the street and exchange one line each, then walk on.
+Person 1: ${desc(e.a,'ab')}
+Person 2: ${desc(e.b,'ba')}
+${e.note?`The writer's notes on these two: ${e.note}\n`:''}${e.lines&&e.lines.length?`Exchanges they already have (do not repeat or reword these):\n${e.lines.map(p=>`- "${p[0]}" / "${p[1]}"`).join('\n')}\n`:''}
+Write 6 new exchanges. Each is a line from person 1 and person 2's reply. Keep every line under 12 words. Dry, specific, quietly absurd, and true to how each one feels (if the feelings don't match, let that show). No stage directions, no names in the lines, no mention of the goose unless it fits.
+Answer with only a JSON array of 6 two-string arrays: [["person 1's line","person 2's reply"], ...]`;
+ try{const v=await S.json(prompt,{modelTier:'default'});const got=(Array.isArray(v)?v:[]).filter(p=>Array.isArray(p)&&p.length>=2&&typeof p[0]==='string'&&typeof p[1]==='string').map(p=>[p[0].replace(/\s*\/\s*/g,' – ').trim().slice(0,140),p[1].replace(/\s*\/\s*/g,' – ').trim().slice(0,140)]).filter(p=>p[0]&&p[1]);
+  const W=wbWeb();if(!W.edges.includes(e)){WB.claudeBusy=false;return;}if(!got.length){say('Claude came back with nothing usable. Try again.');WB.claudeBusy=false;return;}
+  e.lines=(e.lines||[]).concat(got);commit('relweb');WB.claudeBusy=false;if(W.edges[WB.edge]===e){webDraw();const m2=WB.el.querySelector('#wbCl');if(m2)m2.textContent=`Added ${got.length}. Edit or delete any you don’t like.`;}}
+ catch(err){WB.claudeBusy=false;const c=err&&err.code;if(c==='not_granted'){WB.sample=null;webDraw();return;}say(c==='rate_limited'?'Claude needs a minute. Try again shortly.':'That didn’t work. Try again.');}}
+/* everyone in town, as a list beside the board: click to put someone on it (or, with someone picked, to connect them) */
+function wbRoster(){const P2=wbPeople(),on=new Set(wbNodes()),q=(WB.rq||'').toLowerCase();if(!P2.length)return '<p class="hint">Loading the town…</p>';
+ const L=P2.filter(p=>!q||(p.name+' '+(p.title||'')).toLowerCase().includes(q));
+ return `<div class="hint" style="margin-top:14px">Everyone in town (${P2.length})</div><input id="wbRq" placeholder="Filter…" value="${esc(WB.rq||'')}" style="margin:6px 0"><div class="wbro">${L.map(p=>`<button data-wp="${esc(p.name)}" class="${on.has(p.name)?'on':''}" title="${esc(p.title||'')}"><b>${esc(p.name)}</b><span>${esc(p.title||'')}</span></button>`).join('')}</div>`;}
 function webDraw(canvasOnly){const o=WB.el;if(!o)return;const W=wbWeb(),cv=o.querySelector('canvas'),ctx=cv.getContext('2d'),r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
  cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);const PX=n=>{const p=wbPos(n);return [p[0]*r.width,p[1]*r.height];};
- ctx.font='700 12px Inter, Arial';ctx.textAlign='center';ctx.textBaseline='middle';
- W.edges.forEach((e,i)=>{const K=RELK[e.kind],c=K?K[0]:'#9aa3ad',[ax,ay]=PX(e.a),[bx,by]=PX(e.b);ctx.globalAlpha=e.off?.35:1;ctx.strokeStyle=c;ctx.lineWidth=WB.edge===i?5:3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
-  const t=e.label||(K&&K[1])||'',mx=(ax+bx)/2,my=(ay+by)/2,w=ctx.measureText(t).width+16;ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(mx-w/2,my-11,w,22,11):ctx.rect(mx-w/2,my-11,w,22);ctx.fill();ctx.fillStyle='#111';ctx.fillText(t,mx,my+1);ctx.globalAlpha=1;});
+ ctx.font='700 12px Inter, Arial';ctx.textAlign='center';ctx.textBaseline='middle';WB.pills=[];
+ const pillAt=(t,c,x,y,on,i,dir,ang)=>{const w=ctx.measureText(t).width+(ang==null?16:26);ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-11,w,22,11):ctx.rect(x-w/2,y-11,w,22);ctx.fill();
+  if(on){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}ctx.fillStyle='#111';
+  if(ang!=null){ctx.fillText(t,x-5,y+1);ctx.save();ctx.translate(x+w/2-10,y);ctx.rotate(ang);ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(-3,-4);ctx.lineTo(-3,4);ctx.closePath();ctx.fill();ctx.restore();}else ctx.fillText(t,x,y+1);
+  WB.pills.push({i,dir,x,y,w});};
+ W.edges.forEach((e,i)=>{const A=wbSt(e,'ab'),B=wbSt(e,'ba'),both=wbMutual(e),[ax,ay]=PX(e.a),[bx,by]=PX(e.b),sel=WB.edge===i;ctx.globalAlpha=e.off?.35:1;
+  if(both)ctx.strokeStyle=wbCol(A);else{const g=ctx.createLinearGradient(ax,ay,bx,by);g.addColorStop(.35,wbCol(A));g.addColorStop(.65,wbCol(B));ctx.strokeStyle=g;}
+  ctx.lineWidth=sel?5:3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  if(both)pillAt(wbTxt(A),wbCol(A),(ax+bx)/2,(ay+by)/2,sel,i,'ab',null);
+  else{const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,ang=Math.atan2(uy,ux),f=Math.min(.4,Math.max(.25,85/L));
+   pillAt(wbTxt(A),wbCol(A),ax+(bx-ax)*f,ay+(by-ay)*f,sel&&WB.dir!=='ba',i,'ab',ang);pillAt(wbTxt(B),wbCol(B),bx-(bx-ax)*f,by-(by-ay)*f,sel&&WB.dir==='ba',i,'ba',ang+Math.PI);}
+  if(e.note||e.lines&&e.lines.length){ctx.fillStyle='#e9e6df';ctx.font='600 10px Inter, Arial';ctx.fillText((e.note?'✎':'')+(e.lines&&e.lines.length?` ${e.lines.length}💬`:''),(ax+bx)/2,(ay+by)/2+(both?20:0));ctx.font='700 12px Inter, Arial';}
+  ctx.globalAlpha=1;});
+ if(WB.drag&&WB.drag.moved&&WB.hover){const [ox,oy]=[WB.drag.orig[0]*r.width,WB.drag.orig[1]*r.height],[hx,hy]=PX(WB.hover);ctx.setLineDash([6,6]);ctx.strokeStyle='#ffd84d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(hx,hy);ctx.stroke();ctx.setLineDash([]);}
  const known=new Set(wbPeople().map(p=>p.name));
- for(const n of wbNodes()){const [x,y]=PX(n),on=WB.sel===n,ok=!wbPeople().length||known.has(n);ctx.fillStyle=on?'#ffd84d':ok?'#2a3038':'#3a2a2a';ctx.strokeStyle=on?'#fff':'#5a6470';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
+ for(const n of wbNodes()){const [x,y]=PX(n),on=WB.sel===n||WB.hover===n,ok=!wbPeople().length||known.has(n);ctx.fillStyle=on?'#ffd84d':ok?'#2a3038':'#3a2a2a';ctx.strokeStyle=on?'#fff':'#5a6470';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
   ctx.fillStyle=on?'#111':'#fff';ctx.font='900 15px Inter, Arial';ctx.fillText(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),x,y+1);ctx.font='700 12px Inter, Arial';ctx.fillStyle='#e9e6df';ctx.fillText(n+(ok?'':' (not in the game)'),x,y+37);
   const tt=wbTitle(n);if(tt){ctx.font='600 11px Inter, Arial';ctx.fillStyle='#8b919a';ctx.fillText(tt.length>34?tt.slice(0,33)+'…':tt,x,y+51);ctx.font='700 12px Inter, Arial';}}
+ if(!wbNodes().length){ctx.fillStyle='#8b919a';ctx.font='600 15px Inter, Arial';ctx.fillText('Nobody on the board yet.',r.width/2,r.height/2-12);ctx.font='500 13px Inter, Arial';ctx.fillText('Pick people from the list on the right, then drag one onto another.',r.width/2,r.height/2+12);ctx.font='700 12px Inter, Arial';}
  o.querySelector('#wbN').textContent=`${W.edges.length} connection${W.edges.length===1?'':'s'}`;if(canvasOnly)return;
  o.querySelector('#wbL').innerHTML=wbPeople().map(p=>`<option value="${esc(p.name)}">${esc(p.title||'')}</option>`).join('');
  const S=o.querySelector('#wbS'),e=WB.edge!=null&&W.edges[WB.edge];
- if(!e){S.innerHTML=WB.sel?`<b>${esc(WB.sel)}</b>${wbTitle(WB.sel)?`<div class="hint">${esc(wbTitle(WB.sel))}</div>`:''}<p class="hint">Now click someone else to connect them.</p><button class="b" data-wa="rmnode">Remove ${esc(WB.sel)}</button>`
-  :`<p class="hint">When two connected people come within a few steps of each other in the game, and you can see them, they stop and act it out. Then they don’t again for a while.</p><p class="hint">Add people with the box above (it knows everyone in town), then click one and then another.</p>`;return;}
- S.innerHTML=`<b>${esc(e.a)}</b> <span class="hint">and</span> <b>${esc(e.b)}</b><div class="chips">${Object.entries(RELK).map(([k,K])=>`<button data-k="${k}" class="${e.kind===k?'on':''}" style="background:${K[0]}">${K[1]}</button>`).join('')}</div>
-  <input id="wbLab" placeholder="…or in your own words" value="${esc(e.label||'')}">
-  <p class="hint">Their own lines (optional). One exchange per row: first person, then second, split with “ / ”.</p><textarea id="wbLines" rows="5" placeholder="You.  /  Me.">${esc((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
-  <div style="display:flex;align-items:center;gap:8px;margin-top:10px"><label class="hint"><input type="checkbox" id="wbOn" style="width:auto"${e.off?'':' checked'}> on</label><span style="flex:1"></span><button class="b" data-wa="rmedge">Remove</button></div>`;}
+ if(!e){S.innerHTML=WB.sel?`<b>${esc(WB.sel)}</b>${wbTitle(WB.sel)?`<div class="hint">${esc(wbTitle(WB.sel))}</div>`:''}<p class="hint">Now click someone else, or drag ${esc(WB.sel)} onto them, to connect them. Or pick them from the list.</p><button class="b" data-wa="rmnode">Remove ${esc(WB.sel)}</button>${wbRoster()}`
+  :`<p class="hint">When two connected people come within a few steps of each other in the game, and you can see them, they stop and act it out. Then they don’t again for a while.</p><p class="hint">Click people below to put them on the board, then drag one onto another. Each line can run two ways: she has a crush, he thinks they’re just neighbours. Click a label to change it.</p>${wbRoster()}`;return;}
+ const both=wbMutual(e);
+ const sect=(dir,title)=>{const s=wbSt(e,dir);return `<div class="hint" style="margin-top:12px">${title}</div><div class="chips">${Object.entries(RELK).map(([k,K])=>`<button data-k="${k}" data-dir="${dir}" class="${s.kind===k&&!s.label?'on':''}" style="background:${K[0]}">${K[1]}</button>`).join('')}</div><input class="wbLab" data-dir="${dir}" placeholder="…or in your own words" value="${esc(s.label||'')}">`;};
+ S.innerHTML=`<b>${esc(e.a)}</b> <span class="hint">and</span> <b>${esc(e.b)}</b>
+  <label class="hint" style="display:block;margin-top:8px"><input type="checkbox" id="wbBoth" style="width:auto"${both?' checked':''}> Same both ways</label>
+  ${both?sect('ab','Both ways'):sect('ab',`How <b>${esc(e.a)}</b> feels about <b>${esc(e.b)}</b>`)+sect('ba',`How <b>${esc(e.b)}</b> feels about <b>${esc(e.a)}</b>`)}
+  <div class="hint" style="margin-top:14px">Notes (for you; the game doesn’t use them)</div><textarea id="wbNote" rows="3" placeholder="She lent him a ladder in 2019. He still has it.">${esc(e.note||'')}</textarea>
+  <div class="hint" style="margin-top:12px">Their lines. One exchange per row: <b>${esc(e.a)}</b>’s line, then <b>${esc(e.b)}</b>’s reply, split with “ / ”. Leave it empty and they use stock lines for their status.</div><textarea id="wbLines" rows="6" placeholder="You.  /  Me.">${esc((e.lines||[]).map(p=>p.join(' / ')).join('\n'))}</textarea>
+  ${WB.sample?`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px"><button class="b y" style="flex:none" data-wa="claude">✨ Write lines with Claude</button><span class="hint" id="wbCl"></span></div>`:''}
+  <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><label class="hint"><input type="checkbox" id="wbOn" style="width:auto"${e.off?'':' checked'}> on</label><span style="flex:1"></span><button class="b" data-wa="rmedge">Remove</button></div>`;}
 async function webExport(){const W=wbWeb(),out='/* The relationship web, from the Story Tree (👥 Connections → Export). Replace the whole file. */\nwindow.HONK_RELWEB='+JSON.stringify({edges:W.edges,pos:W.pos})+';\n';
  let dl=null;try{dl=await window.claude.use('downloads');}catch(e){}
  if(dl){try{await dl.save({filename:'relationships.js',data:out});status('Exported relationships.js');return;}catch(e){if(e&&e.code==='declined')return;}}
