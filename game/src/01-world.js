@@ -98,7 +98,9 @@ const TERR={x0:72,x1:98,rows:[[-197,1],[-210,2],[-223,3]],back:-236,stairX:94.5,
 const terrOut=(x,z)=>Math.hypot(Math.max(TERR.x0-x,x-TERR.x1,0),Math.max(TERR.back-z,0));
 function knollH(x,z){let h=0;for(const k of KNOLLS){const dx=x-k[0],dz=z-k[1];if(dx>k[2]||dx<-k[2]||dz>k[2]||dz<-k[2])continue;const d=Math.sqrt(dx*dx+dz*dz)/k[2];if(d<1){const c=Math.cos(d*Math.PI/2);h+=k[3]*c*c;}}return h;}
 /* sidewalks are 0.1 m slabs: the ring's (onWalk) and the outer streets' (onSide; cells left out under porches and walls are rare) */
-function onPave(x,z){return onWalk(x,z)||onSide(x,z);}
+/* FRONTW: the walks in front of buildings (29v), from the face out to the street */
+const FRONTW=[];function inFW(x,z){for(const r of FRONTW)if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)return true;return false;}
+function onPave(x,z){return onWalk(x,z)||onSide(x,z)||inFW(x,z);}
 function groundY(x,z){const kh=knollH(x,z);if(kh>0)return kh+(onPave(x,z)?.1:0);if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onPave(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onPave(x,z))return .1;return 0;}
 const HEDGES=[];const PLAT=[];
 function colTop(c,x,z){return c.top?c.top(x,z):c.h;}
