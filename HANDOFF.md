@@ -611,3 +611,11 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - Buildings that had no way in got one: Cold Storage (two roll-up dock doors on a raised dock and a steel door, street wall), the used-car lot's sales office (door, blinded window, roof edge, facing the lot) and the Holloway farmhouse (stoop, door, hood).
 - `signTex` shrinks a long name to fit its board (FEATHER & TORQUE CUSTOMS, WESTHAVEN SAVINGS & LOAN ran off both ends).
 - Checked and left as they are: the mall, garden centre, community centre, animal control, the car lots and the mod shop face their own lots or forecourts, which meet the street; the storage units face their aisles; the annex farm buildings use the gravel lanes.
+
+## Store signs (12-09)
+`game/src/00c-brands.js`: every business sign has its own typeface (Google Fonts, linked in `game/index.html` and `dev/index.html`), board style and canvas-drawn logo. `signTex` (00-core) hands any text that is a key of `BRANDS` to `brandTex`. Notices (CLOSED, SOLD, hours) keep the plain style.
+- `BRANDS[text]` fields: `f` is the face (an optional weight prefix, e.g. `'300 Josefin Sans'`); `b` is the board; `logo` is a key of `LOGOS` (`logo2` repeats it on the right); `bg`/`fg`/`ac` are colours; `up` forces upper case; `ls` is letter spacing; `sz` scales the text.
+- Boards: flat, round, double, neon, marquee, plank, chalk, deco, stripe, hazard, stencil, ribbon, retro, speed, wave.
+- Script faces (Pacifico, Great Vibes, Satisfy, Courgette, Kaushan Script, Lobster) are drawn in title case. Monoton gets triple spaces.
+- A sign painted before its face has loaded is repainted when the face arrives (`BRTX` and `brandFontsLoad`). A new face must also be added to the Google Fonts link in both index.html files and in the Story Tree's `tree/game/index.html`.
+- A new business sign gets a brand by adding its exact sign text as a `BRANDS` key.
