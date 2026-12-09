@@ -23,6 +23,9 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
   const tr=box(3.2,.7,1,M(0x8a8f94,{metalness:.5,roughness:.5}),206,.35,96,bg);addCol(204.4,207.6,95.5,96.5,.7);}/* the water trough */
  strip(230,262,68,144,.012,gravel,5);
  bldg(bg,236,246,128,138,6,0xf1ece0,{map:TX.siding,shop:false,front:'w',windows:true});gable(bg,236,246,128,138,6.5,3,0x4a4f56);
+ /* the farmhouse's front door (it had none): a stoop, a door with a light, a little gabled hood, a path to the yard's gravel */
+ {const g=new THREE.Group();g.position.set(236,0,133);g.rotation.y=-Math.PI/2;bg.add(g);const wh=M(0xf4f2ec);box(1.5,2.6,.1,wh,0,1.3,.02,g);box(1.1,2.2,.08,M(0x2f4a35,{roughness:.6}),0,1.1,.08,g);box(.6,.5,.03,sharedWin,0,1.75,.13,g,false);sph(.045,M(0xc9a24c,{metalness:.8,roughness:.3}),.38,1.05,.14,g,8,6);
+  box(2.2,.3,1.4,M(0xb8b2a6,{roughness:.95}),0,.15,.7,g);box(2.4,.12,1.5,M(0x4a4f56),0,3.05,.72,g);for(const s of [-1,1]){box(.1,.1,1.3,wh,s*.95,2.9,.7,g);const b=box(.08,.5,.08,wh,s*.95,2.65,1.3,g);b.rotation.x=.6;}}
  bldg(bg,244,258,104,120,7,0xa3322a,{map:TX.siding,shop:false,sign:'HOLLOWAY DAIRY',signBg:'#f4f1ea',signFg:'#a3322a',front:'w',signY:5.5,label:'DAIRY'});gable(bg,244,258,104,120,7.5,4.5,0x5a4038);
  {const g=new THREE.Group();g.position.set(244,0,112);g.rotation.y=-Math.PI/2;bg.add(g);box(4.6,4.2,.12,M(0xf4f1ea),0,2.1,.1,g);for(const s of [-1,1]){const b=box(.18,6.1,.14,M(0xa3322a),0,2.1,.2,g);b.rotation.z=s*.83;}}
  bldg(bg,232,242,96,102,4,0xe9e4d8,{map:TX.concrete,shop:false,front:'w',sign:'MILK ROOM',signBg:'#f4f1ea',signFg:'#2f4a6a',signY:3.2});

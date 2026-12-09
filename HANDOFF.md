@@ -599,4 +599,15 @@ B at the nest or in an owned home. Wraps the old build mode (`29-prompts-tick.js
 - Prices on cards are whatever the label says; spendCash still applies its multipliers.
 
 ## Apartment doors
-- `aptDoor(bg,x,z,zTo,o)` (02-buildings.js) draws a residential entrance on a south face: steps, a panelled double door (or `glass:true` lobby doors), a canopy on brass posts, sconces, a doormat and a concrete path out to `zTo`; it also adds a PLX box so no bushes/tufts/flowers are scattered on it. Used for Harbor Apartments (loft, 82.4/−94) and Maple Tower (penthouse, 58.4/−90; the tower had no door at all).
+- `aptDoor(bg,x,z,zTo,o)` (02-buildings.js) draws a residential entrance: steps, a panelled double door (or `glass:true` lobby doors), a canopy on brass posts (or `cant:true`: hung from the wall with tie rods, for a door right on a sidewalk), sconces, a doormat and, on a south face, a concrete path out to `zTo`. `face:'e'` turns it to an east wall. It adds a PLX box so nothing is scattered on the steps. Used for Harbor Apartments (loft, east wall at 84.4/−102, onto the x90 street) and Maple Tower (penthouse, 58.4/−90, onto the plaza that opens to the z−70 street).
+
+## Building audit (12-09): street access, doors, sidewalks
+- `BLDR` rows now carry `[x0,x1,z0,z1,colour,front,label]` from `bldg()`. The dev hook has `ev(s)` (eval in game scope) for audits.
+- Fixed: Harbor Apartments, the bank, Gas-n-Go and the motel stood on the west sidewalk of their streets (x90 and x150); each now stops at x 84.4 / 144.4 so the sidewalk runs past. Harbor faces the street (`front:'e'`, `shop:false`, `winFrom:1` drops the window row behind the sign, `signMax` caps a sign's width). The bank's door is now x 81.9 (columns, ATM and the interior door moved with it).
+- Gas-n-Go faced the motel's wall across a 4 m gap: it now faces its pumps (`front:'w'`, a walk from the forecourt); the motel faces the x150 street.
+- Murphy's Tavern: the way in is the front door (−4.6, 37.1, north wall, path to the ring-road sidewalk); the old east side door looked at the market's flank.
+- The Feather Club's street door was still in the river where the warehouse used to be; it is now on the warehouse's street wall (155.9, −35).
+- Miller Farm's barn faced the neighbours' gardens and had no door: it faces the z26 road (`front:'n'`) with braced doors and a gravel drive; the farm pickup parks on the drive.
+- Buildings that had no way in got one: Cold Storage (two roll-up dock doors on a raised dock and a steel door, street wall), the used-car lot's sales office (door, blinded window, roof edge, facing the lot) and the Holloway farmhouse (stoop, door, hood).
+- `signTex` shrinks a long name to fit its board (FEATHER & TORQUE CUSTOMS, WESTHAVEN SAVINGS & LOAN ran off both ends).
+- Checked and left as they are: the mall, garden centre, community centre, animal control, the car lots and the mod shop face their own lots or forecourts, which meet the street; the storage units face their aisles; the annex farm buildings use the gravel lanes.

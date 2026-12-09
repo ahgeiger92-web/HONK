@@ -21,7 +21,7 @@ const PGAR={x0:122,x1:146,z0:103,z1:116,slots:[]};
   for(let x=L.x0+3;x<L.x1-1;x+=4)box(.1,.01,4,M(0xf4f4f4),x,.05,L.z0+5,g);
   // a little office / showroom at the back, sign on a pole out front
   const ox=(L.x0+L.x1)/2,oz=L.z1-3.5;if(k==='new'){box(12,4.2,.3,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.35,roughness:.05,metalness:.6}),ox,2.1,oz-2.8,g);box(12.4,.3,6.4,M(0xf4f4f4),ox,4.3,oz,g);for(const sx of [-6,6])box(.3,4.2,6,M(0xf4f4f4),ox+sx,2.1,oz,g);box(12,.06,6,M(0xe8e3d8,{roughness:.2}),ox,.06,oz,g);addCol(ox-6.2,ox-5.8,oz-3,oz+3,4.2);addCol(ox+5.8,ox+6.2,oz-3,oz+3,4.2);addCol(ox-6,ox+6,oz+2.8,oz+3.2,4.2);box(12,4.2,.3,M(0xf4f4f4),ox,2.1,oz+3,g);}
-  else{box(6,3,4,M(0xe8dcc0),ox,1.5,oz,g);addCol(ox-3,ox+3,oz-2,oz+2,3);for(let i=0;i<14;i++){const f=mesh(new THREE.ConeGeometry(.18,.4,3),M(pick([0xc0392b,0xf2c230,0x2e86c1,0x27ae60])),L.x0+1+i*1.5,3.4-Math.abs(i-7)*.08,L.z0+.6,g,false);f.rotation.x=Math.PI;}box(L.x1-L.x0,.02,.02,M(0x333333),ox,3.6,L.z0+.6,g);}
+  else{box(6,3,4,M(0xe8dcc0),ox,1.5,oz,g);addCol(ox-3,ox+3,oz-2,oz+2,3);/* the sales office faces the lot: a door, a window with blinds, a roof edge */{const fz=oz-2;box(1,2.1,.08,M(0x5a4a3a),ox+1.6,1.05,fz-.04,g);box(.6,.6,.03,sharedWin,ox+1.6,1.55,fz-.09,g,false);box(2.6,1.1,.05,sharedWin,ox-1.2,1.6,fz-.04,g,false);for(let k=0;k<5;k++)box(2.5,.04,.02,M(0xf4f2ec),ox-1.2,1.15+k*.22,fz-.08,g,false);box(6.4,.2,4.4,M(0x8a8f94),ox,3.1,oz,g);}for(let i=0;i<14;i++){const f=mesh(new THREE.ConeGeometry(.18,.4,3),M(pick([0xc0392b,0xf2c230,0x2e86c1,0x27ae60])),L.x0+1+i*1.5,3.4-Math.abs(i-7)*.08,L.z0+.6,g,false);f.rotation.x=Math.PI;}box(L.x1-L.x0,.02,.02,M(0x333333),ox,3.6,L.z0+.6,g);}
   for(const sx of [-1,1])cyl(.08,.08,5,M(0x666666),ox+sx*3,2.5,L.z0+1,g,8);const t=signTex(L.sign,L.bg,L.fg,1024,150,`900 ${L.sign.length>20?58:74}px Impact, Arial`);mesh(new THREE.PlaneGeometry(6.4,.94),new THREE.MeshStandardMaterial({map:t}),ox,4.6,L.z0+1.06,g,false).rotation.y=Math.PI;
   BLDR.push([L.x0,L.x1,L.z0,L.z1,0x9a9a96]);}
  // parking garage: two decks you can climb (stairs on the east side), ground level for cars
@@ -270,7 +270,7 @@ function deliveryUpdate(dt){let e=$('deliv');if(!DELIV.on){if(e)e.style.display=
   toast(pick(['<em>Delivered.</em>The customer stares at you. Then at the burger. Then at you. Tip included.','<em>Delivered.</em>“Is this… the goose? From the news?” Yes.','<em>Delivered.</em>Still warm. Somehow.']));return;}
  if(DELIV.t<=0){DELIV.on=false;wpClear(true);toast('<em>Too late.</em>The burger is cold. Gus will take it out of… nothing. You don’t get paid.','bad');}}
 // --- The Feather Club ---
-const CLUB=interior('club',{name:'The Feather Club',kind:'club',door:{x:132,z:10.4},out:{x:132,z:12,h:0}});
+const CLUB=interior('club',{name:'The Feather Club',kind:'club',door:{x:155.4,z:-35},out:{x:154.2,z:-35,h:-Math.PI/2}});
 {const I=CLUB;buildRoom(I,18,14,0x3a3236,0x4a3a32);const rg=new THREE.Group();I.bg.add(rg);
  const mat=mesh(new THREE.PlaneGeometry(7,7),M(0xb8a888,{roughness:1}),I.X(0),.07,I.Z(-1),I.bg,false);mat.rotation.x=-Math.PI/2;
  for(const [x,z] of [[-3.5,-4.5],[3.5,-4.5],[-3.5,2.5],[3.5,2.5]])cyl(.08,.08,1.3,M(0x8a2a22),I.X(x),.65,I.Z(z),I.bg,8);
@@ -278,10 +278,11 @@ const CLUB=interior('club',{name:'The Feather Club',kind:'club',door:{x:132,z:10
  furn(I,'counter',6,4.6,Math.PI/2);for(const x of [-7,-5,5,7])furn(I,'shelf',x,-6.6);
  const t=signTex('THE FEATHER CLUB','#1a1214','#e84393',1024,150,'900 90px Impact, Arial');mesh(new THREE.PlaneGeometry(5,.73),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.6}),I.X(0),2.6,I.Z(-6.95),I.bg,false);
  mergeStatic(I.bg);I.crowd=[];for(let i=0;i<10;i++){const sp=pick(['raccoon','possum','squirrel','duck','fox','skunk']);const m=critter(specVary(SPEC[sp],sp));const a=i/10*Math.PI*2;m.g.position.set(I.X(Math.cos(a)*5.2),0,I.Z(-1+Math.sin(a)*4.8));m.g.rotation.y=Math.atan2(-Math.cos(a),-Math.sin(a));scene.add(m.g);I.crowd.push(m);}}
-// the club's street door: a steel door on the warehouse's south wall with a neon sign over it
-{const g=new THREE.Group();scene.add(g);box(1.3,2.3,.12,M(0x2b2b2e,{metalness:.5,roughness:.5}),132,1.15,10.08,g);box(.08,.08,.06,M(0xc0c0c0,{metalness:.9}),132.45,1.1,10.16,g);
- const t=signTex('THE FEATHER CLUB','#1a1214','#ff4fa8',1024,150,'900 96px Impact, Arial');const nm=new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:1.1});mesh(new THREE.PlaneGeometry(3.4,.5),nm,132,2.85,10.12,g,false);
- const hr=signTex('8 PM – 4 AM','#1a1214','#f2c230',512,100,'800 60px Arial');mesh(new THREE.PlaneGeometry(.9,.18),new THREE.MeshStandardMaterial({map:hr,emissive:col(0xffffff),emissiveMap:hr,emissiveIntensity:.8}),132,2.45,10.12,g,false);}
+// the club's street door: a steel door at the south end of the shipping warehouse's street wall, with a neon sign over it
+// (it stood in the river where the warehouse used to be until the warehouse moved east)
+{const g=new THREE.Group();g.position.set(155.92,0,-35);g.rotation.y=-Math.PI/2;scene.add(g);box(1.3,2.3,.12,M(0x2b2b2e,{metalness:.5,roughness:.5}),0,1.15,.0,g);box(.08,.08,.06,M(0xc0c0c0,{metalness:.9}),.45,1.1,.08,g);
+ const t=signTex('THE FEATHER CLUB','#1a1214','#ff4fa8',1024,150,'900 96px Impact, Arial');const nm=new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:1.1});mesh(new THREE.PlaneGeometry(3.4,.5),nm,0,2.85,.04,g,false);
+ const hr=signTex('8 PM – 4 AM','#1a1214','#f2c230',512,100,'800 60px Arial');mesh(new THREE.PlaneGeometry(.9,.18),new THREE.MeshStandardMaterial({map:hr,emissive:col(0xffffff),emissiveMap:hr,emissiveIntensity:.8}),0,2.45,.04,g,false);}
 const VINNIE={h:makeHuman({skin:0xc68b59,shirt:0x2b2b2b,jacket:0x5a2a5a,pants:0x2b2b2b,hair:0x111111,mustache:0x111111,glasses:0x111111,shoes:0x111111}),pos:V(CLUB.X(6),0,CLUB.Z(3.2)),rot:-Math.PI/2,name:'Vinnie (bookie)',h2:1.9,sayCD:0,bubbleT:0};VINNIE.h.g.position.copy(VINNIE.pos);VINNIE.h.g.rotation.y=VINNIE.rot;
 const CLUBFOES=[['Scrappy','raccoon',20,5,45,8],['Big Lenore','possum',45,10,70,10],['The Badger','badger',110,20,100,13],['Mr. Swan','swan',300,40,150,16]];
 function clubOpen(){return G.time>=20||G.time<4;}

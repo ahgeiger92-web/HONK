@@ -1,6 +1,6 @@
 /* ---------- main street: ten more places and the people who run them ----------
    Strip mall on the south road (old self storage): Rise & Shine Bakery, Holy Donut, Quack's Pharmacy, Suds City, Plume & Ink, The Honk Hole.
-   Murphy's Tavern (side door, east wall): darts and bar fights. The Lucky Duck casino (corner of the south road and the west road).
+   Murphy's Tavern (front door, north wall): darts and bar fights. The Lucky Duck casino (corner of the south road and the west road).
    Feather & Torque Customs (south road): drive into the bay for repairs, a respray or engine work. Two food carts on the ring sidewalks.
    Every owner is a quest giver (they pay cash), and their jobs send you to each other. */
 if(!SAVE.shops)SAVE.shops={dyes:[],mods:{},cmBest:0,dartBest:0};
@@ -62,8 +62,8 @@ const JADE=bizOwner('jade','Jade','Jade · Plume & Ink',{skin:0xf0c8a8,shirt:0x1
  COMEDY.crowd=[];for(const [x,z] of [[-3.8,.2],[-2.2,.2],[-3.8,1.9],[-2.2,1.9],[1.8,.2],[3.4,.2],[1.8,1.9],[3.4,1.9],[0,2.6]])COMEDY.crowd.push(seatCritter(pick(['raccoon','possum','squirrel','duck','fox','skunk','rabbit']),I,x,z,Math.PI,.9));}
 const MARTY=bizOwner('marty','Marty','Marty · The Honk Hole',{skin:0xe0b18f,shirt:0x3a2a4a,jacket:0x8a6a3a,pants:0x2b2b2b,hair:0x2a1d14,glasses:0x111111},COMEDY,4,1.7,Math.PI);
 
-// ===== Murphy's Tavern (side door on the east wall) =====
-const TAVERN=interior('tavern',{name:'Murphy’s Tavern',kind:'biz',hours:[11,2],door:{x:-2.6,z:41.5},out:{x:-1.2,z:41.5,h:Math.PI/2},face:1,hello:'Dark wood, sticky floor, a dartboard. Murphy is behind the bar (T). The regulars are… regulars.'});
+// ===== Murphy's Tavern (front door, off the ring road) =====
+const TAVERN=interior('tavern',{name:'Murphy’s Tavern',kind:'biz',hours:[11,2],door:{x:-4.6,z:37.1},out:{x:-4.6,z:35.8,h:Math.PI},face:-1,hello:'Dark wood, sticky floor, a dartboard. Murphy is behind the bar (T). The regulars are… regulars.'});
 {const I=bizRoom(TAVERN,14,10,0x5a3a2a,0x4a3020);bizCounter(I,-1.5,-3.2,3,0x6a4a2a);bizCounter(I,1.5,-3.2,3,0x6a4a2a);furn(I,'shelf',-2,-4.6);furn(I,'shelf',0,-4.6);furn(I,'shelf',2,-4.6);
  for(let i=0;i<9;i++)cyl(.05,.06,.3,M(pick([0x2e6b3a,0x7a4a1a,0xd4a62a])),I.X(-2.6+i*.65),1.17,I.Z(-4.55),I.bg,6);
  furn(I,'table',4.4,2.4);furn(I,'table',4.6,-1.2);furn(I,'table',-4.4,3);
