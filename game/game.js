@@ -1102,7 +1102,16 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  BIG.push({x:41,z:99,name:'TRAILER PARK'});
  // strip mall (was self storage): six shops, doors at x+5.6 on the south road
  {const nb=BIG.length;const SH=[['RISE & SHINE','#b5651d','#fff4dc',0xf3e3c3,0xb5651d],['HOLY DONUT','#e84393','#ffffff',0xf7c6d9,0xe84393],["QUACK'S RX",'#2e8b57','#ffffff',0xe8f0ea,0x2e8b57],['SUDS CITY','#2c5fa8','#ffffff',0xcfe3f0,0x2c5fa8],['PLUME & INK','#9b59b6','#ffffff',0x4a4a52,0x9b59b6],['THE HONK HOLE','#111111','#ff4fa8',0x4a3434,0x111111]];
-  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,57,68,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});}
+  SH.forEach(([sg,sb,sf,hex,aw],i)=>{const x=12+i*8;bldg(bg,x,x+7,57,68,5,hex,{map:TX.concrete,sign:sg,signBg:sb,signFg:sf,awning:aw,trim:0x8a8a8a});});BIG.length=nb;BIG.push({x:36,z:64,name:'STRIP MALL'});
+  /* Holy Donut's roof: a giant donut stood on edge on a steel frame, icing to the street, lit at night */
+  {const cx=23.5,cz=64.6,R=1.9,T=.72,cy=5.5+.35+R+T;const steel=M(0x5a5e64,{metalness:.6,roughness:.45});
+   for(const s2 of [-1,1]){box(.14,cy-5.5,.14,steel,cx+s2*1.1,5.5+(cy-5.5)/2,cz-.45,bg);box(.14,.14,1.4,steel,cx+s2*1.1,5.6,cz-.1,bg);const st=box(.1,1.7,.1,steel,cx+s2*1.1,6.3,cz+.35,bg);st.rotation.x=.55;}
+   box(2.4,.14,.14,steel,cx,5.6,cz-.45,bg);
+   const dg=new THREE.TorusGeometry(R,T,18,40);mesh(dg,M(0xd9a066,{roughness:.8}),cx,cy,cz,bg);
+   const im=new THREE.MeshStandardMaterial({color:col(0xf07ab0),roughness:.35,emissive:col(0xff5fa8),emissiveIntensity:0});windowMats.push(im);
+   const ic=mesh(new THREE.TorusGeometry(R,T*1.04,18,40),im,cx,cy,cz+.2,bg);ic.scale.z=.62;
+   const spc=[0xffffff,0x7ad0ff,0xf2c230,0x6fd18a,0xc0392b];for(let i=0;i<46;i++){const a=i*2.39996,rr=R+(hrand(i,7,1)-.5)*T*1.3,sp=box(.26,.07,.07,M(spc[i%5]),cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,cz+.2+T*.62*Math.sqrt(Math.max(0,1-((rr-R)/(T*1.04))**2))+.02,bg,false);sp.rotation.z=a*3.1;}}
+}
  // The Lucky Duck casino
  bldg(bg,-54,-32,56,67,7,0x3a2350,{map:TX.concrete,sign:'THE LUCKY DUCK',signBg:'#1a0f2a',signFg:'#f2c230',awning:0xc0392b,trim:0xc9a03a,label:'CASINO'});
  for(let i=0;i<9;i++){const b=sph(.09,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(i%2?0xf2c230:0xff4fa8),emissiveIntensity:1.2}),-52+i*2.4,5.6,67.2,bg,6,4);b.castShadow=false;}
