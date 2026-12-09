@@ -43,7 +43,7 @@ const doorPanels=[];let doorCol;
 /* ---------- Murphy's Tavern, St. Brendan's, HOA chairs, Earl's train ---------- */
 const STAGE={x:-8,z:35.9};
 {const brick=new THREE.MeshStandardMaterial({map:TX.brick,roughness:.9,color:col(0xc9b0a0)});const tg=new THREE.BoxGeometry(10,4.2,8);scaleUV(tg,3,1.4);const tv=mesh(tg,brick,-8,2.1,41.5);blockers.push(tv);addCol(-13,-3,37.5,45.5,4.4).top=()=>4.62;
- box(10.4,.4,8.4,M(0x2f4a35),-8,4.4,41.5);const ts=signTex("MURPHY'S TAVERN",'#1f3a2a','#f2d27a',1024,150,'900 84px Georgia, serif');const tsg=mesh(new THREE.PlaneGeometry(6,.9),new THREE.MeshStandardMaterial({map:ts,roughness:.6,emissive:col(0x3a2a10),emissiveIntensity:.4}),-8,3.5,37.46,scene,false);tsg.rotation.y=Math.PI;
+ box(10.4,.4,8.4,M(0x2f4a35),-8,4.4,41.5);const ts=signTex("MURPHY'S TAVERN",'#1f3a2a','#f2d27a',1024,150,'900 84px Georgia, serif');const tsg=mesh(new THREE.PlaneGeometry(6,.9),new THREE.MeshStandardMaterial({map:ts,roughness:.6,emissive:col(0x3a2a10),emissiveIntensity:.4}),-8,3.5,37.46,scene,false);tsg.rotation.y=Math.PI;bladeSign(scene,"MURPHY'S TAVERN",-12.7,3.9,37.5,Math.PI);
  for(const x of [-11.3,-7.6]){const w=box(2,1.4,.06,sharedWin,x,1.9,37.47,scene,false);}
  /* the way in: the front door, off the street (it used to be a side door on the east wall, looking at the grocery's flank) */
  {const dx=-4.6,tr=M(0x1f3a2a);box(1.5,2.5,.1,tr,dx,1.25,37.45);box(1.2,2.2,.08,M(0x2f4a35),dx,1.1,37.42);box(.8,.7,.03,sharedWin,dx,1.6,37.37,scene,false);sph(.05,M(0xc9a24c,{metalness:.8,roughness:.3}),dx+.42,1.05,37.36,scene,8,6);
@@ -53,7 +53,7 @@ const STAGE={x:-8,z:35.9};
  for(const x of [-9.9,-6.1]){box(.5,1.1,.45,M(0x161616),x,.55,36.4);box(.36,.36,.02,M(0x333333),x,.75,36.17);}
  cyl(.015,.015,1.3,M(0x222222,{metalness:.6}),STAGE.x+.5,.95,35.4,scene,6);
  for(let i=0;i<11;i++){const b=sph(.06,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(pick([0xffd27a,0xff7a7a,0x7ad0ff])),emissiveIntensity:1}),-12.5+i*.9,2.9-Math.sin(i/10*Math.PI)*.35,37.3,scene,6,4);b.castShadow=false;}
- const ks=signTex('KARAOKE w/ T-BONE · 10 AM & 6 PM','#111111','#ff8a1f',1024,110,'900 56px Inter, Arial');const ksm=mesh(new THREE.PlaneGeometry(2.6,.28),new THREE.MeshBasicMaterial({map:ks}),-12.4,1.2,37.46,scene,false);ksm.rotation.y=Math.PI;
+ const ks=signTex('KARAOKE w/ T-BONE · 10 AM & 6 PM','#111111','#ff8a1f',1024,110,'900 56px Inter, Arial');const ksm=mesh(new THREE.PlaneGeometry(2.2,.24),new THREE.MeshBasicMaterial({map:ks}),-11.3,.85,37.46,scene,false);ksm.rotation.y=Math.PI;
 }
 const CHURCH={door:[-44.9,0],rope:{x:-44.75,z:1.05}};let BELL;
 /* St. Brendan's moved west, out of the river, to face the west road */
@@ -140,7 +140,9 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
   for(let r=o.winFrom||0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
  // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
  const fasc=o.sign&&!o.signY&&h<8;/* a sign set high (signY) that reaches the cornice: no dentils or corbels, or they stick through the name */const sTop=o.sign&&o.signY?o.signY+Math.min(along*.9,o.sign.length*1.2+3)*170/1024/2:0,crowd=sTop>h-1.05;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc&&!crowd)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&!crowd&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
- if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9),sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
+ if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9,o.blade!==false&&o.shop!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade?along-2.6:1e9)/* a blade sign keeps the corner clear */,sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
+ /* a blade sign square to the street, off the corner pilaster at the end away from the door */
+  if(o.blade!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade&&o.shop!==false){const sd=o.bladeSide||-1;bladeSign(fg,o.sign,sd*(along/2-.2),Math.min(h-.7,4.5),.27,0);}
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
  return b;}
 function gable(bg,x0,x1,z0,z1,y,rise,hex){const w=x1-x0,d=z1-z0;const sh=new THREE.Shape();sh.moveTo(-d/2-.4,0);sh.lineTo(d/2+.4,0);sh.lineTo(0,rise);sh.lineTo(-d/2-.4,0);const g=new THREE.ExtrudeGeometry(sh,{depth:w+.6,bevelEnabled:false});scaleUV(g,.25,.25);const m=mesh(g,wallMat(hex,TX.roof),x0-.3,y,(z0+z1)/2,bg);m.rotation.y=Math.PI/2;}

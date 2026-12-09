@@ -269,10 +269,10 @@ const LOGOS={
 /* a brand: f = the face (a Google Fonts family, with weight), b = the board, logo, ac = the logo's accent; bg/fg override the
    caller's colours; up = upper-case the name; ls = letter spacing in px; logo2 = repeat the logo on the right */
 const BRANDS={
- "SUNNY'S DINER":{f:'Pacifico',b:'retro',logo:'sun',bg:'#c0392b',fg:'#fff6e0',ac:'#f2c230'},
- 'PAWN & LOAN':{f:'Bowlby One SC',b:'double',logo:'balls',bg:'#1b1b1b',fg:'#f2c230',ac:'#d4af37'},
- 'WESTHAVEN CYCLES':{f:'Racing Sans One',b:'speed',logo:'wheel',bg:'#e67e22',fg:'#ffffff',ac:'#1d1f22'},
- 'FEATHERS & THREADS':{f:'Great Vibes',b:'round',logo:'spool',bg:'#e84393',fg:'#ffffff',ac:'#7a2a5a',sz:1.15},
+ "SUNNY'S DINER":{f:'Pacifico',b:'retro',logo:'sun',bg:'#c0392b',fg:'#fff6e0',ac:'#f2c230',blade:{s:'circle',n:"Sunny's"}},
+ 'PAWN & LOAN':{f:'Bowlby One SC',b:'double',logo:'balls',bg:'#1b1b1b',fg:'#f2c230',ac:'#d4af37',blade:{s:'circle',n:'PAWN'}},
+ 'WESTHAVEN CYCLES':{f:'Racing Sans One',b:'speed',logo:'wheel',bg:'#e67e22',fg:'#ffffff',ac:'#1d1f22',blade:{s:'circle',n:'CYCLES'}},
+ 'FEATHERS & THREADS':{f:'Great Vibes',b:'round',logo:'spool',bg:'#e84393',fg:'#ffffff',ac:'#7a2a5a',sz:1.15,blade:{s:'oval',n:'Threads'}},
  'MAPLE TOWER':{f:'300 Josefin Sans',b:'flat',logo:'tower',bg:'#1d2b44',fg:'#e9eef5',ac:'#c9a24c',ls:10,up:true},
  'HARBOR APARTMENTS':{f:'Playfair Display',b:'double',logo:'anchor',bg:'#1f3a5f',fg:'#f4ecd8',ac:'#c9a24c'},
  'WESTHAVEN POLICE':{f:'Black Ops One',b:'flat',logo:'badge',logo2:true,bg:'#1d2b4a',fg:'#ffffff',ac:'#d4af37'},
@@ -288,7 +288,7 @@ const BRANDS={
  'BURGER BARN':{f:'Luckiest Guy',b:'round',logo:'burger',bg:'#8a2a22',fg:'#f9d65c',ac:'#f9d65c'},
  'WESTHAVEN SHIPPING CO.':{f:'Staatliches',b:'stencil',logo:'crate',bg:'#2b3a4a',fg:'#e9e4d8',ac:'#c9a24c',ls:6},
  'COLD STORAGE':{f:'Orbitron',b:'flat',logo:'flake',bg:'#1d3b5a',fg:'#dff3ff',ac:'#8fd3ff',ls:4},
- 'STERLING REALTY':{f:'Cinzel',b:'deco',logo:'house',bg:'#1d2b44',fg:'#f2c230',ac:'#f2c230'},
+ 'STERLING REALTY':{f:'Cinzel',b:'deco',logo:'house',bg:'#1d2b44',fg:'#f2c230',ac:'#f2c230',blade:{s:'arch',n:'REALTY'}},
  'WESTHAVEN SAVINGS & LOAN':{f:'600 Cormorant Garamond',b:'deco',logo:'column',bg:'#1d2b44',fg:'#f6efe0',ac:'#c9a24c',up:true},
  'GREENLEAF GARDENS':{f:'Courgette',b:'round',logo:'leaf',bg:'#2f5a2a',fg:'#f4f1dc',ac:'#8fd06a'},
  'COMMUNITY CENTER':{f:'Fredoka',b:'round',logo:'people',bg:'#5a3a2a',fg:'#fff3e0',ac:'#f2a23a'},
@@ -297,13 +297,13 @@ const BRANDS={
  'MILK ROOM':{f:'Special Elite',b:'flat',logo:'bottle',bg:'#f4f1ea',fg:'#2f4a6a',ac:'#2f4a6a'},
  'FINCH':{f:'Cormorant Garamond',b:'double',logo:'dove',bg:'#b8b4aa',fg:'#2a2a2a',ac:'#f4f2ec',ls:8,up:true},
  'OFFICE':{f:'Patua One',b:'flat',logo:'key',bg:'#f4f1ea',fg:'#5a3a2a',ac:'#5a3a2a'},
- 'RISE & SHINE':{f:'Kaushan Script',b:'retro',logo:'rise',bg:'#b5651d',fg:'#fff4dc',ac:'#ffd36a'},
- 'HOLY DONUT':{f:'Sigmar One',b:'round',logo:'donut',bg:'#e84393',fg:'#ffffff',ac:'#ffb3d1'},
- "QUACK'S RX":{f:'Oswald',b:'flat',logo:'cross',bg:'#2e8b57',fg:'#ffffff',ac:'#ffffff',ls:3},
- 'SUDS CITY':{f:'Righteous',b:'wave',logo:'bubbles',bg:'#2c5fa8',fg:'#ffffff',ac:'#9fd3ff'},
- 'PLUME & INK':{f:'Abril Fatface',b:'deco',logo:'quill',bg:'#4a2a5a',fg:'#f4e8ff',ac:'#c79bff'},
- 'THE HONK HOLE':{f:'Permanent Marker',b:'neon',logo:'mic',bg:'#111111',fg:'#ff4fa8',ac:'#7ad0ff'},
- "MURPHY'S TAVERN":{f:'Uncial Antiqua',b:'plank',logo:'clover',bg:'#1f3a2a',fg:'#f2d27a',ac:'#6fbf4a'},
+ 'RISE & SHINE':{f:'Kaushan Script',b:'retro',logo:'rise',bg:'#b5651d',fg:'#fff4dc',ac:'#ffd36a',blade:{s:'arch',n:'Rise & Shine'}},
+ 'HOLY DONUT':{f:'Sigmar One',b:'round',logo:'donut',bg:'#e84393',fg:'#ffffff',ac:'#ffb3d1',blade:{s:'circle',n:'DONUTS'}},
+ "QUACK'S RX":{f:'Oswald',b:'flat',logo:'cross',bg:'#2e8b57',fg:'#ffffff',ac:'#ffffff',ls:3,blade:{s:'rect',n:'PHARMACY'}},
+ 'SUDS CITY':{f:'Righteous',b:'wave',logo:'bubbles',bg:'#2c5fa8',fg:'#ffffff',ac:'#9fd3ff',blade:{s:'rect',n:'LAUNDRY'}},
+ 'PLUME & INK':{f:'Abril Fatface',b:'deco',logo:'quill',bg:'#4a2a5a',fg:'#f4e8ff',ac:'#c79bff',blade:{s:'shield',n:'Plume & Ink'}},
+ 'THE HONK HOLE':{f:'Permanent Marker',b:'neon',logo:'mic',bg:'#111111',fg:'#ff4fa8',ac:'#7ad0ff',blade:{s:'rect',n:'KARAOKE'}},
+ "MURPHY'S TAVERN":{f:'Uncial Antiqua',b:'plank',logo:'clover',bg:'#1f3a2a',fg:'#f2d27a',ac:'#6fbf4a',blade:{s:'shield',n:"Murphy's"}},
  'WESTHAVEN MARKET':{f:'Alfa Slab One',b:'stripe',logo:'basket',bg:'#234a35',fg:'#f5efe0',ac:'#f2c230'},
  'THE FEATHER CLUB':{f:'Monoton',b:'neon',logo:'feather',bg:'#1a1214',fg:'#ff4fa8',ac:'#ff4fa8',sz:.85},
  'HONEST HANK’S USED CARS':{f:'Bangers',b:'marquee',logo:'star',logo2:true,bg:'#c0392b',fg:'#f2c230',ac:'#ffffff'},
@@ -336,6 +336,8 @@ const BRANDS={
 };
 const BRTX=[];/* painted branded signs, painted again when their faces load */
 function brandFam(f){return f.replace(/^\d+\s+/,'');}
+/* script faces read in title case, never shouted; Monoton's own space is a hairline, so it gets three */
+function brandText(b,text){let t=b.up?text.toUpperCase():/^(Pacifico|Great Vibes|Satisfy|Courgette|Kaushan Script|Lobster)$/.test(brandFam(b.f))?text.toLowerCase().replace(/(^|[\s·\-&])(\p{L})/gu,(m,a,l)=>a+l.toUpperCase()):text;if(brandFam(b.f)==='Monoton')t=t.replace(/ /g,'   ');return t;}
 function brandPaint(g,w,h,text,b,bg,fg){
  const c={bg:b.bg||bg,fg:b.fg||fg,ac:b.ac||b.fg||fg};const k=h/170;const rr=(x,y,ww,hh,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+ww,y,x+ww,y+hh,r);g.arcTo(x+ww,y+hh,x,y+hh,r);g.arcTo(x,y+hh,x,y,r);g.arcTo(x,y,x+ww,y,r);g.closePath();};
  const dark=s=>{const n=parseInt(s.slice(1),16);return `rgb(${(n>>16)*.55|0},${(n>>8&255)*.55|0},${(n&255)*.55|0})`;};
@@ -362,7 +364,7 @@ function brandPaint(g,w,h,text,b,bg,fg){
  if(b.logo&&LOGOS[b.logo]){const L=(x)=>{if(b.b!=='neon'&&b.b!=='chalk'){g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.arc(x,h/2,lr*1.12,0,7);g.fill();}g.save();if(b.b==='neon'){g.shadowColor=c.ac;g.shadowBlur=10*k;}LOGOS[b.logo](g,x,h/2,lr*.88,c);g.restore();};L(lx);x0=lx+lr*1.35;if(b.logo2){L(w-lx);x1=w-lx-lr*1.35;}}
  if(b.b==='hazard'){x0=Math.max(x0,44*k);x1=Math.min(x1,w-44*k);}
  /* script faces read in title case, never shouted; Monoton's own space is a hairline, so it gets three */
- const SCRIPT=/^(Pacifico|Great Vibes|Satisfy|Courgette|Kaushan Script|Lobster)$/;let t=b.up?text.toUpperCase():SCRIPT.test(brandFam(b.f))?text.toLowerCase().replace(/(^|[\s·\-&])(\p{L})/gu,(m,a,l)=>a+l.toUpperCase()):text;if(brandFam(b.f)==='Monoton')t=t.replace(/ /g,'   ');const fam=brandFam(b.f),wt=(b.f.match(/^(\d+)\s/)||[])[1]||'400';let fs=h*.56*(b.sz||1);const ls=(b.ls||0)*k;
+ const t=brandText(b,text);const fam=brandFam(b.f),wt=(b.f.match(/^(\d+)\s/)||[])[1]||'400';let fs=h*.56*(b.sz||1);const ls=(b.ls||0)*k;
  const setF=()=>{g.font=`${wt} ${fs}px "${fam}", Impact, Arial`;if('letterSpacing' in g)g.letterSpacing=ls+'px';};setF();
  const mw=(x1-x0)*.96;let tw=g.measureText(t).width;if(tw>mw){fs*=mw/tw;setF();}
  g.textAlign='center';g.textBaseline='middle';const cx=(x0+x1)/2,cy=h/2+fs*.04;
@@ -370,6 +372,31 @@ function brandPaint(g,w,h,text,b,bg,fg){
  else{if(b.b!=='chalk'){g.fillStyle='rgba(0,0,0,.28)';g.fillText(t,cx+2.5*k,cy+3*k);}g.fillStyle=c.fg;if(b.b==='chalk')g.globalAlpha=.92;g.fillText(t,cx,cy);g.globalAlpha=1;}
  if('letterSpacing' in g)g.letterSpacing='0px';g.restore();}
 function brandTex(text,bg,fg,w,h){const b=BRANDS[text];if(!b)return null;const draw=(g)=>brandPaint(g,w,h,text,b,bg,fg);const t=ctex(w,h,draw,false);t.signBg=b.bg||bg;BRTX.push({t,draw,w,h,fam:brandFam(b.f)});return t;}
+/* a blade sign: the board that hangs off a bracket square to the street. A cut-out shape (circle, oval, shield, arch, rect),
+   transparent outside it, the logo big in the middle and a short name under it */
+function brandBladeTex(text){const b=BRANDS[text];if(!b||!b.blade)return null;const W=512,H=512;
+ const draw=(g)=>{const c={bg:b.bg,fg:b.fg,ac:b.ac||b.fg},S=b.blade.s,neon=b.b==='neon';
+  const path=(m)=>{g.beginPath();const x0=m,x1=W-m,y0=m,y1=H-m;if(S==='circle')g.arc(W/2,H/2,W/2-m,0,7);else if(S==='oval')g.ellipse(W/2,H/2,W*.4-m,H/2-m,0,0,7);
+   else if(S==='shield'){g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1,H*.55);g.quadraticCurveTo(x1,H*.85,W/2,y1);g.quadraticCurveTo(x0,H*.85,x0,H*.55);g.closePath();}
+   else if(S==='arch'){g.moveTo(x0,y1);g.lineTo(x0,H*.4);g.arc(W/2,H*.4,W/2-m,Math.PI,0);g.lineTo(x1,y1);g.closePath();}
+   else{const r=40;g.moveTo(x0+r,y0);g.arcTo(x1,y0,x1,y1,r);g.arcTo(x1,y1,x0,y1,r);g.arcTo(x0,y1,x0,y0,r);g.arcTo(x0,y0,x1,y0,r);g.closePath();}};
+  g.clearRect(0,0,W,H);path(4);g.fillStyle=neon?'#151515':c.ac;g.fill();path(22);g.fillStyle=c.bg;g.fill();path(36);g.strokeStyle=c.ac;g.globalAlpha=.7;g.lineWidth=5;g.stroke();g.globalAlpha=1;
+  g.save();if(neon){g.shadowColor=c.ac;g.shadowBlur=18;}const ly=S==='shield'?H*.36:S==='arch'?H*.42:H*.38;LOGOS[b.logo](g,W/2,ly,W*.25,c);g.restore();
+  const t=brandText(b,b.blade.n),fam=brandFam(b.f),wt=(b.f.match(/^(\d+)\s/)||[])[1]||'400';let fs=H*.18;const mw=W*(S==='circle'||S==='oval'||S==='shield'?.56:.74);
+  g.font=`${wt} ${fs}px "${fam}", Impact, Arial`;const tw=g.measureText(t).width;if(tw>mw){fs*=mw/tw;g.font=`${wt} ${fs}px "${fam}", Impact, Arial`;}
+  g.textAlign='center';g.textBaseline='middle';const ty=S==='shield'?H*.66:S==='arch'?H*.74:H*.71;
+  if(neon){g.shadowColor=c.fg;g.shadowBlur=16;}else{g.fillStyle='rgba(0,0,0,.3)';g.fillText(t,W/2+3,ty+3);}g.fillStyle=c.fg;g.fillText(t,W/2,ty);g.shadowBlur=0;};
+ const t=ctex(W,H,draw,false);BRTX.push({t,draw,w:W,h:H,fam:brandFam(b.f)});return t;}
+/* hang one: (x,y,z) is the top of the bracket where it meets the wall, rot turns the outward direction from +z; the board is
+   0.95 m, two-sided (two planes back to back, so neither side reads mirrored), on an iron arm with a scroll brace */
+function bladeSign(par,text,x,y,z,rot,o={}){const t=brandBladeTex(text);if(!t)return null;const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;par.add(g);
+ const iron=M(0x22252a,{metalness:.6,roughness:.45}),L=o.reach||1.5,S=o.size||.95;
+ box(.06,.5,.2,iron,0,-.12,.03,g);box(.05,.05,L,iron,0,0,L/2,g);sph(.05,iron,0,0,L+.02,g,8,6);
+ const br=box(.035,.035,Math.hypot(.45,.42),iron,0,-.225,.21,g);br.rotation.x=-Math.atan2(.45,.42);/* a corner brace, clear of the board */
+ const zc=L-S/2-.08;for(const dz of [-S*.36,S*.36])box(.02,.14,.02,iron,0,-.08,zc+dz,g);
+ const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,alphaTest:.5,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);
+ const pg=new THREE.PlaneGeometry(S,S);for(const sd of [-1,1]){const m=mesh(pg,sm,sd*.012,-.16-S/2,zc,g,false);m.rotation.y=sd*Math.PI/2;}
+ return g;}
 /* the faces load from Google Fonts after the town is built: when each arrives, the signs that use it are painted again */
 function brandFontsLoad(){if(!document.fonts||!document.fonts.load)return;const fams=[...new Set(Object.values(BRANDS).map(b=>brandFam(b.f)))];
  for(const fam of fams){document.fonts.load(`40px "${fam}"`).then(()=>{for(const r of BRTX){if(r.fam!==fam)continue;const cv=r.t.image,g=cv.getContext('2d'),K=cv.width/r.w;g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,r.w,r.h);r.draw(g);r.t.needsUpdate=true;}}).catch(()=>{});}}
@@ -805,7 +832,7 @@ const doorPanels=[];let doorCol;
 /* ---------- Murphy's Tavern, St. Brendan's, HOA chairs, Earl's train ---------- */
 const STAGE={x:-8,z:35.9};
 {const brick=new THREE.MeshStandardMaterial({map:TX.brick,roughness:.9,color:col(0xc9b0a0)});const tg=new THREE.BoxGeometry(10,4.2,8);scaleUV(tg,3,1.4);const tv=mesh(tg,brick,-8,2.1,41.5);blockers.push(tv);addCol(-13,-3,37.5,45.5,4.4).top=()=>4.62;
- box(10.4,.4,8.4,M(0x2f4a35),-8,4.4,41.5);const ts=signTex("MURPHY'S TAVERN",'#1f3a2a','#f2d27a',1024,150,'900 84px Georgia, serif');const tsg=mesh(new THREE.PlaneGeometry(6,.9),new THREE.MeshStandardMaterial({map:ts,roughness:.6,emissive:col(0x3a2a10),emissiveIntensity:.4}),-8,3.5,37.46,scene,false);tsg.rotation.y=Math.PI;
+ box(10.4,.4,8.4,M(0x2f4a35),-8,4.4,41.5);const ts=signTex("MURPHY'S TAVERN",'#1f3a2a','#f2d27a',1024,150,'900 84px Georgia, serif');const tsg=mesh(new THREE.PlaneGeometry(6,.9),new THREE.MeshStandardMaterial({map:ts,roughness:.6,emissive:col(0x3a2a10),emissiveIntensity:.4}),-8,3.5,37.46,scene,false);tsg.rotation.y=Math.PI;bladeSign(scene,"MURPHY'S TAVERN",-12.7,3.9,37.5,Math.PI);
  for(const x of [-11.3,-7.6]){const w=box(2,1.4,.06,sharedWin,x,1.9,37.47,scene,false);}
  /* the way in: the front door, off the street (it used to be a side door on the east wall, looking at the grocery's flank) */
  {const dx=-4.6,tr=M(0x1f3a2a);box(1.5,2.5,.1,tr,dx,1.25,37.45);box(1.2,2.2,.08,M(0x2f4a35),dx,1.1,37.42);box(.8,.7,.03,sharedWin,dx,1.6,37.37,scene,false);sph(.05,M(0xc9a24c,{metalness:.8,roughness:.3}),dx+.42,1.05,37.36,scene,8,6);
@@ -815,7 +842,7 @@ const STAGE={x:-8,z:35.9};
  for(const x of [-9.9,-6.1]){box(.5,1.1,.45,M(0x161616),x,.55,36.4);box(.36,.36,.02,M(0x333333),x,.75,36.17);}
  cyl(.015,.015,1.3,M(0x222222,{metalness:.6}),STAGE.x+.5,.95,35.4,scene,6);
  for(let i=0;i<11;i++){const b=sph(.06,new THREE.MeshStandardMaterial({color:col(0xfff2c0),emissive:col(pick([0xffd27a,0xff7a7a,0x7ad0ff])),emissiveIntensity:1}),-12.5+i*.9,2.9-Math.sin(i/10*Math.PI)*.35,37.3,scene,6,4);b.castShadow=false;}
- const ks=signTex('KARAOKE w/ T-BONE · 10 AM & 6 PM','#111111','#ff8a1f',1024,110,'900 56px Inter, Arial');const ksm=mesh(new THREE.PlaneGeometry(2.6,.28),new THREE.MeshBasicMaterial({map:ks}),-12.4,1.2,37.46,scene,false);ksm.rotation.y=Math.PI;
+ const ks=signTex('KARAOKE w/ T-BONE · 10 AM & 6 PM','#111111','#ff8a1f',1024,110,'900 56px Inter, Arial');const ksm=mesh(new THREE.PlaneGeometry(2.2,.24),new THREE.MeshBasicMaterial({map:ks}),-11.3,.85,37.46,scene,false);ksm.rotation.y=Math.PI;
 }
 const CHURCH={door:[-44.9,0],rope:{x:-44.75,z:1.05}};let BELL;
 /* St. Brendan's moved west, out of the river, to face the west road */
@@ -902,7 +929,9 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
   for(let r=o.winFrom||0;r<rows;r++){for(let i=0;i<Math.floor(along/3.2);i++)framedWindow(fg,-along/2+1.6+i*3.2,3.6+r*3.2,.04,1.3,1.6,{head:hd,trim:tr,cols:2,rows:off?2:3});if(!off)moulding(PROF.band,along+.1,tr,0,2.9+r*3.2,.0,fg);}}
  // a cornice: moulded crown, a dentil row and (on the older blocks) brackets
  const fasc=o.sign&&!o.signY&&h<8;/* a sign set high (signY) that reaches the cornice: no dentils or corbels, or they stick through the name */const sTop=o.sign&&o.signY?o.signY+Math.min(along*.9,o.sign.length*1.2+3)*170/1024/2:0,crowd=sTop>h-1.05;if(!off&&h<16){moulding(PROF.cornice,along+.5,tr,0,h-.5,.0,fg);if(!fasc&&!crowd)dentils(along+.2,tr,0,h-.62,.0,fg);if(!fasc&&!crowd&&R2(33)<.6){const nb=Math.max(2,Math.round(along/2.4));for(let i=0;i<=nb;i++)bracket(.42,.55,.14,tr,-along/2+.15+i*(along-.3)/nb,h-.5,.0,fg);}}
- if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9),sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
+ if(o.sign){const t=signTex(o.sign,o.signBg||'#1d2b44',o.signFg||'#f6efe0',1024,170,`900 ${o.sign.length>16?70:100}px Impact, Arial`);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);let sw=Math.min(along*.9,o.sign.length*1.2+3,o.signMax||1e9,o.blade!==false&&o.shop!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade?along-2.6:1e9)/* a blade sign keeps the corner clear */,sh=sw*170/1024,sy=o.signY||Math.min(h-.6,4.2);if(fasc){/* the fascia sign sits between the awning (or the transom) and the cornice */const lo=o.awning?3.1:2.75,hi=h-.62;if(sy+sh/2>hi)sy=hi-sh/2;if(sy-sh/2<lo){sh=Math.max(.3,hi-lo);sw=sh*1024/170;sy=(hi+lo)/2;}}mesh(new THREE.PlaneGeometry(sw,sh),sm,0,sy,.12,fg,false);
+ /* a blade sign square to the street, off the corner pilaster at the end away from the door */
+  if(o.blade!==false&&BRANDS[o.sign]&&BRANDS[o.sign].blade&&o.shop!==false){const sd=o.bladeSide||-1;bladeSign(fg,o.sign,sd*(along/2-.2),Math.min(h-.7,4.5),.27,0);}
   BIG.push({x:(x0+x1)/2,z:(z0+z1)/2,name:o.label||o.sign});}
  return b;}
 function gable(bg,x0,x1,z0,z1,y,rise,hex){const w=x1-x0,d=z1-z0;const sh=new THREE.Shape();sh.moveTo(-d/2-.4,0);sh.lineTo(d/2+.4,0);sh.lineTo(0,rise);sh.lineTo(-d/2-.4,0);const g=new THREE.ExtrudeGeometry(sh,{depth:w+.6,bevelEnabled:false});scaleUV(g,.25,.25);const m=mesh(g,wallMat(hex,TX.roof),x0-.3,y,(z0+z1)/2,bg);m.rotation.y=Math.PI/2;}
