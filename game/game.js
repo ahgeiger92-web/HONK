@@ -4165,7 +4165,7 @@ function mapMarkInteriors(){if(G.mapMarked)return;G.mapMarked=1;const g=base.get
  const paint=(x0,x1,z0,z1,home)=>{g.fillStyle=home?'#e7a64a':'#d98c3a';g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);g.strokeStyle='#fff3d6';g.lineWidth=3;g.strokeRect(X(x0)+1.5,X(z0)+1.5,(x1-x0)*k-3,(z1-z0)*k-3);};
  for(const I of INTL){const d=I.door;if(!d)continue;const b=BLDR.find(b=>d.x>b[0]-2.5&&d.x<b[1]+2.5&&d.z>b[2]-2.5&&d.z<b[3]+2.5);
   if(b)paint(b[0],b[1],b[2],b[3],I.kind==='home');else{const h=HOUSES.find(h=>Math.abs(h.x-d.x)<6&&Math.abs(h.z-d.z)<7);if(h)paint(h.x-5,h.x+5,h.z-4,h.z+4,I.kind==='home');}}
- g.font='bold 20px Inter, Arial';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('REALTY',X(46.5),X(-80.5)+7);g.fillStyle='#ffb347';for(const L of [LOTS.used,LOTS.new,PGAR]){g.fillStyle=L===PGAR?'#8a8478':'#7a7a76';g.fillRect(X(L.x0),X(L.z0),(L.x1-L.x0)*k,(L.z1-L.z0)*k);}g.fillStyle='#ffb347';g.fillText('CHOP SHOP',X(134),X(43.5)+7);g.fillText('USED CARS',X(107),X(90)+7);g.fillText('PICKLEBALL',X(-163),X(41)+7);g.fillText('MINI GOLF',X((GOLF.x0+GOLF.x1)/2),X((GOLF.z0+GOLF.z1)/2)+7);g.fillText('HOOPS',X(76),X(42)+7);g.fillText('MOTORS',X(134),X(88)+7);g.fillText('PARKING',X(134),X(109.5)+7);g.fillText('FEATHER CLUB (8PM–4AM)',X(120),X(2)+7);g.fillStyle='rgba(255,255,255,.9)';
+ for(const L of [LOTS.used,LOTS.new,PGAR]){g.fillStyle=L===PGAR?'#8a8478':'#7a7a76';g.fillRect(X(L.x0),X(L.z0),(L.x1-L.x0)*k,(L.z1-L.z0)*k);}/* (12-11) the names that were written here are map icons now (29zp) */
  for(const p of POOLS){g.fillStyle='#3fb6d8';g.fillRect(X(p.x0),X(p.z0),(p.x1-p.x0)*k,(p.z1-p.z0)*k);}for(const q of GARAGES){g.fillStyle='#8a8478';g.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*k,(q.z1-q.z0)*k);}}
 /* big map zoom & pan: wheel or +/- buttons zoom (towards the cursor), drag to pan, ⌖ recentres on the goose */
 const MAPV={zoom:1,cx:null,cz:null,drag:null};
@@ -4179,6 +4179,7 @@ function mapZoomUI(){let e=$('mapzoom');if(!e){e=document.createElement('div');e
 function drawMap(){mapResize();if(G.prison){drawPrisonMap();return;}mapMarkInteriors();const W=380,c=W/2,k=mapK(),[MCX,MCZ]=mapCenter();mg.clearRect(0,0,W,W);mg.imageSmoothingQuality='high';mg.save();mg.beginPath();mg.arc(c,c,c,0,7);mg.clip();
  mg.drawImage(base,(MCX+MAPO)*MAPK-c/k*MAPK,(MCZ+MAPO)*MAPK-c/k*MAPK,W/k*MAPK,W/k*MAPK,0,0,W,W);
  const P2=(x,z)=>[c+(x-MCX)*k,c+(z-MCZ)*k];
+ mapIconsDraw(P2,G.bigMap?10:13);
  const dot=(x,z,r,f)=>{const [px,pz]=P2(x,z);mg.fillStyle=f;mg.beginPath();mg.arc(px,pz,r*(G.bigMap?.4:1),0,7);mg.fill();};
  for(const car of cars){const [px,pz]=P2(car.pos.x,car.pos.z);mg.save();mg.translate(px,pz);mg.rotate(-Math.atan2(car.dir.x,car.dir.z));mg.fillStyle='#e8e4d8';mg.fillRect(-4,-car.L*k/2,8,car.L*k);mg.restore();}
  const mark=(x,z,t)=>{const [px,pz]=P2(x,z);mg.fillStyle='#ff8a1f';mg.beginPath();mg.moveTo(px,pz-14);mg.lineTo(px+8,pz-2);mg.lineTo(px-8,pz-2);mg.fill();};
@@ -11059,7 +11060,7 @@ const FMLAY=[
  ['missions','Mission targets','#ff8a1f','▲'],
  ['quests','Side quests, jobs, errands','#f2c230','!'],
  ['friends','Friends and helpers','#2f9e5a','♥'],
- ['places','Place names','#d98c3a','A'],
+ ['places','Places','#d98c3a','A'],
  ['people','People','#ffffff','•'],
  ['animals','Animals','#ff4b3e','•'],
  ['cars','Traffic','#e8e4d8','▬'],
@@ -11133,8 +11134,8 @@ function fmapDraw(){const [W,H]=fmWH(),dpr=Math.min(2,devicePixelRatio||1);if(mm
  const dot=(x,z,r,f,ring)=>{const [px,pz]=P2(x,z);if(px<-10||px>W+10||pz<-10||pz>H+10)return;mg.fillStyle=f;mg.beginPath();mg.arc(px,pz,r,0,7);mg.fill();if(ring){mg.strokeStyle=ring;mg.lineWidth=1.5;mg.stroke();}};
  const rs=clamp(.6+MAPV.zoom*.25,.8,2.2);
  if(fmShow('cars'))for(const car of cars){const [px,pz]=P2(car.pos.x,car.pos.z);mg.save();mg.translate(px,pz);mg.rotate(-Math.atan2(car.dir.x,car.dir.z));mg.fillStyle='#e8e4d8';mg.strokeStyle='rgba(0,0,0,.5)';mg.lineWidth=1;const w=Math.max(3,(car.W||1.9)*k),l=Math.max(6,car.L*k);mg.fillRect(-w/2,-l/2,w,l);mg.strokeRect(-w/2,-l/2,w,l);mg.restore();inc('cars');near(car.pos.x,car.pos.z,car.label||'A car',8);}
- if(fmShow('places')){mg.textAlign='center';const fs=clamp(8+MAPV.zoom*1.6,10,15);mg.font=`700 ${fs}px Inter, Arial`;for(const I of INTL){if(!I.door||I.door.x<-500)continue;if(I.kind==='home'&&MAPV.zoom<2.6)continue;const [px,pz]=P2(I.door.x,I.door.z+(I.face||1)*-4);if(px<-60||px>W+60||pz<-20||pz>H+20)continue;
-  const st=I.kind==='home'?reState(I.listing.id).st:null;const t=I.kind==='home'?`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · '+money(I.listing.price):''}`:I.name;mg.lineWidth=3;mg.strokeStyle='rgba(0,0,0,.75)';mg.strokeText(t,px,pz);mg.fillStyle=I.kind==='home'?'#ffd58a':'#fff';mg.fillText(t,px,pz);inc('places');near(I.door.x,I.door.z,I.name||t,16);}}
+ if(fmShow('places')){const r=clamp(9+MAPV.zoom*2.4,12,22);const hv=e=>{inc('places');near(e.x,e.z,e.name,r+2);};mapIconsDraw(P2,r,null,hv);
+  if(MAPV.zoom>=2.6){const L=[];for(const I of INTL){if(I.kind!=='home'||!I.door||I.door.x<-500)continue;const st=reState(I.listing.id).st;L.push({x:I.door.x,z:I.door.z+(I.face||1)*-4,ic:st==='own'?'⭐':st==='sale'?'🪧':'🏠',home:true,name:`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · for sale, '+money(I.listing.price):''}`});}mapIconsDraw(P2,r*.8,L,hv);}}
  if(fmShow('crime'))detMapDraw(P2);if(fmShow('crime'))cnt.crime=(D10.log||[]).filter(e=>e.x!==undefined).slice(-30).length;
  if(fmShow('route'))wpDraw(P2);if(WP.on)inc('route');
  for(const n of NPCS){if(n.active===false)continue;const an=n.role==='animal';if(!fmShow(an?'animals':'people'))continue;const c=an?'#ff4b3e':n.state==='chase'||n.state==='escort'?'#ff6a4d':n.annoy>2?'#ffb357':'#ffffff';dot(n.pos.x,n.pos.z,2.6*rs,c,'rgba(0,0,0,.6)');inc(an?'animals':'people');near(n.pos.x,n.pos.z,(n.name||'Someone')+(n.state==='chase'?' (chasing you)':n.annoy>2?' (annoyed)':''),9);}
@@ -13907,13 +13908,7 @@ function mapBasePhoto(){const g=base.getContext('2d'),k=MAPK,span=MAPO*2,T=4,tm=
  const lab=(t,x,z)=>{g.strokeText(t,X(x),X(z)+7);g.fillText(t,X(x),X(z)+7);};
  /* outside the town and the annex: dimmed, as the old map had it (the mountains are scenery, not places) */
  g.save();g.beginPath();g.rect(0,0,base.width,base.height);g.rect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.rect(X(ANX.x0),X(ANX.z0),(ANX.x1-ANX.x0)*k,(ANX.z1-ANX.z0)*k);g.rect(X(NWX.x0),X(NWX.z0),(NWX.x1-NWX.x0)*k,(NWX.z1-NWX.z0)*k);g.fillStyle='rgba(28,44,24,.62)';g.fill('evenodd');g.restore();
- /* each name fits its building: a narrow shop gets a smaller name, never one that runs into the next */
- const seen=new Set();for(const b of BIG){if(!b.name||seen.has(b.name))continue;seen.add(b.name);const r=BLDR.find(q=>b.x>q[0]-.5&&b.x<q[1]+.5&&b.z>q[2]-.5&&b.z<q[3]+.5);
-  if(r&&INTL.some(I=>I.door&&I.door.x>r[0]-2.5&&I.door.x<r[1]+2.5&&I.door.z>r[2]-2.5&&I.door.z<r[3]+2.5))continue;/* enterable: painted orange and named by the places layer */
-  let fs=20;if(r){const w=(r[1]-r[0])*k*.96;g.font=`bold ${fs}px Inter, Arial`;while(fs>9&&g.measureText(b.name).width>w){fs--;g.font=`bold ${fs}px Inter, Arial`;}}
-  g.font=`bold ${fs}px Inter, Arial`;lab(b.name,b.x,b.z);}
- g.font='bold 20px Inter, Arial';
- lab('LAKE WESTHAVEN',LAKE.x,LAKE.z);lab('TRAIL',-14,-181);}
+ /* (12-11) names are icons now, drawn live on top of the map (29zp), not baked into the picture */}
 {const _mm=mapMarkInteriors;let shot=false;mapMarkInteriors=function(){if(!shot){shot=true;mapBasePhoto();G.mapMarked=0;}return _mm();};}
 /* ---------- Westhaven General and the quartered Animal Control block (12-11) ----------
    The buildings themselves are put up in 02-buildings.js (before the scenery pass, so no trees grow through them).
@@ -14011,6 +14006,39 @@ BARB.menu=()=>{const o=[];
 /* ---- pool gates (03): they swing out as you come through and close themselves behind you (that's the code) ---- */
 DET.tick.push(dt=>{if(INSIDE||G.prison)return;for(const P of POOLGATES){const d=Math.hypot(goose.pos.x-P.x,goose.pos.z-P.z),open=d<1.4;
   const t=open?1.25:0,was=P.a;P.a+=(t-P.a)*Math.min(1,dt*(open?6:2.5));if(was>.05&&P.a<=.05&&!open){P.a=0;if(d<14)sTone(V(P.x,.8,P.z),900,700,.04,'square',.05);}P.g.rotation.y=-P.fz*P.a;}});
+/* ---------- map icons (12-11) ----------
+   Places on the minimap and the big map are icons, not names: a round white badge with an emoji, ringed orange for places
+   you can walk into, dark for the rest. The big map names a place when you hover its icon (the tooltip in 29y). Icons are
+   collected once (MAPICONS): every interior's door (in a building with one interior, the icon sits on the building),
+   every BIG sign that isn't one of those, and a few outdoor places. mapIconFor() picks the emoji from the name. */
+const MAPICON_RULES=[[/HOSPITAL|GENERAL/,'🏥'],[/ANIMAL CONTROL/,'🐾'],[/PET/,'🦴'],[/TAX|NOTARY/,'🧾'],[/THRIFT/,'🏷️'],[/DINER/,'🍳'],[/PAWN/,'💰'],
+ [/CYCLE/,'🚲'],[/CLOTHES|THREADS/,'👕'],[/TOWER|APTS|PENTHOUSE/,'🏢'],[/POLICE/,'🚓'],[/FIRE/,'🚒'],[/CITY HALL/,'🏛️'],[/GAS/,'⛽'],[/MOTEL|INN\b/,'🛏️'],
+ [/SCHOOL|ELEMENTARY/,'🏫'],[/TRAILER|SHADY ACRES/,'🚐'],[/CASINO|LUCKY DUCK/,'🎰'],[/MOD SHOP|CHOP/,'🔧'],[/BURGER/,'🍔'],[/SELF STORAGE/,'🔐'],[/COLD STORAGE/,'🧊'],
+ [/WAREHOUSE/,'📦'],[/JUNK/,'♻️'],[/REALTY/,'🏡'],[/BANK|SAVINGS/,'🏦'],[/GARDEN/,'🌱'],[/COMMUNITY/,'🎲'],[/STRIP MALL|\bMALL\b/,'🛍️'],[/DAIRY|MILK/,'🐄'],
+ [/OFFICE/,'💼'],[/FINCH/,'🕊️'],[/LANDING|BOAT/,'⚓'],[/SKATE/,'🛹'],[/CEMETERY/,'🪦'],[/ROYALE|THEAT/,'🎬'],[/FEATHER CLUB/,'🪩'],[/BAKERY/,'🥐'],[/DONUT/,'🍩'],
+ [/PHARMACY/,'💊'],[/SUDS|LAUNDR/,'🧺'],[/PLUME|INK/,'✒️'],[/HONK HOLE|TAVERN|BAR\b/,'🍺'],[/HOUSE|RESIDENCE/,'🏠']];
+function mapIconFor(n){n=(n||'').toUpperCase();for(const [r,e] of MAPICON_RULES)if(r.test(n))return e;return '🏪';}
+const MAPICONS=[];
+function mapIconsBuild(){if(MAPICONS.length)return;
+ const rectOf=(x,z,m)=>BLDR.find(q=>x>q[0]-m&&x<q[1]+m&&z>q[2]-m&&z<q[3]+m);const tc=s=>s.toLowerCase().replace(/(^|[\s\-&·])\w/g,c=>c.toUpperCase());
+ const ins=INTL.filter(I=>I.kind!=='home'&&I.door&&I.door.x>-500),used=new Set(),per=new Map();
+ for(const I of ins){const r=rectOf(I.door.x,I.door.z,2.5);I._mr=r;if(r)per.set(r,(per.get(r)||0)+1);}
+ for(const I of ins){const r=I._mr;let x=I.door.x,z=I.door.z;
+  if(r){used.add(r);if(per.get(r)===1){x=(r[0]+r[1])/2;z=(r[2]+r[3])/2;}else{/* several shops in one building: each icon just inside its own door */const cx=(r[0]+r[1])/2,cz=(r[2]+r[3])/2,dx=cx-x,dz=cz-z,l=Math.hypot(dx,dz)||1,s=Math.min(4,l);x+=dx/l*s;z+=dz/l*s;}}
+  MAPICONS.push({x,z,ic:mapIconFor(I.name+' '+(r?r[6]||'':'')),name:I.name,enter:true});}
+ const seen=new Set();for(const b of BIG){if(!b.name||seen.has(b.name))continue;seen.add(b.name);const r=rectOf(b.x,b.z,.5);if(r&&used.has(r))continue;
+  MAPICONS.push({x:r?(r[0]+r[1])/2:b.x,z:r?(r[2]+r[3])/2:b.z,ic:mapIconFor(b.name),name:tc(b.name)});}
+ const gx=(GOLF.x0+GOLF.x1)/2,gz=(GOLF.z0+GOLF.z1)/2,T=TRAIL[Math.floor(TRAIL.length*.55)];
+ for(const [x,z,ic,name] of [[LAKE.x,LAKE.z,'🌊','Lake Westhaven'],[T[0],T[1],'🥾','Westhaven Nature Trail'],[CMN.x,CMN.z,'☮️','Sunfield Commune'],[gx,gz,'⛳','Putt-Putt Paradise'],
+  [-163,41,'🏓','Pickleball courts'],[76,42,'🏀','Basketball court'],[134,43.5,'🔧','Chop shop'],[107,90,'🚗','Used cars'],[134,88,'🚘','Motors'],[134,109.5,'🅿️','Parking garage'],
+  [19,44,'🛒','Westhaven Market'],[-164,27,'⛪','St. Brendan’s'],[163,89,'🔨','Kowalski Hardware']])MAPICONS.push({x,z,ic,name});}
+/* draw icons (MAPICONS, or a given list) at radius r px; hov(e) is called for each one drawn (the big map's tooltips) */
+function mapIconsDraw(P2,r,list,hov){if(!list)mapIconsBuild();const L=list||MAPICONS,cw=mg.canvas.width,ch=mg.canvas.height;
+ mg.save();mg.textAlign='center';mg.textBaseline='middle';mg.font=`${Math.round(r*1.2)}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+ for(const e of L){const [px,pz]=P2(e.x,e.z);if(px<-r||pz<-r||px>cw+r||pz>ch+r)continue;
+  mg.fillStyle='rgba(255,252,244,.97)';mg.strokeStyle=e.enter?'#d9762a':e.home?'#e7a64a':'#2a2f35';mg.lineWidth=Math.max(2,r*.2);
+  mg.shadowColor='rgba(0,0,0,.45)';mg.shadowBlur=4;mg.beginPath();mg.arc(px,pz,r,0,7);mg.fill();mg.shadowBlur=0;mg.stroke();mg.fillStyle='#222';mg.fillText(e.ic,px,pz+r*.07);if(hov)hov(e);}
+ mg.restore();}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

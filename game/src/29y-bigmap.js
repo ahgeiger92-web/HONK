@@ -9,7 +9,7 @@ const FMLAY=[
  ['missions','Mission targets','#ff8a1f','▲'],
  ['quests','Side quests, jobs, errands','#f2c230','!'],
  ['friends','Friends and helpers','#2f9e5a','♥'],
- ['places','Place names','#d98c3a','A'],
+ ['places','Places','#d98c3a','A'],
  ['people','People','#ffffff','•'],
  ['animals','Animals','#ff4b3e','•'],
  ['cars','Traffic','#e8e4d8','▬'],
@@ -83,8 +83,8 @@ function fmapDraw(){const [W,H]=fmWH(),dpr=Math.min(2,devicePixelRatio||1);if(mm
  const dot=(x,z,r,f,ring)=>{const [px,pz]=P2(x,z);if(px<-10||px>W+10||pz<-10||pz>H+10)return;mg.fillStyle=f;mg.beginPath();mg.arc(px,pz,r,0,7);mg.fill();if(ring){mg.strokeStyle=ring;mg.lineWidth=1.5;mg.stroke();}};
  const rs=clamp(.6+MAPV.zoom*.25,.8,2.2);
  if(fmShow('cars'))for(const car of cars){const [px,pz]=P2(car.pos.x,car.pos.z);mg.save();mg.translate(px,pz);mg.rotate(-Math.atan2(car.dir.x,car.dir.z));mg.fillStyle='#e8e4d8';mg.strokeStyle='rgba(0,0,0,.5)';mg.lineWidth=1;const w=Math.max(3,(car.W||1.9)*k),l=Math.max(6,car.L*k);mg.fillRect(-w/2,-l/2,w,l);mg.strokeRect(-w/2,-l/2,w,l);mg.restore();inc('cars');near(car.pos.x,car.pos.z,car.label||'A car',8);}
- if(fmShow('places')){mg.textAlign='center';const fs=clamp(8+MAPV.zoom*1.6,10,15);mg.font=`700 ${fs}px Inter, Arial`;for(const I of INTL){if(!I.door||I.door.x<-500)continue;if(I.kind==='home'&&MAPV.zoom<2.6)continue;const [px,pz]=P2(I.door.x,I.door.z+(I.face||1)*-4);if(px<-60||px>W+60||pz<-20||pz>H+20)continue;
-  const st=I.kind==='home'?reState(I.listing.id).st:null;const t=I.kind==='home'?`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · '+money(I.listing.price):''}`:I.name;mg.lineWidth=3;mg.strokeStyle='rgba(0,0,0,.75)';mg.strokeText(t,px,pz);mg.fillStyle=I.kind==='home'?'#ffd58a':'#fff';mg.fillText(t,px,pz);inc('places');near(I.door.x,I.door.z,I.name||t,16);}}
+ if(fmShow('places')){const r=clamp(9+MAPV.zoom*2.4,12,22);const hv=e=>{inc('places');near(e.x,e.z,e.name,r+2);};mapIconsDraw(P2,r,null,hv);
+  if(MAPV.zoom>=2.6){const L=[];for(const I of INTL){if(I.kind!=='home'||!I.door||I.door.x<-500)continue;const st=reState(I.listing.id).st;L.push({x:I.door.x,z:I.door.z+(I.face||1)*-4,ic:st==='own'?'⭐':st==='sale'?'🪧':'🏠',home:true,name:`${I.listing.kind}${st==='own'?' (yours)':st==='sale'?' · for sale, '+money(I.listing.price):''}`});}mapIconsDraw(P2,r*.8,L,hv);}}
  if(fmShow('crime'))detMapDraw(P2);if(fmShow('crime'))cnt.crime=(D10.log||[]).filter(e=>e.x!==undefined).slice(-30).length;
  if(fmShow('route'))wpDraw(P2);if(WP.on)inc('route');
  for(const n of NPCS){if(n.active===false)continue;const an=n.role==='animal';if(!fmShow(an?'animals':'people'))continue;const c=an?'#ff4b3e':n.state==='chase'||n.state==='escort'?'#ff6a4d':n.annoy>2?'#ffb357':'#ffffff';dot(n.pos.x,n.pos.z,2.6*rs,c,'rgba(0,0,0,.6)');inc(an?'animals':'people');near(n.pos.x,n.pos.z,(n.name||'Someone')+(n.state==='chase'?' (chasing you)':n.annoy>2?' (annoyed)':''),9);}

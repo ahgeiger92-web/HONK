@@ -710,3 +710,8 @@ In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `gam
 - **Pools**: only houses in `POOLAT` (02) get one, 1.6 m behind the back wall, inside a free-standing barrier (1.3 m, pickets 9.5 cm apart, rails on the pool side, self-closing gate that swings out; POOLGATES animated in 29zo). Back yards in POOLAT are kept clear of trees before the scenery pass.
 - **Miller Farm removed**: five houses on the z26 road; Farmer Joe keeps a coop and wire run out back (−128…−104, 50…62), so his and Henrietta's quests still point at real things.
 - **Animal Control block quartered**: AC (−54…−38, 98…110) + truck yard; Pawsitive Pet Supply (Gloria), Westhaven Tax & Notary (Marge, refund once a day), Twice Owned Thrift (Barb, mystery bag). ACHQ is now (−46,103); Chad idles on the z120 sidewalk.
+
+## Map icons (12-11)
+- Place names on the minimap and big map are now emoji badges (29zp-map-icons.js). `MAPICON_RULES` maps name regexes to icons; `MAPICONS` is built once from interiors, BIG signs and a hand list of extras (lake, trail, golf, lots).
+- Ring colour: orange = enterable, amber = home, dark = other. Big map hover shows the name (near()). Homes appear as icons at zoom ≥2.6.
+- Baked text labels were removed from 29zn (mapbase) and 14 (drawMap); add new places to the extras list in 29zp instead of drawing text.
