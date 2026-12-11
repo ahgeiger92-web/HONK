@@ -236,6 +236,8 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e',W=o.face==='w';PLX.push(E
 const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0x5a4a3c,0x2d5d3c],[0xd9c9b8,0x463d36,0x6e2f4f],[0xdfe8e1,0x3d4a44,0x8c6b2a],[0xf3d9c4,0x584340,0x234a3c],[0xd0cfc9,0x3b4048,0x7b3d2b]];
 {const bg=dist2('maple');let i=0;
  for(const x of [-62,-79,-96,-113,-130]){house(x,-39.5,1,...HC2[i++%7],bg);house(x,-106.5,-1,...HC2[i++%7],bg);}
+ /* (12-11) the mini golf moved into the middle of the block; two more houses on the north road where it was */
+ house(-47,-106.5,-1,...HC2[5],bg);house(-31,-106.5,-1,...HC2[2],bg);
  /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
  house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
  // the school faces the west road (x -150), with a path to it; the playground is out the side, where the mini golf was
@@ -243,16 +245,51 @@ const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0
  strip(-147,-140,-78,-74,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4ba)}),3);
  schoolPlayground(bg);
  mergeStatic(bg);}
+// ---- Westhaven General (12-11): the hospital fills the open lot by the x36 street; its car park is where the mini golf was ----
+const HOSP={x0:0,x1:30,z0:-108,z1:-66,lot:[-22,-2,-116,-62]};
+{const bg=dist2('hospital');const {x0,x1,z0,z1}=HOSP;
+ bldg(bg,x0,x1,z0,z1,11,0xe8e4dc,{map:TX.concrete,sign:'WESTHAVEN GENERAL',signBg:'#1f4a7a',signFg:'#ffffff',front:'e',label:'HOSPITAL',windows:true,trim:0x8a96a0,fac:{st:'modern',disp:'rx',win:'grid',door:'double',sign:'letters',fg:'#1f4a7a',stroke:'#ffffff',lh:1.6,neon:[['EMERGENCY →','#ff3344'],['OPEN 24 HRS','#6fd3ff']]}});
+ const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8d4cc)}),red=M(0xc0201e,{roughness:.5}),wht=M(0xf4f4f0,{roughness:.6}),steel=M(0x9aa2aa,{metalness:.6,roughness:.4});
+ /* the emergency entrance on the north end: a drive in off the north road, a canopy, the red sign */
+ strip(14,28,z0-8.5,z0,.012,asph,8);strip(12.5,29.5,z0-.1,z0+.05,.013,conc,2);
+ const cy=4.2;box(13,.35,6,wht,21,cy,z0-3,bg);for(const x of [15.2,26.8])cyl(.18,.18,cy,steel,x,cy/2,z0-5.6,bg,10);for(const x of [15.2,26.8])addCol(x-.2,x+.2,z0-5.8,z0-5.4,cy);
+ {const t=signTex('EMERGENCY','#c0201e','#ffffff',1024,170,'900 120px Arial');const m=mesh(new THREE.PlaneGeometry(6,1),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.6}),21,cy+.75,z0-6.02,bg,false);m.rotation.y=Math.PI;
+  box(6.1,1.05,.1,red,21,cy+.75,z0-5.95,bg);}
+ box(2.4,2.6,.1,M(0x2a3a44,{roughness:.2,metalness:.3}),21,1.3,z0-.06,bg,false);
+ /* the blue H by the street, a bench, a flagpole */
+ {const g=new THREE.Group();g.position.set(33.8,0,z0+3);bg.add(g);cyl(.06,.06,3,steel,0,1.5,0,g,8);const t=signTex('H','#1f5aa8','#ffffff',256,256,'900 200px Arial');for(const r of [Math.PI/2,-Math.PI/2]){const m=mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshStandardMaterial({map:t}),0,3.2,0,g,false);m.rotation.y=r;m.position.x=r>0?.03:-.03;}}
+ bench(29.2,-74,-Math.PI/2);
+ /* the car park, out back where the mini golf was: two rows of stalls off one aisle, in off the north road */
+ const [lx0,lx1,lz0,lz1]=HOSP.lot;strip(lx0,lx1,lz0,lz1,.012,asph,8);const lm=M(0xe8e8e0,{roughness:.8});
+ for(let z=lz0+6;z<=lz1-2;z+=2.7){box(5.2,.02,.12,lm,lx0+2.7,.03,z,bg,false);box(5.2,.02,.12,lm,lx1-2.7,.03,z,bg,false);}
+ for(let z=lz0+7;z<lz1-2;z+=6){box(.18,.12,1.6,M(0x9a958a),lx0+.4,.06,z+1.35,bg,false);box(.18,.12,1.6,M(0x9a958a),lx1-.4,.06,z+1.35,bg,false);}
+ strip(lx1,x0,-89,-85,.014,conc,2);/* staff walk from the car park to the back door */box(1.4,2.3,.1,M(0x5a6a74),x0-.06,1.15,-87,bg).rotation.y=Math.PI/2;
+ {const t=signTex('PATIENT & VISITOR PARKING · PUTT-PUTT THIS WAY →','#1f5aa8','#ffffff',1024,120,'900 52px Arial');const g=new THREE.Group();g.position.set(lx0+.6,0,lz0+4);bg.add(g);for(const sx of [-1.1,1.1])cyl(.05,.05,2,steel,0,1,sx,g,6);const m=mesh(new THREE.PlaneGeometry(2.6,.3),new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide}),0,1.85,0,g,false);m.rotation.y=Math.PI/2;}
+ /* a walk west from the car park to Putt-Putt Paradise (it moved into the middle of the block) */
+ strip(-39,lx0,-77,-75,.014,conc,2);
+ PLX.push([lx0-.5,lx1+.5,lz0,lz1+.5],[x0,x1,z0-9,z0],[-39,lx0,-77.5,-74.5]);occupy(lx0-1,x1+1,lz0,lz1+1);occupy(x0-1,x1+4,z0-9,z1+1);occupy(-40,lx0,-78,-74);
+ mergeStatic(bg);}
+// ---- Lakeview Drive (12-11): a loop north of the north road, where the lake came down to before it moved north ----
+{const bg=dist2('lakeview');let i=0;const xs=[-129,-113,-97,-81,-65,-49,-33];
+ for(const x of xs){house(x,-136,-1,...HC2[(i++*3)%7],bg);house(x,-164,1,...HC2[(i++*3+1)%7],bg);}
+ const sg=new THREE.Group();sg.position.set(-139.2,0,-145.6);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);
+ const t=signTex('LAKEVIEW DR','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2,.33),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=r;m.position.z=r?-.03:.03;}
+ const t2=signTex('THE LAKE IS THAT WAY NOW','#f2c230','#1d1f22',1024,170,'900 80px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.7,.28),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;
+ mergeStatic(bg);}
 // ---- farm (SW) ----
 const COWS=[];
-{const bg=dist2('farm');house(-80,39.5,-1,0xf3efe4,0x5a3a2a,0x8a2a22,bg);house(-136,39.5,-1,0xe9dcc6,0x4a4f56,0x2f4a6a,bg);
- bldg(bg,-122,-100,50,66,7,0xa3322a,{map:TX.siding,shop:false,sign:'MILLER FARM',signBg:'#f4f1ea',signFg:'#a3322a',front:'n',signY:5.85,signMax:10,label:'FARM'});gable(bg,-122,-100,50,66,7.5,4.5,0x5a4038);
- /* the barn faces the z26 road (its doors used to open onto the neighbours' back gardens): a pair of white-braced doors
-    and a gravel drive out to the street */
- {const wh=M(0xf4f1ea),rd=M(0x8a2620,{roughness:.9});for(const s of [-1,1]){const x=-111+s*1.8;box(3.5,4.6,.12,rd,x,2.3,49.9,bg);box(3.5,.18,.16,wh,x,4.5,49.86,bg);box(3.5,.18,.16,wh,x,.15,49.86,bg);for(const a of [-1,1])box(.18,4.6,.16,wh,x+a*1.66,2.3,49.86,bg);const d=box(.16,5.2,.1,wh,x,2.3,49.84,bg);d.rotation.z=s*.64;}
-  box(7.6,.3,.2,wh,-111,4.8,49.86,bg);
-  strip(-113.2,-108.8,31.5,49.8,.015,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(0xa8987c)}),3);occupy(-114,-108,31.5,50);PLX.push([-114,-108,31,50]);}
- const sil=cyl(3,3,15,M(0xb8bcc0,{metalness:.5,roughness:.4}),-94,7.5,54,bg,18);const dome=mesh(new THREE.SphereGeometry(3,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),-94,15,54,bg);addCol(-97,-91,51,57,15.6).noStand=false;occupy(-98,-90,50,58);
+{const bg=dist2('farm');/* (12-11) Miller Farm is gone: the barn and the silo came down and the lots were sold. Five houses on the z26 road now.
+   Farmer Joe kept the house at -108 and his chickens: a coop and a wire run out back (his quests still happen there) */
+ const fh=[[0xf3efe4,0x5a3a2a,0x8a2a22],[0xd9e2e8,0x3c434d,0x2d5d3c],[0xf1e6d2,0x5a4a3c,0x2f4a6a],[0xe8dcc8,0x463d36,0x7b3d2b],[0xe9dcc6,0x4a4f56,0x2f4a6a]];
+ [-80,-94,-108,-122,-136].forEach((x,i)=>house(x,39.5,-1,...fh[i],bg));
+ {const wood=M(0x8a5a3a,{roughness:.9}),red=M(0xa3322a,{roughness:.85}),wire=new THREE.MeshStandardMaterial({color:col(0xb8bec4),transparent:true,opacity:.3,side:THREE.DoubleSide,metalness:.5}),postM=M(0x6a4a2e,{roughness:.9});
+  const X0=-128,X1=-104,Z0=50,Z1=62;
+  for(const [ax,az,bx,bz] of [[X0,Z0,X1,Z0],[X1,Z0,X1,Z1],[X1,Z1,X0,Z1],[X0,Z1,X0,Z0]]){const L=Math.hypot(bx-ax,bz-az);for(let t=0;t<=L+.01;t+=2.4)cyl(.05,.05,1.5,postM,ax+(bx-ax)*t/L,.75,az+(bz-az)*t/L,bg,5);
+   const w=mesh(new THREE.PlaneGeometry(L,1.4),wire,(ax+bx)/2,.7,(az+bz)/2,bg,false);w.rotation.y=Math.atan2(-(bz-az),bx-ax);addCol(Math.min(ax,bx)-.06,Math.max(ax,bx)+.06,Math.min(az,bz)-.06,Math.max(az,bz)+.06,1.5).noStand=true;}
+  box(4,2.2,3,red,-112,1.35,56,bg);const rf=box(4.6,.12,3.6,M(0x4a3a32),-112,2.6,56,bg);rf.rotation.x=.18;for(const sx of [-1.6,1.6])box(.12,.25,.12,wood,-112+sx,.12,56-1.3,bg);addCol(-114,-110,54.5,57.5,2.4);
+  box(.8,.7,.06,M(0x2a1a12),-112,.75,54.46,bg);const rp=box(.7,.04,1.4,wood,-112,.3,53.7,bg);rp.rotation.x=-.4;
+  const t=signTex('MILLER FARM (WHAT’S LEFT OF IT)','#f4f1ea','#a3322a',1024,150,'900 70px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(2.8,.41),new THREE.MeshStandardMaterial({map:t,roughness:.7}),-116,1.3,49.9,bg,false);sm.rotation.y=Math.PI;
+  occupy(X0,X1,Z0,Z1);PLX.push([X0,X1,Z0,Z1]);}
  /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
  {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
   const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
@@ -268,13 +305,18 @@ const COWS=[];
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
   scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
-const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
+const ACHQ={x:-46,z:103};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 {const bg=dist2('south');
- bldg(bg,-46,-18,88,104,6,0xe6e6e0,{map:TX.concrete,sign:'COUNTY ANIMAL CONTROL',signBg:'#f4f4f4',signFg:'#1a1a1a',front:'s',label:'ANIMAL CONTROL',fac:{st:'brutal',disp:'animal',win:'plate',door:'steel',sign:'letters',fg:'#1a1a1a',stroke:'#ffffff',lh:1.4,lw:10,neon:[['ADOPT ME','#ffcc33'],['GEESE WELCOME','#ff3355']]}});
- strip(-52,-10,104,118,.013,asph,8);
+ /* (12-11) the block is quartered: Animal Control keeps the south-west corner and a yard for its trucks; a pet shop, a tax office and a thrift
+    store have the rest. Each faces its own street. */
+ bldg(bg,-54,-38,98,110,5,0xe6e6e0,{map:TX.concrete,sign:'COUNTY ANIMAL CONTROL',signBg:'#f4f4f4',signFg:'#1a1a1a',front:'s',label:'ANIMAL CONTROL',fac:{st:'brutal',disp:'animal',win:'plate',door:'steel',sign:'letters',fg:'#1a1a1a',stroke:'#ffffff',lh:1.2,lw:8,neon:[['ADOPT ME','#ffcc33'],['GEESE WELCOME','#ff3355']]}});
+ strip(-37,-30.5,97,114.5,.013,asph,8);
  const fm=M(0x9aa0a6,{metalness:.6,roughness:.4});const fenceRun=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0);for(let t=0;t<=L;t+=3){const x=x0+(x1-x0)*t/L,z=z0+(z1-z0)*t/L;cyl(.05,.05,2.4,fm,x,1.2,z,bg,6);}const p=mesh(new THREE.PlaneGeometry(L,2.2),new THREE.MeshStandardMaterial({color:col(0xb8bec4),transparent:true,opacity:.35,side:THREE.DoubleSide,metalness:.5}),(x0+x1)/2,1.2,(z0+z1)/2,bg,false);p.rotation.y=Math.atan2(-(z1-z0),x1-x0);
   addCol(Math.min(x0,x1)-.08,Math.max(x0,x1)+.08,Math.min(z0,z1)-.08,Math.max(z0,z1)+.08,2.4).noStand=true;};
- fenceRun(-54,84,-54,116);fenceRun(-54,84,-8,84);fenceRun(-8,84,-8,116);fenceRun(-54,116,-38,116);fenceRun(-24,116,-8,116);
+ fenceRun(-37.6,97,-30.2,97);fenceRun(-30.2,97,-30.2,113.6);
+ bldg(bg,-28,-6,98,110,5,0x2a8a7a,{map:TX.siding,sign:'PAWSITIVE PET SUPPLY',signBg:'#2a8a7a',signFg:'#ffffff',front:'s',label:'PET SUPPLY',fac:{st:'shopfront',disp:'animal',win:'plate',door:'glass',sign:'board',neon:[['BIRDSEED','#ffcc33'],['OPEN','#ff3355']]}});
+ bldg(bg,-54,-32,83,95,6,0xd8cbb4,{map:TX.brick,sign:'WESTHAVEN TAX & NOTARY',signBg:'#f4f1ea',signFg:'#1f3a2a',front:'n',label:'TAX & NOTARY',fac:{st:'colonial',disp:'office',win:'plate',door:'glass',sign:'board',neon:[['WALK-INS','#6fd3ff']]}});
+ bldg(bg,-28,-6,83,95,5,0x7a3a6a,{map:TX.siding,sign:'TWICE OWNED THRIFT',signBg:'#7a3a6a',signFg:'#ffe9c8',front:'n',label:'THRIFT',fac:{st:'shopfront',disp:'clothes',win:'plate',door:'glass',sign:'board',neon:[['ALL SALES FINAL','#ff9a3a'],['OPEN','#6fff8a']]}});
  // trailer park: Willow Bend. Single-wides on gravel lots off one gravel lane, hitch ends to the lane, porches and carports on the side
  {const gravel=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(0xb9ad94)});strip(3.5,84,99.4,102.6,.012,gravel,3);
   const tc=[0xf2efe6,0xd9e6ee,0xe8dcc8,0xc9d8cf,0xf3e0c4,0xe4e4e0,0xcfdcc4,0xf0e8d8],st=[0x8a3a2a,0x2f5a7a,0x6a7a3a,0x7a5a2a,0x3a3a3a,0x9a6a2a];
@@ -379,16 +421,19 @@ const ACHQ={x:-32,z:97};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
  for(let i=0;i<10;i++){const s=1-i/12;box(.12,3,.12,M(0xc0201e),118+(-1.2*s),1.5+i*3,100+(-1.2*s),bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100-1.2*s,bg);box(.12,3,.12,M(0xc0201e),118-1.2*s,1.5+i*3,100+1.2*s,bg);box(.12,3,.12,M(0xf4f4f4),118+1.2*s,1.5+i*3,100+1.2*s,bg);}
  addCol(116.6,119.4,98.6,101.4,30).noStand=true;occupy(115,121,97,103);
  mergeStatic(bg);}
-occupy(-174,-152,35,48);occupy(-46,-14,-113,-87);// pickleball court and mini golf (built later)
+occupy(-174,-152,35,48);occupy(-68,-36,-89,-63);// pickleball court and mini golf (built later; the golf moved to the middle of the north-west block 12-11)
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
+/* which houses have a pool (12-11: not every one of them). Their back yards are kept clear of trees here; 03 builds the pools */
+const POOLAT=[[-62,-39.5],[-24,-41.5],[24,-41.5],[-40,41.5],[-96,-106.5],[-81,-164],[-94,39.5]];
+for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 for(const r of PLX)occupy(...r);
-{let n=0;for(let i=0;i<3200&&n<420;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(-EDGE_N,EDGE_Z);if(onNewRoad(x,z,4)||occupied(x,z,3)||inPond(x,z,1.5)||onTrail(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
- for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-EDGE_N-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(-EDGE_N,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;if(z>ANX.z0-4)continue;}tree(x,z,rand(1.3,2.2),false);}
+{let n=0;for(let i=0;i<3200&&n<420;i++){const x=rand(-EDGE_X,EDGE_X),z=rand(NWX.z0,EDGE_Z);if(z<-edgeN(x)+1)continue;if(onNewRoad(x,z,4)||occupied(x,z,3)||inPond(x,z,1.5)||onTrail(x,z,3))continue;if(Math.abs(x)<RX+30&&Math.abs(z)<RZ+30)continue;tree(x,z,rand(.9,1.6),false);n++;}
+ for(let i=0;i<420;i++){const side=i%4;let x,z;const d=rand(2,26);if(side===0){x=rand(-EDGE_X-26,EDGE_X+26);z=-edgeN(x)-d;}else if(side===1){x=rand(-EDGE_X-26,EDGE_X+26);z=EDGE_Z+d;}else if(side===2){z=rand(NWX.z0,EDGE_Z);x=-EDGE_X-d;}else{z=rand(-EDGE_N,EDGE_Z);x=EDGE_X+d;if(z>ANX.z0-4)continue;}tree(x,z,rand(1.3,2.2),false);}
  /* the annex's own tree band: east of it and along its north side; the south band carries on from town */
  for(let i=0;i<200;i++){const side=i%3,d=rand(2,26);let x,z;if(side===0){z=rand(ANX.z0-26,ANX.z1+26);x=ANX.x1+d;}else if(side===1){x=rand(ANX.x0,ANX.x1);z=ANX.z0-d;}else{x=rand(EDGE_X+26,ANX.x1+26);z=ANX.z1+d;}tree(x,z,rand(1.3,2.2),false);}
- for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,-EDGE_N-6,EDGE_Z+6],[EDGE_X,EDGE_X+6,-EDGE_N-6,ANX.z0],[ANX.x0,ANX.x1+6,ANX.z0-6,ANX.z0],[ANX.x1,ANX.x1+6,ANX.z0-6,ANX.z1+6],[EDGE_X,ANX.x1+6,EDGE_Z,EDGE_Z+6],[-EDGE_X-6,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
+ for(const [x0,x1,z0,z1] of [[-EDGE_X-6,-EDGE_X,NWX.z0-6,EDGE_Z+6],[-EDGE_X-6,NWX.x1,NWX.z0-6,NWX.z0],[NWX.x1,NWX.x1+6,NWX.z0-6,-EDGE_N],[EDGE_X,EDGE_X+6,-EDGE_N-6,ANX.z0],[ANX.x0,ANX.x1+6,ANX.z0-6,ANX.z0],[ANX.x1,ANX.x1+6,ANX.z0-6,ANX.z1+6],[EDGE_X,ANX.x1+6,EDGE_Z,EDGE_Z+6],[NWX.x1,EDGE_X+6,-EDGE_N-6,-EDGE_N],[-EDGE_X-6,EDGE_X+6,EDGE_Z,EDGE_Z+6]]){const c=addCol(x0,x1,z0,z1,80);c.noStand=true;}}
 
 
 /* Westhaven Elementary's playground: rubber surfacing, a fence, swings, a slide tower with a tube, monkey bars, a seesaw,

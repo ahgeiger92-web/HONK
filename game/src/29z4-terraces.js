@@ -38,7 +38,7 @@ const terrHouseAt=(x,z)=>TERR.rows.some(([zf])=>x>TERR.hx-6&&x<TERR.hx+6&&z<zf-2
   if(straddle){o.visible=false;gone.push(bb.clone());continue;}const h=terrY(cx,cz);if(h)o.position.y+=h;}
  for(let i=CL.length-1;i>=0;i--){const c=CL[i];if(gone.some(b=>c.x0>=b.min.x-.2&&c.x1<=b.max.x+.2&&c.z0>=b.min.z-.2&&c.z1<=b.max.z+.2))CL.splice(i,1);}}
 /* open the north edge barrier across the terraces' width, and fence the cut's sides and back instead */
-{const i=CL.findIndex(c=>c.x0===-EDGE_X-6&&c.z1===-EDGE_N&&c.h===80);if(i>=0){const c=CL[i];CL.splice(i,1);for(const [a,b] of [[c.x0,TERR.x0],[TERR.x1,c.x1]]){const k=addCol(a,b,c.z0,c.z1,80);k.noStand=true;}}
+{const i=CL.findIndex(c=>c.x0===NWX.x1&&c.z1===-EDGE_N&&c.h===80);if(i>=0){const c=CL[i];CL.splice(i,1);for(const [a,b] of [[c.x0,TERR.x0],[TERR.x1,c.x1]]){const k=addCol(a,b,c.z0,c.z1,80);k.noStand=true;}}
  for(const [x0,x1,z0,z1] of [[TERR.x0-1,TERR.x0,TERR.back-1,-EDGE_N],[TERR.x1,TERR.x1+1,TERR.back-1,-EDGE_N],[TERR.x0-1,TERR.x1+1,TERR.back-1,TERR.back]]){const k=addCol(x0,x1,z0,z1,80);k.noStand=true;}}
 {const g=new THREE.Group();scene.add(g);
  const stoneTex=ctex(128,128,(c,w,h)=>{c.fillStyle='#8d8578';c.fillRect(0,0,w,h);let y=0;while(y<h){const rh=14+Math.random()*12;let x=-Math.random()*20;while(x<w){const rw=18+Math.random()*26,v=120+Math.random()*60|0;

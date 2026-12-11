@@ -701,3 +701,12 @@ In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `gam
   - Outside the town and annex is dimmed.
   - BIG names are fitted to their building's width. Enterable buildings get no BIG name: they are painted orange by `mapMarkInteriors` and named by the big map's places layer.
 - The hand-drawn base in 14-camera-hud-map.js still runs at load, but the photo replaces it. Nothing needs updating when the town changes.
+
+## North-west rework (12-11, from the user's annotated map)
+- **Lake Westhaven, the trail and Sunfield Commune moved 40 m north** (LAKE z −206, TRAIL rebuilt in 01, commune z literals in 29zc). The town edge now reaches further north only on the west half: `NWX={x0:-EDGE_X,x1:0,z0:-240,z1:-EDGE_N}` and `edgeN(x)` (01). `anxOut`, the edge colliders, tree/ground-cover scatter, the goose clamp, the terraces' barrier split (29z4) and the map dimming all use it. The east half's edge (EDGE_N 196, Terrace Row) is unchanged.
+- **Lakeview Drive**: RSEG `['h',-150,-145,-14]` plus connectors `['v',-145,-150,-OZ]`, `['v',-14,-150,-OZ]` (v segments go low→high z, or RRECT inverts). 14 houses (02, dist2 'lakeview'). The knoll that sat on the new street moved to (−30,−197). Trailhead is now at x −4.
+- **Mini golf** moved into the middle of the north-west block (shift dx 25, dz 6 in 22 → x −65…−39, z −86…−66), reached by a walk from the hospital car park. Two houses (x −47, −31, z −106.5) took its old spot.
+- **Westhaven General** (`HOSP` in 02, interior/owner in new `29zo-hospital-block.js`): faces the x36 street, ER canopy + ambulance on the north end, car park out back (HOSP.lot). Nurse Ines: $30 heal to full + rested.
+- **Pools**: only houses in `POOLAT` (02) get one, 1.6 m behind the back wall, inside a free-standing barrier (1.3 m, pickets 9.5 cm apart, rails on the pool side, self-closing gate that swings out; POOLGATES animated in 29zo). Back yards in POOLAT are kept clear of trees before the scenery pass.
+- **Miller Farm removed**: five houses on the z26 road; Farmer Joe keeps a coop and wire run out back (−128…−104, 50…62), so his and Henrietta's quests still point at real things.
+- **Animal Control block quartered**: AC (−54…−38, 98…110) + truck yard; Pawsitive Pet Supply (Gloria), Westhaven Tax & Notary (Marge, refund once a day), Twice Owned Thrift (Barb, mystery bag). ACHQ is now (−46,103); Chad idles on the z120 sidewalk.

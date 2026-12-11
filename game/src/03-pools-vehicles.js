@@ -1,16 +1,37 @@
 /* ---------- backyard pools and garages ----------
    Some houses get a pool out back (swim in it: it counts as water, cools menace, cleans you) and some get a garage
    beside them (walk or drive in to hide; police lose you faster). Spots are picked where there's room. */
-const POOLS=[],GARAGES=[];
-{const free=(x0,x1,z0,z1,self)=>!CL.some(c=>c.h>0&&c.x1>x0-.4&&c.x0<x1+.4&&c.z1>z0-.4&&c.z0<z1+.4)&&!HOUSES.some(h=>h!==self&&Math.abs(h.x-(x0+x1)/2)<9&&Math.abs(h.z-(z0+z1)/2)<8)&&![[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]].some(([x,z])=>onRoad(x,z)||onNewRoad(x,z,1.5)||inPond(x,z,1.3))&&Math.abs(x0)<EDGE_X&&Math.abs(z0)<EDGE_Z;
+const POOLS=[],GARAGES=[],POOLGATES=[];
+{const free=(x0,x1,z0,z1,self)=>!CL.some(c=>c.h>0&&c.x1>x0-.4&&c.x0<x1+.4&&c.z1>z0-.4&&c.z0<z1+.4)&&!HOUSES.some(h=>h!==self&&Math.abs(h.x-(x0+x1)/2)<9&&Math.abs(h.z-(z0+z1)/2)<8)&&![[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]].some(([x,z])=>onRoad(x,z)||onNewRoad(x,z,1.5)||inPond(x,z,1.3))&&Math.abs(x0)<EDGE_X&&z0>-edgeN(x0)&&z1<EDGE_Z;
  const tileT=ctex(128,128,(g,w,h)=>{g.fillStyle='#3fb6d8';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(let i=0;i<=w;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}g.strokeStyle='rgba(255,255,255,.25)';for(let i=0;i<6;i++){g.beginPath();g.moveTo(Math.random()*w,Math.random()*h);g.bezierCurveTo(Math.random()*w,Math.random()*h,Math.random()*w,Math.random()*h,Math.random()*w,Math.random()*h);g.stroke();}},true);
- tileT.repeat.set(2,1);const poolM=new THREE.MeshStandardMaterial({map:tileT,roughness:.08,metalness:.1,transparent:true,opacity:.92,emissive:col(0x0a3a4a),emissiveIntensity:.4});const rimM=M(0xe8e3d8,{roughness:.8}),garM=M(0xd8d2c6,{roughness:.9}),doorM=M(0x5a5f66,{metalness:.3,roughness:.6});
+ tileT.repeat.set(2,1);const poolM=new THREE.MeshStandardMaterial({map:tileT,roughness:.08,metalness:.1,transparent:true,opacity:.92,emissive:col(0x0a3a4a),emissiveIntensity:.4});const fenceM=M(0x1d1f22,{metalness:.5,roughness:.5}),rimM=M(0xe8e3d8,{roughness:.8}),garM=M(0xd8d2c6,{roughness:.9}),doorM=M(0x5a5f66,{metalness:.3,roughness:.6});
  let np=0,ng=0;HOUSES.forEach((h,i)=>{const fz=h.face||1;
-  // pool behind the house
-  if(np<8&&i%3!==2){const cx=h.x+(i%2?1.5:-1.5),cz=h.z-fz*10.5,w=6.4,d=3.6;if(free(cx-w/2-.6,cx+w/2+.6,cz-d/2-.6,cz+d/2+.6,h)){np++;const g=new THREE.Group();scene.add(g);
-    const wt=mesh(new THREE.PlaneGeometry(w,d),poolM,cx,.05,cz,g,false);wt.rotation.x=-Math.PI/2;for(const [bw,bd,bx,bz] of [[w+1.2,.6,0,d/2+.3],[w+1.2,.6,0,-d/2-.3],[.6,d,w/2+.3,0],[.6,d,-w/2-.3,0]])box(bw,.14,bd,rimM,cx+bx,.07,cz+bz,g);
-    for(const sx of [-.25,.25]){const r=cyl(.025,.025,1,M(0xc0c4c8,{metalness:.8}),cx+w/2-.6+sx,.5,cz+d/2+.15,g,6);}const fl=mesh(new THREE.TorusGeometry(.42,.13,8,18),M(pick([0xff6f91,0xffd23f,0x6fd3ff])),cx-1.4,.12,cz+.3,g,false);fl.rotation.x=-Math.PI/2;
-    POOLS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,cx,cz});occupy(cx-w/2-1,cx+w/2+1,cz-d/2-1,cz+d/2+1);}}
+  /* pool behind the house (12-11): only some houses (POOLAT), close to the back wall, inside a barrier built the way pool codes ask
+     (IRC Appendix G / ISPSC 305 style): a free-standing fence all the way round, 1.3 m tall (code: 1.22 m minimum), vertical
+     pickets 9.5 cm apart (a 10 cm ball can't pass), under 5 cm off the deck, rails only on the pool side so it can't be climbed, and a self-closing,
+     self-latching gate that swings out, away from the water, with the latch up high. A concrete deck round the water. */
+  if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const w=7,d=3.6,dk=1.5,b0=4.6,cx=h.x+(i%2?1:-1),bz=b0+dk+d/2,cz=h.z-fz*bz,fw=w/2+dk,fd=d/2+dk;
+   if(free(cx-fw,cx+fw,cz-fd,cz+fd,h)){np++;const g=new THREE.Group();scene.add(g);
+    const deck=mesh(new THREE.PlaneGeometry(fw*2,fd*2),new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xe4dfd2)}),cx,.03,cz,g,false);deck.rotation.x=-Math.PI/2;deck.receiveShadow=true;
+    const wt=mesh(new THREE.PlaneGeometry(w,d),poolM,cx,.05,cz,g,false);wt.rotation.x=-Math.PI/2;for(const [bw,bd,bx,bz2] of [[w+.8,.4,0,d/2+.2],[w+.8,.4,0,-d/2-.2],[.4,d,w/2+.2,0],[.4,d,-w/2-.2,0]])box(bw,.1,bd,rimM,cx+bx,.08,cz+bz2,g);
+    for(const sx of [-.25,.25])cyl(.025,.025,1,M(0xc0c4c8,{metalness:.8}),cx+w/2-.6+sx,.5,cz+fz*(d/2+.15),g,6);
+    const fl=mesh(new THREE.TorusGeometry(.42,.13,8,18),M(pick([0xff6f91,0xffd23f,0x6fd3ff])),cx-1.4,.12,cz+.3,g,false);fl.rotation.x=-Math.PI/2;
+    /* the barrier: four runs of pickets; the gate is in the run nearest the house, toward the back door */
+    const H=1.3,fx0=cx-fw,fx1=cx+fw,zn=cz+fz*fd,zf=cz-fz*fd,gx=cx+fw-1.6,gw=1.05;const runs=[[fx0,zf,fx1,zf],[fx0,zf,fx0,zn],[fx1,zf,fx1,zn],[fx0,zn,gx-gw/2,zn],[gx+gw/2,zn,fx1,zn]];
+    let n=0;for(const [ax,az,bx2,bz2] of runs)n+=Math.ceil(Math.hypot(bx2-ax,bz2-az)/.115)+1;const pk=new THREE.InstancedMesh(new THREE.BoxGeometry(.02,H-.04,.02),fenceM,n),o=new THREE.Object3D();let k=0;
+    for(const [ax,az,bx2,bz2] of runs){const L=Math.hypot(bx2-ax,bz2-az),m=Math.ceil(L/.115);for(let q=0;q<=m;q++){o.position.set(ax+(bx2-ax)*q/m,.04+(H-.04)/2,az+(bz2-az)*q/m);o.updateMatrix();pk.setMatrixAt(k++,o.matrix);}
+     const mx=(ax+bx2)/2,mz=(az+bz2)/2,ins=Math.abs(az-bz2)<.01?(az===zn?-fz:fz)*.04:0,insx=Math.abs(ax-bx2)<.01?(ax<cx?.04:-.04):0;/* rails on the pool side */
+     for(const y of [.1,H-.06]){const r=box(Math.abs(bx2-ax)+.03||.03,.04,Math.abs(bz2-az)+.03||.03,fenceM,mx+insx,y,mz+ins,g);}
+     addCol(Math.min(ax,bx2)-.05,Math.max(ax,bx2)+.05,Math.min(az,bz2)-.05,Math.max(az,bz2)+.05,H).noStand=true;}
+    pk.count=k;pk.castShadow=true;g.add(pk);
+    for(const [x,z] of [[fx0,zf],[fx1,zf],[fx0,zn],[fx1,zn],[gx-gw/2,zn],[gx+gw/2,zn]])box(.06,H+.06,.06,fenceM,x,(H+.06)/2,z,g);
+    /* the gate: hinged on the west post, swings out toward the house; a spring hinge and a magnetic latch on a post 1.45 m up */
+    const gp=new THREE.Group();gp.position.set(gx-gw/2,0,zn);g.add(gp);const gate=new THREE.Group();gp.add(gate);
+    for(let q=1;q<10;q++)box(.022,H-.1,.022,fenceM,q*gw/10,.06+(H-.1)/2,0,gate);for(const y of [.1,H-.06])box(gw,.04,.03,fenceM,gw/2,y,-fz*.03,gate);box(.04,.08,.06,M(0x8a8f96,{metalness:.7}),.02,.6,0,gate);
+    box(.05,.3,.05,fenceM,gx+gw/2,H+.15,zn,g);box(.08,.08,.08,M(0x111111),gx+gw/2-.05,H+.22,zn-fz*.05,g);
+    {const t=signTex('POOL · KEEP GATE CLOSED','#ffffff','#1d3a6a',1024,170,'900 82px Arial');const sg=mesh(new THREE.PlaneGeometry(.9,.15),new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide}),cx-1.5,H*.7,zn+fz*.03,g,false);}
+    POOLGATES.push({g:gate,x:gx,z:zn,a:0,fz});
+    POOLS.push({x0:cx-w/2,x1:cx+w/2,z0:cz-d/2,z1:cz+d/2,cx,cz,fx0,fx1,fz0:Math.min(zn,zf),fz1:Math.max(zn,zf)});occupy(fx0-1,fx1+1,cz-fd-1,cz+fd+1);}}
   // garage beside the house, door facing the street
   if(ng<10){for(const side of [1,-1]){const cx=h.x+side*8.2,cz=h.z+fz*.5,w=4.2,d=6.6;if(!free(cx-w/2,cx+w/2,cz-d/2,cz+d/2,h))continue;ng++;const g=new THREE.Group();scene.add(g);const H=2.9;
     // walls: back and sides; the street side is a roll-up door that's open
@@ -22,14 +43,14 @@ function inPool(x,z){for(const p of POOLS)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)retu
 function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)return g;return null;}
 // ground cover: tall grass, wildflower patches, loose bushes, dirt patches; hill forests. All instanced.
 {const inCL=(x,z,m)=>CL.some(c=>c.h>0&&x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);const nearHouse=(x,z)=>HOUSES.some(h=>Math.abs(h.x-x)<7.5&&Math.abs(h.z-z)<12);
- const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&!(x>93&&x<149&&z>77&&z<119)&&!(x>-64&&x<-42&&z>-24&&z<-10)&&!(x>-93&&x<-61&&z>-95&&z<-69)&&!(x>63&&x<85&&z>62&&z<71.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2)&&!PLX.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])&&!onTrail(x,z,1.4);
+ const ok=(x,z)=>!onNewRoad(x,z,1.5)&&!onRoad(x,z)&&!onWalk(x,z)&&!inPond(x,z,1.25)&&!inCL(x,z,.6)&&!nearHouse(x,z)&&!(x>STORE.x0-1.5&&x<STORE.x1+1.5&&z>STORE.z0-1.5&&z<STORE.z1+1.5)&&!(x>93&&x<149&&z>77&&z<119)&&!(x>-64&&x<-42&&z>-24&&z<-10)&&!(x>-68&&x<-36&&z>-89&&z<-63)&&!(x>63&&x<85&&z>62&&z<71.5)&&![...POOLS,...GARAGES].some(q=>x>q.x0-1.2&&x<q.x1+1.2&&z>q.z0-1.2&&z<q.z1+1.2)&&!PLX.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])&&!onTrail(x,z,1.4);
  const tg=[0x6f9e45,0x7fae4e,0x5d8a3a,0x8fb85a,0x77a24a];let n=0;
- for(let i=0;i<14000&&n<3500;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(-EDGE_N+2,EDGE_Z-2);if(!ok(x,z))continue;n++;const c=tg[n%tg.length];
+ for(let i=0;i<14000&&n<3500;i++){const x=rand(-EDGE_X+2,EDGE_X-2),z=rand(NWX.z0+2,EDGE_Z-2);if(z<-edgeN(x)+2||!ok(x,z))continue;n++;const c=tg[n%tg.length];
   for(let k=0;k<5;k++){const s=rand(.018,.032),h=rand(.28,.6),lx=rand(-.5,.5),lz=rand(-.5,.5);inst('tuft',GEO.tuft,tuftM,x+rand(-.12,.12),h/2,z+rand(-.12,.12),lx*.5,rand(0,3),lz*.5,s,h,s,c);}}
- let p=0;for(let i=0;i<900&&p<70;i++){const x=rand(-EDGE_X+4,EDGE_X-4),z=rand(-EDGE_N+4,EDGE_Z-4);if(!ok(x,z)||!ok(x+1.5,z)||!ok(x-1.5,z))continue;p++;flowerAt(x,z,14+Math.floor(rand(0,14)),rand(2,3.5),p*7);}
- let b=0;for(let i=0;i<1500&&b<140;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_N+3,EDGE_Z-3);if(!ok(x,z))continue;b++;bushAt(x,z,rand(.8,1.4),b);}
+ let p=0;for(let i=0;i<900&&p<70;i++){const x=rand(-EDGE_X+4,EDGE_X-4),z=rand(NWX.z0+4,EDGE_Z-4);if(z<-edgeN(x)+4||!ok(x,z)||!ok(x+1.5,z)||!ok(x-1.5,z))continue;p++;flowerAt(x,z,14+Math.floor(rand(0,14)),rand(2,3.5),p*7);}
+ let b=0;for(let i=0;i<1500&&b<140;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(NWX.z0+3,EDGE_Z-3);if(z<-edgeN(x)+3||!ok(x,z))continue;b++;bushAt(x,z,rand(.8,1.4),b);}
  const dirtG=new THREE.CircleGeometry(1,10);dirtG.rotateX(-Math.PI/2);const dirtM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,map:TX.concrete});let d=0;
- for(let i=0;i<800&&d<60;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(-EDGE_N+3,EDGE_Z-3);if(!ok(x,z))continue;d++;const r=rand(.8,2.2);inst('dirt',dirtG,dirtM,x,.008+d*.0001,z,0,rand(0,6),0,r,1,r*rand(.6,1),[0x8a7a5a,0x7a6a4a,0x9a8a68][d%3]);}
+ for(let i=0;i<800&&d<60;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(NWX.z0+3,EDGE_Z-3);if(z<-edgeN(x)+3||!ok(x,z))continue;d++;const r=rand(.8,2.2);inst('dirt',dirtG,dirtM,x,.008+d*.0001,z,0,rand(0,6),0,r,1,r*rand(.6,1),[0x8a7a5a,0x7a6a4a,0x9a8a68][d%3]);}
  // forests on the hills
  let t=0;for(let i=0;i<4000&&t<900;i++){const x=rand(-390,390),z=rand(-390,390),h=hillH(x,z);if(h<1.2||Math.hypot(x,z)>395)continue;t++;tree(x,z,rand(1.2,2.3),false,h-.2);}}
 buildInst();for(const k in INST)delete INST[k];
@@ -115,9 +136,9 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  for(let i=0;i<4;i++)addParked(-120+i*1.4,-63.5,0,'bike',[0xc0392b,0x27ae60,0x2c5fa8,0xf1c40f][i],{label:'a bicycle'});
  // trailer park, animal control, warehouse
  {const P=TPARK;addParked(P[0].cx,P[0].cz,P[0].hd,'pickup',0x6b4a2b);addParked(P[3].cx,P[3].cz,P[3].hd,'sedan',0x8a8f7a);addParked(P[6].cx,P[6].cz,P[6].hd,'suv',0x5a2a2a);addParked(P[9].cx,P[9].cz,P[9].hd,'pickup',0xb8b0a0);}addParked(40,100.5,Math.PI/2,'moped',0x9b59b6,{label:'a moped'});addParked(60,100.5,-Math.PI/2,'bike',0x16a085,{label:'a bicycle'});
- for(const x of [-46,-38]){const c=addParked(x,110,0,'pickup',0xf4f4f4,{label:'an Animal Control truck'});const t=signTex('ANIMAL CONTROL','#f4f4f4','#1a1a1a',1024,150,'900 96px Impact, Arial');for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(2.6,.4),new THREE.MeshStandardMaterial({map:t}),s*(c.W/2+.01),.7,-.2,c.g,false);p.rotation.y=s*Math.PI/2;}}
+ for(const x of [-35.3,-32.3]){const c=addParked(x,105.5,0,'pickup',0xf4f4f4,{label:'an Animal Control truck'});const t=signTex('ANIMAL CONTROL','#f4f4f4','#1a1a1a',1024,150,'900 96px Impact, Arial');for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(2.6,.4),new THREE.MeshStandardMaterial({map:t}),s*(c.W/2+.01),.7,-.2,c.g,false);p.rotation.y=s*Math.PI/2;}}
  addParked(96.5,-6,0,'van',0xf2f2f0);addParked(96.5,32,Math.PI,'van',0xd9d9d0);
- addParked(-112.1,41,Math.PI,'pickup',0xa33a2e);/* on the barn's drive, beside the doors' swing */
+ 
  // ring-side bikes
  addParked(-1.5,33.8,Math.PI/2,'bike',0xc0392b,{label:'a bicycle'});addParked(28,34,Math.PI/2,'moped',0x7fd1c7,{label:'a moped'});}
 function wipeout(c,dx,dz){const s=Math.abs(c.sp);hurtGoose(8+s*1.3,'crash');if(!playFile('crash',c.pos,.7))sCrash(c.pos);exitCar();c.g.rotation.z=1.25;goose.push.set(-dx*Math.min(6,s*.4),0,-dz*Math.min(6,s*.4));goose.vy=4;goose.air=true;goose.pos.y=.6;G.shake=.4;chaos(10,'Wiped out on '+carLabel(c),c.pos);toast('<em>Wipeout.</em>You came off the bike.','bad');gooseRagdoll(-dx*Math.min(6,s*.4)+rand(-1,1),4.5+s*.12,-dz*Math.min(6,s*.4)+rand(-1,1));}

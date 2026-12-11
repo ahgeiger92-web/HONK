@@ -11,7 +11,7 @@
    ===================================================================== */
 SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:1.25,name:'goose'};
 const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Bea','Mitch'];
-const GAGGLES=[{name:'the lake',x:-100,z:-144,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-30,z:-100,n:3,r:6}];
+const GAGGLES=[{name:'the lake',x:-100,z:-184,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-52,z:-60,n:3,r:6}];
 const FLOCK={wild:[],mem:[],mode:'follow',hid:false,hidT:0,said:0,max:12};
 if(!SAVE.flock)SAVE.flock={names:[]};
 /* critter() merges each group's meshes, so a part's geometry is already placed inside its group: find the bill by where

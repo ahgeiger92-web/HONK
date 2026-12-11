@@ -9,7 +9,7 @@ function collide(p,r,y,car){if(CLG.n!==CL.length||CLG.dirty)clgBuild();const st=
  for(const c of _clq){if(c.h<=0)continue;const cx=clamp(p.x,c.x0,c.x1),cz=clamp(p.z,c.z0,c.z1);if(y>colTop(c,cx,cz)-.3)continue;const dx=p.x-cx,dz=p.z-cz,dd=dx*dx+dz*dz;if(dd>=r*r)continue;
  if(car&&c.knock&&Math.max(car.v||0,Math.abs(car.sp||0))>2.2){knockProp(c,car);continue;}
  if(dd>1e-8){const d=Math.sqrt(dd);p.x=cx+dx/d*r;p.z=cz+dz/d*r;}else{const l=p.x-c.x0,rr=c.x1-p.x,t=p.z-c.z0,b=c.z1-p.z,m=Math.min(l,rr,t,b);if(m===l)p.x=c.x0-r;else if(m===rr)p.x=c.x1+r;else if(m===t)p.z=c.z0-r;else p.z=c.z1+r;}}
- if(p.x<500&&p.x>-500&&Math.abs(p.z-HWY.z)<6.5&&Math.abs(p.x)>EDGE_X-2){p.z=clamp(p.z,HWY.z-6,HWY.z+6);p.x=clamp(p.x,-HWY.x1-60,HWY.x1+60);}else if(p.x<500&&p.x>-500){p.x=clamp(p.x,-EDGE_X-8,p.z>ANX.z0&&p.z<ANX.z1+8?ANX.x1+8:EDGE_X+8);p.z=clamp(p.z,p.x>TERR.x0&&p.x<TERR.x1?TERR.back-1:-EDGE_N-8,EDGE_Z+8);}}
+ if(p.x<500&&p.x>-500&&Math.abs(p.z-HWY.z)<6.5&&Math.abs(p.x)>EDGE_X-2){p.z=clamp(p.z,HWY.z-6,HWY.z+6);p.x=clamp(p.x,-HWY.x1-60,HWY.x1+60);}else if(p.x<500&&p.x>-500){p.x=clamp(p.x,-EDGE_X-8,p.z>ANX.z0&&p.z<ANX.z1+8?ANX.x1+8:EDGE_X+8);p.z=clamp(p.z,p.x>TERR.x0&&p.x<TERR.x1?TERR.back-1:-edgeN(p.x)-8,EDGE_Z+8);}}
 
 /* ---------- knocking things over ---------- */
 const KNOCKED=[];const _kq=new THREE.Quaternion(),_km=new THREE.Matrix4(),_km2=new THREE.Matrix4(),_kax=new THREE.Vector3();

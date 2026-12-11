@@ -18,7 +18,7 @@ function acPatrol(n,dt,gd){
  const lv=G.level;if(lv>=4||(lv>=3&&G.chadCalled)){n.acT=null;n.active=false;spawnDale();return;}// the goose: the old chase, from the truck
  if(n.acWait>0){n.acWait-=dt;n.mode='idle';n.spd=0;return;}// paperwork
  let a=n.acT;if(!a||a.caught){a=n.acT=acPick(n);n.acTT=0;}
- if(!a){if(walk(n,ACHQ.x,78.5,n.speed,dt))n.mode='idle';return;}
+ if(!a){if(walk(n,ACHQ.x,115.6,n.speed,dt))n.mode='idle';return;}
  n.acTT=(n.acTT||0)+dt;if(n.acTT>45){a.skipT=G.t+240;n.acT=null;return;}// couldn't get to it: try another
  const d=dist(n.pos,a.pos);const w=d<14?a.pos:acStep(n,a.pos);walk(n,w.x,w.z,d<9?n.run*.85:n.speed*1.3,dt);n.mode='walk';
  if(n.sayCD<=0&&gd<25&&Math.random()<dt*.12)sayText(n,pick(ACLINES),false);
@@ -34,4 +34,4 @@ function acStep(n,t){const D=NAV.distFrom(NAV.near(t.x,t.z));let c=n.acN;if(c==n
 DET.tick.push(dt=>{if(!G.started)return;
  for(const a of WILD)if(a.caught&&G.t>a.caught)acRelease(a);
  if(DALE.active){ACP.offT=0;return;}if(!acTown())return;ACP.offT+=dt;if(ACP.offT<60&&G.t>90)return;
- const t=TRUCK.g.visible?TRUCK.pos:{x:ACHQ.x,z:78.5};/* the street side of HQ's yard wall (z 84) */DALE.pos.set(t.x+1.6,0,t.z);DALE.active=true;DALE.h.g.visible=true;DALE.state='hunt';DALE.cmode='patrol';DALE.leaveT=0;DALE.acT=null;ACP.offT=0;});
+ const t=TRUCK.g.visible?TRUCK.pos:{x:ACHQ.x,z:115.6};/* the sidewalk in front of HQ (12-11: the yard wall is gone) */DALE.pos.set(t.x+1.6,0,t.z);DALE.active=true;DALE.h.g.visible=true;DALE.state='hunt';DALE.cmode='patrol';DALE.leaveT=0;DALE.acT=null;ACP.offT=0;});

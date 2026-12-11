@@ -25,12 +25,12 @@ function mapBasePhoto(){const g=base.getContext('2d'),k=MAPK,span=MAPO*2,T=4,tm=
  const X=x=>MAPO*k+x*k;g.font='bold 20px Inter, Arial';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.55)';g.fillStyle='rgba(255,255,255,.92)';
  const lab=(t,x,z)=>{g.strokeText(t,X(x),X(z)+7);g.fillText(t,X(x),X(z)+7);};
  /* outside the town and the annex: dimmed, as the old map had it (the mountains are scenery, not places) */
- g.save();g.beginPath();g.rect(0,0,base.width,base.height);g.rect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.rect(X(ANX.x0),X(ANX.z0),(ANX.x1-ANX.x0)*k,(ANX.z1-ANX.z0)*k);g.fillStyle='rgba(28,44,24,.62)';g.fill('evenodd');g.restore();
+ g.save();g.beginPath();g.rect(0,0,base.width,base.height);g.rect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.rect(X(ANX.x0),X(ANX.z0),(ANX.x1-ANX.x0)*k,(ANX.z1-ANX.z0)*k);g.rect(X(NWX.x0),X(NWX.z0),(NWX.x1-NWX.x0)*k,(NWX.z1-NWX.z0)*k);g.fillStyle='rgba(28,44,24,.62)';g.fill('evenodd');g.restore();
  /* each name fits its building: a narrow shop gets a smaller name, never one that runs into the next */
  const seen=new Set();for(const b of BIG){if(!b.name||seen.has(b.name))continue;seen.add(b.name);const r=BLDR.find(q=>b.x>q[0]-.5&&b.x<q[1]+.5&&b.z>q[2]-.5&&b.z<q[3]+.5);
   if(r&&INTL.some(I=>I.door&&I.door.x>r[0]-2.5&&I.door.x<r[1]+2.5&&I.door.z>r[2]-2.5&&I.door.z<r[3]+2.5))continue;/* enterable: painted orange and named by the places layer */
   let fs=20;if(r){const w=(r[1]-r[0])*k*.96;g.font=`bold ${fs}px Inter, Arial`;while(fs>9&&g.measureText(b.name).width>w){fs--;g.font=`bold ${fs}px Inter, Arial`;}}
   g.font=`bold ${fs}px Inter, Arial`;lab(b.name,b.x,b.z);}
  g.font='bold 20px Inter, Arial';
- lab('LAKE WESTHAVEN',LAKE.x,LAKE.z);lab('TRAIL',-44,-133);}
+ lab('LAKE WESTHAVEN',LAKE.x,LAKE.z);lab('TRAIL',-14,-181);}
 {const _mm=mapMarkInteriors;let shot=false;mapMarkInteriors=function(){if(!shot){shot=true;mapBasePhoto();G.mapMarked=0;}return _mm();};}

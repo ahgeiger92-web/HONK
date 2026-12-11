@@ -13,7 +13,7 @@ const PL={};
  PL.post=post;
  // --- the trail: dirt segments along TRAIL, a sign at the trailhead, mile markers, two benches
  for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const L=Math.hypot(bx-ax,bz-az);const m=mesh(new THREE.PlaneGeometry(2.2,L+1.2),dirtM,(ax+bx)/2,.015+i*.0002,(az+bz)/2,bg,false);m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(bx-ax,bz-az);}
- post(-35.5,-127.5,'WESTHAVEN NATURE TRAIL · LOOP',3.6);
+ post(-.2,-127.5,'WESTHAVEN NATURE TRAIL · LOOP',3.6);
  const mk=[[14,'MILE 0.3'],[24,'MILE 0.6 · YOU ARE DOING GREAT'],[34,'MILE 0.9 · PLEASE STOP HONKING'],[44,'MILE 1.1']];
  for(const [i,t] of mk){const p=TRAIL[Math.min(i,TRAIL.length-1)];post(p[0]+2,p[1]+1.6,t,2.6,'#2b2b2b','#e8dcb8');}
  bench(TRAIL[22][0],TRAIL[22][1]+2.4,0);bench(TRAIL[36][0]+2.2,TRAIL[36][1],Math.PI/2);
