@@ -691,3 +691,13 @@ In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `gam
   - Finishing a film gives the `cinema` and `relaxed` buffs and +10 health. `SAVE.films` logs the films seen.
   - Hours: noon–1 AM. It can be robbed (`ROBPAY.theater`).
   - `thUpdate` hooks in by wrapping `bizUpdate`.
+
+## The map is a photograph (12-11): `29zn-mapbase.js`
+- The first time any map is drawn, `mapBasePhoto()` renders the town straight down onto the map's base canvas. It runs from a wrapper around `mapMarkInteriors`.
+  - It covers x/z −300…300 at MAPK px per metre, in 4×4 ortho tiles through the main canvas (resized for the moment, then restored).
+  - It renders at noon, with no fog or sky, and with people (anything skinned), animals, cars and parked cars hidden.
+  - Far-culled things (layer 1) come back for the shot.
+- After the photo:
+  - Outside the town and annex is dimmed.
+  - BIG names are fitted to their building's width. Enterable buildings get no BIG name: they are painted orange by `mapMarkInteriors` and named by the big map's places layer.
+- The hand-drawn base in 14-camera-hud-map.js still runs at load, but the photo replaces it. Nothing needs updating when the town changes.
