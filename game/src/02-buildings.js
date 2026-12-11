@@ -179,8 +179,8 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
 /* a residential front door: steps, a panelled double door (or a glass lobby door), a canopy (on posts, or hung from the wall
    with tie rods where it overhangs a sidewalk: o.cant), sconces, a brass number plate and, on a south face, a path out to zTo.
    o.face 's' (default: z is the wall) or 'e' (x is the wall, the door looks east). Visual only; the interior's door does the rest. */
-function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.6,z+2.6]:[x-2.6,x+2.6,z-.5,Math.max(zTo,z+3)]);// no bushes, tufts or flowers on the steps
- const g=new THREE.Group();g.position.set(x,0,z);if(E)g.rotation.y=Math.PI/2;bg.add(g);const tr=M(o.trim||0xf1ece0),brass=M(0xc9a24c,{metalness:.8,roughness:.3}),dk=M(0x2a2c30,{metalness:.5,roughness:.45});
+function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e',W=o.face==='w';PLX.push(E?[x-.5,x+3,z-2.6,z+2.6]:W?[x-3,x+.5,z-2.6,z+2.6]:[x-2.6,x+2.6,z-.5,Math.max(zTo,z+3)]);// no bushes, tufts or flowers on the steps
+ const g=new THREE.Group();g.position.set(x,0,z);if(E)g.rotation.y=Math.PI/2;if(W)g.rotation.y=-Math.PI/2;bg.add(g);const tr=M(o.trim||0xf1ece0),brass=M(0xc9a24c,{metalness:.8,roughness:.3}),dk=M(0x2a2c30,{metalness:.5,roughness:.45});
  box(3.2,.14,1.3,M(0xbfb8aa,{roughness:.95}),0,.07,.65,g);box(2.6,.14,.75,M(0xc9c2b4,{roughness:.95}),0,.21,.4,g);
  if(o.glass){box(3.4,3.3,.16,dk,0,1.65+.14,.1,g);for(const s of [-1,1]){box(1.4,2.7,.05,sharedWin,s*.78,1.5,.2,g,false);box(.06,2.5,.08,brass,s*.16,1.4,.25,g,false);}box(3.2,.5,.05,sharedWin,0,3.15,.2,g,false);}
  else{box(2.3,3.25,.14,tr,0,1.76,.08,g);const dm=M(o.door||0x24443a,{roughness:.55});for(const s of [-1,1]){box(.84,2.45,.08,dm,s*.43,1.5,.18,g);box(.6,.9,.03,M(o.door||0x24443a,{roughness:.4}),s*.43,1.0,.235,g,false);box(.6,.75,.03,sharedWin,s*.43,2.05,.235,g,false);sph(.045,brass,s*.1,1.35,.26,g,8,6);}
@@ -190,7 +190,7 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.
   if(o.cant){const r=cyl(.025,.025,1.9,brass,s*1.6,4.2,.72,g,6);r.rotation.x=-Math.atan2(cd-.1,1.25);}else cyl(.05,.05,3.4,brass,s*1.7,1.72,2.1,g,8);}
  for(const s of [-1,1]){box(.16,.3,.12,dk,s*(o.glass?1.95:1.4),2.3,.18,g);const l=sph(.09,M(0xfff1c4,{emi:0xffd98a,emissiveIntensity:.9}),s*(o.glass?1.95:1.4),2.3,.28,g,8,6);l.castShadow=false;}
  box(1.4,.02,.7,M(0x5a4030,{roughness:1}),0,.29,.55,g,false);
- if(!E&&zTo>z+1.3)strip(x-1.1,x+1.1,z+1.3,zTo,.016,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);}
+ if(!E&&!W&&zTo>z+1.3)strip(x-1.1,x+1.1,z+1.3,zTo,.016,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);}
 // ---- downtown ----
 {const bg=dist2('downtown');
  /* Main Street: four neighbours, four eras. A 1960s diner with a pylon, a two-storey Victorian pawnbroker (bars on the glass,
@@ -199,22 +199,29 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e';PLX.push(E?[x-.5,x+3,z-2.
  bldg(bg,52,62,-43,-31,8.6,0xb0826c,{sign:'PAWN & LOAN',signBg:'#1b1b1b',signFg:'#f2c230',fac:{st:'victorian',disp:'pawn',win:'grid',door:'wood',doorCol:0x1d1f22,frame:0x1d1f22,trim:0xd8c9a8,date:'1901',bars:true,glass:'blinds',neon:[['CASH 4 GOLD','#ffcc33'],['OPEN','#ff3355','Pacifico']],ghost:{side:-1,lines:['LOANS ON ANYTHING','EXCEPT GEESE'],y:6.7,h:2.4,bg:'#2a3a5a',fg:'#f4efe2'}}});
  bldg(bg,63,75,-43,-31,5,0xe9dcc0,{map:TX.siding,sign:'WESTHAVEN CYCLES',signBg:'#e67e22',label:'CYCLES',blade:false,fac:{st:'western',disp:'bikes',win:'grid',door:'wood',doorCol:0x8a3a22,frame:0x5a3a22,wall:0xe9dcc0,sign:'painted',fg:'#7a2a12',sub:'REPAIRS · RENTALS · AIR (FREE)'}});
  bldg(bg,76,86,-43,-31,10.8,0xf0d8e2,{map:FCDW.stucco(),sign:'FEATHERS & THREADS',signBg:'#e84393',signFg:'#ffffff',label:'CLOTHES',fac:{st:'deco',disp:'clothes',win:'plate',door:'double',sign:'neon',fg:'#ff5fa8',ac:0x1f6f6a,trim:0xe8d8c8,glass:'blinds',neon:[['NEW SEASON','#ffd36a','Monoton']],ghost:{side:-1,lines:['DRINK FIZZ-O','5¢ · IT FIZZES'],y:8.6,h:2.8,bg:'#8a2a22',fg:'#f4efe2'}}});
- strip(40,86,-66,-48,.013,asph,8);
- bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER'});
+ strip(40,64,-66,-48,.013,asph,8);/* the east end of the lot is The Royale now (29u5) */
+ bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER',front:'w'});/* faces the street, not the back of the realty office (dev report) */
  /* Harbor Apartments face the x90 street (their south wall looks at the bank's back) and stop 2 m short of it, so the sidewalk runs past */
  bldg(bg,68,84.4,-112,-94,15,0xa2876c,{windows:true,shop:false,winFrom:1,signMax:13,front:'e',sign:'HARBOR APARTMENTS',signY:4.85,label:'APTS'});
- aptDoor(bg,84.4,-102,0,{face:'e',cant:true,door:0x24443a,awn:0x1f3a5f});aptDoor(bg,58.4,-90,-88,{glass:true,awn:0x2a2c30,trim:0x6d6a64});
+ aptDoor(bg,84.4,-102,0,{face:'e',cant:true,door:0x24443a,awn:0x1f3a5f});aptDoor(bg,44,-101,0,{face:'w',glass:true,awn:0x2a2c30,trim:0x6d6a64});
  strip(44,86,-88,-76,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)}),2);
  bldg(bg,96,118,-52,-37,7,0x3a4a66,{map:TX.concrete,sign:'WESTHAVEN POLICE',signBg:'#1d2b4a',label:'POLICE',fac:{st:'brutal',disp:'office',win:'plate',door:'double',sign:'letters',fg:'#1d2b4a',stroke:'#ffffff',lh:1.4,lw:8,lamp:0x3a7aff,neon:[['24 HRS','#4fd0ff'],['NO LOITERING','#ff3355']]}});
  bldg(bg,122,144,-52,-37,8,0xa33a2e,{sign:'WESTHAVEN FIRE DEPT.',signY:6.15,signBg:'#c0201e',signFg:'#f2d27a',label:'FIRE DEPT',fac:{st:'firehouse',noFront:true,door:'none',sign:'letters',fg:'#f2d27a',stroke:'#5a1a14',lw:12,lh:2.4,signY:6.5,date:'1924',bays:[[-7.5,5.4,4.25],[-.5,5.4,4.25],[6.5,5.4,4.25]]}});
  /* bay doors stop under the sign (it sits at 4.5–7.8) */for(let i=0;i<3;i++){box(5.4,4.2,.12,M(0xe9e3d6),125.5+i*7,2.15,-36.9,bg);for(let k=1;k<6;k++)box(5.4,.05,.04,M(0xc9c1b2),125.5+i*7,.05+k*.7,-36.82,bg);}
  strip(95,145,-37,-29.5,.013,asph,8);
  /* City Hall faces the z−70 road (it used to face the alley behind the police station) */
- bldg(bg,100,140,-61.5,-52.5,9,0xd8d2c6,{map:TX.concrete,label:'CITY HALL',front:'n'});BIG.push({x:120,z:-57,name:'CITY HALL'});
+ /* it stands on a plinth (the ground stays flat, the building comes up to meet the occasion): a stone base CH_UP high under the
+    whole block and its portico, and a flight of steps the width of the portico up from the sidewalk (dev report) */
+ {const cb=new THREE.Group();cb.position.y=CH_UP;bg.add(cb);const stn=M(0xcfc8ba,{roughness:.9}),stn2=M(0xbdb5a6,{roughness:.9});
+  box(41,CH_UP,11.1,stn,120,CH_UP/2,-57.95,bg);box(41.3,.12,11.4,stn2,120,CH_UP-.06,-57.95,bg);addCol(99.5,140.5,-63.4,-52.5,CH_UP);
+  for(let k=1;k<=3;k++){const d=.4*(4-k),h=CH_UP*k/4;box(34,h,d,k%2?stn2:stn,120,h/2,-63.4-d/2,bg);addCol(103,137,-63.4-d,-63.4,h);}
+  for(const x of [102.4,137.6]){box(1.6,CH_UP+.5,1.8,stn2,x,(CH_UP+.5)/2,-64.1,bg);addCol(x-.8,x+.8,-65,-63.2,CH_UP+.5);sph(.32,stn,x,CH_UP+.82,-64.1,bg,10,8);}/* the cheek blocks, with a stone ball each, because it is a civic building */
+  strip(99,141,-66.5,-64.5,.014,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xe6e1d6)}),3);
+  bldg(cb,100,140,-61.5,-52.5,9,0xd8d2c6,{map:TX.concrete,label:'CITY HALL',front:'n'});BIG.push({x:120,z:-57,name:'CITY HALL'});
  /* a portico: columns carry a beam, and the name goes on the beam where the columns can't cover it */
- {const cw=M(0xf4f1ea);for(let i=0;i<6;i++)if(i!==4)cyl(.45,.5,6.2,cw,104+i*6.4,3.1,-62.6,bg,10);/* no column in front of the door (x≈132) */
-  box(36,.8,1.6,cw,120,6.6,-62.4,bg);box(36.6,.25,1.9,cw,120,7.1,-62.4,bg);for(let i=0;i<6;i++)if(i!==4)box(1.1,.2,1.1,cw,104+i*6.4,.1,-62.6,bg);
-  const t=signTex('CITY HALL','#f4f1ea','#1d2b44',1024,120,'900 100px Georgia, serif');mesh(new THREE.PlaneGeometry(6,.7),new THREE.MeshStandardMaterial({map:t,roughness:.7}),120,6.6,-63.22,bg,false).rotation.y=Math.PI;}
+  const cw=M(0xf4f1ea);for(let i=0;i<6;i++)if(i!==4)cyl(.45,.5,6.2,cw,104+i*6.4,3.1,-62.6,cb,10);/* no column in front of the door (x≈132) */
+  box(36,.8,1.6,cw,120,6.6,-62.4,cb);box(36.6,.25,1.9,cw,120,7.1,-62.4,cb);for(let i=0;i<6;i++)if(i!==4)box(1.1,.2,1.1,cw,104+i*6.4,.1,-62.6,cb);
+  const t=signTex('CITY HALL','#f4f1ea','#1d2b44',1024,120,'900 100px Georgia, serif');mesh(new THREE.PlaneGeometry(6,.7),new THREE.MeshStandardMaterial({map:t,roughness:.7}),120,6.6,-63.22,cb,false).rotation.y=Math.PI;}
  // gas station
  const cp=new THREE.Group();bg.add(cp);box(24,.6,14,M(0xf6f6f6),110,5.2,-92,cp);box(24.2,.9,.2,M(0xc0201e),110,5,-85,cp);for(const x of [100,110,120])for(const z of [-96,-88])box(.4,5,.4,M(0xd8d8d8),x,2.5,z,cp);
  PLAT.push({x0:98,x1:122,z0:-99,z1:-85,y:5.5});for(const x of [104,110,116]){box(.8,1.6,.6,M(0xc0201e),x,.8,-92,cp);addCol(x-.4,x+.4,-92.3,-91.7,1.6);}

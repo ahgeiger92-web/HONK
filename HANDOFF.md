@@ -667,3 +667,27 @@ In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `gam
   - A person's body is one skinned mesh with one atlas texture, so the studio won't recolour it. Dress people by adding shapes to joints.
   - Joint turns get overwritten by the game's walk and sit animation. Scale and added shapes stick.
   - Items that aren't worn (hats, sunglasses) show as "(not worn)" and stay hidden.
+
+## Dev reports 12-10/11 and The Royale (12-11)
+- Sidewalks:
+  - `swBlocked` (29v) now ignores a wall that only reaches the back 0.6 m of a sidewalk cell. Shop faces sit 0.5 m into the strip, so the Main row, Sunny's west side and Sterling Realty had lost their sidewalks.
+  - Small things (area < 1.1 m², such as bike racks and benches) stand on the walk instead of cutting it.
+- Maple Tower now faces west onto the x=36 street (`front:'w'`). `aptDoor` takes `face:'w'`. The penthouse door/out moved to x 43.4/41.8, z −101, and Candice waits at `out` for a penthouse showing.
+- City Hall stands on a plinth `CH_UP` (1.12 m, 01-world):
+  - The building and portico are in a group raised by `CH_UP`.
+  - A stone base is a collider of that height, with three steps (colliders .28/.56/.84 high, x 103–137) and cheek blocks with stone balls.
+  - The City Hall fire pull is on the portico wall (`PULLS` entries take `y` and `f`, the facing).
+  - Interiors' `out` can carry `y`, so leaving CHI puts you on the plinth.
+- `interior()` numbers its slots with its own counter, not `INTL.length`. The shared house (29r) leaves INTL after it is built, and the next interior used to land in its room (with its sofa and bed).
+- **The Royale** (`29u5-theater.js`, must sort before 29v so its front gets a front walk):
+  - Location: x 66–86, z −62.5…−48.5, on the east end of the old lot behind Main Street. The lot is now x 40–64 with 3 parked cars.
+  - Front:
+    - A fan crest with ROYALE in red neon.
+    - A white soffit canopy with bulbs, and marquee boards (front plus two angled ends) with THEATRE neon on the corners.
+    - Chevron pilaster panels, four lit poster cases, a ticket booth, and a red carpet with stanchions.
+  - Interior `theater`: a 14×20 lobby and auditorium. The screen is a CanvasTexture (`TH.cv`, drawn by `thFrame`). There are 40 seats with critters in about half.
+  - Opal (`OPAL`, bizOwner) sells a ticket ($8) for the film of the day (`TH_FILMS[(day-1)%5]`) and popcorn ($4).
+  - `thStart` seats the goose in the aisle. A film runs `TH_LEN` (40 s) and moves the clock 2 h. Walking more than 2.2 m away ends it.
+  - Finishing a film gives the `cinema` and `relaxed` buffs and +10 health. `SAVE.films` logs the films seen.
+  - Hours: noon–1 AM. It can be robbed (`ROBPAY.theater`).
+  - `thUpdate` hooks in by wrapping `bizUpdate`.

@@ -102,7 +102,7 @@ function knollH(x,z){let h=0;for(const k of KNOLLS){const dx=x-k[0],dz=z-k[1];if
 const FRONTW=[];function inFW(x,z){for(const r of FRONTW)if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)return true;return false;}
 function onPave(x,z){return onWalk(x,z)||onSide(x,z)||inFW(x,z);}
 function groundY(x,z){const kh=knollH(x,z);if(kh>0)return kh+(onPave(x,z)?.1:0);if(Math.abs(z-rivZ(x))<16.5){const t=rvH(x,z);if(t<-.02){if(inBridge(x,z))return onPave(x,z)?.1:0;const w=WL(x);return t<w-.25?w-.34:t;}}if(inPond(x,z,.93))return -.3;if(onPave(x,z))return .1;return 0;}
-const HEDGES=[];const PLAT=[];
+const HEDGES=[];const PLAT=[];const CH_UP=1.12;/* City Hall's plinth: four .28 m rises, each low enough to walk up */
 function colTop(c,x,z){return c.top?c.top(x,z):c.h;}
 function surfaceY(x,z,y){let g=groundY(x,z);for(const c of CL){if(c.h<=0||c.noStand)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1){const t=colTop(c,x,z);if(y>=t-.4&&t>g)g=t;}}for(const p of PLAT){if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1&&y>=p.y-.4&&p.y>g)g=p.y;}return g;}
 

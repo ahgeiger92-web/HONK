@@ -1,8 +1,8 @@
 /* ---------- fire alarm pull stations (Sal's false alarms) ----------
    Peck a red pull station: the bell rings, a fire truck comes, the crew finds nothing, and Sal says what he thinks. */
-const PULLS=[{x:127,z:-36.75,where:'the fire station'},{x:126,z:-55.75,where:'City Hall'}];
-{const bg=new THREE.Group();scene.add(bg);for(const P of PULLS){box(.34,.46,.1,M(0xc0201e,{roughness:.4}),P.x,1.3,P.z,bg);box(.2,.06,.05,M(0xf4f4f4),P.x,1.26,P.z+.07,bg);
- const t=signTex('FIRE · PULL DOWN','#c0201e','#ffffff',512,96,'900 44px Inter, Arial');mesh(new THREE.PlaneGeometry(.34,.07),new THREE.MeshStandardMaterial({map:t}),P.x,1.47,P.z+.052,bg,false);}}
+const PULLS=[{x:127,z:-36.75,where:'the fire station'},{x:129.6,z:-61.56,y:CH_UP,f:-1,where:'City Hall'}];
+{const bg=new THREE.Group();scene.add(bg);for(const P of PULLS){const y=P.y||0,f=P.f||1;box(.34,.46,.1,M(0xc0201e,{roughness:.4}),P.x,y+1.3,P.z,bg);box(.2,.06,.05,M(0xf4f4f4),P.x,y+1.26,P.z+f*.07,bg);
+ const t=signTex('FIRE · PULL DOWN','#c0201e','#ffffff',512,96,'900 44px Inter, Arial');mesh(new THREE.PlaneGeometry(.34,.07),new THREE.MeshStandardMaterial({map:t}),P.x,y+1.47,P.z+f*.052,bg,false).rotation.y=f<0?Math.PI:0;}}
 function nearPull(){if(INSIDE||DRV.car||G.prison)return null;return PULLS.find(P=>Math.hypot(goose.pos.x-P.x,goose.pos.z-P.z)<1.6)||null;}
 function alarmPeck(){const P=nearPull();if(!P)return false;if(G.t<(G.alarmCD||0)){toast('<em>Fire alarm</em>It’s already ringing. Everyone knows.');return true;}G.alarmCD=G.t+45;
  for(let i=0;i<14;i++)setTimeout(()=>{sTone(V(P.x,1.3,P.z),1400,1350,.11,'square',.18);},i*230);chaos(6,'Pulled the fire alarm at '+P.where,goose.pos);

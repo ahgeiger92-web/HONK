@@ -1,6 +1,7 @@
 /* ---------- interiors ---------- */
 const INT={};const INTL=[];let INSIDE=null;
-function interior(id,o){const i=INTL.length;const ox=-1000,oz=-200+i*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
+/* each interior gets its own slot at x −1000; counted apart from INTL, since the shared house (29r) leaves that list but keeps its room */
+function interior(id,o){const i=interior.n=(interior.n||0)+1,ox=-1000;const oz=-200+(i-1)*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
 /* ---------- room finishes: wallpaper, planks, wainscot, mouldings, fixtures, art ---------- */
 const ROOMTX={};
 function wallpaperTex(kind){return ROOMTX['wp'+kind]||(ROOMTX['wp'+kind]=ctex(128,128,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
@@ -104,7 +105,7 @@ const LISTINGS=[
   blurb:'Four rooms, a real kitchen, crown moulding. The HOA president lives three doors down. He will be thrilled.'},
  {id:'loft',name:'Westhaven Apartments, unit 4C',kind:'Downtown loft',price:1600,floor:4,door:{x:85,z:-102},out:{x:86.4,z:-102,h:Math.PI/2},w:18,d:12,wall:0x9a5a44,fl:0x6a5040,minK:.92,
   blurb:'Exposed brick, exposed ducts, exposed to the neighbours through very large windows. Fourth floor. The elevator works on weekdays.'},
- {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:58.4,z:-89.4},out:{x:58.4,z:-87.8,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
+ {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:43.4,z:-101},out:{x:41.8,z:-101,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
   blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'},
  {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-125,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
   blurb:'A slab, a permit and a porta-potty. Build whatever you like. The survey says it is bigger on the inside. Nobody at the county could explain it, so they stamped it.'}];
@@ -195,7 +196,7 @@ const REOFFICE=interior('realty',{name:'Sterling Realty',kind:'shop',door:{x:49.
  cyl(.18,.18,.9,M(0xf4f4f4),I.X(-5.3),.45,I.Z(1.5),I.bg,10);cyl(.16,.16,.4,new THREE.MeshStandardMaterial({color:col(0x9fd3e6),transparent:true,opacity:.6}),I.X(-5.3),1.1,I.Z(1.5),I.bg,10);
  mergeStatic(I.bg);}
 // City Hall: you can walk in now. The clerk does jury duty, taxes and house closings.
-const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-61.9},out:{x:132,z:-63.6,h:Math.PI}});
+const CHI=interior('cityhall',{name:'Westhaven City Hall',kind:'shop',door:{x:132,z:-61.9},out:{x:132,z:-62.9,y:CH_UP,h:Math.PI}});
 {const I=CHI;buildRoom(I,16,11,0xe8e2d4,0x9a8a7a);furn(I,'counter',-3,-2.6);furn(I,'counter',3.6,-2.6);furn(I,'shelf',-7.3,-4.6,Math.PI/2);furn(I,'shelf',7.3,-4.6,-Math.PI/2);
  for(const x of [-5,-2,2,5])furn(I,'sofa',x,2.8,Math.PI);
  const sign=(txt,x,z,w)=>{const t=signTex(txt,'#1d2b44','#f4efe4',1024,140,'800 64px Georgia');mesh(new THREE.PlaneGeometry(w,w*140/1024),new THREE.MeshStandardMaterial({map:t}),I.X(x),2.5,I.Z(z),I.bg,false);};
@@ -218,7 +219,7 @@ function reTalk(){const opts=[];const own=HOME.own?LISTINGS.find(l=>l.id===HOME.
  showDlg('Candice Sterling · Sterling Realty',own?`Mr. Goose! How’s ${own.name}? Thinking of trading up?`:'Candice Sterling, Sterling Realty. I sell homes. I have never sold one to a goose. I am very excited about it. Here’s what’s on the market.',opts);}
 function reListing(L){const st=reState(L.id);const has=SAVE.cash;
  const opts=[];if(st.st==='pending')opts.push(['When’s closing?',()=>setTimeout(()=>showDlg('Candice Sterling',`Closing is at City Hall, day ${st.day}, between 9 AM and 5 PM. Bring ${money(st.offer-st.dep)}. In cash. It’s in your side quests.`,[]),60)]);
- else{opts.push([RE.showing===L.id?'Meet her there (set waypoint)':'Schedule a showing (she meets you there)',()=>{RE.showing=L.id;const I=REI[L.id];const fx=I.door.x+(I.face||1)*1.6*0+1.2,fz=I.door.z+(I.face||1)*1.3;candiceAt(fx,fz,(I.face||1)>0?Math.PI:0);wpSet(I.door.x,I.door.z,'Showing: '+L.name);toast(`<em>Showing booked.</em>Candice will meet you at ${esc(L.name)}. Walk up to the door.`);sayText(CANDICE,'See you there!',true);}]);}
+ else{opts.push([RE.showing===L.id?'Meet her there (set waypoint)':'Schedule a showing (she meets you there)',()=>{RE.showing=L.id;const I=REI[L.id];const pw=L.id==='penthouse'/* the tower's lobby faces west: she waits on the walk beside it */,fx=pw?I.out.x:I.door.x+(I.face||1)*1.6*0+1.2,fz=pw?I.out.z+1.4:I.door.z+(I.face||1)*1.3;candiceAt(fx,fz,(I.face||1)>0?Math.PI:0);wpSet(I.door.x,I.door.z,'Showing: '+L.name);toast(`<em>Showing booked.</em>Candice will meet you at ${esc(L.name)}. Walk up to the door.`);sayText(CANDICE,'See you there!',true);}]);}
  showDlg(`${L.kind} · ${L.name}`,`${L.blurb} Asking ${money(L.price)}.${L.floor?` Floor ${L.floor}.`:''} You have ${money(has)}.`,opts);}
 function reOfferDlg(L){const st=reState(L.id);if(st.st==='pending')return showDlg('Candice Sterling','We’re under contract! See you at closing. Bring the money. And maybe shoes.',[]);
  if(HOME.own)return showDlg('Candice Sterling','You already own a home. Sell it first. I can buy it back: talk to me at the booth.',[]);
@@ -272,7 +273,7 @@ function enterInteriorNow(I,how){INSIDE=I;G.inside=I.id;goose.pos.set(I.spawn.x,
  const hm=I.home;if(hm){const night=G.time<6.5||G.time>22;const home=night||(Math.random()<.35&&SAVE.tipEmpty!==G.day);hm.state=home?(night?'sleep':'sit'):'away';hm.h.g.visible=home;if(home){if(night){hm.pos.set(I.X(5.5),.55,I.Z(-3.4));hm.rot=0;}else{hm.pos.set(I.X(-7),0,I.Z(0));hm.rot=Math.PI/2;}}
   if(how==='win'){chaos(18,`Broke into ${I.name}`,V(I.win.x,0,I.win.z));}if(hm.state==='sit'){hm.state='chase';sayText(hm,pick(['Excuse me?!','GET OUT OF MY HOUSE.','Is that a goose? In my house? Again?']),true);}}
  qev('enter',{id:I.id});if(I.kind==='gala'){galaEnter();return;}if(I.kind==='biz'){toast(`<em>${esc(I.name)}</em>${I.hello}`);if(I.onEnter)I.onEnter();return;}if(I.kind==='home'){reEnter(I);toast(`<em>${esc(I.name)}</em>${HOME.own===I.listing.id?'Home.':'Candice is waiting inside. Look around, then talk to her to make an offer.'}`);return;}toast(`<em>${esc(I.name)}</em>${I.kind==='shop'?(I===PAWN?'Talk to Vic to sell what you’re carrying.':I===BANK?'Teller on the left. Vault in the back.':I===CLUB?'Smoke, noise, and a ring. Vinnie the bookie is by the bar (T).':I===CHI?'Clerk on the left (jury duty, taxes). Titles & Deeds on the right (house closings).':I===REOFFICE?(RE.showing?'Candice is out at a showing.':'Candice is at the front desk. Talk to her (T).'):'Talk to Paulette to browse.'):hm&&hm.state==='sleep'?'Someone’s asleep. Don’t honk.':'Nobody’s home. Probably.'}`);}
-function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;G.doorLeft=I;goose.pos.set(I.out.x,0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
+function exitInterior(){const I=INSIDE;if(!I||G.cut>0)return;if(I.kind==='home')reExit(I);G.cut=.6;const f=$('fade');f.style.opacity=1;setTimeout(()=>{INSIDE=null;G.inside=null;G.doorLeft=I;goose.pos.set(I.out.x,I.out.y||0,I.out.z);goose.h=I.out.h;goose.speed=0;cam.yaw=0;if(I.home){I.home.h.g.visible=false;I.home.state='away';}f.style.opacity=0;},300);}
 // shopkeepers
 const VIC={h:makeHuman({skin:0xe0b18f,shirt:0x3a3a3a,pants:0x2b2b2b,hair:0x2a1d14,hairStyle:'bald',mustache:0x2a1d14,glasses:0x111111}),pos:V(PAWN.X(0),0,PAWN.Z(-2.6)),rot:0,name:'Vic',h2:1.9,sayCD:0,bubbleT:0};
 const PAULETTE={h:makeHuman({skin:0xf2d0b5,shirt:0xe84393,pants:0x2b2b2b,hair:0x1a1410,bun:true,glasses:0x9b59b6}),pos:V(THREADS.X(2.5),0,THREADS.Z(3.7)),rot:Math.PI,name:'Paulette',h2:1.9,sayCD:0,bubbleT:0};

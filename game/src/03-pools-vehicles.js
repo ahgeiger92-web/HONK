@@ -101,7 +101,7 @@ function addParked(x,z,hd,type,hex,extra){const c=type==='police'||type==='fire'
  PARKED.push(Object.assign(c,{pos:V(x,0,z),parked:true,v:0,sp:0,hd,name:c.lr?c.name:'Car alarm',h:1.6,sayCD:0,bubbleT:0,lines:{},dir:{x:Math.sin(hd),z:Math.cos(hd)}},extra||{}));parkCar(c);return c;}
 {// downtown
  for(let i=0;i<4;i++)addParked(64.6+i*2.6,-29.95,0,'moto',[0xc0392b,0x111111,0x2c5fa8,0xe67e22][i],{label:'a motorcycle'});
- const lotC=[0x9a2b2b,0x2c3e50,0xc9c9c4,0x3d5a3a,0x1f4e79,0x7a5c3a];for(let i=0;i<5;i++)addParked(44+i*8.5,-60+(i%2)*6,i%2?0:Math.PI,pick(['sedan','suv','sedan','pickup']),lotC[i]);
+ const lotC=[0x9a2b2b,0x2c3e50,0xc9c9c4,0x3d5a3a,0x1f4e79,0x7a5c3a];for(let i=0;i<3;i++)addParked(44+i*8.5,-60+(i%2)*6,i%2?0:Math.PI,pick(['sedan','suv','sedan','pickup']),lotC[i]);
  addParked(102,-33,Math.PI/2,'police',0,{label:'a police cruiser'});addParked(112,-33,Math.PI/2,'police',0,{label:'a police cruiser'});
  addParked(132.5,-33,0,'fire',0,{label:'the fire truck'});addParked(139.5,-33.5,0,'ambulance',0,{label:'an ambulance'});
  addParked(104,-96,0,'sedan',0x6b6f74);addParked(116,-89,Math.PI,'suv',0x23402e);
