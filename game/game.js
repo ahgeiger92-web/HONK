@@ -11179,7 +11179,34 @@ const TVE={sign:[]};
   for(const z of [75,83]){box(.12,1.4,.12,iron,WX1-.2,5.9,z);}box(.12,1.4,.12,iron,(WX0+WX1)/2-3,5.9,86.1);box(.12,1.4,.12,iron,(WX0+WX1)/2+5,5.9,86.1);}
  /* ======== the z75 street, east of the boat launch ======== */
  /* Dunmore Paper Company: a regional branch in a beige box. The blinds are always half down */
- bldg(bg,182,204,50,61,7.6,0xb8b4aa,{map:TX.concrete,sign:'DUNMORE PAPER COMPANY',label:'DUNMORE PAPER',fac:{st:'modern',disp:'office',win:'plate',door:'glass',sign:'letters',fg:'#1a1a1a',stroke:'#f4f4f0',lh:1,glass:'blinds',upper:'ribbon'}});
+ {const x0=182,x1=204,z0=50,z1=61,H=9,cx=(x0+x1)/2,W=x1-x0,D=z1-z0;
+  /* one 4.8 m bay of the wall, bottom to top: beige concrete base, white ledge, grey panels, a white band, more panels, coping */
+  const wt=ctex(256,480,(g,w,h)=>{const m=h/9,Y=y=>h-y*m;speckle(g,w,h,'#9a8f7e',['#847a6a','#aca190','#786e60'],7000,2);
+   g.fillStyle='#7d8ca3';g.fillRect(0,Y(8.75),w,Y(3.6)-Y(8.75));g.strokeStyle='rgba(60,70,85,.55)';g.lineWidth=2;
+   for(const x of [0,w/2])g.strokeRect(x+1,Y(8.75),w/2-2,Y(3.6)-Y(8.75));g.beginPath();g.moveTo(0,Y(7.1));g.lineTo(w,Y(7.1));g.stroke();
+   g.strokeStyle='rgba(90,85,78,.35)';g.strokeRect(1,Y(3.4),w/2-2,Y(0)-Y(3.4));g.strokeRect(w/2+1,Y(3.4),w/2-2,Y(0)-Y(3.4));
+   g.fillStyle='#f2f3f2';for(const [a,b] of [[3.4,3.6],[6.15,6.3],[8.75,9]])g.fillRect(0,Y(b),w,Y(a)-Y(b));});
+  const wm=new THREE.MeshStandardMaterial({map:wt,roughness:.75}),rm=M(0x8a8c90,{roughness:.9});
+  const geo=new THREE.BoxGeometry(W,H,D);scaleUV(geo,W/4.8,1);{const uv=geo.attributes.uv;for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)*D/W);for(let i=4;i<8;i++)uv.setX(i,uv.getX(i)*D/W);}
+  mesh(geo,wm,cx,H/2,(z0+z1)/2,bg);box(W-.2,.05,D-.2,rm,cx,H+.03,(z0+z1)/2,bg,false);
+  addCol(x0,x1,z0,z1,H+.5);proxy(x0,x1,z0,z1,H+.5);occupy(x0-1,x1+1,z0-1,z1+1);BLDR.push([x0,x1,z0,z1,0xb7c0cc,'s','DUNMORE PAPER']);BIG.push({x:cx,z:(z0+z1)/2,name:'DUNMORE PAPER'});
+  const wht=M(0xf2f3f2,{roughness:.6}),blu=M(0x2f86e0,{metalness:.55,roughness:.12,emissive:col(0x0a2a55),emissiveIntensity:.35}),mul=M(0x3a4048,{metalness:.5,roughness:.4}),brn=M(0x3e3028,{metalness:.4,roughness:.5});
+  const f=new THREE.Group();f.position.set(cx,0,z1);bg.add(f);const B=(w,h,d,m,x,y,z=0)=>box(w,h,d,m,x,y,z+d/2,f);
+  B(W+.1,.2,.18,wht,0,3.5);B(W+.1,.15,.1,wht,0,6.22);B(W+.1,.25,.14,wht,0,H-.12);
+  /* the ribbon of blue windows, four panes each */
+  const win=(x,w,g=f,z=0)=>{box(w+.16,2.3,.06,mul,x,4.8,z+.03,g);box(w,2.14,.04,blu,x,4.8,z+.07,g,false);box(.07,2.14,.05,mul,x,4.8,z+.09,g);box(w,.07,.05,mul,x,4.9,z+.09,g);};
+  for(const x of [-8.6,-5,-1.4,2.2,5.8,9.2])win(x,1.9);
+  for(const x of [-9.2,-5.6,-.8,3.4,7.8])B(.42,.42,.03,wht,x,7.75);/* the little square vents nobody can explain */
+  for(const x of [-3.2,4.1]){B(.3,.22,.25,mul,x,5.95);B(.24,.08,.05,M(0xf4f0d8,{emissive:col(0xfff0c0),emissiveIntensity:.4}),x,5.83,.1);}
+  /* the entrance: recessed glass, bronze frame, the street number above, a business-park plaque by the door */
+  const dx=6.6;B(3.3,3.1,.03,M(0x2a2420),dx,1.55);B(3.1,2.95,.08,brn,dx,1.48,.03);box(1.3,2.25,.04,sharedWin,dx-.68,1.15,.12,f,false);box(1.3,2.25,.04,sharedWin,dx+.68,1.15,.12,f,false);
+  box(2.8,.5,.04,sharedWin,dx,2.6,.12,f,false);B(2.9,.07,.04,brn,dx,2.3,.12);B(.07,2.3,.04,brn,dx,1.15,.12);for(const s of [-.18,.18])B(.04,.5,.05,M(0xc8ccd0,{metalness:.8,roughness:.2}),dx+s,1.2,.14);
+  {const t=signTex('1752','#9a8f7e','#4a4642',512,170,'700 120px Arial');mesh(new THREE.PlaneGeometry(.9,.3),new THREE.MeshStandardMaterial({map:t,roughness:.8}),dx-.4,3.2,.02,f,false);}
+  {const t=signTex('WESTHAVEN BUSINESS PARK','#f4f4f2','#2a3a6a',1024,300,'700 92px Arial');B(1.05,.5,.04,M(0x8a8c90),dx-2.25,2.45);mesh(new THREE.PlaneGeometry(.95,.4),new THREE.MeshStandardMaterial({map:t,roughness:.6}),dx-2.25,2.45,.05,f,false);}
+  B(1.4,.06,.9,M(0xb0aca4),dx,.03,.45);cyl(.05,.05,.7,mul,-6,.35,.15,f,8);/* a standpipe */
+  /* the east side: two more windows, the same blue */
+  {const g=new THREE.Group();g.position.set(x1,0,(z0+z1)/2);g.rotation.y=Math.PI/2;bg.add(g);box(D+.1,.2,.18,wht,0,3.5,.09,g);box(D+.1,.15,.1,wht,0,6.22,.05,g);for(const x of [-2.6,2.2])win(x,1.9,g);}
+  ctree(206.2,59.6,1.25);ctree(205.8,55.4,1.15);}
  {const lm=M(0xe8e8e0,{roughness:.8});strip(184,203,63.4,69,.012,asph,8);PLX.push([183.5,203.5,62.9,69.5]);for(let x=185;x<=202;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.2,bg,false);}
  /* Cloud 8½: almost heaven. A big box with a car park and a cart corral */
  bldg(bg,220,256,48,60,7.4,0xe8eef4,{map:TX.concrete,sign:'CLOUD 8½',label:'CLOUD 8½',fac:{st:'modern',disp:'clothes',win:'plate',door:'double',sign:'letters',fg:'#3a7ad0',stroke:'#ffffff',lh:2.2,lw:10}});
@@ -11219,7 +11246,7 @@ const TVE={sign:[]};
   /* study room G is a table on the lawn: the room was condemned */
   {const g=new THREE.Group();g.position.set(-39,0,-266);bg.add(g);box(3.4,.08,1.6,wood,0,.78,0,g);for(const [dx,dz] of [[-1.5,-.6],[1.5,-.6],[-1.5,.6],[1.5,.6]])box(.08,.78,.08,wood,dx,.39,dz,g);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;box(.45,.45,.45,M(0x2c5a8a),Math.cos(a)*2.2,.23,Math.sin(a)*1.4,g);}addCol(-40.7,-37.3,-266.8,-265.2,.82);
    board('STUDY ROOM G',0,1.6,-.9,0,1.2,g);for(const s of [-.5,.5])box(.05,1.1,.05,iron,s,1.05,-.9,g);}
-  for(const [x,z,s] of [[-46,-250],[-12,-254],[-47,-272],[-10,-270],[-48,-284],[-10,-286]])tree(x,z,1.3);
+  for(const [x,z,s] of [[-46,-250],[-12,-254],[-47,-272],[-10,-270],[-48,-284],[-10,-286]])ctree(x,z,1.3);
   bench(-17.6,-262,-Math.PI/2);bench(-17.6,-256,-Math.PI/2);}
  /* ======== Bluff's Original Frozen Banana, on the south shore: a banana-shaped stand on a boardwalk ======== */
  {const cx=-88,cz=-241.5,g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.PI;bg.add(g);
