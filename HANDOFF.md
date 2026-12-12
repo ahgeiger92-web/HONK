@@ -776,3 +776,4 @@ The user disliked the old office-texture tower ("doesn't read as glass") and sen
   - at every junction with 3 or more legs: a zebra crosswalk (4.9 m out) and a stop bar across the approaching lane. Traffic keeps right: +x traffic is on the +z half, +z traffic on the −x half.
 
   It skips Main Street's own painted crosswalks at (90,−26) and the ring's three mid-block crosswalks. All paint is two InstancedMeshes at y .022. Add a street to RSEG and it gets painted.
+- **Load time.** `frame()` (30) skips title-screen renders until `document.readyState` is complete. In software GL that halved page load (about 31 s to 16 s), which had pushed the sims past their 30 s reload limit.

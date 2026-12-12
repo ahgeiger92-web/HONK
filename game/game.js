@@ -15092,7 +15092,7 @@ function update(dt){G.t+=dt;G.rapidCD-=dt;hpUpdate(dt);if(G.cut>0)G.cut=Math.max
  if((lv>=4||(lv>=3&&G.chadCalled))&&!DALE.active)spawnDale();
  if(P.honkSet.size&&G.t-P.honkT>120){P.honkSet.clear();}
  updBubbles(dt);hudUpdate(dt);timeUpdate(0);}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;fpsTick((now-(frame.p||now))/1000||.016);frame.p=now;
+function frame(now){requestAnimationFrame(frame);if(!G.started&&document.readyState!=="complete"){last=now;return;}/* (12-12) no title-screen renders until the page has loaded: software GL spent most of the load drawing frames */const dt=Math.min(.05,(now-last)/1000);last=now;fpsTick((now-(frame.p||now))/1000||.016);frame.p=now;
  if(CSN.on){csFrame(dt);sky.position.copy(camera.position);csRender(scene,camera);return;}
  if(!G.paused&&!G.tab&&!G.dlg&&!G.loading&&!WR.on){update(dt);timeUpdate(G.started?dt:0);wxLight();}
  if(G.started)csTick(dt);
