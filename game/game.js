@@ -14350,7 +14350,7 @@ lmPlaque(scene,38.6,-30.8,0,'Sunny’s Diner','Pie has been served on this site 
 const LMFLY=['LOST CAT · answers to “Mister Pickles” · does not answer · $20 REWARD','GARAGE SALE Sat · everything must go · including Gary','PIANO LESSONS · patient teacher · very patient · ask about the 1998 recital','BAND PRACTICE IN MY GARAGE · we are called LOAM · please stop calling the police',
  'FOUND: one (1) left boot · call if it’s yours or if you have the other one','LAWN MOWED · $15 · I am eleven','YOGA BY THE DAM · Tuesdays · bring a mat and a strong stomach','WESTHAVEN MALLARDS · home game Friday 7 PM · come watch us lose',
  'CHURCH BAKE SALE · Sunday after service · the lemon bars are Doris’s · avoid','ROOM FOR RENT · quiet · no geese','HAVE YOU SEEN MY CANOE? · green · last seen going over the dam','BOOK CLUB · this month: the same book as last month · nobody finished it',
- 'FARMERS’ MARKET · Saturdays 8–1 · the plaza by the bank','TOWN MEETING · re: the second bridge · bring a chair, it will be long','FREE KITTENS · they are actually free · they will not leave','LEARN ACCORDION · why not · seriously, why not',
+ 'FARMERS’ MARKET · Saturdays 8–1 · out at Holloway Dairy','TOWN MEETING · re: the second bridge · bring a chair, it will be long','FREE KITTENS · they are actually free · they will not leave','LEARN ACCORDION · why not · seriously, why not',
  'MISSING: garden gnome “Herbert” · if you have him please send a postcard · from somewhere nice','KARATE FOR SENIORS · Thursdays · our sensei is 91 · do not test him','TUBA FOR SALE · barely played · I have neighbours','WANTED: a reason · call Phil',
  'TRIVIA NIGHT · The Honk Hole · teams of 4 · Phil’s team always wins · Phil is the host','CAR WASH · Saturday · by the fire dept · they will spray you too, free'];
 const LMBOARD={x:64,z:-20.1,tex:null,day:-1};
@@ -14458,7 +14458,7 @@ DET.slow.push(()=>{if(LMBOARD.day!==G.day||(SAVE.lmInf>60)!==LMBOARD.inf){LMBOAR
  const mm=new THREE.MeshStandardMaterial({map:mt,transparent:true,alphaTest:.3,roughness:.6,metalness:.5,polygonOffset:true,polygonOffsetFactor:-4});
  for(const [x,z] of [[52,-24.4],[70,-27.6],[112,-24.4],[134,-27.6],[90,-48],[90,-82],[91.6,-104],[-60,-24.4],[18,27.6],[-60,60],[0,100]]){const m=mesh(new THREE.CircleGeometry(.62,24),mm,x,.028,z,scene,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true;}}
 /* ---------- Westhaven over time (12-12) ----------
-   Things that come and go: the farmers' market (Saturdays 8–1 on the plaza by the bank), seasonal decorations (pumpkins
+   Things that come and go: the farmers' market (Saturdays 8–1 at Holloway Dairy, by the road), seasonal decorations (pumpkins
    on porches before Halloween, wreaths and a tree for Christmas, flags around the Fourth, one lawn inflatable that
    sags all day and gets plugged back in at five), the Westhaven Mallards (a ballfield behind the community center,
    bleachers, a scoreboard that only ever says one thing; home games Friday 6–9:30 pm, lights on, they lose), and the
@@ -14474,22 +14474,22 @@ function lmDummy(p,x,z,shirt,o={}){const y=o.y||0,s=o.s||1,sk=M([0xf2d0b5,0xc68a
  if(o.cap)cyl(.14*s,.14*s,.07*s,M(o.cap),x,y+(o.sit?.9:1.65)*s,z,p,8);}
 
 /* =============================== the farmers' market ===============================
-   Five striped stalls along the back of the plaza, a vendor at each (they stand still, it's a market), bunting, an
+   Five striped stalls on Holloway Dairy's gravel by the road (east annex), facing it, a vendor at each (they stand still, it's a market), bunting, an
    A-frame sign. T at a stall to buy. Everything is hidden the other six days. */
 const LMKT={on:null,ms:[],vend:[],cols:[]};
 {const g=new THREE.Group();scene.add(g);const wood=M(0x8a6a48,{roughness:.9}),post=M(0xdcd6c8),cloth=M(0xf3efe2,{roughness:1});
  const ST=[
   {n:'WEISS ORCHARD',c:'#c0392b',fr:[0xc0392b,0x7fae3a,0xe8b23a],v:{skin:0xf2d0b5,shirt:0x6a8a3a,pants:0x3a3a3a,hair:0x8a5a2a,hat:0x9a7a4a},
-   say:'Apples and melons from out past the dairy. The melons are big this year. Nobody knows why. We don’t ask.',items:[['An apple',2,'apple','Weiss apple'],['A melon',5,'melon','Weiss melon']]},
+   say:'Apples and melons from the orchard down the road. The melons are big this year. Nobody knows why. We don’t ask.',items:[['An apple',2,'apple','Weiss apple'],['A melon',5,'melon','Weiss melon']]},
   {n:'CASTLE HONEY',c:'#e0a020',fr:[0xe0a020,0xd08a10,0xf2c84a],v:{skin:0xc68a5e,shirt:0xf2c84a,pants:0x4a3a2a,hair:0x2a1d14},
    say:'The hives are behind St. Brendan’s. The bees hear the bells every hour. They have never once complained.',items:[['Honey lemonade',3,'juice','honey lemonade'],['Honey cake',6,'cake','honey cake']]},
-  {n:'HILLSIDE DAIRY',c:'#3a7ab8',fr:[0xf4efe0,0xf2d27a,0xf4efe0],v:{skin:0xf2d0b5,shirt:0x3a7ab8,pants:0x2b2b2b,hair:0xd8d8d8,hairStyle:'bob'},
-   say:'From the farm up the road. The cows have names. The cheese doesn’t.',items:[['A wedge of cheese',4,'cheese','Hillside cheddar'],['A bottle of milk',2,'milk','Hillside milk']]},
+  {n:'HOLLOWAY DAIRY',c:'#3a7ab8',fr:[0xf4efe0,0xf2d27a,0xf4efe0],v:{skin:0xf2d0b5,shirt:0x3a7ab8,pants:0x2b2b2b,hair:0xd8d8d8,hairStyle:'bob'},
+   say:'From the barn right behind me. The cows have names. All of them are Bessie. The cheese doesn’t have a name.',items:[['A wedge of cheese',4,'cheese','Holloway cheddar'],['A bottle of milk',2,'milk','Holloway milk']]},
   {n:'OLD STARTER BREAD',c:'#a8744c',fr:[0xc8925a,0xa8744c,0xd8b07a],v:{skin:0x8a5a3a,shirt:0xf4f4f4,pants:0x3a3a3a,hair:0x1a1410,apron:0xf4efe0},
    say:'The starter is forty-one years old. It has outlived two marriages. Bread for a goose? Fine. Don’t tell anyone.',items:[['A loaf of sourdough',4,'bread','sourdough'],['A baguette',5,'baguette','baguette']]},
   {n:'RHUBARB PIE',c:'#8e2a5a',fr:[0xc8925a,0x8e2a5a,0xc8925a],v:{skin:0xf2d0b5,shirt:0xc06a8a,pants:0x2b2b2b,hair:0xb8b0a0,glasses:0x222222},
    say:'It’s rhubarb. People ask about other pies. It’s rhubarb.',items:[['A rhubarb pie',8,'cake','rhubarb pie'],['A slice',3,'cake','a slice of rhubarb pie']]}];
- ST.forEach((s,i)=>{const X=54+i*4,Z=-86.4,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);g.add(sg);
+ ST.forEach((s,i)=>{const X=234+i*4.2,Z=71.6,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);sg.rotation.y=Math.PI;g.add(sg);
   box(3.1,.07,1,wood,0,.86,.2,sg);for(const sx of [-1.4,1.4])for(const sz of [-.2,.6])cyl(.035,.035,.84,wood,sx,.42,sz,sg,6);
   box(3.12,.6,.02,cloth,0,.55,.71,sg,false);
   for(const sx of [-1.55,1.55])for(const sz of [-.65,.75])cyl(.04,.04,2.4,post,sx,1.2,sz,sg,6);
@@ -14498,21 +14498,21 @@ const LMKT={on:null,ms:[],vend:[],cols:[]};
   const vt=lmTex(512,64,(c,w,h)=>{for(let k=0;k<16;k++){c.fillStyle=k%2?'#f4efe2':s.c;c.fillRect(k*w/16,0,w/16,h);}c.fillStyle='rgba(255,255,255,.92)';c.fillRect(w*.12,6,w*.76,h-12);c.fillStyle='#2a2420';c.font='400 40px "Alfa Slab One", Georgia, serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s.n,w/2,h/2+2,w*.72);},['Alfa Slab One']);
   mesh(new THREE.PlaneGeometry(3.5,.44),new THREE.MeshStandardMaterial({map:vt,roughness:.9}),0,2.16,.97,sg,false);
   for(let k=0;k<3;k++){const cx=-1+k;box(.62,.2,.42,wood,cx,1,.25,sg);const fm=M(s.fr[k],{roughness:.6});for(let a=0;a<6;a++)sph(.075+lmHash(i*9+k*3+a)*.03,fm,cx-.18+(a%3)*.18,1.13,.15+Math.floor(a/3)*.18,sg,7,5);}
-  const h=makeHuman(s.v);h.g.position.set(X,sg.position.y,Z-.35);h.g.rotation.y=0;h.g.visible=false;LMKT.vend.push(h);
-  const c=addCol(X-1.55,X+1.55,Z-.7,Z+.75,1);c.h0=1;c.h=0;LMKT.cols.push(c);
-  LMSPOT.push({x:X,z:Z+1.75,r:1.7,ok:()=>LMKT.on,p:'Buy from '+s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),act:()=>{
+  const h=makeHuman(s.v);h.g.position.set(X,sg.position.y,Z+.35);h.g.rotation.y=Math.PI;h.g.visible=false;LMKT.vend.push(h);
+  const c=addCol(X-1.55,X+1.55,Z-.75,Z+.7,1);c.h0=1;c.h=0;LMKT.cols.push(c);
+  LMSPOT.push({x:X,z:Z-1.75,r:1.7,ok:()=>LMKT.on,p:'Buy from '+s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),act:()=>{
    showDlg(s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),'“'+s.say+'”',[...s.items.map(([l,p,k,nm])=>[l+' ($'+p+')',()=>{if(spendCash(p,s.n)){spawnFood(k,nm);toast('<em>'+esc(nm)+'.</em>Paid in cash, with a beak. The vendor counted it twice.');}}]),['Just looking',()=>{}]]);}});});
- /* bunting along the front of the stalls, and the A-frame by the sidewalk */
+ /* bunting along the front of the stalls, and the A-frame by the road */
  const bc=[0xc0392b,0xf2c230,0x3a7ab8,0x6a8a3a,0xf4efe2],bg=new THREE.ConeGeometry(.16,.34,3);bg.rotateX(Math.PI);
- for(let x=52.4;x<=71.6;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,-85.3,g,false);m.scale.z=.2;}
- {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),62,2.9,-85.3,g,false);L.rotation.z=Math.PI/2;}
- {const af=new THREE.Group();af.position.set(57,groundY(57,-77),-77.2);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
+ for(let x=231.9;x<=252.9;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,70.5,g,false);m.scale.z=.2;}
+ {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),242.4,2.9,70.5,g,false);L.rotation.z=Math.PI/2;}
+ {const af=new THREE.Group();af.position.set(240,groundY(240,66.8),66.8);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
   const am=new THREE.MeshStandardMaterial({map:at,roughness:.9});for(const s of [-1,1]){const sg2=new THREE.Group();sg2.rotation.y=s>0?0:Math.PI;af.add(sg2);const p=mesh(new THREE.PlaneGeometry(.62,.8),am,0,.42,.16,sg2,false);p.rotation.x=-.2;}}
  LMKT.ms=mergeStatic(g);for(const m of LMKT.ms)m.visible=false;
- LMICONS.push({x:62,z:-84,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
+ LMICONS.push({x:242.4,z:72,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
 function lmMktSet(on){LMKT.on=on;for(const m of LMKT.ms)m.visible=on;for(const h of LMKT.vend)h.g.visible=on;for(const c of LMKT.cols)c.h=on?c.h0:0;}
 DET.tick.push(dt=>{const on=!G.prison&&dow()===6&&G.time>=8&&G.time<13;if(on!==LMKT.on)lmMktSet(on);
- if(on&&!INSIDE&&Math.hypot(goose.pos.x-62,goose.pos.z+85)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
+ if(on&&!INSIDE&&Math.hypot(goose.pos.x-242.4,goose.pos.z-72)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
 
 /* =============================== the Westhaven Mallards ===============================
    A ballfield behind the community center: home plate at the south end, the outfield to the north. Mascot: a mallard.

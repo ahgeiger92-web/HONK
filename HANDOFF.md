@@ -738,7 +738,7 @@ Shared plumbing lives at the top of 29zq:
 - Main Street dressing (acorn lampposts with banners and baskets, string lights, painted crosswalks at the 90), painted utility boxes and hydrants, and manholes with the town seal.
 
 29zs, things that come and go:
-- **Farmers' market** (`LMKT`): Saturday 8–1 on the bank plaza.
+- **Farmers' market** (`LMKT`): Saturday 8–1 on Holloway Dairy's gravel yard by the road (east annex, x 232–253, z ≈71.6), facing north.
   - Five stalls with vendors. T buys food through `spendCash` + `spawnFood`.
   - Merged meshes, vendors and colliders are toggled by `lmMktSet`.
 - **Mallards field** (`LMAL`): behind the community center, home plate (72,−159), outfield to the north.
