@@ -812,7 +812,9 @@ show name, character name or logo.
     pushes its own HOUSES entry. Anything added to the sitcom group must go in **before** `mergeStatic(bg)`, or it never reaches the scene.
 - **Rebuilt from the user's reference pictures:** Bert's Burgers (custom lime/yellow Italianate front), Dunmore Paper (grey panel
   box, beige base, blue window ribbon, WESTHAVEN BUSINESS PARK plaque, no company sign), the banana stand (tall faceted banana,
-  booth with shutter menus, shaped sign repainted once its web fonts load). The game's lighting washes colours out, so the base
+  booth with shutter menus, shaped sign repainted once its web fonts load), Cloud 8½ (peach stucco superstore with white siding,
+  cloud-logo entrance tower, glass front, canopies on tie rods, a Garden Center wing with its own tower and a gazebo yard, a car park
+  strip with a cart corral and a scissor lift; its interior door moved to the tower at x 244). The game's lighting washes colours out, so the base
   colours are set darker and more saturated than the reference on purpose.
 - **Interiors** (`TVE_IN`, ids `tv_*`) for Duke's, Bert's, Monty's, Dunmore and Cloud 8½. Each has an owner (Duke, Bert, Nikos,
   Mitch, Doug) with a menu and is robbable (ROBPAY), and each is registered with TWNP so residents eat, shop and work there.
@@ -820,3 +822,25 @@ show name, character name or logo.
 - **29zw** holds the LMSPOTs (peck the banana stand's walls once a day for cash, the sign in its window, knock at the funeral home,
   Study Room G, try to fix the Dunfees' step), the map icons, and a DET.tick that repaints the burger board, makes the Cloud 8½ PA
   speak while you're inside, and clunks the Dunfees' step (with a toast once a day).
+
+## Westhaven Sand & Gravel (12-12): `29zx-gravel-pit.js`
+- A quarry cut into the hills east of the annex, south of the highway: `PIT` in 01-world (x 271–322, z −114…−44, gate x 292–304).
+  `inPit()` opens it everywhere the town's edge is enforced: `anxOut` (terrain stays flat), the goose clamp in 13, the annex tree
+  belt in 02 (the tree's `rand` is still drawn before the skip so the seeded town doesn't shift), the map un-dim path (29zn),
+  the big map's east edge (29y) and a gap in the highway guard rail at the gate (29ze).
+- **The site is built inside `withSeed('gravel-pit',…)`** and the machines inside `withSeed('gravel-pit-machines',…)`. The world
+  is built from one seeded random stream; any new `rand()` at build time shifts everything after it (sim9 lost "fivealarm" until
+  this was done). Do the same for any new district.
+- Stepped rock benches on the south and east (invisible walls behind them), a fenced berm on the west, a scale plate and scale house,
+  the crusher plant (hopper on legs at `GP.hopper`, jaw crusher, a conveyor whose belt texture runs while `GP.crushT>0`, the finished
+  cone `GP.coneP`), fuel tank, light tower, toilet, cones, parking lines. Gord the foreman (`GP_GORD`, bizOwner outdoors) by the door.
+- Seven machines in VEH2 (`excavator loader skid dozer dumptruck haul roller`), all `vehOpen`, `nofuel`, and `pit:true` — taking one
+  is not theft (11-responders-driving skips the GTA chaos for `c.pit`). `GPM` lists their types. A driveUpdate wrapper puts the
+  goose at each machine's `seat` marker (the excavator's turns with the cab). `spKey`/`spHint2` are wrapped for their keys:
+  excavator R/F boom, Z/C swing, E dig/dump; loader and skid steer R/F arms, E scoop/dump (driving into a pile with the bucket down
+  also fills it); dozer R blade (pushes piles, OBJS and parked cars; scrapes new piles off the pit floor); dump and haul truck R bed
+  (dumps at the top of the tilt via `gpTruckDump`); roller R vibration (flattens small OBJS). Tracked machines turn on the spot.
+- Gravel is counted in scoops. Piles are cones in `GP.piles` (`gpPile`, `gpTake`, `gpPileAt`, `gpGroundY`); the fixed stockpiles
+  never vanish. `gpDig` takes from a pile, the pit floor (endless), or a town lawn (dirt, chaos); asphalt refuses. `gpDump` checks, in
+  order: the hopper (`gpCrush`, $2 a scoop, grows the cone, counts `SAVE.gp.n`, a post at 50), a truck bed (bed-local box test),
+  a person, a parked car, then the ground. The scale toasts a weight for trucks that stop on it.

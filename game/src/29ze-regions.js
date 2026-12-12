@@ -23,8 +23,10 @@ SPEC.swan={c:0xf6f4ee,headC:0xf6f4ee,bill:0xe8742a,bird:true,s:1.15};
   pl(x0,x1,z-RW/2+.22,z-RW/2+.36,y0+.004,line);pl(x0,x1,z+RW/2-.36,z+RW/2-.22,y0+.004,line);
   for(let x=EDGE_X+4;x<b;x+=9)pl(s*x-1.6,s*x+1.6,z-.07,z+.07,y0+.004,yel);
   // guard rail posts on the outside of the shoulder, past the edge of town
-  for(let x=EDGE_X+6;x<b;x+=4)for(const sz of [-1,1])box(.1,.7,.1,postM,s*x,.35,z+sz*(RW/2+2.1),bg);
-  for(const sz of [-1,1]){const r=box(b-EDGE_X-6,.22,.06,M(0xb8bcc0,{metalness:.6,roughness:.4}),s*(EDGE_X+6+b)/2,.62,z+sz*(RW/2+2.16),bg);}}
+  const gap=(x,sz)=>s>0&&sz>0&&x>PIT.gate[0]-1&&x<PIT.gate[1]+1;/* the gravel pit's gate (29zx) */
+  for(let x=EDGE_X+6;x<b;x+=4)for(const sz of [-1,1])if(!gap(x,sz))box(.1,.7,.1,postM,s*x,.35,z+sz*(RW/2+2.1),bg);
+  const rm=M(0xb8bcc0,{metalness:.6,roughness:.4}),rail=(a0,a1,sz)=>box(a1-a0,.22,.06,rm,s*(a0+a1)/2,.62,z+sz*(RW/2+2.16),bg);
+  for(const sz of [-1,1]){if(s>0&&sz>0){rail(EDGE_X+6,PIT.gate[0]-1,sz);rail(PIT.gate[1]+1,b,sz);}else rail(EDGE_X+6,b,sz);}}
  // big green signs: one per direction, over the shoulder, facing the traffic leaving town
  const green=(x,zz,face,l1,l2)=>{const g=new THREE.Group();g.position.set(x,0,zz);g.rotation.y=face;bg.add(g);for(const s of [-1,1])box(.18,4.6,.18,postM,s*2.2,2.3,0,g);
   const t=ctex(512,192,(c,w,h)=>{c.fillStyle='#1f6b3a';c.fillRect(0,0,w,h);c.strokeStyle='#f2f2ee';c.lineWidth=6;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#f2f2ee';c.textAlign='center';c.font='bold 62px Inter, Arial';c.fillText(l1,w/2,84);c.font='bold 40px Inter, Arial';c.fillText(l2,w/2,150);},false);
