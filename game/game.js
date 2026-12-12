@@ -14039,6 +14039,673 @@ function mapIconsDraw(P2,r,list,hov){if(!list)mapIconsBuild();const L=list||MAPI
   mg.fillStyle='rgba(255,252,244,.97)';mg.strokeStyle=e.enter?'#d9762a':e.home?'#e7a64a':'#2a2f35';mg.lineWidth=Math.max(2,r*.2);
   mg.shadowColor='rgba(0,0,0,.45)';mg.shadowBlur=4;mg.beginPath();mg.arc(px,pz,r,0,7);mg.fill();mg.shadowBlur=0;mg.stroke();mg.fillStyle='#222';mg.fillText(e.ic,px,pz+r*.07);if(hov)hov(e);}
  mg.restore();}
+/* ---------- Westhaven's landmarks (12-12) ----------
+   Things you can see from far off and steer by, and the stories that go with them:
+   the water tower (climb it: T at the gate), the dam's gatehouse with its lit sign, lamps along the walkway, a painted
+   spillway and an overlook with coin binoculars that work; St. Brendan's bells chiming the hour (in tune);
+   the motel's roadside neon, half dead, buzzing; the Mayor's Oak in the Linden Court cul-de-sac with a tire swing;
+   and an RV, half sunk in Lake Westhaven, that has been there since 1997.
+   Shared helpers live here too: LMSPOT (T-spots with a prompt and an action), lmTex (canvas textures repainted when
+   their web font arrives), lmClear (takes the scenery trees out of a footprint), lmPlaque, LMICONS (map icons). */
+const LMSPOT=[],LMICONS=[],LMTX=[],LMFAM=new Set();
+function lmTex(W,H,draw,fams){const t=ctex(W,H,draw,false);for(const f of fams||[]){LMFAM.add(f);LMTX.push({t,draw,w:W,h:H,fam:f});}return t;}
+function lmFontsLoad(){if(!document.fonts||!document.fonts.load)return;for(const fam of LMFAM)document.fonts.load(`40px "${fam}"`).then(()=>{for(const r of LMTX){if(r.fam!==fam)continue;const cv=r.t.image,g=cv.getContext('2d'),K=cv.width/r.w;g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,r.w,r.h);r.draw(g,r.w,r.h);r.t.needsUpdate=true;}}).catch(()=>{});}
+const lmNight=()=>clamp(bulbM.emissiveIntensity/3,0,1);
+const lmNear=(x,z,r)=>Math.hypot(goose.pos.x-x,goose.pos.z-z)<r;
+/* take scenery trees (instanced and whole) out of a rectangle, colliders and all */
+function lmClear(x0,x1,z0,z1){const Z=new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4);
+ for(const t of ITREES){if(t.state!=='up'||t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;for(const h of t.h){const im=h.d&&h.d.im;if(!im)continue;const m=new THREE.Matrix4();im.getMatrixAt(h.i,m);Z.setPosition(new THREE.Vector3().setFromMatrixPosition(m));im.setMatrixAt(h.i,Z);im.instanceMatrix.needsUpdate=true;}if(t.c)t.c.h=0;t.state='gone';}
+ for(const t of TREES){if(t.state!=='up'||t.x<x0||t.x>x1||t.z<z0||t.z>z1)continue;t.g.visible=false;if(t.c)t.c.h=0;t.state='gone';for(let i=PLAT.length-1;i>=0;i--)if(PLAT[i].tree===t.c)PLAT.splice(i,1);}}
+/* a small cast plaque on a post, readable with T */
+function lmPlaque(p,x,z,ry,title,text,o={}){const g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=ry;p.add(g);const pm=M(0x2a2d30,{metalness:.5,roughness:.5});
+ if(!o.wall){cyl(.05,.06,1.05,pm,0,.52,0,g,8);}const pt=lmTex(256,180,(c,w,h)=>{c.fillStyle='#3a3226';c.fillRect(0,0,w,h);c.strokeStyle='#c9a24c';c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.fillStyle='#e9d9a8';c.textAlign='center';
+  c.font='700 22px "Cinzel", Georgia, serif';c.fillText(title.toUpperCase().slice(0,22),w/2,44);c.font='14px Georgia, serif';const words=(o.short||text).split(' ');let ln='',y=78;for(const wd of words){if(c.measureText(ln+wd).width>w-40){c.fillText(ln,w/2,y);ln='';y+=20;if(y>h-20)break;}ln+=wd+' ';}if(y<=h-20)c.fillText(ln,w/2,y);},['Cinzel']);
+ const pl=mesh(new THREE.PlaneGeometry(.5,.35),new THREE.MeshStandardMaterial({map:pt,roughness:.4,metalness:.5}),0,o.wall?0:1.12,o.wall?0:.03,g,false);if(!o.wall)pl.rotation.x=-.5;
+ if(!o.wall){const c=addCol(x-.08,x+.08,z-.08,z+.08,1.1);c.noStand=true;}
+ LMSPOT.push({x,z,r:o.r||1.8,p:'Read the plaque',act:()=>showDlg(title,text,[['Okay',()=>{}]])});return g;}
+/* T-spots: one wrap of the life prompt and the T key for all of them */
+function lmSpot(){if(INSIDE||G.prison||DRV.car)return null;let b=null,bd=1e9;for(const s of LMSPOT){if(s.ok&&!s.ok())continue;const d=Math.hypot(goose.pos.x-s.x,goose.pos.z-s.z);if(d<s.r&&d<bd&&(s.y===undefined||Math.abs(goose.pos.y-s.y)<2.5)){bd=d;b=s;}}return b;}
+{const _lt=lifeTalk;lifeTalk=function(){const s=lmSpot();if(s&&!npcFacing(2.2)){s.act();return true;}return _lt.apply(this,arguments);};
+ const _lp=lifePrompt;lifePrompt=function(){const r=_lp.apply(this,arguments);if(r)return r;const s=lmSpot();if(!s||npcFacing(2.2))return null;return '<span class="kbd">T</span> '+(typeof s.p==='function'?s.p():s.p);};}
+{const _b=mapIconsBuild;mapIconsBuild=function(){const f=!MAPICONS.length;_b();if(f)for(const e of LMICONS)MAPICONS.push(e);};}
+function lmFade(fn){if(G.cut>0)return;G.cut=.7;const f=$('fade');f.style.opacity=1;setTimeout(()=>{fn();f.style.opacity=0;},300);}
+
+/* =============================== the water tower ===============================
+   Between the community center and the mall lot, up the 90 from downtown. Pale blue, WESTHAVEN on two sides, a catwalk
+   you can stand on (T at the gate to climb, T by the ladder to climb down; or just jump, you are a bird). */
+const WTOWER={x:100,z:-141,deck:22.6};
+{const X=WTOWER.x,Z=WTOWER.z,g=new THREE.Group();scene.add(g);lmClear(X-8,X+8,Z-9,Z+9);occupy(X-7,X+7,Z-7,Z+7);
+ const steel=M(0x9cbfd4,{roughness:.55,metalness:.35}),dk=M(0x5d7f94,{roughness:.6,metalness:.4}),rail=M(0x4f6a7a,{metalness:.5,roughness:.5});
+ const up=new THREE.Vector3(0,1,0);const rod=(a,b,r,m)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const c=mesh(new THREE.CylinderGeometry(r,r,L,8),m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,g);c.quaternion.setFromUnitVectors(up,d.normalize());return c;};
+ const legs=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([sx,sz])=>[[X+sx*3.4,0,Z+sz*3.4],[X+sx*2.5,22.2,Z+sz*2.5]]);
+ for(const [a,b] of legs){rod(a,b,.32,steel);box(.9,.4,.9,M(0xb8b2a4,{roughness:.9}),a[0],.2,a[2],g);addCol(a[0]-.35,a[0]+.35,a[2]-.35,a[2]+.35,4).noStand=true;}
+ const at=(l,t)=>[l[0][0]+(l[1][0]-l[0][0])*t,l[0][1]+(l[1][1]-l[0][1])*t,l[0][2]+(l[1][2]-l[0][2])*t];
+ for(const [t0,t1] of [[.04,.36],[.36,.68],[.68,.97]]){for(const [i,j] of [[0,1],[1,3],[3,2],[2,0]]){rod(at(legs[i],t0),at(legs[j],t1),.07,dk);rod(at(legs[j],t0),at(legs[i],t1),.07,dk);rod(at(legs[i],t1),at(legs[j],t1),.09,steel);}}
+ cyl(.55,.55,22.4,dk,X,11.2,Z,g,10);
+ /* the tank: a drum with WESTHAVEN on two sides, a rounded bottom, a cone roof and a finial */
+ const tt=lmTex(2048,384,(c,w,h)=>{c.fillStyle='#a9cbe0';c.fillRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<w;i+=128)c.fillRect(i,0,3,h);c.fillStyle='#8fb3c8';c.fillRect(0,h-26,w,26);c.fillRect(0,0,w,14);
+  c.fillStyle='#1d3557';c.textAlign='center';c.textBaseline='middle';c.font='800 170px "Archivo Black", Impact, Arial';for(const cx of [w*.25,w*.75])c.fillText('WESTHAVEN',cx,h*.5);
+  c.globalCompositeOperation='multiply';for(let i=0;i<220;i++){c.fillStyle=`rgba(120,110,90,${Math.random()*.18})`;const x=Math.random()*w;c.fillRect(x,h*.15+Math.random()*h*.7,2+Math.random()*4,10+Math.random()*60);}c.globalCompositeOperation='source-over';},['Archivo Black']);
+ const tm=new THREE.MeshStandardMaterial({map:tt,roughness:.5,metalness:.25});const tank=mesh(new THREE.CylinderGeometry(5,5,6,40,1,true),tm,X,25.6,Z,g);tank.rotation.y=Math.PI/2;
+ const bot=mesh(new THREE.SphereGeometry(5,32,12,0,Math.PI*2,Math.PI/2,Math.PI/2),steel,X,22.6,Z,g);bot.scale.y=.35;
+ cone(5.35,2.6,steel,X,29.9,Z,g,40);mesh(new THREE.TorusGeometry(5.05,.12,6,40),dk,X,28.6,Z,g).rotation.x=Math.PI/2;
+ cyl(.08,.08,1.4,dk,X,31.8,Z,g,6);const beacon=sph(.22,new THREE.MeshStandardMaterial({color:col(0xff2a1a),emissive:col(0xff2a1a),emissiveIntensity:0,roughness:.3}),X,32.6,Z,g,10,8);WTOWER.beacon=beacon;
+ /* the catwalk: a grated ring, posts and two rails, and the ladder up the north-east leg */
+ const grate=new THREE.MeshStandardMaterial({color:col(0x5d6a72),roughness:.7,metalness:.4,side:THREE.DoubleSide});const ring=mesh(new THREE.RingGeometry(4.9,6.3,40),grate,X,WTOWER.deck,Z,g);ring.rotation.x=-Math.PI/2;
+ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;cyl(.04,.04,1.05,rail,X+Math.cos(a)*6.2,WTOWER.deck+.52,Z+Math.sin(a)*6.2,g,5);}
+ for(const y of [.55,1.05]){const t=mesh(new THREE.TorusGeometry(6.2,.035,5,48),rail,X,WTOWER.deck+y,Z,g);t.rotation.x=Math.PI/2;}
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;rod([X+Math.cos(a)*6.2,WTOWER.deck-.05,Z+Math.sin(a)*6.2],[X+Math.cos(a)*4.6,WTOWER.deck-2.2,Z+Math.sin(a)*4.6],.06,dk);}
+ {const lx=X+4.1,lz=Z+4.1;for(const s of [-1,1])box(.06,WTOWER.deck+1,.06,rail,lx+s*.26,(WTOWER.deck+1)/2,lz-s*.26,g);for(let y=.4;y<WTOWER.deck+.8;y+=.38){const r=box(.74,.04,.04,rail,lx,y,lz,g);r.rotation.y=Math.PI/4;}
+  for(let y=3;y<WTOWER.deck-1;y+=.9){const h=mesh(new THREE.TorusGeometry(.42,.025,4,14,Math.PI),rail,lx+.25,y,lz+.25,g);h.rotation.set(Math.PI/2,0,Math.PI/4+Math.PI);}}
+ /* standable catwalk (four straight runs round the drum), and the drum itself */
+ const D=WTOWER.deck;for(let i=0;i<24;i++){const a=i/24*Math.PI*2,cx=X+Math.cos(a)*5.45,cz=Z+Math.sin(a)*5.45;PLAT.push({x0:cx-.8,x1:cx+.8,z0:cz-.8,z1:cz+.8,y:D+.03});}
+ for(const [a,b] of [[4.9,2.2],[2.2,4.9],[3.95,3.95]])addCol(X-a,X+a,Z-b,Z+b,31).noStand=true;
+ /* a chain-link fence round the base, a locked gate, and the sign on it */
+ const fm=new THREE.MeshStandardMaterial({map:ctex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#b8bcc0';c.lineWidth=2.4;for(let i=-64;i<128;i+=10){c.beginPath();c.moveTo(i,0);c.lineTo(i+64,64);c.moveTo(i+64,0);c.lineTo(i,64);c.stroke();}}),transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.6,metalness:.5});
+ const F=6.6,fp=M(0x9a9ea2,{metalness:.6,roughness:.4});
+ for(const [x0,z0,x1,z1] of [[-F,-F,F,-F],[F,-F,F,F],[-F,F,-F,-F],[-F,F,-1.4,F],[1.4,F,F,F]]){const L=Math.hypot(x1-x0,z1-z0);const m=mesh(new THREE.PlaneGeometry(L,2.1),fm.clone(),X+(x0+x1)/2,1.05,Z+(z0+z1)/2,g,false);m.material.map=fm.map.clone();m.material.map.needsUpdate=true;m.material.map.repeat.set(L/1.2,1.75);m.rotation.y=Math.atan2(-(z1-z0),x1-x0);
+  addCol(X+Math.min(x0,x1)-.06,X+Math.max(x0,x1)+.06,Z+Math.min(z0,z1)-.06,Z+Math.max(z0,z1)+.06,2.1);for(let t=0;t<=L+.01;t+=2.4)cyl(.04,.04,2.2,fp,X+x0+(x1-x0)*t/L,1.1,Z+z0+(z1-z0)*t/L,g,6);}
+ {const gt=mesh(new THREE.PlaneGeometry(2.8,2.1),fm,X,1.05,Z+F,g,false);addCol(X-1.4,X+1.4,Z+F-.06,Z+F+.06,2.1);
+  const st=signTex('AUTHORIZED PERSONNEL ONLY · NO CLIMBING','#f4f1ea','#b32020',1024,170,'900 64px Arial');mesh(new THREE.PlaneGeometry(1.5,.25),new THREE.MeshStandardMaterial({map:st,roughness:.6}),X,1.3,Z+F+.04,g,false);
+  box(.4,.25,.12,M(0xc9a24c,{metalness:.8,roughness:.3}),X+.2,1,Z+F+.06,g);}
+ lmPlaque(scene,X-2.4,Z+F+1.2,0,'The Westhaven Water Tower','Erected 1961. 150,000 gallons. Repainted 1988, 2004, and once in 1979 by persons unknown, who spelled it WESTHAVN. The town fixed it. Nobody ever found out who did it, though everyone knows it was the Kowalski boys.');
+ mergeStatic(g);
+ LMSPOT.push({x:X,z:Z+F+.7,r:1.8,p:'Climb the water tower',act:()=>lmFade(()=>{goose.pos.set(X+4.6,D+.1,Z+5.2);goose.vy=0;goose.speed=0;goose.h=Math.PI*.25;toast('<em>The water tower.</em>You went over the gate. The ladder was harder; you don’t have hands. You can see the whole town from here, and some of it can see you.');qev('wtower',{});})});
+ LMSPOT.push({x:X+4.6,z:Z+5.2,y:D,r:1.6,p:'Climb back down',act:()=>lmFade(()=>{goose.pos.set(X,0,Z+F+1.4);goose.vy=0;goose.speed=0;goose.h=0;})});
+ DET.tick.push(dt=>{beacon.material.emissiveIntensity=(Math.sin(G.t*3)>.6?2.2:0)*Math.max(.25,lmNight());});
+ LMICONS.push({x:X,z:Z,ic:'🗼',name:'Westhaven Water Tower'});}
+
+/* =============================== the dam ===============================
+   A brick gatehouse on the south bank with WESTHAVEN DAM · 1938 on its roof (lit at night), globe lamps along the
+   walkway, the spillway face painted in river stripes, and an overlook downstream with coin binoculars that work. */
+{const g=new THREE.Group();scene.add(g);const zc=rivZ(DAMX),Z0=zc-16,Z1=zc+16,sp0=zc-6,sp1=zc+6;lmClear(-118,-106,13,22);
+ const brick=new THREE.MeshStandardMaterial({map:TX.brick,color:col(0xb4705a),roughness:.9}),stone=M(0xd9d0bf,{roughness:.85}),slate=new THREE.MeshStandardMaterial({map:TX.roof,color:col(0x3d434a),roughness:.85});
+ /* the gatehouse: square, brick, stone quoins, a hipped roof, an arched door with a 1938 keystone */
+ {const x0=-114.2,x1=-109.6,z0=15.4,z1=19.8,cx=(x0+x1)/2,cz=(z0+z1)/2,H=4.6;const b=box(x1-x0,H,z1-z0,brick,cx,H/2,cz,g);b.material.map=TX.brick.clone();b.material.map.repeat.set(3.2,3.6);b.material.map.needsUpdate=true;
+  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])for(let y=.25;y<H;y+=.5)box(.28,.22,.28,stone,cx+sx*(x1-x0)/2,y,cz+sz*(z1-z0)/2,g);
+  box(x1-x0+.4,.3,z1-z0+.4,stone,cx,H+.1,cz,g);const rf=mesh(new THREE.ConeGeometry(3.6,2.2,4),slate,cx,H+1.35,cz,g);rf.rotation.y=Math.PI/4;
+  box(1.2,2.2,.1,M(0x2a3a2a,{roughness:.7}),cx,1.1,z0-.02,g);mesh(new THREE.CircleGeometry(.6,16,0,Math.PI),M(0x2a3a2a),cx,2.2,z0-.03,g,false).rotation.y=Math.PI;box(.3,.36,.12,stone,cx,2.86,z0-.04,g);
+  for(const sx of [-1,1]){box(.8,1,.06,sharedWin,cx+sx*1.35,2.6,z0-.03,g,false);box(.06,1,.8,sharedWin,sx>0?x1+.03:x0-.03,2.6,cz,g,false);}
+  addCol(x0,x1,z0,z1,H+.3);proxy(x0,x1,z0,z1,H+.3);
+  /* the sign: letters on a steel frame on the roof ridge, facing the river and the road; they light at night */
+  const st=lmTex(1024,220,(c,w,h)=>{c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';c.font='400 120px "Alfa Slab One", Impact, Arial';c.lineWidth=10;c.strokeStyle='#2a1a10';c.strokeText('WESTHAVEN DAM',w/2,h*.4);c.fillStyle='#fff3c8';c.fillText('WESTHAVEN DAM',w/2,h*.4);c.font='400 64px "Alfa Slab One", Impact, Arial';c.strokeText('· 1938 ·',w/2,h*.83);c.fillText('· 1938 ·',w/2,h*.83);},['Alfa Slab One']);
+  const sm=new THREE.MeshStandardMaterial({map:st,alphaTest:.35,roughness:.5,emissive:col(0xffe8a0),emissiveMap:st,emissiveIntensity:0,side:THREE.DoubleSide});windowMats.push(sm);
+  const sg=mesh(new THREE.PlaneGeometry(7,1.5),sm,cx,H+3.1,cz-.4,g,false);sg.rotation.y=Math.PI;const stl=M(0x3a3e44,{metalness:.6,roughness:.4});for(const s of [-3,-1,1,3])box(.08,1.6,.08,stl,cx+s,H+2.1,cz-.35,g);box(7,.08,.08,stl,cx,H+2.35,cz-.35,g);}
+ /* globe lamps along the walkway, on both rails, every 8 m */
+ {const pm=M(0x23332b,{metalness:.5,roughness:.5});for(let z=Z0+3;z<Z1-1;z+=8)for(const sx of [-1,1]){const x=DAMX+sx*1.75;cyl(.05,.07,2.2,pm,x,1.2,z,g,8);cyl(.12,.09,.1,pm,x,2.32,z,g,8);const b=sph(.18,bulbM,x,2.5,z,scene,10,8);}}
+ /* the spillway face, painted: blue and white stripes, a row of fish swimming the wrong way (upstream) */
+ {const pt=lmTex(1024,128,(c,w,h)=>{for(let i=0;i<16;i++){c.fillStyle=i%2?'#f2f0e8':'#2e6f9e';c.fillRect(i*w/16,0,w/16+1,h);}c.fillStyle='#e8a33a';for(let i=0;i<9;i++){const x=60+i*110,y=h*.5;c.beginPath();c.ellipse(x,y,26,12,0,0,7);c.fill();c.beginPath();c.moveTo(x+22,y);c.lineTo(x+40,y-12);c.lineTo(x+40,y+12);c.fill();}});
+  const m=mesh(new THREE.PlaneGeometry(sp1-sp0,1),new THREE.MeshStandardMaterial({map:pt,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}),DAMX+1.52,-.45,(sp0+sp1)/2,g,false);m.rotation.y=Math.PI/2;
+  for(const [za,zb] of [[Z0,sp0],[sp1,Z1]]){const m2=mesh(new THREE.PlaneGeometry(zb-za,.5),new THREE.MeshStandardMaterial({color:col(0x2e6f9e),roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}),DAMX+1.52,-.2,(za+zb)/2,g,false);m2.rotation.y=Math.PI/2;}}
+ /* the overlook: a timber deck over the bank below the dam, a rail, a plaque, the binoculars */
+ {const x0=-101.4,x1=-96.4,z0=7.4,z1=10.8,wood=M(0x8a6a48,{roughness:.85});box(x1-x0,.16,z1-z0,wood,(x0+x1)/2,.2,(z0+z1)/2,g);for(const [x,z] of [[x0+.2,z0+.2],[x1-.2,z0+.2]])cyl(.12,.12,2.4,wood,x,-.9,z,g,8);
+  PLAT.push({x0,x1,z0,z1,y:.28});const rl=M(0x23332b,{metalness:.5,roughness:.5});
+  for(const [a,b] of [[[x0,z0],[x1,z0]],[[x0,z0],[x0,z1-1.2]],[[x1,z0],[x1,z1-1.2]]]){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);for(const y of [.75,1.25]){const r=box(L,.05,.05,rl,(a[0]+b[0])/2,y,(a[1]+b[1])/2,g);r.rotation.y=ry;}
+   for(let t=0;t<=L;t+=1.25)box(.06,1.05,.06,rl,a[0]+(b[0]-a[0])*t/L,.8,a[1]+(b[1]-a[1])*t/L,g);addCol(Math.min(a[0],b[0])-.05,Math.max(a[0],b[0])+.05,Math.min(a[1],b[1])-.05,Math.max(a[1],b[1])+.05,1.3);}
+  /* the binoculars: a pedestal and the big two-barrelled head, pointed at the spillway */
+  const bx=-98.9,bz=8.15,bm=M(0x2f6b49,{metalness:.5,roughness:.45}),hd=new THREE.Group();hd.position.set(bx,1.25,bz);hd.rotation.y=Math.atan2(DAMX-bx,zc-bz)+Math.PI;g.add(hd);
+  cyl(.1,.16,1.05,bm,bx,.8,bz,g,10);cyl(.24,.24,.06,bm,bx,.3,bz,g,12);box(.5,.34,.34,bm,0,0,0,hd);for(const s of [-1,1]){const t=cyl(.09,.11,.42,bm,s*.13,.04,.26,hd,10);t.rotation.x=Math.PI/2;cyl(.08,.08,.02,M(0x111111),s*.13,.04,.47,hd,10).rotation.x=Math.PI/2;}
+  box(.3,.12,.02,M(0xc9a24c,{metalness:.8}),0,.06,-.18,hd);addCol(bx-.2,bx+.2,bz-.2,bz+.2,1.4).noStand=true;
+  LMSPOT.push({x:bx,z:bz+.9,r:1.4,p:()=>LMSCOPE.on?'Stop looking':'Look through the binoculars ($1)',act:()=>{if(LMSCOPE.on){lmScopeOff();return;}if(!spendCash(1,'the binoculars')){toast('<em>$1.</em>It used to be a quarter. You don’t have a dollar either.');return;}lmScopeOn(bx,1.55,bz-.2,Math.atan2(DAMX-bx,zc-bz));}});
+  lmPlaque(scene,x0+.6,z1+.4,Math.PI,'Westhaven Dam','Built 1938 by the Works Progress Administration and 140 men from three counties. 31 feet of concrete and optimism. It made the mill pond, the mill, and, by 1952, the reason the mill closed. It has never failed. Please do not jump off it. Please do not ask the man fishing below it whether he has caught anything.');}
+ mergeStatic(g);LMICONS.push({x:-112,z:17.6,ic:'🏞️',name:'Westhaven Dam (1938)'});LMICONS.push({x:-98.9,z:9,ic:'🔭',name:'Dam overlook · coin binoculars'});}
+
+/* the binoculars' view: the camera sits in the eyepieces, the mouse looks around, a round mask on the screen */
+const LMSCOPE={on:false,x:0,y:0,z:0,el:null,gp:null,t:0};
+function lmScopeOn(x,y,z,yaw){if(!LMSCOPE.el){const e=document.createElement('div');e.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:40;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 31%,rgba(0,0,0,.6) 32.5%,#000 34%)';
+  e.innerHTML='<div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#f3ecd8;font:600 14px Inter,Arial;text-shadow:0 1px 3px #000">Mouse to look · T to stop</div>';document.body.appendChild(e);LMSCOPE.el=e;}
+ Object.assign(LMSCOPE,{on:true,x,y,z,gp:goose.pos.clone(),t:0});goose.h=yaw;cam.yaw=0;cam.pitch=.05;LMSCOPE.el.style.display='block';}
+function lmScopeOff(){LMSCOPE.on=false;if(LMSCOPE.el)LMSCOPE.el.style.display='none';}
+{const _cu=camUpdate;camUpdate=function(dt){_cu.apply(this,arguments);if(!LMSCOPE.on)return;LMSCOPE.t+=dt;
+  if(INSIDE||G.prison||DRV.car||goose.pos.distanceTo(LMSCOPE.gp)>.8||LMSCOPE.t>40){lmScopeOff();if(LMSCOPE.t>40)toast('<em>Click.</em>The shutter comes down. That was a dollar’s worth of dam.');return;}
+  const A=goose.h+cam.yaw,p=clamp(cam.pitch-.05,-.5,.6)*.7;camera.position.set(LMSCOPE.x,LMSCOPE.y,LMSCOPE.z);camera.lookAt(LMSCOPE.x+Math.sin(A)*Math.cos(p)*10,LMSCOPE.y-Math.sin(p)*10,LMSCOPE.z+Math.cos(A)*Math.cos(p)*10);
+  if(Math.abs(camera.fov-13)>.01){camera.fov=13;camera.updateProjectionMatrix();}};}
+
+/* =============================== St. Brendan's bells ===============================
+   On the hour from 7 AM to 10 PM: a four-bell call (in tune: a major pentachord, bell partials at true ratios),
+   then the hour struck on the big bell. The rope still swings the bell; this just keeps time. */
+const LMBELL={q:[],last:-1,t:0,p:{x:-158.5,z:26.5}};
+function lmBellTone(f,vol){const d=Math.hypot(goose.pos.x-LMBELL.p.x,goose.pos.z-LMBELL.p.z),v=vol*(INSIDE?.25:1)/(1+d/55);if(v<.004)return;
+ for(const [r,a,len] of [[.5,.55,4.2],[1,1,3.4],[1.2,.32,2.6],[1.5,.4,2.4],[2,.5,2.2],[2.5,.18,1.6],[3,.12,1.3]])sTone(null,f*r,f*r,len,'sine',v*a);}
+DET.tick.push(dt=>{if(G.prison)return;const h=Math.floor(G.time),fr=G.time-h;
+ if(h!==LMBELL.last){const fresh=LMBELL.last>=0&&fr<.08;LMBELL.last=h;if(fresh&&h>=7&&h<=22&&!(dow()===0&&h>=8&&h<=11)){const q=[];[392,329.63,293.66,261.63].forEach((f,i)=>q.push([i*.9,f,.05]));const n=h%12||12;for(let i=0;i<n;i++)q.push([4.6+i*2.3,196,.09]);LMBELL.q=q;LMBELL.t=0;}}
+ if(!LMBELL.q.length)return;LMBELL.t+=dt;while(LMBELL.q.length&&LMBELL.q[0][0]<=LMBELL.t){const [,f,v]=LMBELL.q.shift();lmBellTone(f,v);if(f===196)G.bellSwing=Math.max(G.bellSwing||0,.2);}});
+
+/* =============================== the motel's neon ===============================
+   A roadside sign on a steel pole at the Westhaven Inn: WESTHAVEN INN in green tube (the last N has been out since
+   1994, so it says WESTHAVEN IN), NO VACANCY in red (the NO can't make up its mind), an arrow of chasing bulbs, half of
+   them dead. It buzzes at night. */
+const LMNEON={L:[],no:[],bulbs:[],x:146.2,z:-92.6};
+function lmNeonTex(ch,colr){return lmTex(96,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.textAlign='center';c.textBaseline='middle';c.font='400 104px "Righteous", Impact, Arial';c.lineJoin='round';c.shadowColor=colr;
+ for(const [bl,lw,a] of [[22,9,.5],[10,5,.9]]){c.shadowBlur=bl;c.globalAlpha=a;c.strokeStyle=colr;c.lineWidth=lw;c.strokeText(ch,w/2,h/2+4);}c.globalAlpha=1;c.shadowBlur=4;c.strokeStyle='#ffffff';c.lineWidth=2;c.strokeText(ch,w/2,h/2+4);},['Righteous']);}
+{const X=LMNEON.x,Z=LMNEON.z,g=new THREE.Group();g.position.set(X,0,Z);scene.add(g);const stl=M(0x3a3e44,{metalness:.6,roughness:.4}),pnl=M(0x1d2e3a,{roughness:.6}),cream=M(0xf0e6cc,{roughness:.6});
+ cyl(.22,.26,9.6,stl,0,4.8,0,g,10);addCol(X-.3,X+.3,Z-.3,Z+.3,9.6).noStand=true;
+ /* the board hangs off the pole toward the lot, double-faced, edged in cream, the letters on both faces */
+ const BW=6.6,BH=2.1,bx=-BW/2+.2;box(BW,BH,.4,pnl,bx,8.2,0,g);box(BW+.2,.16,.5,cream,bx,8.2+BH/2+.05,0,g);box(BW+.2,.16,.5,cream,bx,8.2-BH/2-.05,0,g);
+ const word='WESTHAVEN INN',dead=new Set([12]);[...word].forEach((ch,i)=>{if(ch===' ')return;const t=lmNeonTex(ch,'#7dffb0'),x=bx-BW/2+.45+i*.48;
+  for(const s of [-1,1]){const m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false});const p=mesh(new THREE.PlaneGeometry(.52,.7),m,s>0?x:-x+2*bx,8.45,s*.21,g,false);p.rotation.y=s>0?0:Math.PI;p.renderOrder=2;LMNEON.L.push({m,dead:dead.has(i),i});}});
+ /* NO VACANCY on a smaller box under it */
+ box(3.6,.9,.34,pnl,-2.2,6.55,0,g);['N','O',' ','V','A','C','A','N','C','Y'].forEach((ch,i)=>{if(ch===' ')return;const t=lmNeonTex(ch,'#ff3355'),x=-3.75+i*.34;for(const s of [-1,1]){const m=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false});const p=mesh(new THREE.PlaneGeometry(.36,.5),m,s>0?x:-x-4.4,6.55,s*.18,g,false);p.rotation.y=s>0?0:Math.PI;p.renderOrder=2;(i<2?LMNEON.no:LMNEON.L).push(i<2?m:{m,dead:false,i:20+i});}});
+ /* the arrow: a row of bulbs pointing down at the lot entrance, chasing (the ones that still work) */
+ const bg=new THREE.SphereGeometry(.07,8,6);for(let i=0;i<14;i++){const t=i/13,x=-.6-t*2.2,y=7-t*1.6+(i>10?(i-10)*.18:0);for(const s of [-1,1]){const m=new THREE.MeshBasicMaterial({color:0xffe3a0,toneMapped:false});const b=mesh(bg,m,x,y-1.2,s*.12,g,false);LMNEON.bulbs.push({m,i,dead:hrand(i,s,7)<.45});}}
+ box(2.6,.14,.14,stl,-1.8,5.2,0,g).rotation.z=.6;
+ LMICONS.push({x:X-2,z:Z,ic:'🛏️',name:'Westhaven Inn (the sign)'});}
+DET.tick.push(dt=>{if(INSIDE||G.prison)return;const dx=goose.pos.x-LMNEON.x,dz=goose.pos.z-LMNEON.z;if(dx*dx+dz*dz>200*200)return;const n=lmNight(),on=.3+.7*n,t=G.t;
+ for(const l of LMNEON.L){const fl=l.i===5?(Math.sin(t*31)>.85||Math.sin(t*1.3)>.97?.15:1):1;l.m.opacity=l.dead?.12:on*fl;l.m.color.setScalar(l.dead?.35:1);}
+ const noOn=(Math.sin(t*.7)+Math.sin(t*2.9)*.6+Math.sin(t*17)*.3)>.2;for(const m of LMNEON.no)m.opacity=noOn?on:.1;
+ const k=Math.floor(t*6)%5;for(const b of LMNEON.bulbs){b.m.color.setScalar(b.dead?.15:(b.i%5===k?1.3:.55)*(.4+.6*n));}
+ if(n>.5&&dx*dx+dz*dz<18*18){LMNEON.bz=(LMNEON.bz||0)-dt;if(LMNEON.bz<=0){LMNEON.bz=.55;sTone(V(LMNEON.x,6,LMNEON.z),118,121,.6,'sawtooth',.018);if(Math.random()<.08)sNoise(V(LMNEON.x,8,LMNEON.z),{len:.12,f:3000,vol:.08});}}});
+
+/* =============================== the Mayor's Oak ===============================
+   In the middle of the Linden Court cul-de-sac. Very old, very big, a tire swing, a little white fence, a plaque. */
+const LMOAK={x:-126,z:97};
+{const X=LMOAK.x,Z=LMOAK.z,g=new THREE.Group();scene.add(g);const bark=new THREE.MeshStandardMaterial({map:TX.bark||null,color:col(0x5a4632),roughness:1});
+ const tr=cyl(.62,.95,4.4,bark,X,2.2,Z,g,12);const root=cyl(.95,1.35,.5,bark,X,.25,Z,g,12);
+ const up=new THREE.Vector3(0,1,0);const limb=(a,b,r0,r1)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const c=mesh(new THREE.CylinderGeometry(r1,r0,L,8),bark,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,g);c.quaternion.setFromUnitVectors(up,d.normalize());};
+ const B=[[4.2,3.6,.9],[5.6,3.9,2.9],[3.8,4.1,4.6],[6.4,3.4,-1.6],[4.6,4,-3.2]];
+ for(const [r,y,a] of B){const ex=X+Math.cos(a)*r,ez=Z+Math.sin(a)*r;limb([X,y,Z],[ex,y+2.6,ez],.42,.2);limb([ex,y+2.6,ez],[ex+Math.cos(a+.6)*1.6,y+4.1,ez+Math.sin(a+.6)*1.6],.2,.1);}
+ limb([X,4.2,Z],[X+.3,8.4,Z-.2],.55,.3);
+ const leaf=[M(0x3f6a2a,{roughness:.9,flatShading:true}),M(0x4d7a32,{roughness:.9,flatShading:true}),M(0x355f26,{roughness:.9,flatShading:true})];
+ for(let i=0;i<26;i++){const a=hrand(i,1,3)*6.28,r=hrand(i,2,3)*5.6,y=6.6+hrand(i,3,3)*4.2-r*.18,s=1.8+hrand(i,4,3)*1.6;const m=mesh(GEO.ico,leaf[i%3],X+Math.cos(a)*r,y,Z+Math.sin(a)*r,g);m.scale.set(s,s*.8,s);m.rotation.set(hrand(i,5,3)*3,hrand(i,6,3)*3,0);}
+ addCol(X-.85,X+.85,Z-.85,Z+.85,6).noStand=true;PLAT.push({x0:X-4,x1:X+4,z0:Z-4,z1:Z+4,y:9.4});
+ /* the tire swing, off the long east limb */
+ {const sx=X+3.6,sz=Z+.6;const rope=cyl(.025,.025,3.7,M(0xc8b48a,{roughness:1}),sx,5.15,sz,scene,5);const tire=mesh(new THREE.TorusGeometry(.4,.14,8,18),M(0x1a1a1a,{roughness:.9}),sx,3.2,sz,scene);tire.rotation.y=.4;
+  LMOAK.swing={rope,tire,sx,sz,a:0,v:0};}
+ /* a white picket ring and the plaque */
+ const wm=M(0xf4f2ec,{roughness:.7});for(let i=0;i<34;i++){const a=i/34*6.28;box(.07,.6,.04,wm,X+Math.cos(a)*2.6,.3,Z+Math.sin(a)*2.6,g).rotation.y=-a;}for(const y of [.22,.48]){const t=mesh(new THREE.TorusGeometry(2.6,.025,4,40),wm,X,y,Z,g);t.rotation.x=Math.PI/2;}
+ lmPlaque(scene,X-1.2,Z-2.75,Math.PI,'The Mayor’s Oak','On the night of June 3, 1989, Mayor Finch drove his Buick into this tree. The tree was not hurt. The Buick was retired with honors. The Mayor was re-elected, mostly out of sympathy for the tree. It is about 240 years old and has outlived four mayors, two water towers and every attempt to pave this circle.',{r:1.6});
+ mergeStatic(g);LMICONS.push({x:X,z:Z,ic:'🌳',name:'The Mayor’s Oak'});
+ LMSPOT.push({x:X+3.6,z:Z+.6,r:1.3,p:'Swing on the tire swing',act:()=>{LMOAK.swing.v+=1.6;toast('<em>Whee.</em>You sit in the tire. It swings. Nobody is pushing. You honk to keep it going, which does not work, but feels like it does.');buff('zen',90,true);}});}
+DET.tick.push(dt=>{const s=LMOAK.swing;if(!s||!lmNear(LMOAK.x,LMOAK.z,90))return;s.v+=(-s.a*1.6-s.v*.25)*dt;s.a+=s.v*dt;const L=3.7,ax=Math.sin(s.a)*L*.5;s.rope.position.set(s.sx+ax/2,5.15,s.sz);s.rope.rotation.z=-s.a*.5;s.tire.position.set(s.sx+ax,3.2+Math.abs(Math.sin(s.a))*.15,s.sz);});
+
+/* =============================== the RV in the lake ===============================
+   Gary Plunkett’s 1979 Winnebago, nose down in Lake Westhaven since August 1997. A sign on the shore about it. */
+{const X=LAKE.x-15,Z=LAKE.z+6.5,g=new THREE.Group();g.position.set(X,wY(X,Z)-.45,Z);g.rotation.set(.24,.72,-.1);scene.add(g);
+ const cream=M(0xe9e0c8,{roughness:.75}),brn=M(0x8a5a2a,{roughness:.7}),orn=M(0xd8822a,{roughness:.7}),gl=M(0x22303a,{roughness:.2,metalness:.3}),rust=M(0x7a4a2a,{roughness:1});
+ box(2.5,2.7,7.2,cream,0,1.35,0,g);box(2.52,.34,7.22,brn,0,1.05,0,g);box(2.52,.16,7.22,orn,0,1.33,0,g);
+ const cab=box(2.5,1.4,1.4,cream,0,.7,4.2,g);box(2.4,.7,.06,gl,0,1.1,4.92,g);box(2.5,.6,1.6,cream,0,2.45,3.8,g).rotation.x=-.3;
+ for(const s of [-1,1]){for(const z of [-2.4,-.6,1.4])box(.06,.6,1.1,gl,s*1.26,1.9,z,g);}box(.06,1.7,.8,brn,1.26,1.2,.6,g);
+ box(1,.45,1.1,M(0xd8d4c8),0,2.92,-1.2,g);for(let i=0;i<7;i++)box(.5,.04,.04,M(0x8a8a8a,{metalness:.6}),-.9,.4+i*.3,-3.62,g);
+ cyl(.42,.42,.24,M(0x1a1a1a),0,1.6,-3.72,g,14).rotation.x=Math.PI/2;box(1.1,.32,.04,M(0xf2f2f2),0,.6,-3.62,g);
+ const pt=signTex('WINNEBAGO?','#e9e0c8','#8a5a2a',512,96,'italic 900 60px Georgia, serif');const pm=mesh(new THREE.PlaneGeometry(2.2,.4),new THREE.MeshStandardMaterial({map:pt,roughness:.7}),1.27,2.3,-1,g,false);pm.rotation.y=Math.PI/2;
+ for(let i=0;i<8;i++)sph(.12+hrand(i,1,9)*.12,rust,hrand(i,2,9)*2.2-1.1,.3+hrand(i,3,9)*.8,hrand(i,4,9)*6-3,g,6,5);
+ g.updateMatrixWorld(true);mergeStatic(g);addCol(X-3,X+3,Z-3,Z+3,2.6).top=()=>wY(X,Z)+2.2;
+ const sx=LAKE.x-15,sz=LAKE.z+LAKE.rz+1.2;PL.post(sx,sz,'PLEASE DO NOT SWIM OUT TO THE RV',3,'#f4f1ea','#7a2a12',Math.PI);
+ lmPlaque(scene,sx+2.2,sz+.2,Math.PI,'The RV','In August 1997 Gary Plunkett drove his Winnebago onto Lake Westhaven to go ice fishing. It was August. Gary is fine. He lives in Calder City now and does not talk about it. The RV is still registered to him and he still gets the parking tickets.');}
+LMICONS.push({x:LAKE.x-15,z:LAKE.z+6.5,ic:'🚐',name:'Gary’s RV (since 1997)'});
+
+setTimeout(lmFontsLoad,0);
+/* ---------- Westhaven's walls and streets (12-12) ----------
+   Art: the "Greetings from Westhaven" postcard mural on the side of Feathers & Threads (facing the 90), ghost signs on
+   old brick, the commune's painted rocks and bottle peace sign, and graffiti that answers what you've been doing
+   (SAVE.lmInf, infamy: it rises with chaos and fades a little each day; tags go up at night, the town paints them over
+   by day, and the painted-over patches stay).
+   Streets: plaques, a bulletin board on Main Street with new flyers every day, a pair of sneakers on a power line,
+   a bike frame locked to a post (the rest of the bike left years ago), a fish mailbox, memorial plaques on the river walk
+   benches, Main Street itself (acorn lampposts with banners and hanging baskets, string lights across the street,
+   painted crosswalks at the 90), painted utility boxes and hydrants, and manhole covers with the town seal. */
+if(SAVE.lmInf===undefined)SAVE.lmInf=0;
+DET.chaos.push(pts=>{if(pts>0)SAVE.lmInf=Math.min(2000,SAVE.lmInf+pts);});
+/* a flat painting on a wall (or the ground): w×h, facing ry */
+function lmWall(tex,x,y,z,w,h,ry,o={}){const m=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,transparent:o.tr!==false,opacity:o.op||1,roughness:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2-(o.off||0)}),x,y,z,o.p||scene,false);m.rotation.y=ry;if(o.flat){m.rotation.set(-Math.PI/2,0,ry);}m.renderOrder=1;return m;}
+/* the goose as a stencil: body, neck, head, bill, one leg */
+function lmGoosePath(c,x,y,s){c.beginPath();c.ellipse(x,y,46*s,26*s,-.12,0,7);c.moveTo(x+30*s,y-12*s);c.quadraticCurveTo(x+52*s,y-40*s,x+44*s,y-74*s);c.lineTo(x+56*s,y-82*s);c.lineTo(x+82*s,y-76*s);c.lineTo(x+60*s,y-70*s);c.quadraticCurveTo(x+66*s,y-40*s,x+44*s,y-8*s);c.closePath();
+ c.moveTo(x-46*s,y-6*s);c.lineTo(x-70*s,y-20*s);c.lineTo(x-44*s,y+8*s);c.closePath();c.rect(x-4*s,y+20*s,6*s,26*s);c.rect(x-12*s,y+44*s,22*s,5*s);}
+
+/* =============================== Greetings from Westhaven ===============================
+   Big postcard letters, each one a little window onto the town (the dam, the lake, the water tower, cows, the church,
+   the river, the diner, the trail, the bridge). Painted on the east wall of Feathers & Threads, over the bricks. */
+{const W=2048,H=1280,scenes=[
+  (c,w,h)=>{c.fillStyle='#7fb7e0';c.fillRect(0,0,w,h);c.fillStyle='#d8d0bf';c.fillRect(0,h*.45,w,h*.2);c.fillStyle='#2e6f9e';c.fillRect(0,h*.65,w,h*.35);c.fillStyle='#f2f0e8';for(let i=0;i<6;i++)c.fillRect(i*w/6,h*.62,w/12,h*.06);},
+  (c,w,h)=>{c.fillStyle='#f2b36a';c.fillRect(0,0,w,h);c.fillStyle='#4f8a3a';c.fillRect(0,h*.5,w,h*.5);c.fillStyle='#3a8ac0';c.beginPath();c.ellipse(w/2,h*.72,w*.42,h*.15,0,0,7);c.fill();},
+  (c,w,h)=>{c.fillStyle='#bfe0f2';c.fillRect(0,0,w,h);c.fillStyle='#9cbfd4';c.fillRect(w*.25,h*.2,w*.5,h*.25);c.beginPath();c.moveTo(w*.22,h*.2);c.lineTo(w*.5,h*.06);c.lineTo(w*.78,h*.2);c.fill();c.strokeStyle='#5d7f94';c.lineWidth=w*.04;for(const x of [.3,.7]){c.beginPath();c.moveTo(w*x,h*.45);c.lineTo(w*(x+(x<.5?-.08:.08)),h);c.stroke();}},
+  (c,w,h)=>{c.fillStyle='#9fd0f0';c.fillRect(0,0,w,h);c.fillStyle='#6aa84f';c.fillRect(0,h*.55,w,h*.45);for(const [x,y] of [[.3,.66],[.68,.8]]){c.fillStyle='#fff';c.fillRect(w*x-w*.14,h*y-h*.06,w*.28,h*.1);c.fillStyle='#222';c.fillRect(w*x-w*.05,h*y-h*.05,w*.07,h*.05);c.fillRect(w*x+w*.14,h*y-h*.09,w*.06,h*.06);}},
+  (c,w,h)=>{c.fillStyle='#f6d9a8';c.fillRect(0,0,w,h);c.fillStyle='#b9b2a4';c.fillRect(w*.35,h*.3,w*.3,h*.7);c.beginPath();c.moveTo(w*.32,h*.32);c.lineTo(w*.5,h*.05);c.lineTo(w*.68,h*.32);c.fill();c.fillStyle='#c0392b';c.fillRect(w*.45,h*.6,w*.1,h*.2);},
+  (c,w,h)=>{c.fillStyle='#ffd6a0';c.fillRect(0,0,w,h);c.fillStyle='#2e6f9e';for(let i=0;i<5;i++){c.beginPath();c.ellipse(w/2,h*(.2+i*.2),w*.7,h*.06,0,0,7);c.fill();}},
+  (c,w,h)=>{c.fillStyle='#c0392b';c.fillRect(0,0,w,h);c.fillStyle='#fff6e0';c.font=`700 ${w*.3}px "Pacifico", cursive`;c.textAlign='center';c.fillText('pie',w/2,h*.55);c.fillStyle='#f2c230';c.beginPath();c.arc(w/2,h*.78,w*.18,Math.PI,0);c.fill();},
+  (c,w,h)=>{c.fillStyle='#cfe8c0';c.fillRect(0,0,w,h);c.fillStyle='#2f6b2a';for(let i=0;i<7;i++){const x=(i*.17+.05)*w,y=h*(.25+(i%3)*.12);c.beginPath();c.moveTo(x,y-h*.2);c.lineTo(x-w*.08,y+h*.12);c.lineTo(x+w*.08,y+h*.12);c.fill();}c.fillStyle='#c9a26a';c.fillRect(w*.42,h*.5,w*.16,h*.5);},
+  (c,w,h)=>{c.fillStyle='#e8a33a';c.fillRect(0,0,w,h);c.fillStyle='#8a6a48';c.fillRect(0,h*.45,w,h*.1);for(let i=0;i<5;i++)c.fillRect(w*(.1+i*.2),h*.55,w*.04,h*.2);c.fillStyle='#2e6f9e';c.fillRect(0,h*.75,w,h*.25);}];
+ const draw=(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f7e7c6');g.addColorStop(1,'#efc98a');c.fillStyle=g;c.fillRect(0,0,w,h);
+  /* sunburst behind */c.save();c.translate(w/2,h*.55);for(let i=0;i<36;i++){c.fillStyle=i%2?'rgba(255,255,255,.18)':'rgba(232,163,58,.18)';c.beginPath();c.moveTo(0,0);c.arc(0,0,w,i/36*6.283,(i+1)/36*6.283);c.fill();}c.restore();
+  c.fillStyle='#1d3557';c.font=`400 ${h*.12}px "Pacifico", cursive`;c.textAlign='left';c.fillText('Greetings from',w*.07,h*.2);
+  /* the big letters: each one clipped onto its own little scene */
+  const word='WESTHAVEN',fs=h*.5,y0=h*.78;c.font=`400 ${fs}px "Alfa Slab One", Impact, Arial`;const tw=c.measureText(word).width,sc=Math.min(1,(w*.9)/tw);const lw=[...word].map(ch=>c.measureText(ch).width*sc);let x=(w-lw.reduce((a,b)=>a+b,0))/2;
+  [...word].forEach((ch,i)=>{const lc=document.createElement('canvas');lc.width=Math.ceil(lw[i]+20);lc.height=Math.ceil(fs*1.1);const l=lc.getContext('2d');scenes[i](l,lc.width,lc.height);l.globalCompositeOperation='destination-in';l.font=`400 ${fs*sc}px "Alfa Slab One", Impact, Arial`;l.textBaseline='alphabetic';l.fillText(ch,10,fs*.95);
+   c.save();c.font=`400 ${fs*sc}px "Alfa Slab One", Impact, Arial`;c.lineWidth=fs*.06;c.strokeStyle='#1d3557';c.lineJoin='round';c.strokeText(ch,x,y0+6);c.fillStyle='#1d3557';c.fillText(ch,x+fs*.03,y0+fs*.03);c.drawImage(lc,x-10,y0-fs*.95);c.lineWidth=fs*.02;c.strokeStyle='#fff6e0';c.strokeText(ch,x,y0);c.restore();x+=lw[i];});
+  c.fillStyle='#1d3557';c.font=`700 ${h*.045}px "Archivo Black", Arial`;c.textAlign='center';c.fillText('ON THE RIVER · SINCE 1888 · PIE AVAILABLE',w/2,h*.93);
+  /* painted on brick: mortar lines show through, the paint has weathered at the edges */
+  c.globalCompositeOperation='multiply';c.strokeStyle='rgba(120,90,70,.35)';c.lineWidth=3;const bh=h/26;for(let r=0;r<26;r++){c.beginPath();c.moveTo(0,r*bh);c.lineTo(w,r*bh);c.stroke();for(let x2=(r%2)*bh;x2<w;x2+=bh*2.1){c.beginPath();c.moveTo(x2,r*bh);c.lineTo(x2,(r+1)*bh);c.stroke();}}
+  c.globalCompositeOperation='destination-out';for(let i=0;i<1400;i++){const e=Math.random()<.5,px=e?(Math.random()<.5?Math.random()*40:w-Math.random()*40):Math.random()*w,py=e?Math.random()*h:(Math.random()<.5?Math.random()*30:h-Math.random()*30);c.globalAlpha=Math.random()*.8;c.fillRect(px,py,4+Math.random()*14,2+Math.random()*6);}c.globalAlpha=1;c.globalCompositeOperation='source-over';};
+ const t=lmTex(W,H,draw,['Pacifico','Alfa Slab One','Archivo Black']);
+ const bk=new THREE.MeshStandardMaterial({map:TX.brick.clone(),color:col(0xa86a52),roughness:.9});bk.map.repeat.set(3,2);bk.map.needsUpdate=true;
+ const back=mesh(new THREE.PlaneGeometry(11.4,7.4),bk,86.02,4.9,-37,scene,false);back.rotation.y=Math.PI/2;
+ lmWall(t,86.05,4.9,-37,10.8,6.75,Math.PI/2,{off:1});LMICONS.push({x:86,z:-37,ic:'🖼️',name:'“Greetings from Westhaven” mural'});}
+
+/* =============================== ghost signs ===============================
+   Old paint on old brick, faded nearly to nothing. */
+for(const [x,y,z,w,h,ry,lines,fg,bg,face] of [
+ [52.03,4.3,-80.5,8,3.4,Math.PI/2,['DR. PELL’S TONIC','FOR WHAT AILS YOU (MOST THINGS)'],'#f4efe2','#3a2a5a','Alfa Slab One'],
+ [144.03,5.2,-44.5,11,3,Math.PI/2,['WESTHAVEN VOLUNTEER','HOSE CO. No. 1 · 1911'],'#f4efe2','#7a2a22','Alfa Slab One'],
+ [121.97,5.6,-44.5,11,2.6,-Math.PI/2,['DRINK CRESTVIEW COLA','5¢ · ICE COLD · 5¢'],'#fff6e0','#a8231a','Lobster'],
+ [-2.97,4.8,42,6.6,2.6,Math.PI/2,['MURPHY’S · ALES & LAGERS','SINCE THE DAY IT WAS LEGAL'],'#f4efe2','#2a4a2a','Alfa Slab One']]){
+ fcdPainted(scene,lines,face,fg,bg,x,y,z,w,h,ry,.75,.48);}
+
+/* =============================== the commune's art ===============================
+   Painted rocks lining the path in, a peace sign of half-buried bottles, and a bottle tree that clinks in the wind. */
+{const g=new THREE.Group();scene.add(g);const rockT=[0,1,2,3,4,5].map(k=>ctex(64,64,(c,w,h)=>{const C=['#e8433a','#f39c2a','#f2d53c','#4fbf5a','#3a8ae0','#8a4ad0','#f4f1ea'];c.fillStyle=C[k];c.fillRect(0,0,w,h);
+  for(let i=0;i<14;i++){c.fillStyle=C[(k+1+i%5)%7];c.beginPath();c.arc(hrand(k,i,1)*w,hrand(k,i,2)*h,3+hrand(k,i,3)*6,0,7);c.fill();}c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();for(let a=0;a<7;a+=.4)c.lineTo(32+Math.cos(a)*a*3,32+Math.sin(a)*a*3);c.stroke();},false));
+ const rm=rockT.map(t=>new THREE.MeshStandardMaterial({map:t,roughness:.6,flatShading:true}));const rg=new THREE.DodecahedronGeometry(.22,0);
+ for(let z=-139;z>-192;z-=2.2)for(const s of [-1,1]){const i=Math.floor(hrand(z,s,4)*6),r=mesh(rg,rm[i],CMN.x+s*(1.6+hrand(z,s,5)*.3),.1,z+hrand(z,s,6),g);r.scale.set(1,.55,1.2);r.rotation.y=hrand(z,s,7)*3;}
+ /* the bottle peace sign, at the yard's edge */
+ const bx=-147.5,bz=-201.5,bot=[M(0x2f7a3a,{roughness:.15,metalness:.1,transparent:true,opacity:.8}),M(0x7a4a1a,{roughness:.15,transparent:true,opacity:.8}),M(0x3a6aa8,{roughness:.15,transparent:true,opacity:.8})],bg2=new THREE.CylinderGeometry(.07,.08,.28,8);
+ const put=(x,z,i)=>{mesh(bg2,bot[i%3],x,.1,z,g);cyl(.03,.035,.07,bot[i%3],x,.27,z,g,6);};
+ for(let i=0;i<30;i++){const a=i/30*6.283;put(bx+Math.cos(a)*1.7,bz+Math.sin(a)*1.7,i);}for(let i=-5;i<=5;i++)put(bx,bz+i*.32,i+9);for(let i=1;i<=5;i++)for(const s of [-1,1])put(bx+s*i*.24,bz+i*.24,i+3);
+ PL.post(bx,bz-2.6,'PEACE (AND QUIET)',2.2,'#3a2410','#f2c84a');
+ /* the bottle tree: a dead sapling with bottles on every twig */
+ {const tx=-146,tz=-213,tm=M(0x6a5034,{roughness:1});cyl(.09,.14,2.6,tm,tx,1.3,tz,g,6);for(let i=0;i<9;i++){const a=i*.7,h=1+i*.18,ex=tx+Math.cos(a)*.6,ez=tz+Math.sin(a)*.6;const b=cyl(.025,.035,.75,tm,(tx+ex)/2,h+.2,(tz+ez)/2,g,4);b.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9);
+  const bb=mesh(bg2,bot[i%3],ex,h+.3,ez,g);bb.rotation.z=Math.PI;}addCol(tx-.2,tx+.2,tz-.2,tz+.2,2.6).noStand=true;}
+ mergeStatic(g);}
+
+/* =============================== graffiti that answers you ===============================
+   Sixteen walls. The number of tags the town tolerates follows your infamy; new ones go up at night, and every day
+   somebody paints a few over in almost the right colour (the patch stays). */
+const LMGRAF={spots:[],tex:[]};
+{const F='Permanent Marker',mk=(fn)=>lmTex(512,320,(c,w,h)=>{c.clearRect(0,0,w,h);fn(c,w,h);c.globalCompositeOperation='destination-out';for(let i=0;i<180;i++){c.globalAlpha=Math.random()*.6;c.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*6,1+Math.random()*3);}c.globalCompositeOperation='source-over';c.globalAlpha=1;},[F]);
+ const drip=(c,x,y,col2)=>{c.fillStyle=col2;for(let i=0;i<6;i++){const dx=x+hrand(x,i,1)*160-80;c.fillRect(dx,y,3,10+hrand(x,i,2)*40);}};
+ const txt=(c,w,h,t,col2,sz,rot=-.06)=>{c.save();c.translate(w/2,h/2);c.rotate(rot);c.font=`400 ${sz}px "${F}", cursive`;{const tw=c.measureText(t).width;sz*=Math.min(2.2,w*.92/tw);c.font=`400 ${sz}px "${F}", cursive`;}c.textAlign='center';c.textBaseline='middle';c.lineWidth=sz*.12;c.strokeStyle='rgba(20,20,20,.85)';c.strokeText(t,0,0);c.fillStyle=col2;c.fillText(t,0,0);c.restore();};
+ LMGRAF.tex=[
+  mk((c,w,h)=>{c.fillStyle='rgba(15,15,15,.92)';lmGoosePath(c,w*.42,h*.6,2.2);c.fill('evenodd');drip(c,w*.45,h*.72,'rgba(15,15,15,.7)');c.font=`400 46px "${F}"`;c.fillText('honk.',w*.68,h*.86);}),
+  mk((c,w,h)=>{txt(c,w,h,'THE GOOSE KNOWS','#e8433a',62);drip(c,w*.5,h*.62,'rgba(232,67,58,.8)');}),
+  mk((c,w,h)=>{txt(c,w,h,'HONK IF YOU’RE GUILTY','#f2d53c',48,.04);}),
+  mk((c,w,h)=>{c.save();c.translate(w/2,h/2);c.rotate(.05);c.fillStyle='#efe6cf';c.fillRect(-120,-140,240,280);c.fillStyle='#2a2a2a';c.textAlign='center';c.font='900 40px Georgia, serif';c.fillText('WANTED',0,-98);
+   c.strokeStyle='#2a2a2a';c.lineWidth=3;c.strokeRect(-80,-78,160,110);c.fillStyle='#2a2a2a';lmGoosePath(c,-10,-20,.75);c.fill('evenodd');c.font='700 16px Georgia, serif';c.fillText('FOR EVERYTHING',0,58);c.font='italic 15px Georgia, serif';c.fillText('Reward: one (1) bread',0,82);c.fillText('Do not approach. It will approach you.',0,104);c.restore();}),
+  mk((c,w,h)=>{txt(c,w,h,'GOOSE WAS HERE','#4fd0ff',64,-.1);c.font=`400 30px "${F}"`;c.fillStyle='#fff';c.fillText('(still is)',w*.62,h*.8);}),
+  mk((c,w,h)=>{c.fillStyle='rgba(15,15,15,.92)';lmGoosePath(c,w*.4,h*.68,1.9);c.fill('evenodd');c.fillStyle='#f2c230';c.beginPath();const x=w*.4+88,y=h*.68-176;c.moveTo(x-30,y);c.lineTo(x-34,y-34);c.lineTo(x-14,y-16);c.lineTo(x,y-40);c.lineTo(x+14,y-16);c.lineTo(x+34,y-34);c.lineTo(x+30,y);c.closePath();c.fill();}),
+  mk((c,w,h)=>{c.strokeStyle='#e8433a';c.lineWidth=10;c.beginPath();c.ellipse(w/2,h*.42,90,46,0,0,7);c.stroke();c.fillStyle='#e8433a';c.beginPath();c.arc(w/2,h*.42,26,0,7);c.fill();txt(c,w,h*1.62,'WE SEE YOU','#ffffff',30,0);}),
+  mk((c,w,h)=>{txt(c,w,h,'FREE THE GOOSE','#7dff8a',60,.07);})];
+ const patchM=new THREE.MeshStandardMaterial({color:col(0x9a958a),transparent:true,opacity:.5,roughness:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
+ for(const [x,y,z,ry] of [[46,2.2,-43.03,Math.PI],[57,2.4,-43.03,Math.PI],[69,2.2,-43.03,Math.PI],[81,2.3,-43.03,Math.PI],[95.97,2.2,-41,-Math.PI/2],[121.97,2,-49,-Math.PI/2],
+  [106,2.2,21.97,Math.PI],[119,2.4,21.97,Math.PI],[-47,2.2,55.97,Math.PI],[-38,2.4,55.97,Math.PI],[15.5,2.1,56.97,Math.PI],[30,2.2,56.97,Math.PI],[47,2.2,56.97,Math.PI],[165,2.4,-72.03,Math.PI],[52,2.2,-89.97,0],[76,2.2,-93.97,0]]){
+  const tag=lmWall(LMGRAF.tex[0],x,y,z,3.2,2,ry,{off:2});tag.visible=false;const pt=mesh(new THREE.PlaneGeometry(3.6,2.3),patchM,x,y,z,scene,false);pt.rotation.y=ry;pt.visible=false;
+  LMGRAF.spots.push({tag,pt,st:0});}
+ const sv=SAVE.lmGraf||[];LMGRAF.spots.forEach((s,i)=>lmGrafSet(s,sv[i]?sv[i][0]:0,sv[i]?sv[i][1]:i));}
+function lmGrafSet(s,st,k){s.st=st;s.k=k;s.tag.visible=st===1;s.pt.visible=st===2;if(st===1)s.tag.material.map=LMGRAF.tex[k%LMGRAF.tex.length];}
+function lmGrafSave(){SAVE.lmGraf=LMGRAF.spots.map(s=>[s.st,s.k]);}
+DET.slow.push(()=>{if(G.prison)return;if(LMGRAF.day!==G.day){if(LMGRAF.day!==undefined)SAVE.lmInf*=.85;LMGRAF.day=G.day;}
+ const want=Math.min(LMGRAF.spots.length,Math.floor(SAVE.lmInf/30)),on=LMGRAF.spots.filter(s=>s.st===1),h=G.time;const k=Math.floor(G.time*4);if(LMGRAF.k===k)return;LMGRAF.k=k;
+ if((h>=21||h<5)&&on.length<want&&Math.random()<.35){const free=LMGRAF.spots.filter(s=>s.st!==1&&Math.hypot(s.tag.position.x-goose.pos.x,s.tag.position.z-goose.pos.z)>25);if(free.length){const s=pick(free);let t=Math.floor(Math.random()*LMGRAF.tex.length);if(t===7&&!SAVE.jailed&&!(SAVE.stats&&SAVE.stats.jail))t=1;lmGrafSet(s,1,t);lmGrafSave();}}
+ if(h>=9&&h<17&&on.length&&(on.length>want||Math.random()<.18)){const s=on.find(s=>Math.hypot(s.tag.position.x-goose.pos.x,s.tag.position.z-goose.pos.z)>20);if(s){lmGrafSet(s,2,s.k);lmGrafSave();}}});
+
+/* =============================== plaques ===============================
+   History, such as it is. T to read. */
+lmPlaque(scene,40,-20.1,Math.PI,'Historical Marker','On this spot, on April 11, 1974, nothing happened. The Westhaven Historical Society felt it should be recognized, as it is typical of the town.',{short:'On this spot, on April 11, 1974, nothing happened.'});
+lmPlaque(scene,110,-20.1,Math.PI,'The Great Pickle Flood','On August 9, 1957, a Hollander Foods truck overturned at this corner, releasing 11,000 gallons of brine and an uncounted number of pickles onto Main Street. The street smelled of dill until Christmas. Some say on hot days it still does. They are right.');
+lmPlaque(scene,-154.6,23.4,Math.PI/2,'St. Brendan’s','Built 1897. The bell was cast in 1902 and recast in 1903, after the first one cracked during its dedication, during the hymn, during the high note. It rings the hours from seven until ten. It is in tune. The organist is working on it.');
+lmPlaque(scene,104,-63.4,Math.PI,'Westhaven','Founded in 1888 by a wagon party on its way to somewhere better. They stopped for one night because of the river. They are still here. So are their descendants, who also mean to leave.');
+lmPlaque(scene,-142.2,-73,-Math.PI/2,'Westhaven Elementary','Home of the 1971 county spelling champion, Dorothy Haas, who went on to the state final and was eliminated on the word WESTHAVEN. She spelled it correctly. The judges were from out of town.');
+lmPlaque(scene,38.6,-30.8,0,'Sunny’s Diner','Pie has been served on this site every day since 1962, except for eleven days in 1979, which the family does not discuss and the town does not forget.');
+
+/* =============================== the bulletin board ===============================
+   Cork, on two posts, on Main Street by the river walk. New flyers every morning (and one about you, if you’ve earned it). */
+const LMFLY=['LOST CAT · answers to “Mister Pickles” · does not answer · $20 REWARD','GARAGE SALE Sat · everything must go · including Gary','PIANO LESSONS · patient teacher · very patient · ask about the 1998 recital','BAND PRACTICE IN MY GARAGE · we are called LOAM · please stop calling the police',
+ 'FOUND: one (1) left boot · call if it’s yours or if you have the other one','LAWN MOWED · $15 · I am eleven','YOGA BY THE DAM · Tuesdays · bring a mat and a strong stomach','WESTHAVEN MALLARDS · home game Friday 7 PM · come watch us lose',
+ 'CHURCH BAKE SALE · Sunday after service · the lemon bars are Doris’s · avoid','ROOM FOR RENT · quiet · no geese','HAVE YOU SEEN MY CANOE? · green · last seen going over the dam','BOOK CLUB · this month: the same book as last month · nobody finished it',
+ 'FARMERS’ MARKET · Saturdays 8–1 · the plaza by the bank','TOWN MEETING · re: the second bridge · bring a chair, it will be long','FREE KITTENS · they are actually free · they will not leave','LEARN ACCORDION · why not · seriously, why not',
+ 'MISSING: garden gnome “Herbert” · if you have him please send a postcard · from somewhere nice','KARATE FOR SENIORS · Thursdays · our sensei is 91 · do not test him','TUBA FOR SALE · barely played · I have neighbours','WANTED: a reason · call Phil',
+ 'TRIVIA NIGHT · The Honk Hole · teams of 4 · Phil’s team always wins · Phil is the host','CAR WASH · Saturday · by the fire dept · they will spray you too, free'];
+const LMBOARD={x:64,z:-20.1,tex:null,day:-1};
+{const X=LMBOARD.x,Z=LMBOARD.z,g=new THREE.Group();g.position.set(X,0,Z);g.rotation.y=Math.PI;scene.add(g);const wd=M(0x5a3e28,{roughness:.85});
+ for(const s of [-1,1])box(.12,2.3,.12,wd,s*1.05,1.15,0,g);box(2.3,.14,.3,wd,0,2.3,.02,g);box(2.14,1.3,.06,M(0x6a4a2e),0,1.55,0,g);
+ const c=document.createElement('canvas');c.width=1024;c.height=620;LMBOARD.cv=c;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;LMBOARD.tex=t;
+ mesh(new THREE.PlaneGeometry(2.04,1.22),new THREE.MeshStandardMaterial({map:t,roughness:.9}),0,1.55,.04,g,false);addCol(X-1.15,X+1.15,Z-.12,Z+.12,2.3).noStand=true;
+ const ts=signTex('COMMUNITY BOARD','#5a3e28','#f4efe2',512,64,'700 40px Georgia, serif');mesh(new THREE.PlaneGeometry(1.4,.18),new THREE.MeshStandardMaterial({map:ts}),0,2.3,.18,g,false);
+ LMSPOT.push({x:X,z:Z-.9,r:1.8,p:'Read the community board',act:()=>{const f=lmFlyers();showDlg('Community board · Main Street',f.map(s=>'· '+esc(s)).join('<br>'),[['Okay',()=>{}]]);}});}
+function lmFlyers(){const d=G.day,L=LMFLY.slice(),out=[];for(let i=0;i<5;i++){const j=Math.floor(hrand(d,i,11)*L.length);out.push(L.splice(j,1)[0]);}if(SAVE.lmInf>60)out.unshift('HAVE YOU SEEN THIS GOOSE? · large · white-ish · will take your sandwich · call the police, then call your mother');return out;}
+function lmBoardDraw(){const c=LMBOARD.cv.getContext('2d'),W=1024,H=620;c.fillStyle='#b08a5a';c.fillRect(0,0,W,H);for(let i=0;i<3000;i++){c.fillStyle=`rgba(${80+Math.random()*60},${50+Math.random()*40},20,.25)`;c.fillRect(Math.random()*W,Math.random()*H,3,3);}
+ const f=lmFlyers(),cols=['#f4f1ea','#fff2a8','#ffd0d8','#d0f0ff','#e0ffd0','#f4f1ea'];f.forEach((s,i)=>{const x=40+(i%3)*325+hrand(G.day,i,3)*20,y=30+Math.floor(i/3)*295+hrand(G.day,i,4)*20,w=280,h=260;c.save();c.translate(x+w/2,y+h/2);c.rotate((hrand(G.day,i,5)-.5)*.12);
+  c.fillStyle=cols[i%cols.length];c.fillRect(-w/2,-h/2,w,h);c.fillStyle='#c0392b';c.beginPath();c.arc(0,-h/2+12,8,0,7);c.fill();c.fillStyle='#222';c.textAlign='center';const parts=s.split(' · ');c.font='900 30px Georgia, serif';
+  let yy=-h/2+56;const wrap=(t,fs,lh)=>{c.font=fs;const ws=t.split(' ');let ln='';for(const w2 of ws){if(c.measureText(ln+w2).width>w-30){c.fillText(ln,0,yy);yy+=lh;ln='';}ln+=w2+' ';}c.fillText(ln,0,yy);yy+=lh;};
+  wrap(parts[0],'900 28px Georgia, serif',32);for(const p of parts.slice(1))wrap(p,'18px Georgia, serif',23);if(i===0&&SAVE.lmInf>60){c.fillStyle='#222';lmGoosePath(c,0,h/2-60,.45);c.fill('evenodd');}
+  for(let k=-4;k<=4;k++){c.strokeStyle='#999';c.beginPath();c.moveTo(k*28,h/2-20);c.lineTo(k*28,h/2);c.stroke();}c.restore();});LMBOARD.tex.needsUpdate=true;LMBOARD.day=G.day;}
+DET.slow.push(()=>{if(LMBOARD.day!==G.day||(SAVE.lmInf>60)!==LMBOARD.inf){LMBOARD.inf=SAVE.lmInf>60;lmBoardDraw();}});
+
+/* =============================== small things ===============================
+   Sneakers over a wire on the 26, a bike frame locked to a post on Main Street, a fish mailbox on Lakeview Drive. */
+{const poles=[];scene.traverse(o=>{if(o.isInstancedMesh&&o.geometry.parameters&&o.geometry.parameters.height===8.4&&o.geometry.parameters.radiusTop===.13){const m=new THREE.Matrix4(),p=new THREE.Vector3();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);p.setFromMatrixPosition(m);poles.push([p.x,p.z]);}}});
+ let best=null,bd=1e9;for(const a of poles)for(const b of poles){if(a===b||Math.abs(a[1]-b[1])>.1||b[0]<=a[0]||b[0]-a[0]>32)continue;const d=Math.hypot((a[0]+b[0])/2+99,a[1]-29.85);if(d<bd){bd=d;best=[a,b];}}
+ if(best){const x=(best[0][0]+best[1][0])/2,z=best[0][1],y=7.94-.55,lace=M(0xf4f4f4,{roughness:.9});const shoe=(dx,dy,c)=>{const s=new THREE.Group();s.position.set(x+dx,y-dy,z);s.rotation.set(0,dx*3,.5*dx);scene.add(s);
+   box(.12,.1,.3,M(c,{roughness:.7}),0,0,0,s);box(.13,.04,.31,M(0xf2f2f2),0,-.06,0,s);box(.11,.06,.12,M(c),0,.07,-.06,s);};
+  cyl(.006,.006,.5,lace,x-.06,y-.22,z,scene,4);cyl(.006,.006,.36,lace,x+.06,y-.16,z,scene,4);shoe(-.06,.5,0xc0392b);shoe(.07,.36,0xc0392b);}}
+{const x=66.5,z=-20.95,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const pm=M(0x2d3136,{metalness:.6,roughness:.4}),fr=M(0x2a6ad0,{metalness:.4,roughness:.4}),rs=M(0x8a5a2a,{roughness:1});
+ cyl(.04,.04,2.6,pm,0,1.3,0,g,8);const ps=signTex('2 HR PARKING','#f4f4f4','#b32020',256,256,'900 48px Arial');mesh(new THREE.PlaneGeometry(.32,.32),new THREE.MeshStandardMaterial({map:ps,roughness:.6}),0,2.35,.05,g,false);
+ const bf=new THREE.Group();bf.position.set(.18,0,0);bf.rotation.set(0,Math.PI/2,-.12);g.add(bf);const tube=(a,b,m)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const c=mesh(new THREE.CylinderGeometry(.022,.022,L,6),m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,bf);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());};
+ const B=[0,.32,-.42],C=[0,.95,-.2],H=[0,.92,.42],S=[0,.32,.5];tube(B,C,fr);tube(C,H,fr);tube(H,B,fr);tube(B,[0,.33,-.95],fr);tube(C,[0,.33,-.95],fr);tube(H,[0,.35,.55],fr);
+ for(let i=0;i<6;i++)sph(.03,rs,0,.4+hrand(i,1,2)*.5,-.3+hrand(i,2,2)*.6,bf,5,4);
+ const lk=mesh(new THREE.TorusGeometry(.09,.018,6,14,Math.PI),M(0x1a1a1a,{metalness:.6}),.08,.55,0,g);lk.rotation.y=Math.PI/2;box(.22,.05,.05,M(0x1a1a1a,{metalness:.6}),.08,.48,0,g);
+ addCol(x-.1,x+.35,z-.55,z+.55,1).noStand=true;mergeStatic(g);}
+{const x=-69,z=-145.6,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.PI;scene.add(g);const fm=M(0x5ab0c8,{roughness:.45,metalness:.2}),fin=M(0xe8a33a,{roughness:.5});
+ cyl(.05,.05,1,M(0x6a4a2e),0,.5,0,g,8);const body=sph(.28,fm,0,1.12,0,g,14,10);body.scale.set(.6,.75,1.4);const tl=cone(.24,.36,fin,0,1.12,-.5,g,4);tl.rotation.x=-Math.PI/2;tl.scale.set(.3,1,1);
+ for(const s of [-1,1]){sph(.05,M(0xffffff),s*.15,1.22,.28,g,8,6);sph(.025,M(0x111111),s*.17,1.22,.31,g,6,4);}const mo=mesh(new THREE.TorusGeometry(.06,.02,6,12),M(0xc0392b),0,1.08,.4,g);
+ box(.02,.26,.1,fin,0,1.42,0,g);box(.03,.22,.03,M(0xc0392b),.18,1.25,-.1,g);addCol(x-.2,x+.2,z-.4,z+.4,1.4).noStand=true;mergeStatic(g);
+ LMSPOT.push({x,z:z-.8,r:1.4,p:'Look at the fish mailbox',act:()=>toast('<em>A mailbox shaped like a fish.</em>The mail goes in its mouth. Today there is a postcard in there from Herbert, a garden gnome, who is in Florida.')});}
+
+/* =============================== the river walk benches remember people ===============================*/
+{const words=['For Doris, who hated it here, and stayed anyway','In memory of Walt Brenner · he fed the ducks too much','For Ruth & Abe Stern · 61 years on this river','Earl “Pops” Duval · gone fishing · caught nothing',
+ 'For Marjorie, who sat here every Sunday and judged everyone','Harold Kim · 1931–2019 · he would have wanted a better bench','For Sal’s mother · she always had a sandwich','In loving memory of nobody in particular · donated by the Lions Club',
+ 'For Pearl · she saw the goose first','Bernice Okafor · she knew everyone’s business · now this is hers','For the Thursday Walkers · 1988–2016 · we kept walking','Lt. Gus Wendt · Westhaven Fire · he got the cat down'];
+ const pm=new THREE.MeshStandardMaterial({color:col(0xc9a24c),metalness:.8,roughness:.35});const B=(RIVERWALK.benches||[]);
+ B.forEach((b,i)=>{const s=BENCHSPOTS.find(q=>Math.abs(q.x-b.x)<.01&&Math.abs(q.z-b.z)<.01),r=s?s.r:0,w=words[i%words.length],cr=Math.cos(r),sr=Math.sin(r);
+  const p=box(.34,.06,.012,pm,b.x+sr*-.26,.72,b.z+cr*-.26,scene,false);p.rotation.set(-.25,r,0,'YXZ');
+  LMSPOT.push({x:b.x+sr*.6,z:b.z+cr*.6,r:1.2,p:'Read the bench plaque',act:()=>toast(`<em>A little brass plate.</em>“${esc(w)}.”`)});});}
+
+/* =============================== Main Street ===============================
+   The 26 between the 36 and the 150. Acorn lampposts both sides with WESTHAVEN banners and two hanging baskets each,
+   strings of bulbs zig-zagging across the street between them, and painted crosswalks at the 90. */
+{const g=new THREE.Group();scene.add(g);const pm=M(0x1f2a24,{metalness:.55,roughness:.45}),glob=new THREE.MeshStandardMaterial({color:col(0xfff4d8),emissive:col(0xffe0a0),emissiveIntensity:0,roughness:.3,transparent:true,opacity:.92});windowMats.push(glob);
+ const XS=[48,60,78,104,116,128,140],ZN=-29.75,ZS=-22.25,tops=[];
+ const bannerT=[0,1].map(k=>lmTex(128,320,(c,w,h)=>{c.fillStyle=k?'#1d3557':'#efe3c6';c.fillRect(0,0,w,h);c.fillStyle=k?'#efe3c6':'#1d3557';c.textAlign='center';c.font='400 26px "Alfa Slab One", Impact';c.save();c.translate(w/2,h*.62);c.rotate(-Math.PI/2);c.fillText('WESTHAVEN',0,9);c.restore();
+  c.font='700 16px Georgia, serif';c.fillText('EST.',w/2,h*.12);c.fillText('1888',w/2,h*.19);c.strokeStyle=k?'#efe3c6':'#1d3557';c.lineWidth=4;c.beginPath();for(let x=10;x<w-10;x+=4)c.lineTo(x,h*.92+Math.sin(x*.15)*5);c.stroke();},['Alfa Slab One']));
+ const flower=[M(0xe84a6a),M(0xf2c230),M(0xffffff),M(0xc04ad0),M(0xff7a2a)],moss=M(0x3f6a2a,{roughness:.9}),basket=M(0x6a4a2e,{roughness:.95});
+ const post=(x,z,i)=>{lmPost(x,z);const s=z<-26?1:-1;/* banner on the street side, two baskets on arms */
+  const b=mesh(new THREE.PlaneGeometry(.5,1.25),new THREE.MeshStandardMaterial({map:bannerT[i%2],roughness:.85,side:THREE.DoubleSide}),x+.3,3.05,z,g,false);b.rotation.y=Math.PI/2;box(.04,.04,.7,pm,x+.3,3.7,z,g).rotation.y=Math.PI/2;box(.7,.04,.04,pm,x+.18,3.7,z,g);
+  for(const d of [-1,1]){box(.04,.04,.75,pm,x,3.45,z+d*.38,g);cyl(.006,.006,.35,pm,x,3.27,z+d*.72,g,4);const bk=mesh(new THREE.SphereGeometry(.26,10,6,0,6.3,Math.PI/2,Math.PI/2),basket,x,3.1,z+d*.72,g);mesh(new THREE.CircleGeometry(.25,10),moss,x,3.1,z+d*.72,g).rotation.x=-Math.PI/2;
+   for(let k=0;k<9;k++){const a=k*.7,r=.06+hrand(x+d,k,1)*.2;sph(.06,flower[(k+i)%5],x+Math.cos(a)*r,3.13+hrand(x,k,2)*.08,z+d*.72+Math.sin(a)*r,g,5,4);}
+   for(let k=0;k<5;k++){const a=k*1.3;const v=cyl(.015,.01,.35,moss,x+Math.cos(a)*.22,2.92,z+d*.72+Math.sin(a)*.22,g,4);}}};
+ function lmPost(x,z){const k=lmPost.n=(lmPost.n||0)+1;cyl(.09,.13,3.9,pm,x,1.95,z,g,10);cyl(.17,.2,.5,pm,x,.25,z,g,10);for(const y of [1,2.6])mesh(new THREE.TorusGeometry(.11,.025,5,12),pm,x,y,z,g).rotation.x=Math.PI/2;
+  cyl(.12,.16,.16,pm,x,3.97,z,g,10);const gl=sph(.26,glob,x,4.25,z,g,12,10);gl.scale.y=1.3;cone(.2,.2,pm,x,4.65,z,g,10);sph(.04,pm,x,4.78,z,g,6,4);addCol(x-.14,x+.14,z-.14,z+.14,4).noStand=true;tops.push([x,4.45,z]);}
+ XS.forEach((x,i)=>{post(x,ZN,i);post(x,ZS,i+1);});
+ /* string lights: north post i to south post i+1, south post i to north post i+1, sagging, a bulb every 0.7 m */
+ const wire=M(0x1a1a1a),bl=[];const span=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.max(4,Math.round(L/2)),sag=.7;let pv=a;
+  for(let i=1;i<=n;i++){const f=i/n,P=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f-sag*4*f*(1-f),a[2]+(b[2]-a[2])*f];const d=new THREE.Vector3(P[0]-pv[0],P[1]-pv[1],P[2]-pv[2]),l=d.length();const c=mesh(new THREE.CylinderGeometry(.01,.01,l,4),wire,(P[0]+pv[0])/2,(P[1]+pv[1])/2,(P[2]+pv[2])/2,g,false);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());pv=P;}
+  const nb=Math.round(L/.7);for(let i=1;i<nb;i++){const f=i/nb;bl.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f-sag*4*f*(1-f)-.07,a[2]+(b[2]-a[2])*f]);}};
+ for(let i=0;i+1<XS.length;i++){if((XS[i]<90)!==(XS[i+1]<90))continue;const N=t=>tops[t*2],Sx=t=>tops[t*2+1];span(N(i),Sx(i+1));span(Sx(i),N(i+1));}
+ for(let i=0;i<XS.length;i++)span(tops[i*2],tops[i*2+1]);
+ {const im=new THREE.InstancedMesh(new THREE.SphereGeometry(.055,6,4),bulbM,bl.length),o=new THREE.Object3D();bl.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;scene.add(im);}
+ /* painted crosswalks at the 90: river-blue bars between cream ones, a wavy line through them */
+ const cwT=ctex(256,512,(c,w,h)=>{c.fillStyle='#2e6f9e';c.fillRect(0,0,w,h);c.fillStyle='#f2ead2';for(let i=0;i<8;i++)c.fillRect(0,i*h/8+h/32,w,h/16);c.strokeStyle='#e8a33a';c.lineWidth=12;c.beginPath();for(let y=0;y<=h;y+=8)c.lineTo(w/2+Math.sin(y*.05)*w*.3,y);c.stroke();},false);
+ const cwM=new THREE.MeshStandardMaterial({map:cwT,roughness:.75,polygonOffset:true,polygonOffsetFactor:-4});
+ for(const [x,z,w,d,r] of [[84.3,-26,3,7,0],[95.7,-26,3,7,0],[90,-32.2,3,7,Math.PI/2],[90,-19.8,3,7,Math.PI/2]]){const m=mesh(new THREE.PlaneGeometry(w,d),cwM,x,.03,z,g,false);m.rotation.set(-Math.PI/2,0,r);m.receiveShadow=true;}
+ mergeStatic(g);LMICONS.push({x:63,z:-26,ic:'💡',name:'Main Street'});}
+
+/* =============================== painted utility boxes, hydrants, manholes ===============================*/
+{const scenes=[['#2e6f9e','fish'],['#f2c230','sunflowers'],['#6aa84f','cow'],['#e8a33a','sunset'],['#8fc0d8','heron'],['#c0392b','pie']];
+ const T=scenes.map(([bg,k])=>ctex(256,256,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);
+  if(k==='fish'){c.fillStyle='#f2a33a';for(let i=0;i<5;i++){const x=40+i*45,y=60+(i%2)*90;c.beginPath();c.ellipse(x,y,30,14,0,0,7);c.fill();c.beginPath();c.moveTo(x-26,y);c.lineTo(x-46,y-14);c.lineTo(x-46,y+14);c.fill();}c.strokeStyle='#bfe0f2';c.lineWidth=5;for(let y=30;y<h;y+=50){c.beginPath();for(let x=0;x<w;x+=6)c.lineTo(x,y+Math.sin(x*.06)*8);c.stroke();}}
+  if(k==='sunflowers'){for(let i=0;i<4;i++){const x=40+i*60,y=80+(i%2)*50;c.fillStyle='#3f7a2a';c.fillRect(x-3,y,6,h-y);c.fillStyle='#f29a1a';for(let a=0;a<6.3;a+=.5){c.beginPath();c.ellipse(x+Math.cos(a)*22,y+Math.sin(a)*22,12,6,a,0,7);c.fill();}c.fillStyle='#5a3a1a';c.beginPath();c.arc(x,y,14,0,7);c.fill();}}
+  if(k==='cow'){c.fillStyle='#fff';c.fillRect(50,90,150,80);c.fillRect(190,70,50,50);c.fillStyle='#222';c.fillRect(80,100,40,30);c.fillRect(150,140,30,25);for(const x of [60,90,160,185])c.fillRect(x,170,12,40);c.fillStyle='#f2a0a0';c.fillRect(215,100,26,18);}
+  if(k==='sunset'){c.fillStyle='#ffd06a';c.beginPath();c.arc(w/2,h*.6,60,Math.PI,0);c.fill();c.fillStyle='#2e6f9e';c.fillRect(0,h*.6,w,h*.4);c.fillStyle='#d9d0bf';c.fillRect(0,h*.55,w*.4,h*.06);}
+  if(k==='heron'){c.strokeStyle='#4a5a6a';c.lineWidth=8;c.beginPath();c.moveTo(130,200);c.lineTo(130,140);c.moveTo(140,200);c.lineTo(138,140);c.stroke();c.fillStyle='#6a7a8a';c.beginPath();c.ellipse(140,120,40,22,-.3,0,7);c.fill();c.lineWidth=7;c.beginPath();c.moveTo(165,105);c.quadraticCurveTo(190,70,170,50);c.stroke();c.fillStyle='#e8a33a';c.beginPath();c.moveTo(170,48);c.lineTo(205,52);c.lineTo(172,56);c.fill();}
+  if(k==='pie'){c.fillStyle='#e8c07a';c.beginPath();c.arc(w/2,h/2+20,80,Math.PI,0);c.fill();c.fillStyle='#8a2a2a';c.fillRect(w/2-80,h/2+18,160,14);c.fillStyle='#fff6e0';c.font='700 34px "Pacifico", cursive';c.textAlign='center';c.fillText('pie',w/2,70);}
+  c.fillStyle='rgba(255,255,255,.75)';c.font='12px Arial';c.textAlign='right';c.fillText('WESTHAVEN ARTS · 2014',w-8,h-8);},false));
+ const gm=M(0x4a5a4a,{roughness:.6,metalness:.4});
+ [[46,-20.95],[82,-20.95],[98,-20.95],[136,-20.95],[-38.6,-20.9],[40.9,30.2]].forEach(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const mm=new THREE.MeshStandardMaterial({map:T[i%T.length],roughness:.55,metalness:.15});
+  box(.95,1.15,.5,mm,0,.6,0,g);box(1,.06,.55,gm,0,1.2,0,g);box(1,.06,.55,gm,0,.03,0,g);addCol(x-.5,x+.5,z-.27,z+.27,1.2);});
+ /* hydrants, painted by the high school art club: a ladybug, a firefighter, the flag, a mallard */
+ const HP=[['ladybug','#c8231b'],['fireman','#2a4a8a'],['stripes','#f4f4f4'],['mallard','#2a6a3a']];
+ const HT=HP.map(([k,bg])=>ctex(128,64,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);if(k==='ladybug'){c.fillStyle='#111';for(let i=0;i<10;i++){c.beginPath();c.arc(hrand(i,1,3)*w,hrand(i,2,3)*h*.7+8,5,0,7);c.fill();}c.fillRect(0,0,w,10);}
+  if(k==='fireman'){c.fillStyle='#f2c230';c.fillRect(0,h*.55,w,6);c.fillStyle='#f0c8a0';c.fillRect(0,h*.15,w,h*.2);c.fillStyle='#111';for(const x of [.2,.7]){c.fillRect(w*x,h*.2,5,5);c.fillRect(w*x+14,h*.2,5,5);}}
+  if(k==='stripes'){for(let i=0;i<7;i++){c.fillStyle=i%2?'#f4f4f4':'#b22234';c.fillRect(0,i*h/7,w,h/7+1);}c.fillStyle='#3c3b6e';c.fillRect(0,0,w*.3,h*.3);}
+  if(k==='mallard'){c.fillStyle='#2a8a4a';c.fillRect(0,0,w,h*.3);c.fillStyle='#fff';c.fillRect(0,h*.3,w,4);c.fillStyle='#7a5a3a';c.fillRect(0,h*.34,w,h*.66);c.fillStyle='#f2c230';c.fillRect(w*.1,h*.18,12,6);c.fillRect(w*.6,h*.18,12,6);}},false));
+ [[59.5,-20.9],[121.5,-20.9],[93.9,-36],[-35,-20.9]].forEach(([x,z],i)=>{const r=new THREE.MeshStandardMaterial({map:HT[i],roughness:.5,metalness:.15}),hg=new THREE.Group();hg.position.set(x,0,z);scene.add(hg);
+  lathe('hydP',[[0,0],[.2,0],[.2,.06],[.16,.09],[.15,.12],[.13,.14],[.13,.5],[.16,.52],[.16,.56],[.13,.6],[.12,.66],[.08,.74],[.04,.76],[.04,.8],[.06,.82],[0,.84]],r,0,0,0,hg,14);
+  for(const s of [-1,1]){const n=cyl(.055,.055,.12,r,s*.15,.42,0,hg,10);n.rotation.z=Math.PI/2;cyl(.07,.07,.04,M(0xb5b9bd,{metalness:.7,roughness:.35}),s*.22,.42,0,hg,6).rotation.z=Math.PI/2;}
+  addCol(x-.18,x+.18,z-.18,z+.18,.8);HYD.push({x,z,on:0,sndT:0});});
+ /* manhole covers: cast iron, the town seal (the river and the dam), CITY OF WESTHAVEN · 1888 round the rim */
+ const mt=lmTex(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#3a3a3a';c.beginPath();c.arc(w/2,h/2,126,0,7);c.fill();c.strokeStyle='#5a5a5a';c.lineWidth=8;c.beginPath();c.arc(w/2,h/2,120,0,7);c.stroke();c.beginPath();c.arc(w/2,h/2,78,0,7);c.stroke();
+  c.fillStyle='#6a6a6a';c.font='700 19px "Cinzel", Georgia';c.textAlign='center';const s='CITY OF WESTHAVEN · 1888 · ';for(let i=0;i<s.length;i++){c.save();c.translate(w/2,h/2);c.rotate(i/s.length*6.283);c.fillText(s[i],0,-92);c.restore();}
+  c.fillStyle='#626262';c.fillRect(w/2-55,h/2-8,110,16);for(let i=0;i<5;i++)c.fillRect(w/2-50+i*24,h/2+8,8,14);c.strokeStyle='#626262';c.lineWidth=5;for(let y of [h/2+34,h/2+48]){c.beginPath();for(let x=w/2-55;x<=w/2+55;x+=5)c.lineTo(x,y+Math.sin(x*.18)*4);c.stroke();}
+  c.fillStyle='#626262';for(let a=0;a<6.28;a+=.52){c.beginPath();c.arc(w/2+Math.cos(a)*60,h/2-34+Math.sin(a)*14,3,0,7);c.fill();}},['Cinzel']);
+ const mm=new THREE.MeshStandardMaterial({map:mt,transparent:true,alphaTest:.3,roughness:.6,metalness:.5,polygonOffset:true,polygonOffsetFactor:-4});
+ for(const [x,z] of [[52,-24.4],[70,-27.6],[112,-24.4],[134,-27.6],[90,-48],[90,-82],[91.6,-104],[-60,-24.4],[18,27.6],[-60,60],[0,100]]){const m=mesh(new THREE.CircleGeometry(.62,24),mm,x,.028,z,scene,false);m.rotation.x=-Math.PI/2;m.receiveShadow=true;}}
+/* ---------- Westhaven over time (12-12) ----------
+   Things that come and go: the farmers' market (Saturdays 8–1 on the plaza by the bank), seasonal decorations (pumpkins
+   on porches before Halloween, wreaths and a tree for Christmas, flags around the Fourth, one lawn inflatable that
+   sags all day and gets plugged back in at five), the Westhaven Mallards (a ballfield behind the community center,
+   bleachers, a scoreboard that only ever says one thing; home games Friday 6–9:30 pm, lights on, they lose), and the
+   town's goose-proofing, which escalates with SAVE.lmInf (29zr) through four stages and never comes down (SAVE.lmProof). */
+function lmRoofAt(x,z){let t=0;for(const c of CL){if(c.h<=0)continue;if(x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1)t=Math.max(t,colTop(c,x,z));}return t;}
+/* grass tufts and wildflowers (instanced, 01-world) cleared from a rectangle */
+function lmClearVeg(x0,x1,z0,z1){const G2=[GEO.tuft,GEO.flower],m=new THREE.Matrix4(),v=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);
+ for(const im of scene.children){if(!im.isInstancedMesh||!G2.includes(im.geometry))continue;let n=0;for(let i=0;i<im.count;i++){im.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(v.x>x0&&v.x<x1&&v.z>z0&&v.z<z1){im.setMatrixAt(i,Z);n++;}}if(n)im.instanceMatrix.needsUpdate=true;}}
+const lmHash=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s);};
+/* a figure for a crowd or a far-off fielder: no rig, just shapes (merged with everything else) */
+function lmDummy(p,x,z,shirt,o={}){const y=o.y||0,s=o.s||1,sk=M([0xf2d0b5,0xc68a5e,0x8a5a3a,0xe8b88a][Math.floor(lmHash(x*3+z)*4)]);
+ if(!o.sit){cyl(.09*s,.09*s,.8*s,M(o.pants||0x2b3a55),x,y+.4*s,z,p,6);}cyl(.2*s,.17*s,.62*s,M(shirt),x,y+(o.sit?.35:1.1)*s,z,p,8);sph(.13*s,sk,x,y+(o.sit?.8:1.55)*s,z,p,8,6);
+ if(o.cap)cyl(.14*s,.14*s,.07*s,M(o.cap),x,y+(o.sit?.9:1.65)*s,z,p,8);}
+
+/* =============================== the farmers' market ===============================
+   Five striped stalls along the back of the plaza, a vendor at each (they stand still, it's a market), bunting, an
+   A-frame sign. T at a stall to buy. Everything is hidden the other six days. */
+const LMKT={on:null,ms:[],vend:[],cols:[]};
+{const g=new THREE.Group();scene.add(g);const wood=M(0x8a6a48,{roughness:.9}),post=M(0xdcd6c8),cloth=M(0xf3efe2,{roughness:1});
+ const ST=[
+  {n:'WEISS ORCHARD',c:'#c0392b',fr:[0xc0392b,0x7fae3a,0xe8b23a],v:{skin:0xf2d0b5,shirt:0x6a8a3a,pants:0x3a3a3a,hair:0x8a5a2a,hat:0x9a7a4a},
+   say:'Apples and melons from out past the dairy. The melons are big this year. Nobody knows why. We don’t ask.',items:[['An apple',2,'apple','Weiss apple'],['A melon',5,'melon','Weiss melon']]},
+  {n:'CASTLE HONEY',c:'#e0a020',fr:[0xe0a020,0xd08a10,0xf2c84a],v:{skin:0xc68a5e,shirt:0xf2c84a,pants:0x4a3a2a,hair:0x2a1d14},
+   say:'The hives are behind St. Brendan’s. The bees hear the bells every hour. They have never once complained.',items:[['Honey lemonade',3,'juice','honey lemonade'],['Honey cake',6,'cake','honey cake']]},
+  {n:'HILLSIDE DAIRY',c:'#3a7ab8',fr:[0xf4efe0,0xf2d27a,0xf4efe0],v:{skin:0xf2d0b5,shirt:0x3a7ab8,pants:0x2b2b2b,hair:0xd8d8d8,hairStyle:'bob'},
+   say:'From the farm up the road. The cows have names. The cheese doesn’t.',items:[['A wedge of cheese',4,'cheese','Hillside cheddar'],['A bottle of milk',2,'milk','Hillside milk']]},
+  {n:'OLD STARTER BREAD',c:'#a8744c',fr:[0xc8925a,0xa8744c,0xd8b07a],v:{skin:0x8a5a3a,shirt:0xf4f4f4,pants:0x3a3a3a,hair:0x1a1410,apron:0xf4efe0},
+   say:'The starter is forty-one years old. It has outlived two marriages. Bread for a goose? Fine. Don’t tell anyone.',items:[['A loaf of sourdough',4,'bread','sourdough'],['A baguette',5,'baguette','baguette']]},
+  {n:'RHUBARB PIE',c:'#8e2a5a',fr:[0xc8925a,0x8e2a5a,0xc8925a],v:{skin:0xf2d0b5,shirt:0xc06a8a,pants:0x2b2b2b,hair:0xb8b0a0,glasses:0x222222},
+   say:'It’s rhubarb. People ask about other pies. It’s rhubarb.',items:[['A rhubarb pie',8,'cake','rhubarb pie'],['A slice',3,'cake','a slice of rhubarb pie']]}];
+ ST.forEach((s,i)=>{const X=54+i*4,Z=-86.4,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);g.add(sg);
+  box(3.1,.07,1,wood,0,.86,.2,sg);for(const sx of [-1.4,1.4])for(const sz of [-.2,.6])cyl(.035,.035,.84,wood,sx,.42,sz,sg,6);
+  box(3.12,.6,.02,cloth,0,.55,.71,sg,false);
+  for(const sx of [-1.55,1.55])for(const sz of [-.65,.75])cyl(.04,.04,2.4,post,sx,1.2,sz,sg,6);
+  const tx=ctex(256,128,(c,w,h)=>{for(let k=0;k<8;k++){c.fillStyle=k%2?'#f4efe2':s.c;c.fillRect(k*w/8,0,w/8,h);}});
+  const can=box(3.5,.05,1.8,new THREE.MeshStandardMaterial({map:tx,roughness:.95}),0,2.42,.05,sg);can.rotation.x=-.13;
+  const vt=lmTex(512,64,(c,w,h)=>{for(let k=0;k<16;k++){c.fillStyle=k%2?'#f4efe2':s.c;c.fillRect(k*w/16,0,w/16,h);}c.fillStyle='rgba(255,255,255,.92)';c.fillRect(w*.12,6,w*.76,h-12);c.fillStyle='#2a2420';c.font='400 40px "Alfa Slab One", Georgia, serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s.n,w/2,h/2+2,w*.72);},['Alfa Slab One']);
+  mesh(new THREE.PlaneGeometry(3.5,.44),new THREE.MeshStandardMaterial({map:vt,roughness:.9}),0,2.16,.97,sg,false);
+  for(let k=0;k<3;k++){const cx=-1+k;box(.62,.2,.42,wood,cx,1,.25,sg);const fm=M(s.fr[k],{roughness:.6});for(let a=0;a<6;a++)sph(.075+lmHash(i*9+k*3+a)*.03,fm,cx-.18+(a%3)*.18,1.13,.15+Math.floor(a/3)*.18,sg,7,5);}
+  const h=makeHuman(s.v);h.g.position.set(X,sg.position.y,Z-.35);h.g.rotation.y=0;h.g.visible=false;LMKT.vend.push(h);
+  const c=addCol(X-1.55,X+1.55,Z-.7,Z+.75,1);c.h0=1;c.h=0;LMKT.cols.push(c);
+  LMSPOT.push({x:X,z:Z+1.75,r:1.7,ok:()=>LMKT.on,p:'Buy from '+s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),act:()=>{
+   showDlg(s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),'“'+s.say+'”',[...s.items.map(([l,p,k,nm])=>[l+' ($'+p+')',()=>{if(spendCash(p,s.n)){spawnFood(k,nm);toast('<em>'+esc(nm)+'.</em>Paid in cash, with a beak. The vendor counted it twice.');}}]),['Just looking',()=>{}]]);}});});
+ /* bunting along the front of the stalls, and the A-frame by the sidewalk */
+ const bc=[0xc0392b,0xf2c230,0x3a7ab8,0x6a8a3a,0xf4efe2],bg=new THREE.ConeGeometry(.16,.34,3);bg.rotateX(Math.PI);
+ for(let x=52.4;x<=71.6;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,-85.3,g,false);m.scale.z=.2;}
+ {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),62,2.9,-85.3,g,false);L.rotation.z=Math.PI/2;}
+ {const af=new THREE.Group();af.position.set(57,groundY(57,-77),-77.2);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
+  const am=new THREE.MeshStandardMaterial({map:at,roughness:.9});for(const s of [-1,1]){const sg2=new THREE.Group();sg2.rotation.y=s>0?0:Math.PI;af.add(sg2);const p=mesh(new THREE.PlaneGeometry(.62,.8),am,0,.42,.16,sg2,false);p.rotation.x=-.2;}}
+ LMKT.ms=mergeStatic(g);for(const m of LMKT.ms)m.visible=false;
+ LMICONS.push({x:62,z:-84,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
+function lmMktSet(on){LMKT.on=on;for(const m of LMKT.ms)m.visible=on;for(const h of LMKT.vend)h.g.visible=on;for(const c of LMKT.cols)c.h=on?c.h0:0;}
+DET.tick.push(dt=>{const on=!G.prison&&dow()===6&&G.time>=8&&G.time<13;if(on!==LMKT.on)lmMktSet(on);
+ if(on&&!INSIDE&&Math.hypot(goose.pos.x-62,goose.pos.z+85)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
+
+/* =============================== the Westhaven Mallards ===============================
+   A ballfield behind the community center: home plate at the south end, the outfield to the north. Mascot: a mallard.
+   Not a goose. The scoreboard says the same thing it always says. Friday home games, 6–9:30 pm: the lights come on,
+   a crowd fills the bleachers, the organist plays the charge, and the Mallards lose. */
+const LMAL={hx:72,hz:-159,R:33,game:false,board:null,bdraw:null,key:'',crowd:[],light:null,grass:null,snd:0,told:-1};
+function lmMalScore(k){return {v:5+Math.floor(lmHash(k*7.3)*11),m:lmHash(k*3.1)<.2?1:0};}
+function lmMalGames(){/* Fridays so far (counting tonight once it's over) */const d=G.day,f=Math.floor((d-5+7)/7)-(dow()===5&&G.time<21.5?1:0);return Math.max(0,f);}
+{lmClear(38,106,-196,-153);lmClearVeg(38,106,-194,-150);const HX=LMAL.hx,HZ=LMAL.hz,R=LMAL.R,Y=groundY(HX,HZ-14),g=new THREE.Group();g.position.y=Y;scene.add(g);
+ const at=(r,a)=>[HX+r*Math.cos(a),HZ-r*Math.sin(a)];/* a: π/2 is straight out to center field; π/4 is the first-base line */
+ /* grass with mowed stripes, the dirt arc, the infield grass, chalk */
+ const gt=ctex(128,128,(c,w,h)=>{for(let k=0;k<8;k++){c.fillStyle=k%2?'#5f9a3c':'#6aa84a';c.fillRect(0,k*h/8,w,h/8);}});gt.repeat.set(5,5);
+ const gm=new THREE.MeshStandardMaterial({map:gt,roughness:1,emissive:col(0x3a6a2a),emissiveIntensity:0});LMAL.grass=gm;
+ {const m=mesh(new THREE.CircleGeometry(R+.6,40,Math.PI/4,Math.PI/2),gm,HX,.025,HZ,g,false);m.rotation.x=-Math.PI/2;}
+ const dirt=new THREE.MeshStandardMaterial({color:0xb08a5e,roughness:1,emissive:col(0x6a4a2a),emissiveIntensity:0}),chalk=M(0xf4f2ec,{roughness:1});LMAL.dirt=dirt;
+ {const m=mesh(new THREE.CircleGeometry(22,32,Math.PI/4,Math.PI/2),dirt,HX,.035,HZ,g,false);m.rotation.x=-Math.PI/2;}
+ {const s=new THREE.Shape();const B=12.2;s.moveTo(0,1.6);s.lineTo(B*.707-1.1,B*.707);s.lineTo(0,B*1.414-1.6);s.lineTo(-B*.707+1.1,B*.707);s.closePath();const m=mesh(new THREE.ShapeGeometry(s),gm,HX,.045,HZ,g,false);m.rotation.x=-Math.PI/2;}
+ {const m=mesh(new THREE.CircleGeometry(2.6,20),dirt,HX,.05,HZ,g,false);m.rotation.x=-Math.PI/2;const mm=mesh(new THREE.CircleGeometry(1.6,20),dirt,HX,.055,HZ-8.6,g,false);mm.rotation.x=-Math.PI/2;cyl(1.5,1.7,.18,dirt,HX,.1,HZ-8.6,g,16);box(.6,.03,.15,chalk,HX,.2,HZ-8.6,g,false);}
+ for(const a of [Math.PI/4,Math.PI*3/4]){const [x,z]=at(R/2,a);const l=box(.08,.02,R,chalk,x,.06,z,g,false);l.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a));}
+ {const s=new THREE.Shape();s.moveTo(-.22,0);s.lineTo(.22,0);s.lineTo(.22,-.22);s.lineTo(0,-.44);s.lineTo(-.22,-.22);s.closePath();const m=mesh(new THREE.ShapeGeometry(s),chalk,HX,.065,HZ+.2,g,false);m.rotation.x=-Math.PI/2;}
+ for(const [r,a] of [[12.2,Math.PI/4],[17.25,Math.PI/2],[12.2,Math.PI*3/4]]){const [x,z]=at(r,a);const b=box(.38,.08,.38,chalk,x,.07,z,g);b.rotation.y=Math.PI/4;}
+ /* the outfield fence: green boards, a yellow cap, a few ads; foul poles */
+ const fg=M(0x2f5a3a,{roughness:.8}),cap=M(0xf2c230,{roughness:.6});const AD=[['SUNNY’S DINER · PIE','#c0392b','#fff6e0'],['WESTHAVEN SAVINGS & LOAN','#1f3a5a','#f4e8c0'],['QUACK’S PHARMACY','#2a7a4a','#ffffff'],['MURPHY’S · ALES','#3a2a1a','#e8c070'],['RISE & SHINE BAKERY','#f2c230','#5a3a1a']];
+ const N=18;for(let i=0;i<N;i++){const a0=Math.PI/4+i*(Math.PI/2)/N,a1=a0+(Math.PI/2)/N,am=(a0+a1)/2,[x0,z0]=at(R,a0),[x1,z1]=at(R,a1),[xm,zm]=at(R,am),L=Math.hypot(x1-x0,z1-z0)+.05,ry=Math.atan2(-(z1-z0),x1-x0)+Math.PI;
+  const b=box(L,1.6,.12,fg,xm,.8,zm,g);b.rotation.y=ry;const c2=box(L,.08,.18,cap,xm,1.64,zm,g,false);c2.rotation.y=ry;const [xi,zi]=at(R-.08,am);
+  if(i%4===1){const ad=AD[(i>>2)%AD.length],t=lmTex(512,96,(c,w,h)=>{c.fillStyle=ad[1];c.fillRect(0,0,w,h);c.fillStyle=ad[2];c.font='400 44px "Archivo Black", Impact, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ad[0],w/2,h/2+2,w-30);},['Archivo Black']);const m=mesh(new THREE.PlaneGeometry(L-.1,1.2),new THREE.MeshStandardMaterial({map:t,roughness:.8}),xi,.8,zi,g,false);m.rotation.y=ry;}
+  const cx0=Math.min(x0,x1),cx1=Math.max(x0,x1),cz0=Math.min(z0,z1),cz1=Math.max(z0,z1);addCol(cx0-.08,cx1+.08,cz0-.08,cz1+.08,1.7);}
+ for(const a of [Math.PI/4,Math.PI*3/4]){const [x,z]=at(R+.2,a);cyl(.09,.11,9,cap,x,4.5,z,g,8);}
+ /* backstop: three chain-link panels behind home */
+ const fm=new THREE.MeshStandardMaterial({map:ctex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#b8bcc0';c.lineWidth=2.4;for(let i=-64;i<128;i+=10){c.beginPath();c.moveTo(i,0);c.lineTo(i+64,64);c.moveTo(i+64,0);c.lineTo(i,64);c.stroke();}}),transparent:true,alphaTest:.3,side:THREE.DoubleSide,roughness:.6,metalness:.5});
+ fm.map.repeat.set(6,4.5);const pm=M(0x9a9ea2,{metalness:.6,roughness:.4});
+ for(const [x0,z0,x1,z1] of [[-4.5,5.4,4.5,5.4],[-4.5,5.4,-8.6,1.8],[4.5,5.4,8.6,1.8]]){const L=Math.hypot(x1-x0,z1-z0),m=mesh(new THREE.PlaneGeometry(L,5),fm,HX+(x0+x1)/2,2.5,HZ+(z0+z1)/2,g,false);m.rotation.y=Math.atan2(-(z1-z0),x1-x0);
+  for(const [px,pz] of [[x0,z0],[x1,z1]])cyl(.06,.06,5.1,pm,HX+px,2.55,HZ+pz,g,6);box(L,.06,.06,pm,HX+(x0+x1)/2,5,HZ+(z0+z1)/2,g,false).rotation.y=m.rotation.y;
+  for(let t=.25;t<=L;t+=.5){const k=t/L;const c=addCol(HX+x0+(x1-x0)*k-.3,HX+x0+(x1-x0)*k+.3,HZ+z0+(z1-z0)*k-.3,HZ+z0+(z1-z0)*k+.3,5);c.noStand=true;}}
+ /* bleachers down each line, a dugout in front of each */
+ const al=M(0xb8bcc0,{metalness:.7,roughness:.35}),alD=M(0x8a8e92,{metalness:.6,roughness:.5});
+ for(const sd of [1,-1]){const a=sd>0?Math.PI/4:Math.PI*3/4,ux=Math.cos(a),uz=-Math.sin(a),nx=sd>0?Math.sin(a):-Math.sin(a),nz=sd>0?Math.cos(a):-Math.cos(a),ry=Math.atan2(-nx,-nz);
+  /* a block that faces the field (local +z toward it), standing on a rotated footprint; its top is whatever the local shape says */
+  const place=(d,o,grp)=>{grp.position.set(HX+ux*d+nx*o,0,HZ+uz*d+nz*o);grp.rotation.y=ry;g.add(grp);return grp;};
+  /* rotated footprints become a grid of small boxes (one big box would shove the goose to its edge) */
+  const footCol=(grp,hw,z0,z1,top)=>{const cs=Math.cos(ry),sn=Math.sin(ry);for(let lx=-hw+.4;lx<=hw-.39;lx+=.8)for(let lz=z0+.4;lz<=z1-.39;lz+=.8){const x=grp.position.x+lx*cs+lz*sn,z=grp.position.z-lx*sn+lz*cs;addCol(x-.45,x+.45,z-.45,z+.45,top(lx,lz));}};
+  const bg2=place(10,5.6,new THREE.Group());
+  for(let r=0;r<5;r++){box(9,.06,.34,al,0,.42+r*.42,-r*.62,bg2);box(9,.05,.3,alD,0,.2+r*.42,-r*.62+.3,bg2,false);}
+  for(const x of [-4.4,0,4.4]){const s=box(.08,.08,3.6,alD,x,1.05,-1.25,bg2);s.rotation.x=-.6;cyl(.04,.04,2.6,alD,x,1.3,-2.6,bg2,6);}
+  box(9,.05,.05,alD,0,2.95,-3.05,bg2,false);LMAL['bl'+sd]=bg2;
+  footCol(bg2,4.5,-2.8,.4,(lx,lz)=>.45+Math.min(4,Math.max(0,Math.round(-lz/.62)))*.42);
+  /* dugout: a concrete shell with a bench, between the line and the bleachers */
+  const dg=place(6.2,2.4,new THREE.Group()),cm=M(0xb9b3a7,{roughness:.95});
+  box(5,1.8,.15,cm,0,.9,-.9,dg);for(const x of [-2.5,2.5])box(.15,1.8,1.9,cm,x,.9,0,dg);box(5.3,.12,2.1,M(0x2f5a3a),0,1.86,0,dg);box(4.6,.1,.4,wood0(),0,.45,-.6,dg);
+  footCol(dg,2.6,-1,1,()=>1.92);}
+ function wood0(){return M(0x8a6a48,{roughness:.9});}
+ /* light towers: four, lit on game nights */
+ const lm=new THREE.MeshStandardMaterial({color:0xf4f2ec,emissive:col(0xfff4d8),emissiveIntensity:0,roughness:.4});LMAL.light=lm;
+ for(const [r,a] of [[18,Math.PI*.12],[18,Math.PI*.88],[R+3,Math.PI*.36],[R+3,Math.PI*.64]]){const [x,z]=at(r,a);cyl(.16,.24,16,pm,x,8,z,g,8);const hd=new THREE.Group();hd.position.set(x,16.4,z);hd.lookAt(HX,0,HZ-14);g.add(hd);
+  box(2.6,1.6,.25,M(0x5a5e62,{metalness:.5}),0,0,0,hd);for(let i=0;i<3;i++)for(let j=0;j<2;j++)box(.7,.6,.06,lm,-.85+i*.85,-.4+j*.8,.16,hd,false);}
+ /* scoreboard beyond left-center, and the sign at the gate */
+ {const [x,z]=at(R+4.5,Math.PI*.6),sb=new THREE.Group();sb.position.set(x,0,z);sb.rotation.y=Math.atan2(HX-x,HZ-z);g.add(sb);
+  for(const sx of [-2.6,2.6])cyl(.14,.16,5,pm,sx,2.5,-.15,sb,8);box(6.4,3.4,.3,M(0x1e3a2a),0,6.3,-.2,sb);
+  LMAL.bdraw=(c,w,h)=>{const st=LMAL.st||{v:14,m:0,inn:9,rec:'1–0',live:false};c.fillStyle='#1e3a2a';c.fillRect(0,0,w,h);c.strokeStyle='#f2c230';c.lineWidth=8;c.strokeRect(6,6,w-12,h-12);
+   c.textAlign='center';c.fillStyle='#f2c230';c.font='400 34px "Archivo Black", Impact, sans-serif';c.fillText('WESTHAVEN MALLARDS',w/2,52);
+   c.font='400 30px "Archivo Black", Impact, sans-serif';c.fillStyle='#f4f2ec';c.textAlign='left';c.fillText('MALLARDS',40,118);c.fillText('VISITORS',40,170);c.textAlign='right';c.fillStyle='#ffb84a';c.font='400 40px "Archivo Black", Impact, sans-serif';c.fillText(String(st.m),w-40,120);c.fillText(String(st.v),w-40,172);
+   c.textAlign='center';c.fillStyle='#f4f2ec';c.font='400 20px "Archivo Black", Impact, sans-serif';c.fillText((st.live?'INNING '+st.inn:'FINAL')+'  ·  SEASON '+st.rec,w/2,222);c.fillStyle='#9ac0a0';c.font='400 16px "Archivo Black", Impact, sans-serif';c.fillText(st.live?'GO MALLARDS · PLEASE':'NEXT HOME GAME FRIDAY 6 PM',w/2,250);};
+  const t=lmTex(512,272,LMAL.bdraw,['Archivo Black']);LMAL.board={t};mesh(new THREE.PlaneGeometry(6,3.2),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.35,roughness:.6}),0,6.3,-.04,sb,false);}
+ {const sx=HX-20,sz=-153.6,sg=new THREE.Group();sg.position.set(sx,0,sz);g.add(sg);for(const x of [-1.5,1.5])cyl(.06,.06,2.4,pm,x,1.2,0,sg,6);
+  const t=lmTex(512,300,(c,w,h)=>{c.fillStyle='#2f5a3a';c.fillRect(0,0,w,h);c.strokeStyle='#f2c230';c.lineWidth=10;c.strokeRect(8,8,w-16,h-16);
+   /* the duck: a mallard, green head, white collar, brown chest. Not a goose. */
+   const dx=96,dy=150;c.fillStyle='#8a6a48';c.beginPath();c.ellipse(dx,dy+30,62,36,0,0,7);c.fill();c.fillStyle='#6a4a32';c.beginPath();c.ellipse(dx+26,dy+24,30,24,0,0,7);c.fill();c.fillStyle='#f4f2ec';c.fillRect(dx+28,dy-12,26,8);c.fillStyle='#1f7a3a';c.beginPath();c.arc(dx+42,dy-34,24,0,7);c.fill();c.fillStyle='#f2c230';c.beginPath();c.moveTo(dx+62,dy-36);c.lineTo(dx+92,dy-30);c.lineTo(dx+62,dy-24);c.fill();c.fillStyle='#111';c.beginPath();c.arc(dx+48,dy-40,4,0,7);c.fill();
+   c.fillStyle='#f2c230';c.textAlign='center';c.font='400 40px "Archivo Black", Impact, sans-serif';c.fillText('MALLARDS',w/2+70,92);c.font='400 20px "Archivo Black", Impact, sans-serif';c.fillStyle='#f4f2ec';c.fillText('HOME OF THE WESTHAVEN',w/2+70,52);
+   c.font='16px Georgia, serif';['MASCOT: A MALLARD.','NOT A GOOSE.','PLEASE STOP ASKING.'].forEach((l,k)=>c.fillText(l,w/2+70,150+k*28));c.fillStyle='#9ac0a0';c.font='italic 15px Georgia, serif';c.fillText('Home games Fridays, 6 pm. Free. Always free.',w/2,270);},['Archivo Black']);
+  mesh(new THREE.PlaneGeometry(3.2,1.9),new THREE.MeshStandardMaterial({map:t,roughness:.8,side:THREE.DoubleSide}),0,2.1,0,sg,false);const c=addCol(sx-1.6,sx+1.6,sz-.1,sz+.1,3);c.noStand=true;
+  LMSPOT.push({x:sx,z:sz+1.2,r:1.8,p:'Read the sign',act:()=>{const n=lmMalGames();showDlg('Westhaven Mallards','Est. 1952. Six league titles (1953, 1953 again on appeal, and four nobody can find the paperwork for). Mascot: a mallard. Not a goose. The mascot costume is in the community center closet; it is a mallard; please stop asking. This season: 1 win (a forfeit), '+(n)+' loss'+(n===1?'':'es')+'.',[['Go Mallards',()=>{}]]);}});}
+ /* crowd and players for game nights (hidden otherwise) */
+ const cg=new THREE.Group();scene.add(cg);cg.position.y=Y;const MAL=0x2f7a3a,VIS=0x8a8e92;
+ for(const sd of [1,-1]){const bl=LMAL['bl'+sd];bl.updateMatrixWorld(true);for(let r=0;r<5;r++)for(let i=0;i<9;i++){if(lmHash(sd*31+r*9+i)<.45)continue;const p=new THREE.Vector3(-4+i+lmHash(i+r)*.4,.46+r*.42,-r*.62).applyMatrix4(bl.matrixWorld);lmDummy(cg,p.x,p.z,lmHash(r*5+i+sd)<.5?MAL:[0xc0392b,0x3a7ab8,0xf2c230,0xe8e3d8][Math.floor(lmHash(i*r+sd)*4)],{sit:true,y:p.y-Y,cap:lmHash(i+sd*r)<.4?0x2f7a3a:0});}}
+ for(const [r,a] of [[12.2,Math.PI/4+.05],[18,Math.PI/2],[12.2,Math.PI*3/4-.05],[14,Math.PI*.6],[8.6,Math.PI/2],[26,Math.PI*.3],[28,Math.PI/2],[26,Math.PI*.7]]){const [x,z]=at(r,a);lmDummy(cg,x,z,VIS,{cap:0x5a5e62,pants:0xe8e3d8});}
+ lmDummy(cg,HX,HZ-1.1,MAL,{cap:0x1f3a2a,pants:0xe8e3d8});lmDummy(cg,HX+.9,HZ+.4,MAL,{cap:0x1f3a2a,pants:0xe8e3d8});lmDummy(cg,HX,HZ+1.2,0x222222,{cap:0x222222,pants:0x5a5e62});
+ mergeStatic(g);LMAL.crowd=mergeStatic(cg);for(const m of LMAL.crowd)m.visible=false;
+ LMICONS.push({x:HX,z:HZ-15,ic:'⚾',name:'Mallards Field'});}
+function lmMalState(){const n=lmMalGames(),live=dow()===5&&G.time>=18&&G.time<21.5,k=G.day,sc=lmMalScore(k);
+ if(live){const f=(G.time-18)/3.5,inn=Math.min(9,1+Math.floor(f*9));return {v:Math.round(sc.v*Math.min(1,f*1.1)),m:f>.6?sc.m:0,inn,rec:'1–'+n,live:true};}
+ let dd=(dow()-5+7)%7;if(dd===0&&G.time<21.5)dd=7;const last=k-dd;const ls=lmMalScore(last);return {v:n?ls.v:0,m:n?ls.m:0,inn:9,rec:'1–'+n,live:false};}
+DET.slow.push(()=>{if(G.prison)return;const st=lmMalState(),key=JSON.stringify(st);if(key!==LMAL.key){LMAL.key=key;LMAL.st=st;const t=LMAL.board.t,c=t.image.getContext('2d');c.setTransform(c.canvas.width/512,0,0,c.canvas.width/512,0,0);LMAL.bdraw(c,512,272);t.needsUpdate=true;}
+ const g=st.live;if(g!==LMAL.game){LMAL.game=g;for(const m of LMAL.crowd)m.visible=g;}
+ const nt=lmNight();LMAL.light.emissiveIntensity=g?2.2:0;LMAL.grass.emissiveIntensity=LMAL.dirt.emissiveIntensity=g&&nt>.2?.55:0;
+ if(g&&!INSIDE&&LMAL.told!==G.day&&Math.hypot(goose.pos.x-LMAL.hx,goose.pos.z-(LMAL.hz-14))<45){LMAL.told=G.day;toast('<em>Mallards home game.</em>Inning '+st.inn+'. Mallards '+st.m+', Visitors '+st.v+'. The crowd is supportive in the way people are supportive at a funeral.');}});
+/* the crowd: a murmur, the organ playing the charge now and then, a groan */
+DET.tick.push(dt=>{if(!LMAL.game||INSIDE)return;const P={x:LMAL.hx,y:2,z:LMAL.hz-6},d=Math.hypot(goose.pos.x-P.x,goose.pos.z-P.z);if(d>70)return;LMAL.snd-=dt;
+ if(LMAL.snd<=0){const r=Math.random();LMAL.snd=4+Math.random()*6;sNoise(P,{len:3.5,type:'bandpass',f:500+Math.random()*300,q:.8,vol:.18,a:.6});
+  if(r<.3){[392,523.25,659.25,783.99,659.25,783.99].forEach((f,i)=>sTone(P,f,f,i===3||i===5?.45:.16,'triangle',.07,[0,.2,.4,.6,1.05,1.25][i]));setTimeout(()=>sNoise(P,{len:1.2,type:'bandpass',f:700,q:1,vol:.32,a:.05}),1600);}
+  else if(r<.5){sNoise(P,{len:1.8,type:'lowpass',f:380,q:1.4,vol:.3,a:.2});}}});
+/* pennants in downtown windows: GO MALLARDS */
+{const t=lmTex(256,96,(c,w,h)=>{c.fillStyle='#2f7a3a';c.beginPath();c.moveTo(0,0);c.lineTo(w,h/2);c.lineTo(0,h);c.closePath();c.fill();c.fillStyle='#f2c230';c.fillRect(0,0,14,h);c.font='400 22px "Archivo Black", Impact, sans-serif';c.textBaseline='middle';c.fillText('GO MALLARDS',22,h/2+1);},['Archivo Black']);
+ const pm=new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.4,roughness:.9,side:THREE.DoubleSide});
+ for(const [x,y,z,ry] of [[44.2,2.1,-30.86,0],[56.4,2.3,-30.86,0],[69,2.1,-30.86,0],[80.4,2.2,-30.86,0],[98.5,2.2,-20.2,Math.PI],[123,2.2,-20.2,Math.PI]]){const m=mesh(new THREE.PlaneGeometry(.9,.34),pm,x,y,z,scene,false);m.rotation.set(0,ry,-.12);}}
+
+/* =============================== the seasons ===============================
+   Pumpkins on porches the week before Halloween (the carved ones light up at night); wreaths on the Main Street
+   lampposts and a tree on the plaza from the start of winter to Christmas; flags on the lampposts around the Fourth.
+   And one inflatable on one lawn (a ghost in fall, a snowman in winter, a bunny in spring, an eagle-adjacent bird in
+   summer) that sags over the day and is plugged back in at five. */
+const LMSEA={on:'',g:{},fl:null,flH:null,face:null};
+{const PUMP=[],XS=[48,60,78,104,116,128,140];
+ for(const h of HOUSES){if(Math.abs(h.x)>180||h.z<-200||h.z>150||!h.bin)continue;const D2=(h.bin[1]-h.z)/h.face-5.4;if(!(D2>1&&D2<12))continue;const L=(lx,lz)=>[h.x+h.face*lx,h.z+h.face*lz];
+  const n=1+Math.floor(lmHash(h.x*.7+h.z)*3);for(let k=0;k<n;k++){const [x,z]=L(k===1?2.55:.45-(k===2?.45:0),D2+1.9+(k===2?.25:0));PUMP.push({x,z,s:.8+lmHash(x+z)*.5,f:h.face,lit:lmHash(x*z)<.55});}}
+ /* pumpkins: ribbed bodies and stems as instances; the lit ones get a carved face (instanced too) */
+ const pg=new THREE.SphereGeometry(.22,12,8);{const p=pg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x);const r=1+Math.cos(a*8)*.05;p.setXYZ(i,x*r,p.getY(i)*.78,z*r);}pg.computeVertexNormals();}
+ const pim=new THREE.InstancedMesh(pg,M(0xe07a1a,{roughness:.7}),PUMP.length),sim=new THREE.InstancedMesh(new THREE.CylinderGeometry(.025,.035,.1,5),M(0x4a5a2a),PUMP.length);
+ const ft=ctex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#ffd25a';c.beginPath();c.moveTo(14,24);c.lineTo(24,14);c.lineTo(28,28);c.fill();c.beginPath();c.moveTo(50,24);c.lineTo(40,14);c.lineTo(36,28);c.fill();c.beginPath();c.moveTo(12,38);c.lineTo(52,38);c.lineTo(44,52);c.lineTo(36,46);c.lineTo(28,52);c.lineTo(20,46);c.closePath();c.fill();},false);
+ const fmat=new THREE.MeshStandardMaterial({map:ft,transparent:true,alphaTest:.3,emissive:col(0xffa030),emissiveMap:ft,emissiveIntensity:.2,roughness:.8});const lit=PUMP.filter(p=>p.lit);const fim=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.2),fmat,lit.length);
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();let li=0;
+ PUMP.forEach((p,i)=>{const y=groundY(p.x,p.z)+.28*.0+.17*p.s,ry=(p.f>0?0:Math.PI)+(lmHash(p.x)-.5)*.6;q.setFromEuler(e.set(0,ry,0));m4.compose(new THREE.Vector3(p.x,y,p.z),q,new THREE.Vector3(p.s,p.s,p.s));pim.setMatrixAt(i,m4);
+  m4.compose(new THREE.Vector3(p.x,y+.2*p.s,p.z),q,new THREE.Vector3(p.s,p.s,p.s));sim.setMatrixAt(i,m4);
+  if(p.lit){const fx=p.x+Math.sin(ry)*.205*p.s,fz=p.z+Math.cos(ry)*.205*p.s;m4.compose(new THREE.Vector3(fx,y+.01,fz),q,new THREE.Vector3(p.s,p.s,p.s));fim.setMatrixAt(li++,m4);}});
+ for(const im of [pim,sim,fim]){im.castShadow=im!==fim;im.receiveShadow=true;im.visible=false;scene.add(im);}
+ LMSEA.g.halloween=[pim,sim,fim];LMSEA.face=fmat;
+ /* Christmas: a wreath on every lamppost (both sides), a tree on the plaza with lights and a star */
+ const xg=new THREE.Group();scene.add(xg);const wm=M(0x2f5a2a,{roughness:.9}),bow=M(0xc0392b,{roughness:.6});
+ for(const x of XS)for(const [z,s] of [[-29.75,1],[-22.25,-1]]){const w=mesh(new THREE.TorusGeometry(.32,.1,6,14),wm,x,3.1,z+s*.12,xg);const b=box(.22,.14,.04,bow,x,2.84,z+s*.24,xg,false);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;sph(.04,bow,x+Math.cos(a)*.32,3.1+Math.sin(a)*.32,z+s*.2,xg,5,4);}}
+ const TX=64,TZ=-82.8,TY=groundY(TX,TZ);cyl(.2,.25,.8,M(0x5a3a22),TX,TY+.4,TZ,xg,8);for(let k=0;k<4;k++)cone(2-k*.42,1.9,M(0x2a5a32,{roughness:.9}),TX,TY+1.3+k*1.15,TZ,xg,10);
+ const tb=new THREE.MeshStandardMaterial({color:0xffe08a,emissive:col(0xffd060),emissiveIntensity:.3});LMSEA.tbulb=tb;const tcol=[0xff4a3a,0x4ab0ff,0xffd24a,0x6aff7a];
+ const trR=y=>{let r=0;for(let j=0;j<4;j++){const c=1.3+j*1.15,R=2-j*.42;if(y>c-.95&&y<c+.95)r=Math.max(r,R*(c+.95-y)/1.9);}return r;};
+ for(let k=0;k<60;k++){const t=k/60,h=t*4.6,r=trR(1+h)*.97+.03,a=t*Math.PI*11;sph(.07,k%4?new THREE.MeshStandardMaterial({color:tcol[k%4],emissive:col(tcol[k%4]),emissiveIntensity:.6}):tb,TX+Math.cos(a)*r,TY+1+h,TZ+Math.sin(a)*r,xg,6,4);}
+ {const s=new THREE.Shape();for(let k=0;k<10;k++){const r=k%2?.16:.38,a=k/10*Math.PI*2+Math.PI/2;k?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r);}const st=mesh(new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:false}),tb,TX,TY+6.35,TZ-.04,xg,false);}
+ const xc=addCol(TX-.4,TX+.4,TZ-.4,TZ+.4,6);xc.noStand=true;xc.h0=6;xc.h=0;LMSEA.xcol=xc;
+ LMSEA.g.christmas=mergeStatic(xg);
+ /* the Fourth: little flags on the lampposts */
+ const fg=new THREE.Group();scene.add(fg);const flt=ctex(96,64,(c,w,h)=>{for(let k=0;k<7;k++){c.fillStyle=k%2?'#f4f2ec':'#b8202a';c.fillRect(0,k*h/7,w,h/7);}c.fillStyle='#1f3a6a';c.fillRect(0,0,w*.42,h*.57);c.fillStyle='#fff';for(let i=0;i<4;i++)for(let j=0;j<3;j++)c.fillRect(5+i*9,5+j*11,3,3);},false);
+ const flm=new THREE.MeshStandardMaterial({map:flt,roughness:.8,side:THREE.DoubleSide});
+ for(const x of XS)for(const [z,s] of [[-29.75,1],[-22.25,-1]]){const p=cyl(.012,.012,.9,M(0xc9b48a),x+.12,2.55,z,fg,4);p.rotation.z=-.5;const f=mesh(new THREE.PlaneGeometry(.5,.33),flm,x+.42,2.88,z,fg,false);f.rotation.y=Math.PI/2*0;}
+ LMSEA.g.fourth=mergeStatic(fg);
+ for(const k of ['christmas','fourth'])for(const m of LMSEA.g[k])m.visible=false;
+ /* the inflatable: on the lawn of the house nearest the oak (they have the space, and opinions) */
+ let best=null,bd=1e9;for(const h of HOUSES){if(!h.bin)continue;const d=Math.hypot(h.x-(-120),h.z-80);if(d<bd&&d>8){bd=d;best=h;}}
+ if(best){const D2=(best.bin[1]-best.z)/best.face-5.4,x=best.x+best.face*5,z=best.z+best.face*(D2+3.2),ig=new THREE.Group();ig.position.set(x,groundY(x,z),z);ig.rotation.y=best.face>0?0:Math.PI;scene.add(ig);
+  const body=new THREE.Group();ig.add(body);LMSEA.inf={g:ig,body,kinds:{}};
+  const mk=(k,fn)=>{const kg=new THREE.Group();body.add(kg);fn(kg);kg.visible=false;LMSEA.inf.kinds[k]=kg;};
+  const vinyl=c=>new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:0});
+  mk('Fall',kg=>{const w=vinyl(0xf4f2ec);sph(.9,w,0,1.6,0,kg,14,10).scale.set(1,1.3,1);cone(1.1,1.6,w,0,.8,0,kg,14);for(const sx of [-.3,.3])sph(.14,vinyl(0x111111),sx,2,.82,kg,8,6);sph(.18,vinyl(0x111111),0,1.6,.86,kg,8,6).scale.set(1,1.3,.5);});
+  mk('Winter',kg=>{const w=vinyl(0xf8f8f8);sph(.85,w,0,.85,0,kg,14,10);sph(.62,w,0,2.1,0,kg,14,10);sph(.45,w,0,3,0,kg,12,8);cone(.08,.5,vinyl(0xe07a1a),0,3,.62,kg,8).rotation.x=Math.PI/2;cyl(.36,.36,.5,vinyl(0x222222),0,3.55,0,kg,12);box(1.3,.18,.3,vinyl(0xc0392b),0,2.62,0,kg,false);});
+  mk('Spring',kg=>{const w=vinyl(0xf2d8e8);sph(.9,w,0,1,0,kg,14,10).scale.set(1,1.1,.9);sph(.55,w,0,2.25,0,kg,12,8);for(const sx of [-.22,.22]){const e=sph(.16,w,sx,3.05,0,kg,8,6);e.scale.set(1,3.2,.6);}for(const sx of [-.18,.18])sph(.07,vinyl(0x222222),sx,2.35,.48,kg,6,4);});
+  mk('Summer',kg=>{const b=vinyl(0x6a4a32),w=vinyl(0xf8f8f8);sph(.9,b,0,1.2,0,kg,14,10).scale.set(.9,1.2,.9);sph(.5,w,0,2.6,.1,kg,12,8);cone(.16,.5,vinyl(0xf2c230),0,2.55,.65,kg,8).rotation.x=Math.PI/2;for(const sx of [-1,1]){const wg=box(1.4,.9,.18,b,sx*1.1,1.7,0,kg);wg.rotation.z=sx*-.5;}box(1.2,.1,.08,vinyl(0x1f3a6a),0,.3,.92,kg,false);});
+  for(const sx of [-.6,.6]){const t=cyl(.006,.006,1.6,M(0x222222),sx*1.3,.6,-.6,ig,3);t.rotation.z=sx*.8;}
+  LMSPOT.push({x,z,r:2,p:'Look at the inflatable',act:()=>{const s=seasonName(),sag=LMSEA.sag||0;showDlg('A lawn inflatable',sag>.5?'It has sagged into a heap of '+(s==='Winter'?'snowman':s==='Fall'?'ghost':s==='Spring'?'bunny':'bird')+'. At five o’clock someone will come out and plug it back in, and it will rise, slowly, with great dignity, and begin sagging again.':'It is fully inflated and enormous. The fan hums. It is the proudest thing on this street and it knows it.',[['Okay',()=>{}]]);}});}}
+function lmSeaKey(){const y=yday(),s=seasonName();if(y>=1&&y<=7)return 'halloween';if(y>=13&&y<=24)return 'christmas';if(y>=38&&y<=41)return 'fourth';return s;}
+DET.slow.push(()=>{const k=lmSeaKey();if(k!==LMSEA.on){LMSEA.on=k;for(const n in LMSEA.g)for(const m of LMSEA.g[n])m.visible=n===k;LMSEA.xcol.h=k==='christmas'?6:0;}
+ const nt=lmNight();LMSEA.face.emissiveIntensity=.2+nt*2.6;LMSEA.tbulb.emissiveIntensity=.3+nt*2;
+ const I=LMSEA.inf;if(I){const s=seasonName();for(const n in I.kinds)I.kinds[n].visible=n===s;const t=G.time;/* up at 17, sags until noon, a heap until 5 */const sag=t>=17?0:t<12?(t+7)/19:1;LMSEA.sag=sag;
+  I.body.scale.set(1+sag*.25,1-sag*.82,1+sag*.25);I.body.rotation.z=sag*.12;I.body.rotation.x=sag*.18;}});
+
+/* =============================== goose-proofing ===============================
+   The more trouble you cause (SAVE.lmInf), the harder Westhaven tries. Four stages, built as they arrive, never taken down:
+   1 NO GEESE signs; 2 plastic owls on the Main Street roofs and a scarecrow by the bank; 3 bird spikes (rooflines, and the
+   plaza benches); 4 netting over the storefronts and NEIGHBORHOOD GOOSE WATCH signs. */
+if(SAVE.lmProof===undefined)SAVE.lmProof=0;
+const LMPROOF={built:0,th:[40,120,260,480]};
+/* the diner row, building by building (front at z −31) */
+const lmRow=()=>CL.filter(c=>c.z1>-31.3&&c.z1<-30.5&&c.x0>=39&&c.x1<=88&&c.z0<-38&&c.h>4);
+function lmNoGeeseTex(lines,bg,fg){return lmTex(256,320,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=fg;c.lineWidth=8;c.strokeRect(8,8,w-16,h-16);c.save();c.fillStyle='#222';lmGoosePath(c,w/2-30,140,1.05);c.fill();c.restore();
+ c.strokeStyle='#c0392b';c.lineWidth=16;c.beginPath();c.arc(w/2,110,80,0,7);c.stroke();c.beginPath();c.moveTo(w/2-57,53);c.lineTo(w/2+57,167);c.stroke();
+ c.fillStyle=fg;c.textAlign='center';lines.forEach((l,k)=>{c.font=(k?'700 22px':'900 38px')+' "Archivo Black", Impact, Arial';c.fillText(l,w/2,236+k*32,w-30);});},['Archivo Black']);}
+function lmPostSign(p,x,z,ry,tex,w=.5,h=.62){const g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=ry;p.add(g);cyl(.03,.03,2.2,M(0x8a8e92,{metalness:.6,roughness:.4}),0,1.1,-.03,g,6);
+ mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,roughness:.5,side:THREE.DoubleSide}),0,1.85,0,g,false);const c=addCol(x-.05,x+.05,z-.05,z+.05,2.2);c.noStand=true;return g;}
+const LMPST=[
+ ()=>{const g=new THREE.Group();scene.add(g);const T=[lmNoGeeseTex(['NO GEESE','ORDINANCE 14-B'],'#f4f2ec','#222'),lmNoGeeseTex(['NO GEESE','THIS MEANS YOU'],'#f4f2ec','#222'),lmNoGeeseTex(['NO GEESE','BEYOND THIS POINT'],'#f4f2ec','#222')];
+  [[54,-20.85,Math.PI],[86,-20.85,Math.PI],[98,-20.85,Math.PI],[134,-20.85,Math.PI],[55,-76.9,0],[69.5,-76.9,0]].forEach(([x,z,ry],i)=>lmPostSign(g,x,z,ry,T[i%3]));mergeStatic(g);
+  return '<em>New signs downtown.</em>NO GEESE. The council voted six to one. Nobody will say who the one was.';},
+ ()=>{const g=new THREE.Group();scene.add(g);const ob=M(0x6a4a32,{roughness:.5}),ol=M(0x8a6a48,{roughness:.5}),ey=M(0xf2c230,{roughness:.3}),bk=M(0x111111);
+  for(const b of lmRow())for(const f of (b.x1-b.x0>11?[.25,.75]:[.5])){const x=b.x0+(b.x1-b.x0)*f,y=colTop(b,x,-31.2);const og=new THREE.Group();og.position.set(x,y,-31.25);og.rotation.y=x>65?.5:-.4;og.scale.setScalar(1.8);g.add(og);
+   sph(.17,ob,0,.2,0,og,10,8).scale.set(1,1.35,.9);sph(.13,ol,0,.47,0,og,10,8);for(const sx of [-.055,.055]){mesh(new THREE.CircleGeometry(.045,10),ey,sx,.49,.12,og,false);mesh(new THREE.CircleGeometry(.02,8),bk,sx,.49,.125,og,false);}
+   for(const sx of [-.08,.08])cone(.03,.08,ob,sx,.6,0,og,4);cone(.02,.05,M(0xc9a24c),0,.44,.13,og,4).rotation.x=Math.PI/2;}
+  /* the scarecrow: in the grass behind the plaza, facing the bank */
+  {const x=63,z=-89.2,sg=new THREE.Group();sg.position.set(x,groundY(x,z),z);g.add(sg);const wd=M(0x8a6a48,{roughness:.9});cyl(.05,.05,2.4,wd,0,1.2,0,sg,6);box(1.6,.07,.07,wd,0,1.75,0,sg);
+   box(.62,.7,.28,M(0xb8202a,{roughness:.95}),0,1.55,0,sg);for(let k=0;k<4;k++)box(.62,.04,.29,M(0x2a2a2a),0,1.28+k*.18,0,sg,false);for(const sx of [-.55,.55])box(.5,.18,.2,M(0xb8202a),sx,1.75,0,sg);
+   sph(.2,M(0xe8d8a8,{roughness:1}),0,2.08,0,sg,10,8);cyl(.42,.42,.03,M(0xd8c07a),0,2.22,0,sg,14);cyl(.18,.2,.18,M(0xd8c07a),0,2.32,0,sg,12);
+   for(const sx of [-.8,.8])for(let k=0;k<3;k++){const s=cyl(.008,.008,.2,M(0xe8d070),sx,1.66,-.06+k*.06,sg,3);s.rotation.z=sx*.4;}
+   const st=lmTex(256,96,(c,w,h)=>{c.fillStyle='#d8c8a0';c.fillRect(0,0,w,h);c.fillStyle='#2a2420';c.font='400 30px "Permanent Marker", cursive';c.textAlign='center';c.textBaseline='middle';c.fillText('GEESE: TURN BACK',w/2,h/2,w-16);},['Permanent Marker']);
+   mesh(new THREE.PlaneGeometry(.7,.26),new THREE.MeshStandardMaterial({map:st,roughness:.9,side:THREE.DoubleSide}),0,1.2,.16,sg,false);const c=addCol(x-.1,x+.1,z-.1,z+.1,2.3);c.noStand=true;}
+  mergeStatic(g);return '<em>Plastic owls.</em>There are owls on the roofs of Main Street now, and a scarecrow behind the bank. Two of the owls are facing the wrong way. You checked.';},
+ ()=>{const t=ctex(128,32,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#c8ccd0';c.lineWidth=2;for(let x=2;x<w;x+=6){c.beginPath();c.moveTo(x,h);c.lineTo(x-4+Math.sin(x)*3,0);c.moveTo(x,h);c.lineTo(x+4,2);c.stroke();}c.fillStyle='#9a9ea2';c.fillRect(0,h-4,w,4);});
+  const sm=new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide,metalness:.6,roughness:.4});const g=new THREE.Group();scene.add(g);
+  t.repeat.set(1,1);for(const b of lmRow())for(let x=b.x0;x<b.x1-.1;x+=2){const L=Math.min(2,b.x1-x),y=colTop(b,x+L/2,-31.2);mesh(new THREE.PlaneGeometry(L,.14),sm,x+L/2,y+.07,-31.12,g,false);}
+  for(const bx of [60,68]){mesh(new THREE.PlaneGeometry(1.7,.12),sm,bx,.92,-80.32,g,false);}
+  mergeStatic(g);return '<em>Bird spikes.</em>Along the rooflines on Main Street, and on the backs of the plaza benches. The benches are now for nobody.';},
+ ()=>{const nt=ctex(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='rgba(40,44,40,.85)';c.lineWidth=1.6;for(let i=0;i<=w;i+=8){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.moveTo(0,i);c.lineTo(w,i);c.stroke();}});
+  const nm=new THREE.MeshStandardMaterial({map:nt,transparent:true,alphaTest:.25,side:THREE.DoubleSide,roughness:1,depthWrite:false});const g=new THREE.Group();scene.add(g);
+  for(const b of lmRow()){const W=b.x1-b.x0-.2,y=colTop(b,(b.x0+b.x1)/2,-31.2)-.15;if(y<4)continue;const m=mesh(new THREE.PlaneGeometry(W,y-3.3),nm.clone(),(b.x0+b.x1)/2,3.3+(y-3.3)/2,-30.62,g,false);m.material.map=nt.clone();m.material.map.needsUpdate=true;m.material.map.repeat.set(W/.5,(y-3.3)/.5);}
+  const wt=lmTex(256,320,(c,w,h)=>{c.fillStyle='#f2c230';c.fillRect(0,0,w,h);c.fillStyle='#111';c.textAlign='center';c.font='900 26px "Archivo Black", Impact, Arial';c.fillText('NEIGHBORHOOD',w/2,52,w-24);c.font='900 54px "Archivo Black", Impact, Arial';c.fillText('GOOSE',w/2,108);c.fillText('WATCH',w/2,162);
+   c.beginPath();c.ellipse(w/2,226,70,34,0,0,7);c.lineWidth=8;c.stroke();c.beginPath();c.arc(w/2,226,20,0,7);c.fill();c.font='700 18px "Archivo Black", Impact, Arial';c.fillText('WE ARE WATCHING',w/2,292);},['Archivo Black']);
+  for(const [x,z,ry] of [[46,-20.85,Math.PI],[112,-20.85,Math.PI],[62,-76.9,0]])lmPostSign(g,x,z,ry,wt);
+  mergeStatic(g);return '<em>Goose Watch.</em>Netting over the storefronts on Main Street, and NEIGHBORHOOD GOOSE WATCH signs. Nobody has said it’s about you. Nobody has to.';}];
+function lmProofUp(quiet){while(LMPROOF.built<SAVE.lmProof){const msg=LMPST[LMPROOF.built]();LMPROOF.built++;if(!quiet)toast(msg);}}
+lmProofUp(true);
+DET.slow.push(()=>{if(G.prison)return;let s=SAVE.lmProof;while(s<4&&SAVE.lmInf>=LMPROOF.th[s])s++;if(s>SAVE.lmProof){SAVE.lmProof=s;lmProofUp(false);}});
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

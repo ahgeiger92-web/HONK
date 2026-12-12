@@ -715,3 +715,45 @@ In the Story Tree, the 🧱 Models button opens a small 3D editor. It loads `gam
 - Place names on the minimap and big map are now emoji badges (29zp-map-icons.js). `MAPICON_RULES` maps name regexes to icons; `MAPICONS` is built once from interiors, BIG signs and a hand list of extras (lake, trail, golf, lots).
 - Ring colour: orange = enterable, amber = home, dark = other. Big map hover shows the name (near()). Homes appear as icons at zoom ≥2.6.
 - Baked text labels were removed from 29zn (mapbase) and 14 (drawMap); add new places to the extras list in 29zp instead of drawing text.
+
+## Town personality pass (12-12): `29zq-landmarks.js`, `29zr-town-art.js`, `29zs-town-calendar.js`
+Shared plumbing lives at the top of 29zq:
+- `LMSPOT`: T-key spots `{x,z,r,p,act,ok?,y?}`. One wrap of `lifeTalk`/`lifePrompt` serves them all (NPCs facing you win).
+- `LMICONS`: extra map badges, appended to `MAPICONS` by a wrap of `mapIconsBuild`.
+- `lmTex(W,H,draw,fams)`: a canvas texture that redraws when its web fonts load (`lmFontsLoad`, run once at the end of 29zq).
+- `lmClear(x0,x1,z0,z1)` removes scenery trees in a rectangle. `lmClearVeg` (29zs) removes instanced grass tufts and wildflowers.
+- `lmPlaque(p,x,z,ry,title,text)`: a brass plaque on a post, readable with T. `lmNight()` is 0…1.
+
+29zq, landmarks:
+- **Water tower** `WTOWER` (100,−141): catwalk PLATs, plus T to climb or come down. It says WESTHAVEN on the tank, not honk.
+- **Dam**: gatehouse with the lit WESTHAVEN DAM · 1938 sign, painted spillway, an overlook with coin binoculars (`LMSCOPE`, $1, which wraps `camUpdate`).
+- **St. Brendan's bells** (`LMBELL`): hourly 7–22, in tune (G4 E4 D4 C4, then G3 strikes). They skip Sunday 8–11, when the old bells already ring.
+- **Motel neon** (`LMNEON`): WESTHAVEN INN with a dead N, a flickering letter, NO VACANCY that can't decide, and a buzz at night.
+- **Mayor's Oak** (`LMOAK`), on the cul-de-sac island, has a tire swing. **The RV** is half-sunk in Lake Westhaven.
+
+29zr, art and street detail:
+- `SAVE.lmInf` (infamy) rises with every `DET.chaos` point and decays ×.85 a day.
+- **Graffiti** (`LMGRAF`, 16 wall spots): tags go up at night as infamy grows, get painted over by day, and the painted patches stay (`SAVE.lmGraf`).
+- Greetings mural on Feathers & Threads, ghost signs, commune rocks, a bottle peace sign and a bottle tree, plaques, the bulletin board (`LMBOARD`, five flyers a day), sneakers on a wire, the locked bike frame, the fish mailbox, and memorial plaques on the river walk benches.
+- Main Street dressing (acorn lampposts with banners and baskets, string lights, painted crosswalks at the 90), painted utility boxes and hydrants, and manholes with the town seal.
+
+29zs, things that come and go:
+- **Farmers' market** (`LMKT`): Saturday 8–1 on the bank plaza.
+  - Five stalls with vendors. T buys food through `spendCash` + `spawnFood`.
+  - Merged meshes, vendors and colliders are toggled by `lmMktSet`.
+- **Mallards field** (`LMAL`): behind the community center, home plate (72,−159), outfield to the north.
+  - Bleachers and dugouts collide through small grid boxes, because one rotated box would shove the goose to its edge.
+  - Friday 18–21:30 is a home game: lights, emissive grass and dirt, a crowd and players (merged dummies, `lmDummy`), organ and crowd sound, and a toast.
+  - The scoreboard redraws from `lmMalState()`. The record is always 1–N (the one win was a forfeit).
+  - GO MALLARDS pennants hang in downtown windows. The mascot is a mallard, not a goose.
+- **Seasons** (`LMSEA`, `lmSeaKey()`):
+  - Pumpkins on porches for yday 1–7. They are instanced, and the carved ones glow at night.
+  - Wreaths and a plaza tree for yday 13–24. Flags for yday 38–41.
+  - One lawn inflatable near the oak changes with the season, sags from 5 pm to noon, and is a heap until 5.
+- **Goose-proofing** (`LMPST`, `SAVE.lmProof`): stages at infamy 40/120/260/480, built once and never removed.
+  1. NO GEESE signs.
+  2. Owls on the diner-row roofs and a scarecrow.
+  3. Bird spikes on the roofs and plaza benches.
+  4. Netting over the storefronts and GOOSE WATCH signs.
+  - `lmRow()` finds the diner-row buildings from CL.
+- Test note: setting `G.time` backwards in a harness rolls the day over, and `H.step` barely advances `DET.slowT`. Call `DET.slow.forEach(f=>f())` directly when you render these.
