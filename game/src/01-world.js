@@ -190,21 +190,23 @@ function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];f
 function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  const R=k=>hrand(cx,cz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=face>0?0:Math.PI;(bg||scene).add(g);
- const W=10,D=8,two=R(1)<.38,H=two?5.9:3.2,hip=R(2)<.35,rise=hip?2.1+R(3)*.7:(two?1.9+R(3)*1.1:2+R(3)*1.5),wide=R(8)<.4;
- const kind=R(4)<.55?'sid':R(4)<.8?'brick':'stucco',wh=pk(HSTYLE[kind],5),map=kind==='sid'?TX.siding:kind==='brick'?TX.brick:TX.concrete,rep=kind==='brick'?2.2:3;
- roofHex=pk(HSTYLE.roof,6);const shutC=kind==='sid'&&wh===0xf1eee6?pk([0x2c3a46,0x1f2a36,0x3d5a3a],7):pk(HSTYLE.shut,7);
+ const era=houseEra(cx,cz),D=8;let W,H,body,roof,pl,beds,cols;
+ if(HB[era]){({W,H,body,roof,pl,beds,cols}=HB[era](g,R,pk,bg,doorHex));}else{/* the classic styles (trad), with an era's overrides (HO) */
+ const O=HO[era]||{};W=10;const two=O.two!==undefined?!!O.two:R(1)<(O.twoP||.38);H=two?5.9:3.2;const hip=O.hip!==undefined?!!O.hip:R(2)<.35,rise=O.rise||(hip?2.1+R(3)*.7:(two?1.9+R(3)*1.1:2+R(3)*1.5)),wide=O.wide!==undefined?(O.wide===2?R(8)<.6:!!O.wide):R(8)<.4;if(O.door)doorHex=pk(O.door,28);
+ const kind=O.kind||(R(4)<.55?'sid':R(4)<.8?'brick':'stucco'),wh=pk(O.wh||HSTYLE[kind],5),map=kind==='sid'?TX.siding:kind==='brick'?TX.brick:TX.concrete,rep=kind==='brick'?2.2:3;
+ roofHex=pk(O.roof||HSTYLE.roof,6);const shutC=kind==='sid'&&wh===0xf1eee6?pk([0x2c3a46,0x1f2a36,0x3d5a3a],7):pk(HSTYLE.shut,7);
  const wall=bg?wallMat(wh,map):new THREE.MeshStandardMaterial({color:col(wh),map,roughness:.88});
- const bgeo=new THREE.BoxGeometry(W,H,D);scaleUV(bgeo,W/rep,H/rep);const body=mesh(bgeo,wall,0,H/2+.3,0,g);
+ const bgeo=new THREE.BoxGeometry(W,H,D);scaleUV(bgeo,W/rep,H/rep);body=mesh(bgeo,wall,0,H/2+.3,0,g);
  box(W+.3,.32,D+.3,M(kind==='brick'?0x6a5a52:0x9d978b),0,.16,0,g);
- const roofM=bg?wallMat(roofHex,TX.roof):new THREE.MeshStandardMaterial({color:col(roofHex),map:TX.roof,roughness:.9});let roof;
+ const roofM=bg?wallMat(roofHex,TX.roof):new THREE.MeshStandardMaterial({color:col(roofHex),map:TX.roof,roughness:.9});
  if(hip){const cg=new THREE.ConeGeometry(Math.SQRT2,rise,4,1);cg.rotateY(Math.PI/4);roof=mesh(cg,roofM,0,H+.3+rise/2,0,g);roof.scale.set(W/2+.6,1,D/2+.6);}
  else{const sh=new THREE.Shape();sh.moveTo(-D/2-.6,0);sh.lineTo(D/2+.6,0);sh.lineTo(0,rise);sh.lineTo(-D/2-.6,0);const rg=new THREE.ExtrudeGeometry(sh,{depth:W+.8,bevelEnabled:false});scaleUV(rg,.25,.25);roof=mesh(rg,roofM,-(W+.8)/2,H+.3,0,g);roof.rotation.y=Math.PI/2;}
  const chH=rise+1.1,chX=R(9)<.5?-3:3.2;box(.9,chH,.9,M(kind==='brick'?0x7a4a3a:0x8a4b3a),chX,H+.3+chH/2-.3,-1.2,g);
  // ---- the dressing: one of four styles, each with its own windows, door, porch and eaves
- const sty=pk(['colonial','victorian','craftsman','cottage'],20),trimHex=kind==='brick'?pk([0xf4f2ec,0xe9e2d0,0xf6efe0],21):pk([0xf4f2ec,0xf6efe0,0xe9e2d0,0xf4f2ec,0x3a3f45],21),trim=M(trimHex);
+ const sty=pk(O.sty||['colonial','victorian','craftsman','cottage'],20),trimHex=O.trim?(wh===0x2f3236?0xf4f2ec:pk(O.trim,21)):kind==='brick'?pk([0xf4f2ec,0xe9e2d0,0xf6efe0],21):pk([0xf4f2ec,0xf6efe0,0xe9e2d0,0xf4f2ec,0x3a3f45],21),trim=M(trimHex);
  const head={colonial:'keystone',victorian:'pediment',craftsman:'flat',cottage:'cornice'}[sty],win={cols:sty==='craftsman'?3:2,rows:sty==='craftsman'?1:2,head,trim};
- const shut=sty==='colonial'||sty==='cottage'||(sty==='victorian'&&R(22)<.5)?shutC:null,boxes=sty==='cottage'||R(23)<.25?pk([0x7a4a2a,0xf4f2ec,0x3d5a3a],24):null;
- const bay=!wide&&R(25)<.35,dorm=!two&&!hip&&R(26)<.55;
+ const shut=O.shut===0?null:sty==='colonial'||sty==='cottage'||(sty==='victorian'&&R(22)<.5)?shutC:null,boxes=sty==='cottage'||R(23)<.25?pk([0x7a4a2a,0xf4f2ec,0x3d5a3a],24):null;
+ const bay=!O.nobay&&!wide&&R(25)<.35,dorm=!O.nodorm&&!two&&!hip&&R(26)<.55;
  const pz=wide?D/2+1.1:D/2+.9;
  const dg=new THREE.Group();g.add(dg);const fas=M(0xf6f4ee,{roughness:.7}),gut=M(0xdedbd3,{roughness:.6});
  // front windows (a bay on the left in some), side windows, upstairs
@@ -248,19 +250,22 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
   for(const cx2 of [-.2,.2])cyl(.09,.09,.3,M(0x8a5a3a),chX+cx2,H+.3+chH-.02,-1.2,dg,8);
   box(1.6,.15,.4,M(0xb9b3a7),1.5,.075,D/2+(wide?2.42:2),dg);
   if(!wide)for(const bx of [-2.6,4.4])if(!(bay&&bx<0))box(bx<0?2.6:1.6,.1,.75,M(0x4a3426,{roughness:1}),bx,.05,D/2+.5,dg);
+  if(O.vane){const yt=H+.3+rise,vm=M(0x1d1f22,{metalness:.5,roughness:.5});cyl(.03,.03,1.3,vm,-2,yt+.6,0,dg,5);box(.9,.05,.05,vm,-2,yt+1.05,0,dg);box(.05,.05,.6,vm,-2,yt+.85,0,dg);box(.06,.25,.3,vm,-2.32,yt+1.12,0,dg);}/* the weather vane: a farmhouse thing */
   if(!bg)mergeDeep(dg);}
+ const rt=hip?hipTop(H+.3,rise,W/2+.6,D/2+.6):gableTop(H+.3,rise,D/2+.6);
+ cols=[[-W/2-.15,W/2+.15,-D/2-.15,D/2+.15,H+.3,rt]];pl=wide?[.3-4.3,.3+4.3,pz-1.1,pz+1.1]:[1.5-1.8,1.5+1.8,D/2,D/2+1.8];beds=wide?[]:[[-2.6,11,2.2],[4.4,7,1.3]].filter(b=>!(bay&&b[0]<0));}
  // flowers and bushes (instanced; world position of a local point is cx+face*lx, cz+face*lz)
  const L=(lx,lz)=>[cx+face*lx,cz+face*lz];
- if(!wide){for(const bx of [-2.6,4.4]){if(bay&&bx<0)continue;const [x,z]=L(bx,D/2+.5);flowerAt(x,z,bx<0?11:7,bx<0?2.2:1.3,Math.floor(R(10)*99));}}
+ for(const [bx,n,sp] of beds){const [x,z]=L(bx,D/2+.5);flowerAt(x,z,n,sp,Math.floor(R(10)*99));}
  for(const [lx,lz] of [[-W/2-.6,D/2-.4],[W/2+.6,D/2-.4],[-W/2-.6,-D/2+.8]]){if(R(11+lx)<.75){const [x,z]=L(lx,lz);bushAt(x,z,1+R(12)*.5,Math.floor(R(13+lz)*40));}}
  const drv=new THREE.PlaneGeometry(3,6);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3,g,false);dm.rotation.x=-Math.PI/2;
  const wk=new THREE.PlaneGeometry(1.1,4.3);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95,g,false);wm.rotation.x=-Math.PI/2;
  let mzL=D/2+5.5;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
  {const mp=box(.09,1.1,.09,M(0x5a4636,{roughness:.9}),4.3,.55,mzL,g),mb=new THREE.Group();mb.position.set(4.3,1.1,mzL);g.add(mb);{const ms=new THREE.Shape();ms.moveTo(-.12,0);ms.lineTo(.12,0);ms.lineTo(.12,.16);ms.absarc(0,.16,.12,0,Math.PI,false);ms.lineTo(-.12,0);const mg=new THREE.ExtrudeGeometry(ms,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:1,curveSegments:8});mg.translate(0,0,-.24);const mm2=M(pk([0x2b2b2b,0x2c4a6a,0x8a2a22,0x2f4a35],15),{metalness:.5,roughness:.4});mesh(mg,mm2,0,0,0,mb);box(.02,.16,.04,M(0xd62828),.135,.24,-.1,mb);box(.02,.05,.1,M(0xd62828),.135,.31,-.06,mb);box(.16,.04,.16,M(0x5a4636),0,-.02,0,mb);}const [mx,mz]=L(4.3,mzL);addKnock(addCol(mx-.2,mx+.2,mz-.2,mz+.2,1.3),{x:mx,z:mz,meshes:[mp,mb],what:'a mailbox'});}
- {const hc=addCol(cx-W/2-.15,cx+W/2+.15,cz-D/2-.15,cz+D/2+.15,H+.3);hc.top=hip?(x,z)=>H+.3+rise*Math.max(0,Math.min(1-Math.abs(z-cz)/(D/2+.6),1-Math.abs(x-cx)/(W/2+.6))):(x,z)=>H+.3+rise*Math.max(0,1-Math.abs(z-cz)/(D/2+.6));}
- if(wide)PLAT.push({x0:cx+face*.3-4.3,x1:cx+face*.3+4.3,z0:cz+face*pz-1.1,z1:cz+face*pz+1.1,y:.28});
- else PLAT.push({x0:cx+face*1.5-1.8,x1:cx+face*1.5+1.8,z0:cz+face*(D/2+.9)-.9,z1:cz+face*(D/2+.9)+.9,y:.28});
- if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face,bin:L(5.2,D/2+5.4)});
+ const wr=(a,b,c,d)=>{const x0=cx+face*a,x1=cx+face*b,z0=cz+face*c,z1=cz+face*d;return [Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)];};
+ for(const [a,b,c,d,h,tf] of cols){const r=wr(a,b,c,d);const hc=addCol(r[0],r[1],r[2],r[3],h);hc.top=(x,z)=>tf((x-cx)*face,(z-cz)*face);}
+ {const r=wr(pl[0],pl[1],pl[2],pl[3]);PLAT.push({x0:r[0],x1:r[1],z0:r[2],z1:r[3],y:.28});}
+ if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face,era,bin:L(5.2,D/2+5.4)});
  return g;
 }
 const NHX=[-40,-24,-8,8,24],NHZ=-41.5,SHX=[-40,-24],SHZ=41.5;

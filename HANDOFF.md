@@ -777,3 +777,17 @@ The user disliked the old office-texture tower ("doesn't read as glass") and sen
 
   It skips Main Street's own painted crosswalks at (90,−26) and the ring's three mid-block crosswalks. All paint is two InstancedMeshes at y .022. Add a street to RSEG and it gets painted.
 - **Load time.** `frame()` (30) skips title-screen renders until `document.readyState` is complete. In software GL that halved page load (about 31 s to 16 s), which had pushed the sims past their 30 s reload limit.
+
+## House eras (12-12): `00e-house-eras.js`
+Westhaven's backstory: it was farmland, and in 1962 the Holloways sold to a developer (Pinecrest Homes), who built the old core streets with ranches. Every house now has an era (`HOUSES[i].era`), chosen by `houseEra(x,z)` from its neighbourhood plus a hash of the lot:
+- `farm`: an original farmhouse with a full porch and a weather vane (mostly on Pasture Lane by the dairy).
+- `ranch`: a 1960s Pinecrest ranch with a low roof, an in-line garage, a picture window, iron posts, and sometimes a breeze-block screen. It's most of the old core.
+- `split`: a 1970s split-level (Lakeview Drive).
+- `trad`: the 80s–90s rebuilds, which are the styles house() always made. `trad90` is the Southgate two-storey bias.
+- `modern`: a 2010s–20s teardown with a flat or shed roof, a cantilevered upper box, glass and wood.
+- `modfarm`: a 2024 "modern farmhouse" (Heron Court).
+
+`house()` (01) runs `HB[era]` builders for ranch, split and modern. Every other era runs the classic code with `HO[era]` overrides. Every era keeps the front wall at local z=4, the door at local x=1.5 (wreaths, residents' doors and porch decor rely on it), and the driveway or garage at x=−3.6. Builders return `{W,H,body,roof,cols,pl,beds}`:
+- `cols` are local collider rects, each with a `top(lx,lz)` function; house() turns them into world `addCol`s.
+- `pl` is the stoop PLAT.
+- `beds` are the flower beds.
