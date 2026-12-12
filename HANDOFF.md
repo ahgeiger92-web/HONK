@@ -807,6 +807,13 @@ show name, character name or logo.
   - Greendell Community College (portico, paintball splatter, the founder statue, Study Room G) east of the lake at z−292…−279.
   - Bluff's Original Frozen Banana on a boardwalk on the lake's south shore (−88, −241.5).
   - The Dunfee house is the existing Southgate trad90 at (−30, 191.5): a name plaque by the door and a crooked loose front step.
+  - The Sampsons' house (42, 228.5, face +z): a hand-built peach two-storey with a hip roof, arched bay windows, a gabled garage,
+    a TV aerial and two parked cars (lilac sedan, orange SUV). `HSKIP` in 01-world makes `house()` leave that lot empty; the block
+    pushes its own HOUSES entry. Anything added to the sitcom group must go in **before** `mergeStatic(bg)`, or it never reaches the scene.
+- **Rebuilt from the user's reference pictures:** Bert's Burgers (custom lime/yellow Italianate front), Dunmore Paper (grey panel
+  box, beige base, blue window ribbon, WESTHAVEN BUSINESS PARK plaque, no company sign), the banana stand (tall faceted banana,
+  booth with shutter menus, shaped sign repainted once its web fonts load). The game's lighting washes colours out, so the base
+  colours are set darker and more saturated than the reference on purpose.
 - **Interiors** (`TVE_IN`, ids `tv_*`) for Duke's, Bert's, Monty's, Dunmore and Cloud 8½. Each has an owner (Duke, Bert, Nikos,
   Mitch, Doug) with a menu and is robbable (ROBPAY), and each is registered with TWNP so residents eat, shop and work there.
   Dale (Shrewd Farms) and Dean Fennimore (Greendell) stand outdoors.

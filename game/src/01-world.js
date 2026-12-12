@@ -187,7 +187,10 @@ function flowerAt(x,z,n,spread,seed){FLOWERS.push([x,z,spread]);for(let i=0;i<n;
  inst('flower',GEO.flower,flowerM,fx,fy,fz,r*3,0,0,s,s*.7,s,FLOWERC[Math.floor(hrand(i,seed,x)*FLOWERC.length)]);inst('tuft',GEO.tuft,tuftM,fx,fy/2,fz,0,r*3,0,.012,fy,.012,0x4f8a34);
  if(r>.5)inst('tuft',GEO.tuft,tuftM,fx+.03,fy*.3,fz,0,r*5,.9,.03,.08,.015,0x5d9a3a);}}
 function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];for(let i=0;i<3;i++){const r=(.45+hrand(x,z,seed+i)*.3)*s;inst('bush',GEO.ico,bushM,x+(hrand(i,x,seed)-.5)*.6*s,r*.75,z+(hrand(z,i,seed)-.5)*.5*s,i,i*2,0,r,r*.8,r,greens[(seed+i)%greens.length]);}}
+/* lots kept for a house built by hand later (the Sampsons, 29u9): house() leaves them empty */
+const HSKIP=[[42,228.5]];
 function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
+ if(HSKIP.some(([x,z])=>x===cx&&z===cz))return new THREE.Group();
  const R=k=>hrand(cx,cz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=face>0?0:Math.PI;(bg||scene).add(g);
  const era=houseEra(cx,cz),D=8;let W,H,body,roof,pl,beds,cols;

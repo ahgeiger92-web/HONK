@@ -9,6 +9,7 @@ LMSPOT.push(
  {x:-39,z:-264.6,r:2.2,p:'Sit at Study Room G',act:()=>toast('<em>Study Room G.</em>Seven chairs around one table, outdoors, because the room was condemned. You sat down. A group project formed around you. You are now the leader. Nobody knows why.')},
  {x:TVE.dunfee.sx,z:TVE.dunfee.sz+(TVE.dunfee.h.face||1)*.9,r:1.4,p:'Fix the loose step',act:()=>toast('<em>The Dunfees’ front step.</em>You don’t have thumbs. The step stays loose. Someone in that house has been meaning to fix it for eleven years. It’s a tradition now.')});
 MAPICON_RULES.unshift([/DUKE/,'☕'],[/BERT’S/,'🍔'],[/FUNERAL/,'⚱️'],[/MONTY/,'🍽️'],[/DUNMORE/,'📄'],[/CLOUD 8/,'🛒'],[/SHREWD/,'🌱'],[/GREENDELL/,'🎓']);
+LMICONS.push({x:TVE.sampson.x,z:TVE.sampson.z,ic:'🍩',name:'The Sampsons’'});
 LMICONS.push({x:TVE.banana.x,z:TVE.banana.z,ic:'🍌',name:'Bluff’s Original Frozen Banana'});
 {const PA=['Attention shoppers: there is a goose in aisle 4. Please do not engage the goose.','Attention shoppers: aisle 7 remains closed. Do not ask why.','Attention shoppers: we are out of carts. Someone took all the carts. We are not accusing anyone.','Would the owner of a goose please come to the front desk. Never mind. It is the goose.','Attention shoppers: our price-match guarantee is in effect. Please do not test it.'];
  let paT=25,stepOn=false;

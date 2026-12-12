@@ -1,6 +1,6 @@
 /* ---------- the sitcom lots (12-12): ground held for 29u9-sitcom before the scenery pass in 02, so no tree grows through
    a diner. The buildings themselves go up in 29u9 (after 02, before the sidewalks in 29v). Their signs are in BRANDS. ---------- */
-const SITLOT={west:[-172,-156,30,88],dunmore:[178,208,47,70],cloud:[217,258,47,70],shrewd:[156,186,190,262],greendell:[-50,-8,-296,-250],banana:[-92,-84,-245,-238]};
+const SITLOT={west:[-172,-156,30,88],dunmore:[178,208,47,70],cloud:[217,258,47,70],shrewd:[156,186,190,262],greendell:[-50,-8,-296,-250],banana:[-92,-84,-245,-238],sampson:[32.5,51.5,223.5,240]};
 for(const r of Object.values(SITLOT))occupy(r[0],r[1],r[2],r[3]);
 LOGOS.cloud=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();for(const [dx,dy,s] of [[-.45,.15,.4],[0,-.15,.5],[.45,.15,.38]]){g.moveTo(x+dx*r+s*r,y+dy*r);g.arc(x+dx*r,y+dy*r,s*r,0,7);}g.fill();g.fillRect(x-r*.85,y+r*.15,r*1.7,r*.4);};
 LOGOS.banana=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();g.moveTo(x-r*.85,y-r*.35);g.quadraticCurveTo(x-r*.2,y+r*.95,x+r*.85,y-r*.2);g.quadraticCurveTo(x-r*.1,y+r*.45,x-r*.85,y-r*.35);g.fill();g.fillStyle='#5a3a1a';g.fillRect(x-r*.95,y-r*.45,r*.18,r*.18);};

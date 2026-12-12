@@ -716,7 +716,10 @@ function flowerAt(x,z,n,spread,seed){FLOWERS.push([x,z,spread]);for(let i=0;i<n;
  inst('flower',GEO.flower,flowerM,fx,fy,fz,r*3,0,0,s,s*.7,s,FLOWERC[Math.floor(hrand(i,seed,x)*FLOWERC.length)]);inst('tuft',GEO.tuft,tuftM,fx,fy/2,fz,0,r*3,0,.012,fy,.012,0x4f8a34);
  if(r>.5)inst('tuft',GEO.tuft,tuftM,fx+.03,fy*.3,fz,0,r*5,.9,.03,.08,.015,0x5d9a3a);}}
 function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];for(let i=0;i<3;i++){const r=(.45+hrand(x,z,seed+i)*.3)*s;inst('bush',GEO.ico,bushM,x+(hrand(i,x,seed)-.5)*.6*s,r*.75,z+(hrand(z,i,seed)-.5)*.5*s,i,i*2,0,r,r*.8,r,greens[(seed+i)%greens.length]);}}
+/* lots kept for a house built by hand later (the Sampsons, 29u9): house() leaves them empty */
+const HSKIP=[[42,228.5]];
 function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
+ if(HSKIP.some(([x,z])=>x===cx&&z===cz))return new THREE.Group();
  const R=k=>hrand(cx,cz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=face>0?0:Math.PI;(bg||scene).add(g);
  const era=houseEra(cx,cz),D=8;let W,H,body,roof,pl,beds,cols;
@@ -1177,7 +1180,7 @@ function fcdSite(bg,x0,x1,z0,z1,o={}){const cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=
  BIG.push({x:cx,z:cz,name:o.label||'CONSTRUCTION'});}
 /* ---------- the sitcom lots (12-12): ground held for 29u9-sitcom before the scenery pass in 02, so no tree grows through
    a diner. The buildings themselves go up in 29u9 (after 02, before the sidewalks in 29v). Their signs are in BRANDS. ---------- */
-const SITLOT={west:[-172,-156,30,88],dunmore:[178,208,47,70],cloud:[217,258,47,70],shrewd:[156,186,190,262],greendell:[-50,-8,-296,-250],banana:[-92,-84,-245,-238]};
+const SITLOT={west:[-172,-156,30,88],dunmore:[178,208,47,70],cloud:[217,258,47,70],shrewd:[156,186,190,262],greendell:[-50,-8,-296,-250],banana:[-92,-84,-245,-238],sampson:[32.5,51.5,223.5,240]};
 for(const r of Object.values(SITLOT))occupy(r[0],r[1],r[2],r[3]);
 LOGOS.cloud=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();for(const [dx,dy,s] of [[-.45,.15,.4],[0,-.15,.5],[.45,.15,.38]]){g.moveTo(x+dx*r+s*r,y+dy*r);g.arc(x+dx*r,y+dy*r,s*r,0,7);}g.fill();g.fillRect(x-r*.85,y+r*.15,r*1.7,r*.4);};
 LOGOS.banana=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();g.moveTo(x-r*.85,y-r*.35);g.quadraticCurveTo(x-r*.2,y+r*.95,x+r*.85,y-r*.2);g.quadraticCurveTo(x-r*.1,y+r*.45,x-r*.85,y-r*.35);g.fill();g.fillStyle='#5a3a1a';g.fillRect(x-r*.95,y-r*.45,r*.18,r*.18);};
@@ -11288,6 +11291,39 @@ const TVE={sign:[]};
    const ab=new THREE.Group();ab.position.set(2.55,0,1.7);ab.rotation.y=-.35;g.add(ab);const fr=M(0xd8d8dc,{metalness:.5,roughness:.4});
    for(const s of [1,-1]){const p=new THREE.Group();p.position.set(0,0,0);p.rotation.x=s*.16;if(s<0)p.rotation.y=Math.PI;ab.add(p);box(.92,1.22,.04,fr,0,.75,.02,p);mesh(new THREE.PlaneGeometry(.82,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,.78,.05,p,false);}}
   addCol(cx-1.5,cx+1.5,cz-1.35,cz+1.55,3.4);addCol(cx+1.8,cx+2.7,cz-1.85,cz-.95,1.2);addCol(cx-3,cx-2.1,cz-2.2,cz-1.2,1.3).noStand=true;PLAT.push({x0:cx-3.2,x1:cx+3.2,z0:cz-2.6,z1:cz+1.9,y:.18});TVE.banana={x:cx,z:cz-1.9};}
+ /* the Sampsons: 247, the end of a row in Southgate. Peach stucco, a brown hip roof, two arched bay windows, a pink arched door,
+    a garage with its gable to the street, a TV aerial on the roof. Two cars in the drive: a lilac sedan and an orange one */
+ {const cx=42,cz=228.5,g=new THREE.Group();g.position.set(cx,0,cz);bg.add(g);/* face +z: local x is left to right from the street */
+  const wall=M(0xe98a52,{roughness:.9}),roof=M(0x5a3412,{roughness:.85}),brn=M(0x6a3a1a,{roughness:.6}),gls=M(0x3fb0a6,{roughness:.2,metalness:.2,emissive:col(0xffd890),emissiveIntensity:0});windowMats.push(gls);
+  const hip=(a,b,r)=>{const v=[[-a,0,-b],[a,0,-b],[a,0,b],[-a,0,b],[-(a-b),r,0],[a-b,r,0]],t=[[3,2,5],[3,5,4],[1,0,4],[1,4,5],[0,3,4],[2,1,5]],p=[];for(const f of t)for(const i of f)p.push(...v[i]);const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(p,3));ge.computeVertexNormals();return ge;};
+  /* the house */
+  box(11,6,8,wall,-2.1,3,0,g);mesh(hip(6,4.5,2.3),roof,-2.1,6,0,g);box(12,.18,9,roof,-2.1,6,0,g);box(11.2,.25,.1,M(0xc87040),-2.1,5.75,4.05,g,false);
+  box(.95,10.2,1.15,M(0xd8683e,{roughness:.9}),-8.05,5.1,-1,g);box(1.15,.2,1.35,M(0x9a5a3a),-8.05,10.25,-1,g);
+  {const ir=M(0x3a3a3a,{metalness:.6});cyl(.03,.03,1.6,ir,-4.2,8.9,-.4,g,5);for(const [y,w] of [[9.3,.9],[9.55,.7],[9.75,.5]])box(w,.03,.03,ir,-4.2,y,-.4,g);box(.03,.03,.6,ir,-4.2,9.55,-.4,g);}
+  const win=(x,y,w,h,n,z=4)=>{box(w+.24,h+.24,.12,brn,x,y,z+.06,g);box(w,h,.05,gls,x,y,z+.13,g,false);for(let i=1;i<n;i++)box(.07,h,.07,brn,x-w/2+i*w/n,y,z+.16,g);};
+  win(-4.9,4.65,2.6,1.1,2);win(.7,4.65,2.6,1.1,2);
+  /* the bay windows: arched, small panes */
+  for(const x of [-5.3,1.1]){box(2.5,.2,.6,brn,x,.85,4.3,g);box(2.4,2,.5,wall,x,1.9,4.25,g);box(2.1,1.6,.05,gls,x,1.95,4.52,g,false);
+   const ar=cyl(1.05,1.05,.5,wall,x,2.75,4.25,g,16);ar.geometry=new THREE.CylinderGeometry(1.05,1.05,.5,16,1,false,-Math.PI/2,Math.PI);ar.rotation.x=Math.PI/2;ar.scale.set(1,1,.42);
+   const ag=mesh(new THREE.CircleGeometry(.92,16,0,Math.PI),gls,x,2.75,4.51,g,false);ag.scale.y=.4;
+   for(const s of [-.7,0,.7])box(.06,1.6,.06,brn,x+s,1.95,4.55,g);box(2.1,.06,.06,brn,x,2.15,4.55,g);box(2.5,.12,.12,brn,x,3.22,4.3,g);}
+  /* the arched door, pink */
+  box(1.4,2.5,.12,brn,-2.1,1.25+.15,4.06,g);box(1.05,2.15,.1,M(0xd84a3a,{roughness:.6}),-2.1,1.22+.15,4.12,g);{const a=mesh(new THREE.CircleGeometry(.62,14,0,Math.PI),brn,-2.1,2.62,4.07,g,false);const a2=mesh(new THREE.CircleGeometry(.52,14,0,Math.PI),M(0xd84a3a,{roughness:.6}),-2.1,2.4,4.18,g,false);}
+  sph(.05,M(0xd8c060,{metalness:.8,roughness:.3}),-1.75,1.3,4.2,g,6,5);box(2.2,.15,1.1,M(0xb8b0a4),-2.1,.08,4.6,g);
+  /* the garage, gable to the street */
+  box(5.8,3.3,8,wall,6.3,1.65,.4,g);{const sh=new THREE.Shape();sh.moveTo(-3.05,0);sh.lineTo(3.05,0);sh.lineTo(0,1.9);sh.closePath();const ge=new THREE.ExtrudeGeometry(sh,{depth:8,bevelEnabled:false});mesh(ge,wall,6.3,3.3,-3.6,g);}
+  for(const s of [-1,1]){const r=box(3.75,.16,8.8,roof,6.3+s*1.6,4.28,.4,g);r.rotation.z=-s*.556;}
+  box(4.5,2.55,.08,M(0xdc9e64,{roughness:.7}),6.3,1.3,4.42,g);for(let i=1;i<4;i++)box(4.5,.04,.04,M(0xc8925a),6.3,i*.64,4.48,g,false);box(4.8,.15,.12,brn,6.3,2.65,4.44,g);
+  win(6.3,4.15,.7,.6,2,4.4);box(.2,.25,.14,M(0x3a3a3a),6.3,3.05,4.5,g);
+  /* the drive and the walk, the mailbox, bushes */
+  {const d=mesh(new THREE.PlaneGeometry(5.8,7.4),M(0xb0aaa0,{roughness:.95}),6.3,.014,8.1,g,false);d.rotation.x=-Math.PI/2;const w=mesh(new THREE.PlaneGeometry(1.1,1.7),M(0xc0bab0,{roughness:.95}),-2.1,.016,5.9,g,false);w.rotation.x=-Math.PI/2;const w2=mesh(new THREE.PlaneGeometry(4.8,1),M(0xc0bab0,{roughness:.95}),.9,.016,6.6,g,false);w2.rotation.x=-Math.PI/2;}
+  {box(.12,1.05,.12,M(0x8a5a2a),1.9,.52,9.9,g);const mb=box(.3,.34,.55,M(0x2c5aa8,{metalness:.4,roughness:.4}),1.9,1.2,9.9,g);box(.02,.2,.05,M(0xd62828),2.06,1.32,9.8,g);
+   const t=signTex('247 · THE SAMPSONS','#2c5aa8','#f4f4f0',512,90,'700 52px Arial');for(const s of [1,-1]){const m=mesh(new THREE.PlaneGeometry(.5,.09),new THREE.MeshStandardMaterial({map:t}),1.9+s*.156,1.2,9.9,g,false);m.rotation.y=s*Math.PI/2;}}
+  const bm=M(0x3e8a2e,{roughness:.9});for(const [x,z,r] of [[-3.55,4.75,.45],[-.65,4.75,.45],[-7.2,4.6,.55],[-8.4,3.6,.6],[2.7,4.7,.4]]){const b=sph(r,bm,x,r*.8,z,g,8,6);b.scale.y=1.15;}
+  addCol(cx-7.6,cx+9.2,cz-4,cz+4.5,6);addCol(cx-8.6,cx-7.5,cz-1.6,cz-.4,10);addCol(cx+1.75,cx+2.05,cz+9.75,cz+10.05,1.4).noStand=true;
+  proxy(cx-7.6,cx+9.2,cz-4,cz+4.5,6.3);HOUSES.push({x:cx,z:cz,g,merged:true,H:6,face:1,era:'trad90',bin:[cx-.4,cz+9.6]});
+  addParked(cx+4.9,cz+6.7,Math.PI,'sedan',0xc48ad8,{label:'a lilac sedan'});addParked(cx+7.6,cz+6.9,Math.PI,'suv',0xe8641e,{label:'an orange car with a roof rack'});
+  TVE.sampson={x:cx,z:cz};}
  mergeStatic(bg);
  /* the Dunfee house: an ordinary 2000s two-storey in Southgate. The mailbox has the name. The front step has been loose for years */
  {let h=HOUSES.find(o=>o.x===-30&&o.z===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
@@ -15456,6 +15492,7 @@ LMSPOT.push(
  {x:-39,z:-264.6,r:2.2,p:'Sit at Study Room G',act:()=>toast('<em>Study Room G.</em>Seven chairs around one table, outdoors, because the room was condemned. You sat down. A group project formed around you. You are now the leader. Nobody knows why.')},
  {x:TVE.dunfee.sx,z:TVE.dunfee.sz+(TVE.dunfee.h.face||1)*.9,r:1.4,p:'Fix the loose step',act:()=>toast('<em>The Dunfees’ front step.</em>You don’t have thumbs. The step stays loose. Someone in that house has been meaning to fix it for eleven years. It’s a tradition now.')});
 MAPICON_RULES.unshift([/DUKE/,'☕'],[/BERT’S/,'🍔'],[/FUNERAL/,'⚱️'],[/MONTY/,'🍽️'],[/DUNMORE/,'📄'],[/CLOUD 8/,'🛒'],[/SHREWD/,'🌱'],[/GREENDELL/,'🎓']);
+LMICONS.push({x:TVE.sampson.x,z:TVE.sampson.z,ic:'🍩',name:'The Sampsons’'});
 LMICONS.push({x:TVE.banana.x,z:TVE.banana.z,ic:'🍌',name:'Bluff’s Original Frozen Banana'});
 {const PA=['Attention shoppers: there is a goose in aisle 4. Please do not engage the goose.','Attention shoppers: aisle 7 remains closed. Do not ask why.','Attention shoppers: we are out of carts. Someone took all the carts. We are not accusing anyone.','Would the owner of a goose please come to the front desk. Never mind. It is the goose.','Attention shoppers: our price-match guarantee is in effect. Please do not test it.'];
  let paT=25,stepOn=false;
