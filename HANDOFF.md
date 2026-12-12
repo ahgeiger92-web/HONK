@@ -791,3 +791,25 @@ Westhaven's backstory: it was farmland, and in 1962 the Holloways sold to a deve
 - `cols` are local collider rects, each with a `top(lx,lz)` function; house() turns them into world `addCol`s.
 - `pl` is the stoop PLAT.
 - `beds` are the flower beds.
+
+## The sitcom row (12-12): `01zz-sitcom-lots.js`, `29u9-sitcom.js`, `29zw-sitcom-spots.js`
+Nine Easter eggs the user picked from a list of famous sitcom buildings. They are lookalike nods with changed names: never a real
+show name, character name or logo.
+- **Lots** (`SITLOT`, 01zz) are `occupy()`d before 02's scenery pass so no trees grow in them. 01zz also adds the BRANDS sign faces
+  and two LOGOS (`cloud`, `banana`).
+- **Buildings** (29u9, `dist2('sitcom')`) go up after 02 and before 29v, so the front-walk pass paves to them and the map photo
+  shows them.
+  - West Road (the west side of the x−150 street, front 'e'): Duke's in the old WILLETT'S HARDWARE store (z32–46); Bert's Burgers
+    (z49–57), with a sandwich board whose canvas `tveBodPaint()` repaints daily from `TVE_BOD`; So It Goes Funeral Home (z58–68);
+    Monty's (z72–86), with two big neon RESTAURANT signs.
+  - On the z75 street east of the boat launch: Dunmore Paper Company (182–204, z50–61) and Cloud 8½ with its car park (220–256, z48–60).
+  - Shrewd Farms (beets, B&B, scarecrow, barn) at x162–184, z196–256, beside the dairy.
+  - Greendell Community College (portico, paintball splatter, the founder statue, Study Room G) east of the lake at z−292…−279.
+  - Bluff's Original Frozen Banana on a boardwalk on the lake's south shore (−88, −241.5).
+  - The Dunfee house is the existing Southgate trad90 at (−30, 191.5): a name plaque by the door and a crooked loose front step.
+- **Interiors** (`TVE_IN`, ids `tv_*`) for Duke's, Bert's, Monty's, Dunmore and Cloud 8½. Each has an owner (Duke, Bert, Nikos,
+  Mitch, Doug) with a menu and is robbable (ROBPAY), and each is registered with TWNP so residents eat, shop and work there.
+  Dale (Shrewd Farms) and Dean Fennimore (Greendell) stand outdoors.
+- **29zw** holds the LMSPOTs (peck the banana stand's walls once a day for cash, the sign in its window, knock at the funeral home,
+  Study Room G, try to fix the Dunfees' step), the map icons, and a DET.tick that repaints the burger board, makes the Cloud 8½ PA
+  speak while you're inside, and clunks the Dunfees' step (with a toast once a day).

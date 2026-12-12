@@ -1175,6 +1175,23 @@ function fcdSite(bg,x0,x1,z0,z1,o={}){const cx=(x0+x1)/2,cz=(z0+z1)/2,w=x1-x0,d=
   box(1.4,1.6,1.6,conc,0,MH+.3,-7,cr);cone(.5,3.2,lat,0,MH+3.2,0,cr,4);
   const tz=jl*.55;box(.7,.4,.9,ym,0,MH+.5,tz,cr);cyl(.02,.02,MH-6,M(0x2a2a2a),0,(MH+6)/2,tz,cr,4);box(.5,.35,.3,ym,0,6,tz,cr);}
  BIG.push({x:cx,z:cz,name:o.label||'CONSTRUCTION'});}
+/* ---------- the sitcom lots (12-12): ground held for 29u9-sitcom before the scenery pass in 02, so no tree grows through
+   a diner. The buildings themselves go up in 29u9 (after 02, before the sidewalks in 29v). Their signs are in BRANDS. ---------- */
+const SITLOT={west:[-172,-156,30,88],dunmore:[178,208,47,70],cloud:[217,258,47,70],shrewd:[156,186,190,262],greendell:[-50,-8,-296,-250],banana:[-92,-84,-245,-238]};
+for(const r of Object.values(SITLOT))occupy(r[0],r[1],r[2],r[3]);
+LOGOS.cloud=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();for(const [dx,dy,s] of [[-.45,.15,.4],[0,-.15,.5],[.45,.15,.38]]){g.moveTo(x+dx*r+s*r,y+dy*r);g.arc(x+dx*r,y+dy*r,s*r,0,7);}g.fill();g.fillRect(x-r*.85,y+r*.15,r*1.7,r*.4);};
+LOGOS.banana=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();g.moveTo(x-r*.85,y-r*.35);g.quadraticCurveTo(x-r*.2,y+r*.95,x+r*.85,y-r*.2);g.quadraticCurveTo(x-r*.1,y+r*.45,x-r*.85,y-r*.35);g.fill();g.fillStyle='#5a3a1a';g.fillRect(x-r*.95,y-r*.45,r*.18,r*.18);};
+Object.assign(BRANDS,{
+ 'WILLETT’S HARDWARE':{f:'Rye',b:'plank',logo:'hammer',bg:'#1f3a2a',fg:'#f2e6c8',ac:'#c9a24c'},
+ 'DUKE’S':{f:'Playfair Display',b:'plank',logo:'cup',bg:'#f4ead2',fg:'#1a1a1a',ac:'#7a2a1a'},
+ 'BERT’S BURGERS':{f:'Bangers',b:'flat',logo:'burger',bg:'#f4f1ea',fg:'#c0392b',ac:'#2c8a5a'},
+ 'SO IT GOES FUNERAL HOME':{f:'Cormorant Garamond',b:'flat',logo:'dove',bg:'#1a1a1a',fg:'#e8e2d0',ac:'#e8e2d0'},
+ 'MONTY’S':{f:'Oswald',b:'flat',logo:'cup',bg:'#1a1010',fg:'#ffffff',ac:'#ff3a3a'},
+ 'DUNMORE PAPER COMPANY':{f:'Playfair Display',b:'flat',logo:null,bg:'#f4f4f0',fg:'#1a1a1a'},
+ 'CLOUD 8½':{f:'Comfortaa',b:'round',logo:'cloud',bg:'#3a7ad0',fg:'#ffffff',ac:'#ffffff'},
+ 'SHREWD FARMS':{f:'Rye',b:'plank',logo:'barn',bg:'#3a2a22',fg:'#f2e6c8',ac:'#a3203a'},
+ 'GREENDELL COMMUNITY COLLEGE':{f:'Playfair Display',b:'flat',logo:'column',bg:'#1f4a2a',fg:'#f4ead2',ac:'#e0b860'},
+ 'BLUFF’S ORIGINAL FROZEN BANANA':{f:'Lobster',b:'stripe',logo:'banana',bg:'#f2d23a',fg:'#2a5aa8',ac:'#7a4a22'}});
 /* ---------- office (moved east, out of the river: 110 m east, 37 m south) ---------- */
 rvMove(110,37,()=>{const W=14,H=14;const om=new THREE.MeshStandardMaterial({map:TX.office,emissiveMap:TX.office,emissive:col(0xffe2a8),emissiveIntensity:0,roughness:.35,metalness:.3,color:col(0xffffff)});windowMats.push(om);
  const g=new THREE.BoxGeometry(W,H,W);scaleUV(g,2,2);const b=mesh(g,om,53,H/2,0);blockers.push(b);addCol(46,60,-7,7,14.6);
@@ -11101,6 +11118,217 @@ function thUpdate(dt){if(INSIDE!==ROYALE){if(TH.on)thStop();return;}
   SAVE.films=SAVE.films||[];if(!SAVE.films.includes(f2.t))SAVE.films.push(f2.t);persist();
   toast(`<em>${esc(f2.t)} ★★★${SAVE.films.length>=5?'★':'☆'}☆</em>${esc(f2.rev)}${SAVE.films.length===TH_FILMS.length?' That’s every film on the bill. You are a cinephile now. Insufferable.':''}`);sayText(OPAL,pick(['Did you like it? Don’t tell me. I’ve seen it nine hundred times.','Mind the popcorn on the way out.','Same time tomorrow. Different film. Same popcorn.']),true);}}
 {const _bu=bizUpdate;bizUpdate=function(dt){_bu(dt);thUpdate(dt);};}
+/* ---------- the sitcom row (12-12): nine buildings that look a lot like places from television, and are legally not ----------
+   Lots are held in 01zz (SITLOT) so the scenery keeps off them; the buildings go up here, after 02 and before the sidewalks
+   (29v), so the front walks reach them and the map photo shows them. Interaction spots and map icons are in 29zw.
+   West Road (the x−150 street's west side, facing it): Duke's (a diner in an old hardware store), Bert's Burgers with the
+   funeral home next door, Monty's (big red RESTAURANT). East of the boat launch on the z75 street: Dunmore Paper Company and
+   Cloud 8½. Beside the dairy: Shrewd Farms (beets, bed & breakfast). By the lake: Greendell Community College and Bluff's
+   Original Frozen Banana. In Southgate one ordinary house belongs to the Dunfees, and its front step is loose. */
+const TVE={sign:[]};
+{const bg=dist2('sitcom'),wood=M(0x6a4a32,{roughness:.7}),iron=M(0x2a2a2e,{metalness:.5,roughness:.5}),wh=M(0xf4f2ec,{roughness:.6});
+ /* a hanging or standing board with a BRANDS face, both sides; lit at night like the shop signs */
+ const board=(txt,x,y,z,rot,w,g=bg)=>{const t=signTex(txt,'#1d2b44','#f6efe0',1024,170);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);
+  for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(w,w*170/1024),sm,x+Math.sin(rot+r)*.03,y,z+Math.cos(rot+r)*.03,g,false);m.rotation.y=rot+r;}};
+ const neonTex=(txt,hex,font)=>ctex(1024,200,g=>{g.fillStyle='#140c0c';g.fillRect(0,0,1024,200);g.font=font;g.textAlign='center';g.textBaseline='middle';const tw=g.measureText(txt).width;if(tw>960)g.font=font.replace(/(\d+)px/,(m,n)=>Math.floor(n*960/tw)+'px');g.shadowColor=hex;g.shadowBlur=28;g.fillStyle=hex;g.fillText(txt,512,104);g.shadowBlur=0;g.fillStyle='#fff3f0';g.globalAlpha=.55;g.fillText(txt,512,104);},false);
+ const glow=(t,w,h,x,y,z,rot,g=bg)=>{const sm=new THREE.MeshStandardMaterial({map:t,roughness:.5,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.25});windowMats.push(sm);const m=mesh(new THREE.PlaneGeometry(w,h),sm,x,y,z,g,false);m.rotation.y=rot;return m;};
+ const R=SITLOT;
+ /* ======== West Road: four storefronts facing the x−150 street (front 'e', face at x −157.2) ======== */
+ const WX0=-171,WX1=-157.2;
+ /* Duke's: the old hardware store sign stays up. The small one by the door is the real name */
+ bldg(bg,WX0,WX1,32,46,7.2,0xf2efe6,{map:TX.siding,sign:'WILLETT’S HARDWARE',front:'e',label:'DUKE’S DINER',fac:{st:'western',disp:'diner',win:'grid',door:'wood',doorCol:0x2a3a2a,frame:0x1f3a2a,wall:0xf2efe6,sign:'painted',fg:'#1f3a2a',sub:'EST. 1931 · NAILS · PAINT · KEYS CUT'}});
+ {const g=new THREE.Group();g.position.set(WX1+.9,0,36.4);bg.add(g);box(.08,.08,1.6,iron,0,3.25,0,g);for(const s of [-.55,.55])box(.02,.35,.02,iron,0,3.05,s,g);board('DUKE’S',0,2.5,0,Math.PI/2,1.9,g);}
+ glow(signTex('NO CELL PHONES','#f4f1ea','#1a1a1a',1024,170,'900 110px Impact, Arial'),1,.17,WX1+.06,1.9,37.6,Math.PI/2);
+ /* Bert's Burgers: narrow, two storeys (they live upstairs), a sandwich board with the burger of the day */
+ bldg(bg,WX0,WX1,49,57,8.4,0x4a8a7a,{map:TX.siding,sign:'BERT’S BURGERS',front:'e',label:'BERT’S BURGERS',awning:0xf4f2ec,fac:{st:'shopfront',disp:'diner',win:'plate',door:'glass',sign:'board',upper:'grid',neon:[['OPEN','#ff3355']]}});
+ {const g=new THREE.Group();g.position.set(WX1+1.6,0,55.4);g.rotation.y=Math.PI/2;bg.add(g);for(const s of [-1,1]){const l=box(.05,1.1,.05,wood,s*.4,.55,0,g);l.rotation.x=.18;const l2=box(.05,1.1,.05,wood,s*.4,.55,0,g);l2.rotation.x=-.18;}
+  const cv=document.createElement('canvas');cv.width=512;cv.height=640;const t=new THREE.CanvasTexture(cv);TVE.bod={cv,t,day:-1};
+  for(const s of [1,-1]){const m=mesh(new THREE.PlaneGeometry(.78,.98),new THREE.MeshStandardMaterial({map:t,roughness:.9}),0,.62,s*.1,g,false);m.rotation.x=-s*.18;if(s<0)m.rotation.y=Math.PI;}
+  addCol(WX1+1.3,WX1+1.9,55,55.8,1.1).noStand=true;}
+ /* the funeral home next door. Very quiet neighbours */
+ bldg(bg,WX0,WX1,58,68,6.2,0x7a7468,{map:TX.brick,sign:'SO IT GOES FUNERAL HOME',front:'e',label:'FUNERAL HOME',fac:{st:'colonial',disp:'office',win:'grid',door:'double',sign:'letters',fg:'#e8e2d0',stroke:'#1a1a1a',lh:.9,glass:'curtain'}});
+ glow(signTex('PRE-PLANNING SPECIALS · ASK ABOUT OUR LOYALTY CARD','#1a1a1a','#e8e2d0',1024,150,'900 64px Impact, Arial'),2.2,.32,WX1+.06,1.65,64.8,Math.PI/2);
+ /* Monty's: a corner diner known mostly for the word above it */
+ bldg(bg,WX0,WX1,72,86,5.4,0xe8dcc0,{map:TX.concrete,sign:'MONTY’S',front:'e',label:'MONTY’S',fac:{st:'shopfront',disp:'diner',win:'plate',door:'glass',sign:'board',neon:[['COFFEE SHOP','#ffcc66']]}});
+ {const t=neonTex('RESTAURANT','#ff3a2a','900 170px Anton, Impact, Arial');glow(t,9,1.76,WX1+.35,6.4,79,Math.PI/2);glow(t,9,1.76,(WX0+WX1)/2+1,6.4,86.35,0);
+  for(const z of [75,83]){box(.12,1.4,.12,iron,WX1-.2,5.9,z);}box(.12,1.4,.12,iron,(WX0+WX1)/2-3,5.9,86.1);box(.12,1.4,.12,iron,(WX0+WX1)/2+5,5.9,86.1);}
+ /* ======== the z75 street, east of the boat launch ======== */
+ /* Dunmore Paper Company: a regional branch in a beige box. The blinds are always half down */
+ bldg(bg,182,204,50,61,7.6,0xb8b4aa,{map:TX.concrete,sign:'DUNMORE PAPER COMPANY',label:'DUNMORE PAPER',fac:{st:'modern',disp:'office',win:'plate',door:'glass',sign:'letters',fg:'#1a1a1a',stroke:'#f4f4f0',lh:1,glass:'blinds',upper:'ribbon'}});
+ {const lm=M(0xe8e8e0,{roughness:.8});strip(184,203,63.4,69,.012,asph,8);PLX.push([183.5,203.5,62.9,69.5]);for(let x=185;x<=202;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.2,bg,false);}
+ /* Cloud 8½: almost heaven. A big box with a car park and a cart corral */
+ bldg(bg,220,256,48,60,7.4,0xe8eef4,{map:TX.concrete,sign:'CLOUD 8½',label:'CLOUD 8½',fac:{st:'modern',disp:'clothes',win:'plate',door:'double',sign:'letters',fg:'#3a7ad0',stroke:'#ffffff',lh:2.2,lw:10}});
+ {const lm=M(0xe8e8e0,{roughness:.8});strip(219,257,61.6,69,.012,asph,8);PLX.push([218.5,257.5,61.1,69.5]);for(let x=221;x<=255;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.4,bg,false);
+  for(let x=233;x<=242;x+=4.5)box(.08,.02,2,M(0xf2c230),x,.03,62.6,bg,false);/* the corral: two rails and a cart nobody returned */
+  const cr=M(0xc8ccd0,{metalness:.7,roughness:.3});for(const z of [63.4,65.2])box(5,.06,.06,cr,248,.9,z,bg);for(const [x,z] of [[245.5,63.4],[250.5,63.4],[245.5,65.2],[250.5,65.2]])cyl(.04,.04,.9,cr,x,.45,z,bg,6);addCol(245.4,250.6,63.3,65.3,1).noStand=true;
+  board('CLOUD 8½',223,5.2,69.6,0,3.6);for(const x of [221.3,224.7])box(.16,4.6,.16,iron,x,2.3,69.6);addCol(221.1,224.9,69.5,69.7,4.6).noStand=true;}
+ /* ======== Shrewd Farms: beets, bed & breakfast, agrotourism. The house is the colour of a long winter ======== */
+ {const X0=162,X1=173,Z0=196,Z1=207;bldg(bg,X0,X1,Z0,Z1,6.4,0x5a5650,{map:TX.siding,sign:'SHREWD FARMS',front:'w',label:'SHREWD FARMS',fac:{st:'cottage',disp:'books',win:'grid',door:'wood',doorCol:0x3a2a22,sign:'board',glass:'curtain'}});
+  gable(bg,X0,X1,Z0,Z1,6.9,3.2,0x3a3632);
+  const gr=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(0xa8a090)});strip(154,X0,203.6,206.4,.013,gr,3);PLX.push([153.5,X0,203.1,206.9]);
+  {const g=new THREE.Group();g.position.set(157.4,0,210);bg.add(g);for(const s of [-1.5,1.5])box(.14,2.3,.14,wood,0,1.15,s,g);board('SHREWD FARMS',0,2.05,0,-Math.PI/2,3.2,g);board('BEETS · BED & BREAKFAST · AGROTOURISM',0,1.45,0,-Math.PI/2,3.2,g);addCol(157.3,157.5,208.4,211.6,2.3).noStand=true;}
+  /* the beet field: dark rows, leafy tops, red shoulders showing */
+  const fg=new THREE.Group();bg.add(fg);const soil=M(0x4a3426,{roughness:1}),leaf=M(0x3f7a2e,{roughness:.8}),stem=M(0x8a1e3a,{roughness:.7}),beet=M(0x6a1028,{roughness:.6});
+  for(let x=165;x<=183;x+=1.6){box(.9,.14,40,soil,x,.07,234.5,fg,false);for(let z=216;z<=253;z+=1.25){const j=hrand(x,z,3);box(.07,.32,.07,stem,x+(j-.5)*.1,.3,z,fg,false);const l=box(.34,.03,.22,leaf,x+(j-.5)*.14,.48,z,fg,false);l.rotation.y=j*3;if(j>.6)sph(.12,beet,x,.18,z+.1,fg,6,5);}}
+  PLX.push([164,184,213.5,255.5]);
+  /* a scarecrow in a short-sleeved mustard shirt and a tie */
+  {const g=new THREE.Group();g.position.set(176,0,230);bg.add(g);box(.1,2.4,.1,wood,0,1.2,0,g);box(1.6,.08,.08,wood,0,1.75,0,g);box(.62,.7,.32,M(0xc8b060),0,1.55,0,g);box(.08,.5,.02,M(0x6a3a22),0,1.55,.17,g);sph(.22,M(0xd8c08a),0,2.1,0,g,8,6);box(.38,.12,.32,M(0x6a4a2a),0,2.3,0,g);for(const s of [-.2,.2])box(.12,.06,.02,M(0x1a1a1a),s*.5,2.14,.21,g);addCol(175.8,176.2,229.8,230.2,2).noStand=true;}
+  /* the guest barn and a hand-lettered rules board */
+  bldg(bg,174,184,196,204,5,0x8a2a22,{map:TX.siding,front:'w',shop:false,label:'B&B BARN'});gable(bg,174,184,196,204,5.4,2.6,0x3a2a22);
+  board('B&B RULES: 1. NO 2. NO 3. THE IRRIGATION ROOM IS NOT A ROOM',X1+.6,1.5,208.4,0,2.6);for(const s of [-1.2,1.2])box(.1,1.9,.1,wood,X1+.6+s,.95,208.3);
+  mergeStatic(fg);}
+ /* ======== Greendell Community College, east of the lake ======== */
+ {const X0=-44,X1=-16,Z0=-292,Z1=-279;bldg(bg,X0,X1,Z0,Z1,9.4,0xd8d0be,{map:TX.brick,sign:'GREENDELL COMMUNITY COLLEGE',label:'GREENDELL',fac:{st:'colonial',disp:'office',win:'grid',door:'double',sign:'letters',fg:'#1f4a2a',stroke:'#f4ead2',lh:.85,upper:'tall'}});
+  /* a portico: four columns and a pediment that is mostly confidence */
+  const col4=M(0xf4f2ec,{roughness:.5});const PX=[-25.2,-22.8,-20.4,-18];for(const x of PX)cyl(.3,.34,5.2,col4,x,2.6,-277.6,bg,14);box(8.8,.6,3.4,col4,-21.6,5.5,-278.2,bg);
+  {const sh=new THREE.Shape();sh.moveTo(-4.6,0);sh.lineTo(4.6,0);sh.lineTo(0,1.5);sh.lineTo(-4.6,0);mesh(new THREE.ExtrudeGeometry(sh,{depth:3.4,bevelEnabled:false}),col4,-21.6,5.8,-279.9,bg);}
+  for(const x of PX)addCol(x-.34,x+.34,-277.94,-277.26,5.2);
+  /* paint splatter from a game of paintball that was never officially discussed */
+  const sp=ctex(256,256,g=>{for(let i=0;i<14;i++){g.fillStyle=['#2c6ad0','#f2c230','#2c6ad0','#e8462a'][i%4];g.globalAlpha=.85;const x=Math.random()*256,y=Math.random()*256,r=8+Math.random()*22;g.beginPath();g.arc(x,y,r,0,7);g.fill();for(let k=0;k<6;k++){g.beginPath();g.arc(x+(Math.random()-.5)*r*3,y+(Math.random()-.5)*r*3,2+Math.random()*5,0,7);g.fill();}}},false);
+  const spm=new THREE.MeshStandardMaterial({map:sp,transparent:true,roughness:.8,depthWrite:false});for(const [x,y] of [[-41,3],[-19,5.5],[-37,6.8]]){const m=mesh(new THREE.PlaneGeometry(3,3),spm,x,y,Z1+.05,bg,false);}
+  /* the lawn, a walk to the trail, the founder (in bronze, sort of) and the welcome sign */
+  const path=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)});strip(-23,-20.2,-276,-241,.015,path,2);PLX.push([-23.5,-19.7,-276.5,-240.5]);
+  {const g=new THREE.Group();g.position.set(-31,0,-268);bg.add(g);const br=M(0x7a5a2a,{metalness:.6,roughness:.4});box(1.6,1.2,1.6,M(0xb8b0a0),0,.6,0,g);box(.5,1.1,.35,br,0,1.75,0,g);sph(.22,br,0,2.5,0,g,10,8);box(1.3,.1,.1,br,.35,2.1,0,g).rotation.z=.6;addCol(-31.8,-30.2,-268.8,-267.2,1.2);
+   board('OUR FOUNDER · HE MEANT WELL',0,.7,.82,0,1.4,g);}
+  {const g=new THREE.Group();g.position.set(-28,0,-252);bg.add(g);for(const s of [-1.6,1.6])box(.16,1.8,.16,wood,s,.9,0,g);board('GREENDELL COMMUNITY COLLEGE',0,1.55,0,0,3.4,g);board('YOU’RE ALREADY ACCEPTED!',0,1.0,0,0,3.4,g);addCol(-29.7,-26.3,-252.1,-251.9,1.8).noStand=true;}
+  /* study room G is a table on the lawn: the room was condemned */
+  {const g=new THREE.Group();g.position.set(-39,0,-266);bg.add(g);box(3.4,.08,1.6,wood,0,.78,0,g);for(const [dx,dz] of [[-1.5,-.6],[1.5,-.6],[-1.5,.6],[1.5,.6]])box(.08,.78,.08,wood,dx,.39,dz,g);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;box(.45,.45,.45,M(0x2c5a8a),Math.cos(a)*2.2,.23,Math.sin(a)*1.4,g);}addCol(-40.7,-37.3,-266.8,-265.2,.82);
+   board('STUDY ROOM G',0,1.6,-.9,0,1.2,g);for(const s of [-.5,.5])box(.05,1.1,.05,iron,s,1.05,-.9,g);}
+  for(const [x,z,s] of [[-46,-250],[-12,-254],[-47,-272],[-10,-270],[-48,-284],[-10,-286]])tree(x,z,1.3);
+  bench(-17.6,-262,-Math.PI/2);bench(-17.6,-256,-Math.PI/2);}
+ /* ======== Bluff's Original Frozen Banana, on the south shore: a banana-shaped stand on a boardwalk ======== */
+ {const cx=-88,cz=-241.5,g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.PI;bg.add(g);
+  const plank=M(0xa87a4a,{roughness:.8}),yl=M(0xf2d23a,{roughness:.5}),bl=M(0x2a5aa8,{roughness:.5});
+  box(6.4,.18,4.6,plank,0,.09,.4,g);for(let i=0;i<9;i++)box(.04,.005,4.6,M(0x6a4a2a),-3+i*.75,.185,.4,g,false);
+  box(3,2.2,2.2,yl,0,1.28,0,g);box(3.2,.12,2.4,bl,0,2.42,0,g);box(2.6,1,.08,M(0x1a1a1a),0,1.55,1.1,g,false);box(3.1,.08,.6,yl,0,1.02,1.35,g);
+  /* the banana on the roof */
+  {const bn=new THREE.Group();bn.position.set(0,3.25,0);g.add(bn);for(let i=0;i<9;i++){const t=i/8,a=(t-.5)*2.2;const s=sph(.42*(1-Math.abs(t-.5)*.9),yl,Math.sin(a)*1.7,-Math.cos(a)*.9+.9,0,bn,10,8);s.scale.set(1.3,1,1);}box(.12,.25,.12,M(0x5a3a1a),Math.sin(-1.1)*1.7-.1,-Math.cos(-1.1)*.9+1.05,0,bn);}
+  board('BLUFF’S ORIGINAL FROZEN BANANA',0,2.85,1.22,0,3,g);
+  addCol(cx-1.6,cx+1.6,cz-1.2,cz+1.2,3.4);PLAT.push({x0:cx-3.2,x1:cx+3.2,z0:cz-2.6,z1:cz+1.9,y:.18});TVE.banana={x:cx,z:cz-1.9};}
+ mergeStatic(bg);
+ /* the Dunfee house: an ordinary 2000s two-storey in Southgate. The mailbox has the name. The front step has been loose for years */
+ {let h=HOUSES.find(o=>o.x===-30&&o.z===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
+  const sx=h.x+1.5*f,sz=h.z+6.25*f,st=box(1.3,.12,.5,M(0xb9b3a7),sx,.06,sz);st.rotation.z=.05;st.rotation.y=.04;
+  const px=h.x+2.75*f,pz=h.z+4.16*f;box(.9,.22,.03,M(0x2a2a2a),px,1.75,pz);board('THE DUNFEES',px,1.75,pz+.02*f,f>0?0:Math.PI,.8,scene);
+  TVE.dunfee={h,sx,sz,cd:0,day:-1};}}
+/* the burger of the day: a new pun every morning, in chalk */
+const TVE_BOD=['The Brie-k Up Burger (served alone)','The Cheddar Late Than Never Burger','The Kale to the Chief Burger','The Feta Off Alone Burger','The Onion Ring My Bell Burger','The Rye of the Tiger Burger','The Havarti Like It’s 1999 Burger','The Gouda Fences Burger','The Swiss Miss-take Burger','The Leek-y Faucet Burger','The Bun Direction Burger','The Shallot Shallot Shallot Burger','The Goose Step Burger (no goose was used)','The Provolone Ranger Burger'];
+function tveBod(){return TVE_BOD[((G.day||0)*5+3)%TVE_BOD.length];}
+function tveBodPaint(){const B=TVE.bod;if(!B||B.day===G.day)return;B.day=G.day;const g=B.cv.getContext('2d');g.fillStyle='#1e2420';g.fillRect(0,0,512,640);g.strokeStyle='#8a6a4a';g.lineWidth=22;g.strokeRect(0,0,512,640);
+ g.fillStyle='#f4f1ea';g.textAlign='center';g.font='900 50px Bangers, Impact, Arial';g.fillText('BURGER',256,90);g.fillText('OF THE DAY',256,150);g.font='600 40px Courgette, Georgia';
+ const words=tveBod().split(' ');let line='',y=250;for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>440){g.fillText(line,256,y);y+=50;line=w;}else line=t;}g.fillText(line,256,y);g.font='700 34px Arial';g.fillText('$5 · ASK ABOUT IT',256,590);B.t.needsUpdate=true;}
+/* ======== the insides ======== */
+const TVE_IN={};
+{const E=(x1,zc,along)=>({door:{x:x1+.6,z:zc-along*.3},out:{x:x1+2.2,z:zc-along*.3,h:Math.PI/2}}),S=(xc,z1,along)=>({door:{x:xc+along*.3,z:z1+.6},out:{x:xc+along*.3,z:z1+2.2,h:0}});
+ const mk=(id,name,hours,d,hello)=>TVE_IN[id]=interior('tv_'+id,Object.assign({name,kind:'biz',hours,hello},d));
+ mk('duke','Duke’s',[6,21],E(-157.2,39,14),'A long counter, mismatched mugs, pegboard where the hammers used to hang. A sign: NO CELL PHONES. Duke is behind the counter, already annoyed (T).');
+ mk('bert','Bert’s Burgers',[11,21],E(-157.2,53,8),'Six stools, two booths, a grill and a chalkboard. Somebody’s kid is doing homework at the end of the counter. Bert looks tired in a hopeful way (T).');
+ mk('monty','Monty’s',[6,23],E(-157.2,79,14),'Booths by the window, a counter, a pie case, a framed photo of a baseball player nobody can name. Nikos is wiping the same spot (T).');
+ mk('dunmore','Dunmore Paper Company',[9,17],S(193,61,22),'Grey carpet. Grey desks. One beige plant. A stapler sealed in a block of yellow gelatin. Mitch, the regional manager, is already walking toward you (T).');
+ mk('cloud','Cloud 8½',[7,23],S(238,60,36),'Fluorescent light, a smell of new tyres, and every product you didn’t know they sold. Doug the store manager is guarding the returns desk (T).');}
+Object.assign(ROBPAY,{tv_duke:[15,45],tv_bert:[5,20],tv_monty:[15,45],tv_dunmore:[20,60],tv_cloud:[40,110]});
+Object.assign(ROBNAME,{tv_duke:'Duke’s',tv_bert:'Bert’s Burgers',tv_monty:'Monty’s',tv_dunmore:'Dunmore Paper Company',tv_cloud:'Cloud 8½'});
+Object.assign(BUFFN,{enrolled:'Enrolled',nothing:'Nothing happened'});
+Object.assign(BUFFTX,{enrolled:'You are a student at Greendell. You feel educated-adjacent.',nothing:'You sat in a booth and nothing happened. You feel great about it.'});
+const TVF={wood:M(0x6a4a32,{roughness:.6}),dark:M(0x2a2a2e,{roughness:.6}),red:M(0xb8322a,{roughness:.5}),chrome:M(0xc8ccd0,{metalness:.7,roughness:.3}),grey:M(0x8a8c90,{roughness:.8}),shelf:M(0xe8e3d8,{roughness:.7})};
+const tveStools=(I,x0,z,n,sp,hex)=>{for(let i=0;i<n;i++){const x=x0+i*sp;cyl(.06,.08,.62,TVF.chrome,I.X(x),.31,I.Z(z),I.bg,8);cyl(.24,.24,.1,M(hex,{roughness:.5}),I.X(x),.67,I.Z(z),I.bg,12);}};
+const tveBooth=(I,x,z,hex)=>{const g=I.bg,s=M(hex,{roughness:.5});box(1.4,.75,.9,TVF.wood,I.X(x),.38,I.Z(z),g);for(const d of [-.85,.85]){box(1.4,.45,.5,s,I.X(x),.25,I.Z(z+d),g);box(1.4,.6,.12,s,I.X(x),.75,I.Z(z+d*1.2),g);}addCol(I.X(x)-.7,I.X(x)+.7,I.Z(z)-1.2,I.Z(z)+1.2,.8);};
+const tveDesk=(I,x,z)=>{const g=I.bg;box(1.6,.75,.8,TVF.grey,I.X(x),.38,I.Z(z),g);box(.5,.36,.05,TVF.dark,I.X(x),.98,I.Z(z-.15),g);box(.56,.6,.56,M(0x3a3a3a),I.X(x),.3,I.Z(z+.75),g);box(1.7,1.3,.06,M(0x7a7a80,{roughness:.9}),I.X(x),.65,I.Z(z-.48),g);addCol(I.X(x)-.8,I.X(x)+.8,I.Z(z)-.5,I.Z(z)+.4,.8);};
+/* ---- Duke's ---- */
+{const I=bizRoom(TVE_IN.duke,12,9,0xe8dcc4,0x8a6a4a),g=I.bg;bizCounter(I,-1,-2.4,7,0x6a4a32);tveStools(I,-4,-1.4,6,1.25,0x2a4a3a);wallSign(I,'NO CELL PHONES · NO EXCEPTIONS · NOT EVEN YOU','#f4f1ea','#1a1a1a',3.6,-4.35,3.6,2.4);
+ box(5,2,.06,M(0xc8a878,{roughness:.9}),I.X(-2.6),2.2,I.Z(-4.4),g);for(let i=0;i<14;i++)box(.08,.4+(i%3)*.15,.03,TVF.dark,I.X(-4.8+i*.33),2.4,I.Z(-4.35),g,false);/* the outlines of tools that are not there any more */
+ box(1.2,.5,.6,M(0xbfe0ea,{transparent:true,opacity:.45}),I.X(1.6),1.25,I.Z(-2.4),g,false);for(let i=0;i<3;i++)cyl(.18,.18,.08,M(0xd8a060),I.X(1.25+i*.35),1.1,I.Z(-2.4),g,12);
+ for(const x of [-3.2,-2.6])cyl(.12,.1,.3,M(0x1a1a1a),I.X(x),1.12,I.Z(-2.5),g,10);
+ for(const [x,z] of [[-3.6,2.2],[0,2.2],[3.6,2.2]]){cyl(.5,.5,.06,TVF.wood,I.X(x),.75,I.Z(z),g,14);cyl(.06,.06,.75,TVF.dark,I.X(x),.37,I.Z(z),g,6);for(const s of [-.85,.85])box(.4,.45,.4,TVF.wood,I.X(x+s),.23,I.Z(z),g);addCol(I.X(x)-.5,I.X(x)+.5,I.Z(z)-.5,I.Z(z)+.5,.8);}
+ mergeStatic(g);}
+const TVE_DUKE=bizOwner('tv_duke','Duke','Duke · Duke’s',{skin:0xe8c0a0,shirt:0x3a5a8a,jacket:0x7a2a22,pants:0x3a3a4a,hair:0x3a2a1e,cap:0x1d2b44,beard:true},TVE_IN.duke,-1,-3.1,Math.PI);
+TVE_DUKE.menu=()=>{const o=[],S=SAVE.tve||(SAVE.tve={});if(S.cofDay!==G.day){S.cofDay=G.day;S.cof=0;}
+ o.push(bizBuy('Coffee',2,'Duke',()=>{S.cof++;if(S.cof>=4){toast('<em>Cup four.</em>Duke poured half and took the pot away. “That’s enough. Your heart is the size of a grape.”');}else spawnFood('coffee','Coffee (black, no discussion)');persist();}));
+ o.push(bizBuy('A cheeseburger',5,'Duke',()=>spawnFood('sandwich','A cheeseburger, no substitutions')));
+ o.push(bizBuy('Pie (whatever’s left)',3,'Duke',()=>spawnFood('cake','A slice of pie. He didn’t say what kind')));
+ o.push(['Ask about the sign',()=>setTimeout(()=>showDlg('Duke','It says hardware. It was a hardware store. It was my dad’s. I’m not taking it down. Order something.',[]),60)]);
+ o.push(['Ask to use the phone',()=>setTimeout(()=>showDlg('Duke','No phones. You don’t even have a phone, and somehow you’re still breaking the rule.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('tv_duke',TVE_DUKE)]);
+ return [o,pick(['“You want coffee? It’s coffee. Don’t make a speech about it.”','“Town meeting tonight. I’m not going. I’m going.”','“No, I don’t do lattes. I do coffee. It’s brown.”','“Don’t sit there. That’s where the regulars sit. Fine. Sit there.”'])];};
+/* ---- Bert's Burgers ---- */
+{const I=bizRoom(TVE_IN.bert,8,9,0xd8e8d8,0x6a7a6a),g=I.bg;bizCounter(I,-.4,-2.2,5.2,0xf4f2ec);tveStools(I,-2.6,-1.2,4,1.1,0xc0392b);
+ box(2.2,.95,.8,TVF.chrome,I.X(1.6),.48,I.Z(-3.8),g);box(2.1,.04,.7,M(0x1a1a1a,{roughness:.3}),I.X(1.6),.98,I.Z(-3.8),g);box(2.2,.5,.6,TVF.chrome,I.X(1.6),2.4,I.Z(-3.9),g);
+ wallSign(I,'BURGER OF THE DAY · ASK','#1e2420','#f4f1ea',-1.8,-4.35,3,2.4);tveBooth(I,-2.4,2.4,0xc0392b);tveBooth(I,1.6,2.4,0xc0392b);mergeStatic(g);}
+const TVE_BERT=bizOwner('tv_bert','Bert','Bert · Bert’s Burgers',{skin:0xe8c0a0,shirt:0xf4f4f0,pants:0x4a4a5a,hair:0x2a1a12,mustache:0x2a1a12,belly:.4},TVE_IN.bert,-.4,-2.9,Math.PI);
+TVE_BERT.menu=()=>{const o=[];
+ o.push(bizBuy(tveBod(),5,'Bert',()=>{spawnFood('sandwich',tveBod());toast('<em>Burger of the day.</em>You’re the first person to order it. Bert wrote that down somewhere.');}));
+ o.push(bizBuy('Fries',2,'Bert',()=>spawnFood('chips','Fries (Bert insists they’re good)')));
+ o.push(['Ask about the funeral home',()=>setTimeout(()=>showDlg('Bert','Great neighbours. Very quiet. Their business is steady. Mine is… a business.',[]),60)]);
+ o.push(['Ask about the rent',()=>setTimeout(()=>showDlg('Bert','The rent is due Friday. It is always Friday. Why is it always Friday.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('tv_bert',TVE_BERT)]);
+ return [o,pick(['“Every day a new burger. Every day nobody orders it.”','“My kids are around here somewhere. Don’t let them sell you anything.”','“The landlord came by. I hid in the walk-in. You didn’t see me.”','“It’s a pun. On the board. You get it. You don’t have to say you get it.”'])];};
+/* ---- Monty's ---- */
+{const I=bizRoom(TVE_IN.monty,12,9,0xf0e6d0,0x7a3a2a),g=I.bg;bizCounter(I,-1.4,-2.6,6.4,0xb8322a);tveStools(I,-4.2,-1.6,5,1.3,0xb8322a);
+ for(const x of [-4.2,-1.4,1.4,4.2])tveBooth(I,x,2.6,0x8a2a22);box(1.2,.5,.6,M(0xbfe0ea,{transparent:true,opacity:.45}),I.X(3),1.25,I.Z(-2.6),g,false);
+ box(.7,.9,.05,M(0x1a1a1a),I.X(4.4),2.2,I.Z(-4.42),g);box(.56,.74,.02,M(0xd8d0b8),I.X(4.4),2.2,I.Z(-4.39),g,false);/* the photo of the ballplayer */
+ wallSign(I,'MONTY’S · BREAKFAST ALL DAY · NO SOUP TODAY (THERE IS SOUP)','#1a1010','#ff5a4a',-1.4,-4.35,5,2.6);mergeStatic(g);}
+const TVE_NIKOS=bizOwner('tv_nikos','Nikos','Nikos · Monty’s',{skin:0xd8a888,shirt:0xf4f4f0,pants:0x2a2a2a,hair:0x8a8a8a,mustache:0x6a6a6a},TVE_IN.monty,-1.4,-3.3,Math.PI);
+TVE_NIKOS.menu=()=>{const o=[];
+ o.push(bizBuy('The big salad',6,'Nikos',()=>{spawnFood('apple','The big salad (it is big. it is a salad)');}));
+ o.push(bizBuy('A black-and-white cookie',2,'Nikos',()=>spawnFood('wafers','A black-and-white cookie. Both halves, getting along')));
+ o.push(bizBuy('Soup',3,'Nikos',()=>{spawnFood('soup','Soup');toast('<em>Soup.</em>Nobody yelled. Nobody took it back. It was almost unsettling.');}));
+ o.push(['Sit in the window booth',()=>setTimeout(()=>{buff('nothing',120,true);toast('<em>The window booth.</em>You sat there for forty minutes. Nothing happened. It was the best part of your week.');},60)]);
+ o.push(['Rob the register',()=>robStore('tv_monty',TVE_NIKOS)]);
+ return [o,pick(['“That booth by the window? Reserved. Four people. They never order.”','“You want the big salad? It’s big. It’s a salad.”','“Coffee is fresh. It was fresh this morning. Morning is a concept.”','“Everybody comes here to talk about nothing. You don’t talk. Perfect customer.”'])];};
+/* ---- Dunmore Paper Company ---- */
+{const I=bizRoom(TVE_IN.dunmore,16,12,0xd8d6cc,0x5a5e66),g=I.bg;bizCounter(I,0,2,3.6,0xb8b4aa);
+ for(const [x,z] of [[-5.4,-.6],[-3.2,-.6],[-5.4,2.6],[-3.2,2.6],[3.2,-.6],[5.4,-.6],[3.2,2.6]])tveDesk(I,x,z);
+ /* the regional manager's office: glass on two sides, a desk, the mug */
+ box(6,2.6,.08,M(0xcfe4ea,{transparent:true,opacity:.3,roughness:.1}),I.X(3.4),1.3,I.Z(-3.2),g,false);addCol(I.X(.4),I.X(6.4),I.Z(-3.25),I.Z(-3.15),2.6);
+ box(2,.78,.9,TVF.wood,I.X(4.8),.39,I.Z(-4.8),g);addCol(I.X(3.8),I.X(5.8),I.Z(-5.25),I.Z(-4.35),.8);
+ cyl(.07,.07,.13,M(0xf4f4f0),I.X(4.3),.85,I.Z(-4.6),g,12);{const t=signTex('WORLD’S OKAYEST BOSS','#f4f4f0','#1a1a1a',512,128,'900 52px Impact, Arial');const m=mesh(new THREE.PlaneGeometry(.13,.035),new THREE.MeshStandardMaterial({map:t}),I.X(4.3),.86,I.Z(-4.6)+.072,g,false);}
+ /* the stapler in gelatin, on the desk by the window */
+ box(.42,.2,.22,M(0xf2c230,{transparent:true,opacity:.6,roughness:.1}),I.X(-3.2),.88,I.Z(-.6),g,false);box(.3,.08,.08,TVF.dark,I.X(-3.2),.86,I.Z(-.6),g,false);
+ cyl(.25,.2,.4,M(0xb85a3a),I.X(-7),.2,I.Z(-5),g,10);sph(.4,M(0xb8a860,{roughness:.9}),I.X(-7),.65,I.Z(-5),g,8,6);
+ cyl(.18,.18,1.1,M(0xe8f4f8),I.X(-7.2),.55,I.Z(1),g,10);cyl(.16,.16,.45,M(0x9ad0f0,{transparent:true,opacity:.6}),I.X(-7.2),1.33,I.Z(1),g,10);
+ wallSign(I,'PAPER IS NOT DEAD · IT IS RESTING','#f4f4f0','#1a1a1a',-3,-5.85,5,2.5);mergeStatic(g);}
+const TVE_MITCH=bizOwner('tv_mitch','Mitch','Mitch · Regional Manager, Dunmore Paper',{skin:0xf0d0b0,shirt:0xe8eef4,jacket:0x2a2e36,pants:0x2a2e36,hair:0x3a2a1e},TVE_IN.dunmore,0,1.3,Math.PI);
+TVE_MITCH.menu=()=>{const o=[];
+ o.push(bizBuy('A ream of paper',3,'Mitch',()=>toast('<em>500 sheets.</em>You don’t need paper. Mitch made the sale anyway and rang a little bell for himself.')));
+ o.push(['Ask for a job',()=>setTimeout(()=>showDlg('Mitch','You’re hired. Wait. Corporate says no animals. I’m going to fight this. I’m not going to fight this. You’re a temp.',[]),60)]);
+ o.push(['Look at the stapler',()=>setTimeout(()=>showDlg('Mitch','It’s in gelatin. Nobody will say who did it. Everybody keeps looking at the same desk.',[]),60)]);
+ o.push(['Ask about the mug',()=>setTimeout(()=>showDlg('Mitch','I bought it for myself. Somebody has to.',[]),60)]);
+ o.push(['Rob the office',()=>robStore('tv_dunmore',TVE_MITCH)]);
+ return [o,pick(['“I’m not just a boss. I’m a friend who signs your paycheque. Sometimes.”','“Paper is going to make a comeback. I can feel it.”','“That’s what — no. I won’t. Not in front of the goose.”','“Conference room in five minutes. We don’t have a conference room. Meet by the plant.”'])];};
+/* ---- Cloud 8½ ---- */
+{const I=bizRoom(TVE_IN.cloud,18,14,0xe8eef4,0xd8d8d0),g=I.bg;const cols=[0xc0392b,0x2c5fa8,0x2a8a5a,0xf2c230,0x7a2a8a,0xe67e22];
+ for(const x of [-6,-2,2,6])for(const z of [-4.5,-1.5]){box(.6,1.9,2.4,TVF.shelf,I.X(x),.95,I.Z(z),g);addCol(I.X(x)-.3,I.X(x)+.3,I.Z(z)-1.2,I.Z(z)+1.2,1.9);for(let k=0;k<12;k++)for(const s of [-1,1])box(.18,.3,.18,M(pick(cols)),I.X(x+s*.32),.45+Math.floor(k/4)*.55,I.Z(z-1+(k%4)*.65),g);}
+ for(const x of [-5,-1.5])bizCounter(I,x,3.4,2.2,0x3a7ad0);wallSign(I,'CLOUD 8½ · ALMOST HEAVEN','#3a7ad0','#ffffff',0,-6.85,6,3);wallSign(I,'AISLE 7 IS CLOSED','#f2c230','#1a1a1a',6.5,-6.85,2.6,2.2);
+ for(let i=0;i<3;i++){const x=4+i*1.1;box(.7,.04,1,TVF.chrome,I.X(x),.6,I.Z(4.6),g);for(const s of [-.3,.3])box(.04,.5,.04,TVF.chrome,I.X(x+s),.3,I.Z(4.2),g);}
+ mergeStatic(g);}
+const TVE_DOUG=bizOwner('tv_doug','Doug','Doug · Store Manager, Cloud 8½',{skin:0xe8c8a8,shirt:0x3a7ad0,pants:0x4a4a3a,hair:0xb89a6a,glasses:0x333333},TVE_IN.cloud,-3.2,4.1,Math.PI);
+TVE_DOUG.menu=()=>{const o=[];
+ o.push(bizBuy('Mystery clearance item',1,'Doug',()=>{const k=pick(['chips','cereal','wafers','juice','hotsauce','donuts']);spawnFood(k,'Clearance item (marked down four times)');}));
+ o.push(bizBuy('A rotisserie chicken',6,'Doug',()=>toast('<em>No.</em>Doug looked at the chicken, then at you, then put the chicken back. “I’m not doing that. Not to you.”')));
+ o.push(['Ask about the name',()=>setTimeout(()=>showDlg('Doug','Cloud 9 was taken. Cloud 8 tested badly. Here we are. Almost heaven.',[]),60)]);
+ o.push(['Ask for a job',()=>setTimeout(()=>showDlg('Doug','We’d love to have you. Here’s your vest. … It doesn’t go on. Nothing goes on. Okay. You can be a greeter. Don’t greet anyone.',[]),60)]);
+ o.push(['Rob the store',()=>robStore('tv_cloud',TVE_DOUG)]);
+ return [o,pick(['“Attention shoppers. That was me. I’m the attention.”','“We price-match. Nobody has ever asked. Please don’t ask.”','“Aisle 7 is closed. Aisle 7 is always closed. Don’t go in aisle 7.”','“Corporate sent a memo. It’s about you. It just says ‘the goose.’”'])];};
+/* ---- outdoors: Dale at Shrewd Farms, the Dean at Greendell ---- */
+const TVE_DALE=bizOwner('tv_dale','Dale','Dale Shrewd · Assistant to the Farm Owner',{skin:0xf0d0b0,shirt:0xc8b060,pants:0x4a3a2a,hair:0x6a4a2a,glasses:0x333333},null,160.2,201.5,-Math.PI/2);
+TVE_DALE.menu=()=>{const o=[],S=SAVE.tve||(SAVE.tve={});
+ o.push(bizBuy('A bag of beets',2,'Dale',()=>spawnFood('apple','A beet. Dale says it is the perfect food. It is a beet.')));
+ o.push(bizBuy('A night at the B&B',9,'Dale',()=>{buff('rested',240,true);toast('<em>Shrewd Farms B&B.</em>Your room had a mattress of hay and a fire extinguisher pointed at the bed. Dale read you the rules. Breakfast was beets. You slept, technically.');}));
+ o.push(['Ask for the agrotourism tour',()=>setTimeout(()=>showDlg('Dale','Station one: beets. Station two: also beets. Station three is the irrigation room, which is not a room. The tour is over. You may leave a review. Leave a good review.',[]),60)]);
+ o.push(['Ask what his job is',()=>setTimeout(()=>showDlg('Dale','Assistant to the Farm Owner. Not Assistant Farm Owner. There is a difference and it matters to me.',[]),60)]);
+ return [o,pick(['“Fact: geese are the most dangerous animal on this farm. I have prepared for you.”','“Bears eat beets. I have no bears. That is not an accident.”','“The B&B is rated two stars. One of them is mine.”'])];};
+const TVE_DEAN=bizOwner('tv_dean','Dean Fennimore','Dean Fennimore · Greendell Community College',{skin:0xf0d0b0,shirt:0xe8d0e0,jacket:0x5a2a5a,pants:0x2a2a3a,hair:0x8a8a8a,hairStyle:'bald',glasses:0x333333},null,-24.4,-274,0);
+TVE_DEAN.menu=()=>{const o=[],S=SAVE.tve||(SAVE.tve={});
+ o.push(bizBuy(S.enrolled?'Re-enroll (you never left)':'Enroll',5,'The Dean',()=>{S.enrolled=1;persist();buff('enrolled',600,true);toast('<em>You’re a Greendellian.</em>Major: undeclared. Mascot: a paper bag with a face on it. You were already accepted. Everyone is.');}));
+ o.push(['Ask about the paint on the walls',()=>setTimeout(()=>showDlg('Dean Fennimore','What paint? There was no paintball game. There will be no paintball game. Please stop asking about the paintball game.',[]),60)]);
+ o.push(['Ask about the founder',()=>setTimeout(()=>showDlg('Dean Fennimore','A visionary. He founded the college to avoid a tax, and then forgot about it for thirty years. The statue is life-sized. He was very short.',[]),60)]);
+ return [o,pick(['“Welcome, Greendellians! And geese. Greendgeese. No. I’ll workshop it.”','“We are a community. And a college. Some days more one than the other.”','“Our accreditation is pending. It has been pending since 1974.”'])];};
+/* residents go to the diners for lunch and to the big box for errands */
+for(const I of Object.values(TVE_IN)){const dx=I.out.x-I.door.x,dz=I.out.z-I.door.z,l=Math.hypot(dx,dz)||1;
+ TWNP[I.id]={id:I.id,name:I.name,I,door:{x:I.door.x,z:I.door.z},out:{x:I.out.x,z:I.out.z},front:{x:I.out.x+dx/l*1.6,z:I.out.z+dz/l*1.6},hours:I.hours};}
+TWN_EAT.push('tv_duke','tv_monty','tv_bert');TWN_SHOP.push('tv_cloud');TWN_OUT.push('tv_monty');
+Object.assign(TWN_JOB,{tv_duke:'pours coffee at',tv_bert:'flips burgers at',tv_monty:'wipes counters at',tv_dunmore:'sells paper at',tv_cloud:'stocks shelves at'});
+{let n=0;for(const r of TWN)if(r.arch==='worker'&&r.job&&/office|market/.test(r.job)&&n<3){r.job=['tv_dunmore','tv_cloud','tv_cloud'][n++];r.planDay=-1;}}
 /* ---------- sidewalks along the outer streets (SIDEW and onSide in 01) ----------
    Built late, once everything else stands, so a cell under a porch, wall or other big thing is left out instead of running under it. ---------- */
 /* a wall that only reaches the back half-metre of the strip (a shop face set at the building line) leaves the walk running up to it;
@@ -15134,6 +15362,26 @@ LMICONS.push({x:-30,z:150,ic:'🌳',name:'Larkspur Park'});
   arr.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[4]?0:Math.PI/2);o.scale.set(p[2],p[3],1);o.updateMatrix();im.setMatrixAt(i,o.matrix);});
   im.receiveShadow=true;im.frustumCulled=false;scene.add(im);};
  mk(Y,M(0xe8c547,{roughness:.6}));mk(W,M(0xf2f2ee,{roughness:.6}));}
+/* ---------- the sitcom row, part two (12-12): things to do at the places 29u9 built, their map icons, and the small
+   running gags (the burger of the day board, the Dunfees' loose step, the Cloud 8½ PA). ---------- */
+LMSPOT.push(
+ {x:TVE.banana.x,z:TVE.banana.z,r:2.2,p:'Peck the walls of the banana stand',act:()=>{const S=SAVE.tve||(SAVE.tve={});
+  if(S.banDay===G.day){toast('<em>The banana stand.</em>You pecked the walls again. Nothing. Whatever was in there, you already took it today.');return;}
+  S.banDay=G.day;persist();sPeck(goose.pos);addCash(Math.round(rand(15,45)),'There was money in the walls of the banana stand. Somebody should have mentioned that.');}},
+ {x:TVE.banana.x+2.2,z:TVE.banana.z,r:1.6,p:'Read the sign in the window',act:()=>showDlg('Bluff’s Original Frozen Banana','CLOSED. BACK IN A MINUTE. (The sign has been up since 2003.)',[['Okay',()=>{}]])},
+ {x:-157.2+1.4,z:63,r:1.8,p:'Knock at the funeral home',act:()=>toast('<em>So It Goes Funeral Home.</em>A man in a black suit opened the door, looked at you, checked a clipboard, said “Not yet,” and closed the door.')},
+ {x:-39,z:-264.6,r:2.2,p:'Sit at Study Room G',act:()=>toast('<em>Study Room G.</em>Seven chairs around one table, outdoors, because the room was condemned. You sat down. A group project formed around you. You are now the leader. Nobody knows why.')},
+ {x:TVE.dunfee.sx,z:TVE.dunfee.sz+(TVE.dunfee.h.face||1)*.9,r:1.4,p:'Fix the loose step',act:()=>toast('<em>The Dunfees’ front step.</em>You don’t have thumbs. The step stays loose. Someone in that house has been meaning to fix it for eleven years. It’s a tradition now.')});
+MAPICON_RULES.unshift([/DUKE/,'☕'],[/BERT’S/,'🍔'],[/FUNERAL/,'⚱️'],[/MONTY/,'🍽️'],[/DUNMORE/,'📄'],[/CLOUD 8/,'🛒'],[/SHREWD/,'🌱'],[/GREENDELL/,'🎓']);
+LMICONS.push({x:TVE.banana.x,z:TVE.banana.z,ic:'🍌',name:'Bluff’s Original Frozen Banana'});
+{const PA=['Attention shoppers: there is a goose in aisle 4. Please do not engage the goose.','Attention shoppers: aisle 7 remains closed. Do not ask why.','Attention shoppers: we are out of carts. Someone took all the carts. We are not accusing anyone.','Would the owner of a goose please come to the front desk. Never mind. It is the goose.','Attention shoppers: our price-match guarantee is in effect. Please do not test it.'];
+ let paT=25,stepOn=false;
+ DET.tick.push(dt=>{if(!G.started)return;tveBodPaint();
+  if(INSIDE===TVE_IN.cloud){paT-=dt;if(paT<=0){paT=rand(35,70);toast('<em>Cloud 8½ PA.</em>'+pick(PA));}}else paT=Math.min(paT,25);
+  const D=TVE.dunfee;if(!D||INSIDE||G.prison)return;const on=Math.abs(goose.pos.x-D.sx)<.7&&Math.abs(goose.pos.z-D.sz)<.35&&goose.pos.y<.6;
+  if(on&&!stepOn){sTone(goose.pos,170,90,.14,'triangle',.4);sNoise(goose.pos,{len:.18,type:'lowpass',f:500,vol:.35});
+   if(D.day!==G.day){D.day=G.day;toast('<em>Clunk.</em>The front step at the Dunfees’ is loose. It has been loose since they moved in. Everyone in the house steps over it without thinking.');}}
+  stepOn=on;});}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */
