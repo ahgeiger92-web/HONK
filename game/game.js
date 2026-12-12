@@ -1184,7 +1184,7 @@ LOGOS.banana=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();g.moveTo(x-r*.85,y-r*.
 Object.assign(BRANDS,{
  'WILLETT’S HARDWARE':{f:'Rye',b:'plank',logo:'hammer',bg:'#1f3a2a',fg:'#f2e6c8',ac:'#c9a24c'},
  'DUKE’S':{f:'Playfair Display',b:'plank',logo:'cup',bg:'#f4ead2',fg:'#1a1a1a',ac:'#7a2a1a'},
- 'BERT’S BURGERS':{f:'Alfa Slab One',b:'flat',logo:'burger',bg:'#f6e870',fg:'#c8201a',ac:'#c8201a'},
+ 'BERT’S BURGERS':{f:'Alfa Slab One',b:'flat',logo:'burger',bg:'#fae800',fg:'#c82f21',ac:'#c82f21'},
  'SO IT GOES FUNERAL HOME':{f:'Cormorant Garamond',b:'flat',logo:'dove',bg:'#1a1a1a',fg:'#e8e2d0',ac:'#e8e2d0'},
  'MONTY’S':{f:'Oswald',b:'flat',logo:'cup',bg:'#1a1010',fg:'#ffffff',ac:'#ff3a3a'},
  'DUNMORE PAPER COMPANY':{f:'Playfair Display',b:'flat',logo:null,bg:'#f4f4f0',fg:'#1a1a1a'},
@@ -11142,24 +11142,24 @@ const TVE={sign:[]};
  /* Bert's Burgers: narrow, two storeys (they live upstairs), a sandwich board with the burger of the day */
  /* Bert's Burgers: a narrow Italianate two-storey, lime green with pale-yellow trim. The cornice steps up over the bay window;
     a blank blade sign, a drainpipe, a red-framed box sign with goose-neck lamps; glass door left, picture window, the flat's door right */
- {const x0=WX0,x1=WX1,z0=49,z1=57,H=9.4,cz=(z0+z1)/2,L=z1-z0,GRN=0xa6d96a,ylw=M(0xf2ec8a,{roughness:.6}),gry=M(0x9a9ca0,{metalness:.4,roughness:.5});
-  const geo=new THREE.BoxGeometry(x1-x0,H,L);scaleUV(geo,L/3,H/3);mesh(geo,new THREE.MeshStandardMaterial({map:TX.siding,color:col(GRN),roughness:.85}),(x0+x1)/2,H/2,cz,bg);
+ {const x0=WX0,x1=WX1,z0=49,z1=57,H=9.4,cz=(z0+z1)/2,L=z1-z0,GRN=0x78d428,ylw=M(0xfbf000,{roughness:.6}),gry=M(0x9a9ca0,{metalness:.4,roughness:.5});
+  const geo=new THREE.BoxGeometry(x1-x0,H,L);scaleUV(geo,L/3,H/3);mesh(geo,new THREE.MeshStandardMaterial({color:col(GRN),roughness:.85}),(x0+x1)/2,H/2,cz,bg);
   addCol(x0,x1,z0,z1,H+.5);proxy(x0,x1,z0,z1,H+.5);occupy(x0-1,x1+1,z0-1,z1+1);BLDR.push([x0,x1,z0,z1,GRN,'e','BERT’S BURGERS']);BIG.push({x:(x0+x1)/2,z:cz,name:'BERT’S BURGERS'});
   const f=new THREE.Group();f.position.set(x1,0,cz);f.rotation.y=Math.PI/2;bg.add(f);/* local x runs left to right as seen from the street, +z out */
   const B=(w,h,d,m,x,y,z=0)=>box(w,h,d,m,x,y,z+d/2,f),glass=(w,h,x,y,z=.06)=>box(w,h,.04,sharedWin,x,y,z,f,false);
   for(const x of [-3.88,3.88])B(.26,H,.14,ylw,x,H/2);/* corner pilasters */
-  for(let y=4.6;y<H-.6;y+=.55)B(L-.6,.035,.03,M(0x86b84e),0,y);/* the dashed siding lines */
+  for(let y=4.6;y<H-.6;y+=.55)B(L-.6,.035,.03,M(0x52a018),0,y);/* the dashed siding lines */
   /* ground floor */
   B(L-.3,.35,.1,ylw,0,4.42);
   B(1.3,2.95,.06,gry,-3.05,1.48);glass(1.06,1.95,-3.05,1.05);glass(1.06,.5,-3.05,2.6);B(1.3,.06,.08,gry,-3.05,2.3);B(.25,.07,.03,M(0xf4f4f0),-3.05,1.5,.1);
-  B(3.8,2.7,.06,gry,-.25,1.75);glass(3.6,2.5,-.25,1.75);B(3.8,.5,.05,M(0x7ab84a),-.25,.25);
-  B(1.15,2.95,.06,ylw,2.95,1.48);B(.95,2.15,.1,M(0x6a3e22,{roughness:.6}),2.95,1.08);for(let r=0;r<3;r++)for(const s of [-.2,.2])B(.24,.5,.04,M(0x4a2a16),2.95+s,.5+r*.68,.1);glass(.95,.48,2.95,2.55);
+  B(3.8,2.7,.06,gry,-.25,1.75);glass(3.6,2.5,-.25,1.75);B(3.8,.5,.05,M(0x9ed85a),-.25,.25);
+  B(1.15,2.95,.06,ylw,2.95,1.48);B(.95,2.15,.1,M(0x714832,{roughness:.6}),2.95,1.08);for(let r=0;r<3;r++)for(const s of [-.2,.2])B(.24,.5,.04,M(0x4a2a16),2.95+s,.5+r*.68,.1);glass(.95,.48,2.95,2.55);
   /* the box sign: red frame, yellow board, burger and name, four goose-neck lamps */
-  B(6.3,1.3,.22,M(0xc8201a,{roughness:.5}),-.3,3.55);{const t=signTex('BERT’S BURGERS','#f6e870','#c8201a',1024,170);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);mesh(new THREE.PlaneGeometry(5.9,.98),sm,-.3,3.55,.235,f,false);}
+  B(6.3,1.3,.22,M(0xc82f21,{roughness:.5}),-.3,3.55);{const t=signTex('BERT’S BURGERS','#fae800','#c82f21',1024,170);const sm=new THREE.MeshStandardMaterial({map:t,roughness:.6,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:0});windowMats.push(sm);mesh(new THREE.PlaneGeometry(5.9,.98),sm,-.3,3.55,.235,f,false);}
   for(const x of [-2.4,-1.6,1,1.8]){const a=box(.05,.05,.45,gry,x,2.86,.45,f);sph(.11,M(0xf4f4f0,{emissive:col(0xfff0c0),emissiveIntensity:.3}),x,2.8,.66,f,8,6);}
   /* upstairs: the bay on the left, the blade sign, two hooded windows on the right */
   B(3.3,.35,.6,ylw,-2.05,4.95);B(3.1,3.2,.5,M(GRN,{roughness:.85}),-2.05,6.65);B(3.3,.3,.6,ylw,-2.05,8.35);
-  for(const x of [-2.8,-1.3]){B(1.15,2.5,.54,ylw,x,6.65);glass(.85,1.05,x,7.2,.56);glass(.85,1.05,x,6.05,.56);B(.85,.06,.04,ylw,x,6.62,.56);B(.7,.32,.04,M(0xd8d270),x,5.25,.52);B(.7,.3,.04,M(0xd8d270),x,8.0,.52);}
+  for(const x of [-2.8,-1.3]){B(1.15,2.5,.54,ylw,x,6.65);glass(.85,1.05,x,7.2,.56);glass(.85,1.05,x,6.05,.56);B(.85,.06,.04,ylw,x,6.62,.56);B(.7,.32,.04,M(0xf0e030),x,5.25,.52);B(.7,.3,.04,M(0xf0e030),x,8.0,.52);}
   for(const x of [-3.55,-2.05,-.55])B(.16,3.2,.56,ylw,x,6.65);
   B(.18,2.1,.7,M(0xc8ccd0,{metalness:.3,roughness:.5}),.25,6.65);
   for(const x of [1.55,3.05]){B(.95,2.3,.1,ylw,x,6.55);glass(.68,.95,x,7.05,.11);glass(.68,.95,x,6.05,.11);B(1.1,.14,.25,ylw,x,5.32);B(1.15,.22,.25,ylw,x,7.82);B(.9,.36,.12,ylw,x,8.12);for(const s of [-.5,.5])B(.12,.4,.2,ylw,x+s,7.55);}
