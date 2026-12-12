@@ -757,3 +757,6 @@ Shared plumbing lives at the top of 29zq:
   4. Netting over the storefronts and GOOSE WATCH signs.
   - `lmRow()` finds the diner-row buildings from CL.
 - Test note: setting `G.time` backwards in a harness rolls the day over, and `H.step` barely advances `DET.slowT`. Call `DET.slow.forEach(f=>f())` directly when you render these.
+
+## Maple Tower, modern (12-12): `29zt-maple-tower.js`
+The user disliked the old office-texture tower ("doesn't read as glass") and sent a modern apartment reference. In 02 the tower is now a plain dark core (`0x555c64`, 25.4 m, `windows:false`, `map:null`) with the new `bldg` option `noTank:true` (skips the random rooftop water tank). 29zt dresses all four faces: white full-height corner fins (colliders), a glass lobby with a fascia band for the sign (door gap on the west face at the existing aptDoor), then per face light grey panel strips at the ends, 3–4 floor-to-ceiling glass bays with light projecting slabs, side returns and glass railings (each balcony is a PLAT), and warm wood slat strips between bays. Glass is metallic/low-roughness so it reflects the PMREM sky; one material (`glassL`) is in `windowMats` so a share of apartments light up at night; `glassC` is "curtains drawn". Everything is merged with `mergeStatic`.

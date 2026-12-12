@@ -125,7 +125,7 @@ function bldg(bg,x0,x1,z0,z1,h,hex,o={}){const w=x1-x0,d=z1-z0;const map=o.map==
   box(w+.5,.22,d+.5,M(o.trim||0x6d6a64),cx,h-.12,cz,bg);
   if(h>=4){const n=1+Math.floor(R(1)*3),gm=M(0xb8bcc0,{metalness:.4,roughness:.5});for(let i=0;i<n;i++){const ux=x0+1.6+R(2+i)*(w-3.2),uz=z0+1.6+R(5+i)*(d-3.2);box(1.4,.9,1.1,gm,ux,h+.95,uz,bg);box(.9,.06,.9,M(0x4a4e52),ux,h+1.43,uz,bg);}
    for(let i=0;i<2;i++)cyl(.08,.08,.7,M(0x6a6e72),x0+1+R(9+i)*(w-2),h+.85,z0+1+R(11+i)*(d-2),bg,8);
-   if(h>=12&&R(13)<.85){const tx=x0+w*.72,tz=z0+d*.34,wm=M(0x8a6a4a,{roughness:.9});for(const [a,b2] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(.12,1.2,.12,M(0x3a3a3a),tx+a*.85,h+1.1,tz+b2*.85,bg);cyl(1.3,1.3,2.4,wm,tx,h+2.9,tz,bg,14);cone(1.45,.9,M(0x5a4a3a),tx,h+4.55,tz,bg,14);}}}
+   if(h>=12&&!o.noTank&&R(13)<.85){const tx=x0+w*.72,tz=z0+d*.34,wm=M(0x8a6a4a,{roughness:.9});for(const [a,b2] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(.12,1.2,.12,M(0x3a3a3a),tx+a*.85,h+1.1,tz+b2*.85,bg);cyl(1.3,1.3,2.4,wm,tx,h+2.9,tz,bg,14);cone(1.45,.9,M(0x5a4a3a),tx,h+4.55,tz,bg,14);}}}
  const c=addCol(x0,x1,z0,z1,h+.5);proxy(x0,x1,z0,z1,h+.5);occupy(x0-1,x1+1,z0-1,z1+1);BLDR.push([x0,x1,z0,z1,o.mapCol||hex,o.front||"s",o.label||o.sign||""]);
  const f=o.front||'s';const fx=f==='e'?x1:f==='w'?x0:(x0+x1)/2,fz=f==='s'?z1:f==='n'?z0:(z0+z1)/2;const along=f==='s'||f==='n'?w:d;const rot=f==='s'?0:f==='n'?Math.PI:f==='e'?Math.PI/2:-Math.PI/2;
  const fg=new THREE.Group();fg.position.set(fx,0,fz);fg.rotation.y=rot;bg.add(fg);
@@ -200,7 +200,7 @@ function aptDoor(bg,x,z,zTo,o={}){const E=o.face==='e',W=o.face==='w';PLX.push(E
  bldg(bg,63,75,-43,-31,5,0xe9dcc0,{map:TX.siding,sign:'WESTHAVEN CYCLES',signBg:'#e67e22',label:'CYCLES',blade:false,fac:{st:'western',disp:'bikes',win:'grid',door:'wood',doorCol:0x8a3a22,frame:0x5a3a22,wall:0xe9dcc0,sign:'painted',fg:'#7a2a12',sub:'REPAIRS · RENTALS · AIR (FREE)'}});
  bldg(bg,76,86,-43,-31,10.8,0xf0d8e2,{map:FCDW.stucco(),sign:'FEATHERS & THREADS',signBg:'#e84393',signFg:'#ffffff',label:'CLOTHES',fac:{st:'deco',disp:'clothes',win:'plate',door:'double',sign:'neon',fg:'#ff5fa8',ac:0x1f6f6a,trim:0xe8d8c8,glass:'blinds',neon:[['NEW SEASON','#ffd36a','Monoton']],ghost:{side:-1,lines:['DRINK FIZZ-O','5¢ · IT FIZZES'],y:8.6,h:2.8,bg:'#8a2a22',fg:'#f4efe2'}}});
  strip(40,64,-66,-48,.013,asph,8);/* the east end of the lot is The Royale now (29u5) */
- bldg(bg,44,62,-112,-90,22,0x8b939b,{map:TX.office,rep:8,shop:false,windows:false,sign:'MAPLE TOWER',signY:5,label:'TOWER',front:'w'});/* faces the street, not the back of the realty office (dev report) */
+ bldg(bg,44,62,-112,-90,25.4,0x555c64,{map:null,shop:false,windows:false,noTank:true,trim:0xe9e9e6,mapCol:0x8b939b,sign:'MAPLE TOWER',signY:5.05,signMax:9,label:'TOWER',front:'w'});/* the modern facade (glass bays, slabs, wood slats) is built in 29zt *//* faces the street, not the back of the realty office (dev report) */
  /* Harbor Apartments face the x90 street (their south wall looks at the bank's back) and stop 2 m short of it, so the sidewalk runs past */
  bldg(bg,68,84.4,-112,-94,15,0xa2876c,{windows:true,shop:false,winFrom:1,signMax:13,front:'e',sign:'HARBOR APARTMENTS',signY:4.85,label:'APTS'});
  aptDoor(bg,84.4,-102,0,{face:'e',cant:true,door:0x24443a,awn:0x1f3a5f});aptDoor(bg,44,-101,0,{face:'w',glass:true,awn:0x2a2c30,trim:0x6d6a64});
