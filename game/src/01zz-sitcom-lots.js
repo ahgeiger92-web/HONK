@@ -7,7 +7,7 @@ LOGOS.banana=(g,x,y,r,c)=>{g.fillStyle=c.ac;g.beginPath();g.moveTo(x-r*.85,y-r*.
 Object.assign(BRANDS,{
  'WILLETT’S HARDWARE':{f:'Rye',b:'plank',logo:'hammer',bg:'#1f3a2a',fg:'#f2e6c8',ac:'#c9a24c'},
  'DUKE’S':{f:'Playfair Display',b:'plank',logo:'cup',bg:'#f4ead2',fg:'#1a1a1a',ac:'#7a2a1a'},
- 'BERT’S BURGERS':{f:'Bangers',b:'flat',logo:'burger',bg:'#f4f1ea',fg:'#c0392b',ac:'#2c8a5a'},
+ 'BERT’S BURGERS':{f:'Alfa Slab One',b:'flat',logo:'burger',bg:'#f6e870',fg:'#c8201a',ac:'#c8201a'},
  'SO IT GOES FUNERAL HOME':{f:'Cormorant Garamond',b:'flat',logo:'dove',bg:'#1a1a1a',fg:'#e8e2d0',ac:'#e8e2d0'},
  'MONTY’S':{f:'Oswald',b:'flat',logo:'cup',bg:'#1a1010',fg:'#ffffff',ac:'#ff3a3a'},
  'DUNMORE PAPER COMPANY':{f:'Playfair Display',b:'flat',logo:null,bg:'#f4f4f0',fg:'#1a1a1a'},
