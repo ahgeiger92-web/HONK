@@ -30,7 +30,7 @@ const LMKT={on:null,ms:[],vend:[],cols:[]};
    say:'The starter is forty-one years old. It has outlived two marriages. Bread for a goose? Fine. Don’t tell anyone.',items:[['A loaf of sourdough',4,'bread','sourdough'],['A baguette',5,'baguette','baguette']]},
   {n:'RHUBARB PIE',c:'#8e2a5a',fr:[0xc8925a,0x8e2a5a,0xc8925a],v:{skin:0xf2d0b5,shirt:0xc06a8a,pants:0x2b2b2b,hair:0xb8b0a0,glasses:0x222222},
    say:'It’s rhubarb. People ask about other pies. It’s rhubarb.',items:[['A rhubarb pie',8,'cake','rhubarb pie'],['A slice',3,'cake','a slice of rhubarb pie']]}];
- ST.forEach((s,i)=>{const X=234+i*4.2,Z=71.6,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);sg.rotation.y=Math.PI;g.add(sg);
+ ST.forEach((s,i)=>{const X=234+i*4.2,Z=71.6+DAIRY_DZ,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);sg.rotation.y=Math.PI;g.add(sg);
   box(3.1,.07,1,wood,0,.86,.2,sg);for(const sx of [-1.4,1.4])for(const sz of [-.2,.6])cyl(.035,.035,.84,wood,sx,.42,sz,sg,6);
   box(3.12,.6,.02,cloth,0,.55,.71,sg,false);
   for(const sx of [-1.55,1.55])for(const sz of [-.65,.75])cyl(.04,.04,2.4,post,sx,1.2,sz,sg,6);
@@ -45,15 +45,15 @@ const LMKT={on:null,ms:[],vend:[],cols:[]};
    showDlg(s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),'“'+s.say+'”',[...s.items.map(([l,p,k,nm])=>[l+' ($'+p+')',()=>{if(spendCash(p,s.n)){spawnFood(k,nm);toast('<em>'+esc(nm)+'.</em>Paid in cash, with a beak. The vendor counted it twice.');}}]),['Just looking',()=>{}]]);}});});
  /* bunting along the front of the stalls, and the A-frame by the road */
  const bc=[0xc0392b,0xf2c230,0x3a7ab8,0x6a8a3a,0xf4efe2],bg=new THREE.ConeGeometry(.16,.34,3);bg.rotateX(Math.PI);
- for(let x=231.9;x<=252.9;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,70.5,g,false);m.scale.z=.2;}
- {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),242.4,2.9,70.5,g,false);L.rotation.z=Math.PI/2;}
- {const af=new THREE.Group();af.position.set(240,groundY(240,66.8),66.8);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
+ for(let x=231.9;x<=252.9;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,70.5+DAIRY_DZ,g,false);m.scale.z=.2;}
+ {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),242.4,2.9,70.5+DAIRY_DZ,g,false);L.rotation.z=Math.PI/2;}
+ {const af=new THREE.Group();af.position.set(240,0,66.8+DAIRY_DZ);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
   const am=new THREE.MeshStandardMaterial({map:at,roughness:.9});for(const s of [-1,1]){const sg2=new THREE.Group();sg2.rotation.y=s>0?0:Math.PI;af.add(sg2);const p=mesh(new THREE.PlaneGeometry(.62,.8),am,0,.42,.16,sg2,false);p.rotation.x=-.2;}}
  LMKT.ms=mergeStatic(g);for(const m of LMKT.ms)m.visible=false;
- LMICONS.push({x:242.4,z:72,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
+ LMICONS.push({x:242.4,z:72+DAIRY_DZ,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
 function lmMktSet(on){LMKT.on=on;for(const m of LMKT.ms)m.visible=on;for(const h of LMKT.vend)h.g.visible=on;for(const c of LMKT.cols)c.h=on?c.h0:0;}
 DET.tick.push(dt=>{const on=!G.prison&&dow()===6&&G.time>=8&&G.time<13;if(on!==LMKT.on)lmMktSet(on);
- if(on&&!INSIDE&&Math.hypot(goose.pos.x-242.4,goose.pos.z-72)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
+ if(on&&!INSIDE&&Math.hypot(goose.pos.x-242.4,goose.pos.z-72-DAIRY_DZ)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
 
 /* =============================== the Westhaven Mallards ===============================
    A ballfield behind the community center: home plate at the south end, the outfield to the north. Mascot: a mallard.

@@ -2,10 +2,10 @@
 const RX=36,RZ=26,RW=7;
 const POND={x:-6,z:-.6,rx:10,rz:6.5};/* the old town pond is gone: POND now names a calm stretch of the river (ducks, the rowboat, Lord Ribbington) */
 // north Westhaven (pass 4): Lake Westhaven, the old garden center's pond, the nature trail, building plots
-const LAKE={x:-100,z:-206,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
-const TRAIL=[[-4,-124.5],[-4.5,-140],[-6,-158],[-12,-172],[-26,-180],[-44,-184],[-62,-186],[-79.5,-187]];{const a0=Math.atan2((-187+206)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-206+Math.sin(a)*22]);}}/* (12-11) the lake moved 40 m north for Lakeview Drive; the trail now leaves the north road east of it */
+const LAKE={x:-100,z:-266,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
+const TRAIL=[[-4,-124.5],[-4.5,-140],[-5,-170],[-5.5,-200],[-7,-225],[-14,-236],[-30,-241],[-48,-244],[-62,-246],[-79.5,-247]];{const a0=Math.atan2((-247+266)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-266+Math.sin(a)*22]);}}/* (12-11) the lake moved 40 m north for Lakeview Drive; (12-12) and 60 m more for Heron Court. The trail leaves the north road east of it */
 function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
-const PLX=[[-176,-145,-236,-176],[-161.5,-158.5,-176,-124],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-218,-200]];
+const PLX=[[-176,-145,-236,-176],[-161.5,-158.5,-176,-124],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-278,-260]];
 const NEST={x:-25,z:16.5};/* on the south bank inside the ring, clear of the river */
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];
@@ -15,17 +15,21 @@ const inRect=(x,z,hx,hz)=>Math.abs(x)<hx&&Math.abs(z)<hz;
 function inPond(x,z,m=1){for(const P of WATERS){const a=(x-P.x)/P.rx,b=(z-P.z)/P.rz;if(a*a+b*b<m)return true;}return rvIn(x,z,m);}
 function onRing(x,z){return inRect(x,z,RX+RW/2,RZ+RW/2)&&!inRect(x,z,RX-RW/2,RZ-RW/2);}
 /* ---------- greater Westhaven road network ---------- */
-const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge sits further out (lake, trail, mall)
+const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+156,EDGE_N=OZ+76;/* (12-12) the south edge moved out 130 m for Southgate */ // the north edge sits further out (lake, trail, mall)
 /* the east annex: farmland past the old east wall (dairy, boat launch, trailer park, cemetery). anxOut(x,z,m): how far outside town-or-annex grown by m */
 const ANX={x0:EDGE_X,x1:264,z0:-110,z1:EDGE_Z};
+const DAIRY_DZ=120;/* (12-12) Holloway Dairy moved 100 m south (the town took its old ground) */
 /* NWX: the north-west reaches further north than the rest of the edge (12-11: Lake Westhaven and the commune moved up for Lakeview Drive) */
-const NWX={x0:-EDGE_X,x1:0,z0:-240,z1:-EDGE_N};const edgeN=x=>x<NWX.x1?-NWX.z0:EDGE_N;
+const NWX={x0:-EDGE_X,x1:0,z0:-300,z1:-EDGE_N};const edgeN=x=>x<NWX.x1?-NWX.z0:EDGE_N;
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
 function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0),n=Math.max(x-(NWX.x1+m),NWX.x0-m-x,z-(NWX.z1+m),NWX.z0-m-z,0);return Math.min(t,a,n);}
 /* the two highways out of town: the north road (z -120) carries on east to East Haven and west to Calder City. Past |x|>HWY.x1 you load into the other place (29ze) */
 const HWY={z:-OZ,x1:330};
 function onHwy(x,z,m=0){const ax=Math.abs(x);return Math.abs(z-HWY.z)<3.5+m&&ax>OX+3.5&&ax<HWY.x1+80;}
-const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX],['v',0,75,OZ],['h',-150,-145,-14],['v',-145,-150,-OZ],['v',-14,-150,-OZ]];/* (12-11) Lakeview Drive: a loop north of the north road, where the lake used to come down to *//* v0: the cut-through north from the z75 road (walkthrough request) */
+/* (12-12) Southgate (south of the outer road) and the east side (Holloway's old ground): SZ1/SZ2 are the two new east-west streets, EX1 the east street, EXM the middle one, EXZ the cross street */
+const SZ1=180,SZ2=240,EX1=252,EXM=204,EXZ=128;
+const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,SZ2],['v',OX,-OZ,SZ2],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,SZ2],['h',-70,36,OX],['v',90,-OZ,SZ2],['h',75,-60,EX1],['v',0,75,SZ2],['h',-150,-145,-14],['v',-145,-150,-OZ],['v',-14,-200,-OZ],['h',-200,-129,-14],['v',-129,-200,-150],
+ ['h',SZ1,-OX,EX1],['h',SZ2,-OX,OX],['v',EX1,75,SZ1],['v',EXM,75,SZ1],['h',EXZ,OX,EX1]];/* (12-11) Lakeview Drive: a loop north of the north road, where the lake used to come down to *//* v0: the cut-through north from the z75 road (walkthrough request) */
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 /* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
    below it the river is lower. The channel is cut into the flat town; roads cross on bridges (BRIDGES), paved ground keeps its level.
@@ -94,7 +98,7 @@ function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
 /* knolls: gentle grassy mounds on open ground inside town (sites picked where nothing is built). They are part of the
    ground mesh and of groundY; 29z4 lifts ground clutter onto them and fences NPCs and cars off them with sloped colliders. */
-const KNOLLS=[[-30,-197,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1]];/* the east knoll (178,-94) became the storage lot */
+const KNOLLS=[[-60,-232,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1]];/* the east knoll (178,-94) became the storage lot */
 /* Terrace Row (29z4) is cut into the hills past the north edge: rows [front z, level] climb north from the town edge to `back` */
 const TERR={x0:72,x1:98,rows:[[-197,1],[-210,2],[-223,3]],back:-236,stairX:94.5,hx:81};
 const terrOut=(x,z)=>Math.hypot(Math.max(TERR.x0-x,x-TERR.x1,0),Math.max(TERR.back-z,0));
@@ -128,7 +132,7 @@ function _hillH(x,z,out){
  // far mountains: noisy, ridged cones with snow on the tall ones; fog turns them into layered silhouettes
  const mtM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),rock=[[.37,.45,.41],[.42,.49,.46],[.47,.52,.5]];
  for(let i=0;i<26;i++){const a=i/26*Math.PI*2+Math.sin(i*7.3)*.1,r=335+Math.sin(i*3.1)*35,ht=38+((i*37)%6)*13;let rad=65+((i*53)%5)*16;if(Math.abs(Math.sin(a)*r-rivZ(Math.cos(a)*r))<110)continue;
-  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(dx,dz),Math.hypot(ax,az))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
+  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);const nx=Math.max(0,cx-(NWX.x1+30),NWX.x0-30-cx),nz=Math.max(0,cz-(NWX.z1+30),NWX.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(dx,dz),Math.hypot(ax,az),Math.hypot(nx,nz))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
   const cg=new THREE.ConeGeometry(1,1,14,7).toNonIndexed(),q=cg.attributes.position,cc=new Float32Array(q.count*3),base=rock[i%3];
   for(let j=0;j<q.count;j++){const x=q.getX(j),y=q.getY(j)+.5,z=q.getZ(j),an=Math.atan2(z,x);const n=1+.22*Math.sin(an*3+i)+.12*Math.sin(an*7+i*2)+.08*Math.sin(y*9+an*5);
    const top=Math.pow(1-y,1.15);q.setXYZ(j,Math.cos(an)*Math.hypot(x,z)*n*rad*(i%2?1.25:1),(y*(1+.1*Math.sin(an*4+i)))*ht,Math.sin(an)*Math.hypot(x,z)*n*rad);
@@ -155,13 +159,8 @@ function onPaved(x,z,m=0){for(const r of PAVEX)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&
  // lot
  strip(31.5,52,32,52,.012,asph,8);strip(41.5,46,-9,9,.014,conc,2);strip(8,31.5,31.5,37,.014,conc,2);
 }
-// road markings
-{const yel=M(0xe8c547,{roughness:.6}),wht=M(0xf2f2ee,{roughness:.6});
- const dash=new THREE.PlaneGeometry(.14,1.8);const pts=[];
- for(let x=-RX+4;x<=RX-4;x+=4){pts.push([x,-RZ,Math.PI/2]);pts.push([x,RZ,Math.PI/2]);}
- for(let z=-RZ+4;z<=RZ-4;z+=4){pts.push([-RX,z,0]);pts.push([RX,z,0]);}
- const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();
- pts.forEach((p,i)=>{o.position.set(p[0],.02,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
+// road markings: the centre and edge lines are painted in 29zv-road-lines; the ring's three mid-block crosswalks stay here
+{const wht=M(0xf2f2ee,{roughness:.6}),o=new THREE.Object3D();
  // crosswalks
  const cw=[];for(let i=0;i<9;i++){const off=-RW/2+.55+i*.74;cw.push([24,-RZ+off,1]);cw.push([-24,RZ+off,1]);cw.push([RX+off,0,0]);}
  const zg=new THREE.PlaneGeometry(.42,2.8);const im2=new THREE.InstancedMesh(zg,wht,cw.length);

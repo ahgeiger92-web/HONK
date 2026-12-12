@@ -8,7 +8,7 @@ const TWN=[],TWNP={};
 const TWN_FIRST=['Trudy','Phil','Marisol','Ken','Raj','Bev','Hector','Lorna','Stu','Ingrid','Marv','Paula','Cliff','Yolanda','Gord','Bettina','Luis','Fran','Norm','Agnes','Dot','Vern','Shirley','Rudy','Connie','Walt','Imelda','Barry','June','Otto','Pam','Dwight','Gloria','Sid','Rhonda','Mo','Edna','Clyde','Tamsin','Hal','Nadia','Boyd'];
 const TWN_KID=['Kayden','Ollie','Bea','Jojo','Tess','Milo','Pip','Zara','Arlo','Wren'];
 const TWN_LAST=['Bellweather','Okafor','Pruitt','Haskins','Delgado','Ferraro','Lindqvist','Mbeki','Sorensen','Tamura','Kowalczyk','Abernathy','Nguyen','Rasmussen','Pembrook','Castellano','Whitlock','Dunmore','Halvorsen','Ozturk','Bristow','Achebe','Fairweather','Mulroney','Szabo','Quintero','Ashby','Vance','Oyelaran'];
-const TWN_STREET={'-41.5':'Pond Lane','41.5':'Pond Lane','-39.5':'Maple Street','-106.5':'Hollow Road','-12.5':'Birch Row','12.5':'Birch Row','39.5':'Cedar Lane'};
+const TWN_STREET={'-41.5':'Pond Lane','41.5':'Pond Lane','-39.5':'Maple Street','-106.5':'Hollow Road','-12.5':'Birch Row','12.5':'Birch Row','39.5':'Cedar Lane','-136.0':'Lakeview Drive','-164.0':'Lakeview Drive','-188.5':'Heron Court','-211.5':'Heron Court','168.5':'Larkspur Avenue','191.5':'Larkspur Avenue','228.5':'Thistle Lane','251.5':'Thistle Lane','116.5':'Pasture Lane','139.5':'Pasture Lane'};
 const TWN_JOB={bakery:'bakes at',donut:'works the counter at',pharmacy:'counts pills at',laundry:'folds at',salon:'cuts hair at',pawn:'appraises at',threads:'folds sweaters at',bank:'is a teller at',realty:'sells houses at',cityhall:'files things at',mall:'works at',comm:'runs bingo at',office:'does something with spreadsheets at',market:'stocks shelves at',hardware:'works at',tavern:'pours at',casino:'deals cards at'};
 const TWN_JOBS=['bakery','donut','pharmacy','laundry','salon','pawn','threads','bank','realty','cityhall','mall','comm','office','office','office','market','market','hardware','tavern','casino'];
 const TWN_EAT=['bakery','donut','tavern','market'],TWN_SHOP=['pharmacy','laundry','salon','pawn','threads','bank','mall','market','hardware','cityhall','donut'],TWN_OUT=['tavern','casino','comedy','comm','tavern'];
@@ -35,11 +35,11 @@ function twnPath(ax,az,bx,bz){const N=NAV.nodes,s=NAV.near(ax,az),t=NAV.near(bx,
  const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[h.z.toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
  const byStreet={};for(const h of homes){(byStreet[h.street]=byStreet[h.street]||[]).push(h);}for(const k in byStreet)byStreet[k].sort((a,b)=>a.x-b.x).forEach((h,j)=>h.no=10+j*2+(h.face>0?1:0));
  const people=[...CROWD];
- for(let i=0;i<20;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
+ for(let i=0;i<32;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
   const n=addNPC('rz'+i,'Resident',kid?'kid':'neighbor',L,[[0,0,0]],{speed:kid?rand(1.1,1.5):rand(1.05,1.4),run:kid?3.2:rand(3.2,4),tol:rand(4,7),h2:kid?1.2:1.85,
    vkey:kid?'grunt_kid':pick(['grunt_f','grunt_m']),vidx:Math.floor(Math.random()*5),vrate:rand(.85,1.15),voice:kid?330:rand(110,235)});n.lines={};n.extra=true;people.push(n);}
  let fi=0,ki=0;
- people.forEach((n,i)=>{const kid=n.role==='kid'||(n.h2||1.85)<1.5;const home=homes[i%homes.length];
+ people.forEach((n,i)=>{const kid=n.role==='kid'||(n.h2||1.85)<1.5;const home=homes[Math.floor(i*homes.length/people.length)%homes.length];/* (12-12) spread across the whole town, Southgate and Heron Court included */
   const arch=kid?'kid':i%10===3?'owl':i%10===6||i%10===8?'retiree':'worker';
   const first=kid?TWN_KID[ki++%TWN_KID.length]:TWN_FIRST[fi++%TWN_FIRST.length];
   n.name=first;n.sched=null;n.res=true;n.speed=Math.max(n.speed,1.15);

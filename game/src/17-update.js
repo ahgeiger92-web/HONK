@@ -102,7 +102,7 @@ function spend(n){n=Math.round(n*(EQ('pocketsquare')?.85:1)*priceMul());if(SAVE.
 const priceOf=n=>Math.round(n*(EQ('pocketsquare')?.85:1)*priceMul());
 /* ---------- bread pickups around town ---------- */
 const LOAVES=[];{const lm=M(0xd9a25a,{roughness:.6}),cr=M(0xf0d0a0,{roughness:.8});let n=0;
- for(let i=0;i<900&&n<45;i++){const x=rand(-EDGE_X+6,EDGE_X-6),z=rand(-EDGE_Z+6,EDGE_Z-6);if(onRoad(x,z)||occupied(x,z,1)||inPond(x,z,2)||CL.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1))continue;
+ for(let i=0;i<900&&n<45;i++){const x=rand(-EDGE_X+6,EDGE_X-6),z=rand(-EDGE_N+6,EDGE_Z-6);if(onRoad(x,z)||occupied(x,z,1)||inPond(x,z,2)||CL.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1))continue;
   const g=new THREE.Group();const b=sph(.22,lm,0,0,0,g,12,8);b.scale.set(1.5,.75,.85);for(let k=-1;k<=1;k++){const s=box(.05,.03,.3,cr,k*.16,.14,0,g);s.rotation.y=.4;}mergeKids(g);g.position.set(x,.45,z);scene.add(g);
   const glow=mesh(new THREE.CircleGeometry(.6,16),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.35,depthWrite:false}),x,.03,z,scene,false);glow.rotation.x=-Math.PI/2;LOAVES.push({g,glow,x,z,taken:false});n++;}}
 /* ---------- the nest, upgraded by Bev ---------- */

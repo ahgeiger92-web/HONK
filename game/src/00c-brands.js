@@ -132,7 +132,23 @@ const BRANDS={
  'WE TAKE IT ALL · 555-0142':{f:'Bangers',b:'flat',logo:'tag',bg:'#f2c230',fg:'#1a1a1a',ac:'#c0392b'},
  'WESTHAVEN SANITATION':{f:'Staatliches',b:'flat',logo:'truck',bg:'#2f6a3a',fg:'#ffffff',ac:'#ffffff',ls:4},
  'WESTHAVEN ARMORED  ·  CASH IN TRANSIT':{f:'Black Ops One',b:'flat',logo:'lock',bg:'#2a3a2a',fg:'#e9e4d8',ac:'#c9a24c'},
- 'YOUR STUFF. LATER.':{f:'Permanent Marker',b:'flat',logo:null,bg:'#e8732a',fg:'#ffffff'}
+ 'YOUR STUFF. LATER.':{f:'Permanent Marker',b:'flat',logo:null,bg:'#e8732a',fg:'#ffffff'},
+ /* (12-12) Southgate and the east side */
+ 'BOWL-O-RAMA':{f:'Monoton',b:'neon',logo:'balls',bg:'#1a1530',fg:'#ff5fa2',ac:'#4fd0ff'},
+ 'FIORE’S PIZZA':{f:'Lobster',b:'stripe',logo:'star',bg:'#1f6a3a',fg:'#ffffff',ac:'#c0392b'},
+ 'THE CLIP JOINT':{f:'Racing Sans One',b:'retro',logo:'swirl',bg:'#c0392b',fg:'#ffffff',ac:'#2c5fa8'},
+ 'BOOKS & CRANNIES':{f:'Playfair Display',b:'plank',logo:'quill',bg:'#4a2a5a',fg:'#f4ead2',ac:'#e0b860'},
+ 'SECOND SPIN RECORDS':{f:'Righteous',b:'round',logo:'swirl',bg:'#222222',fg:'#f2c230',ac:'#ff5fa2'},
+ 'GOLDEN WOK':{f:'Uncial Antiqua',b:'double',logo:'sun',bg:'#a3201e',fg:'#f2c230',ac:'#f2c230'},
+ 'LUCILLE’S 24-HR DINER':{f:'Pacifico',b:'neon',logo:'cup',bg:'#1d2b44',fg:'#ff8a5a',ac:'#6fd3ff'},
+ 'TRI-COUNTY FEED & SEED':{f:'Rye',b:'plank',logo:'grain',bg:'#6a3a22',fg:'#f4e4b8',ac:'#e0b860'},
+ 'VIDEO VAULT':{f:'Orbitron',b:'speed',logo:'tv',bg:'#2a1a5a',fg:'#ffde3a',ac:'#ff3a6a'},
+ 'SLEEPY PINES MOTEL':{f:'Kaushan Script',b:'neon',logo:'moon',bg:'#1f3a2a',fg:'#ffd27a',ac:'#7affb0'},
+ 'SOUTHGATE DENTAL':{f:'Comfortaa',b:'round',logo:'drop',bg:'#e9f4f6',fg:'#1f6a8a',ac:'#6fc8e0'},
+ 'QUIK PRINT & SHIP':{f:'Anton',b:'flat',logo:'crate',bg:'#1f4a8a',fg:'#ffffff',ac:'#f2c230'},
+ 'PRIMROSE INSURANCE':{f:'Cormorant Garamond',b:'flat',logo:'leaf',bg:'#f4f1ea',fg:'#7a2a4a',ac:'#c06a8a'},
+ 'KWIK KEYS':{f:'Bungee',b:'hazard',logo:'key',bg:'#f2c230',fg:'#1d1f22',ac:'#1d1f22'},
+ 'WANDA’S FABRICS':{f:'Courgette',b:'ribbon',logo:'spool',bg:'#e88aa8',fg:'#ffffff',ac:'#7a2a4a'}
 };
 const BRTX=[];/* painted branded signs, painted again when their faces load */
 function brandFam(f){return f.replace(/^\d+\s+/,'');}

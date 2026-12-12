@@ -4,7 +4,7 @@
    A cow left outside the pasture grazes where it was left and walks itself home once you're well away. The ridden
    cow is taken out of cowsUpdate for the ride, so its pen never pulls it back. */
 const RIDE={c:null,vy:0,y:0,sp:0,out:false,yell:0};
-const COWHOME=[186.5,225.5,70.5,139.5];
+const COWHOME=[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ];
 const cowInPen=(x,z)=>x>COWHOME[0]&&x<COWHOME[1]&&z>COWHOME[2]&&z<COWHOME[3];
 function cowNear(){let b=null,bd=3;for(const c of COWS){if(c.homing||c.g.visible===false)continue;const d=Math.hypot(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);if(d<bd){bd=d;b=c;}}return b;}
 function cowMount(c){if(goose.holding)dropHeld(true);standUp();Object.assign(RIDE,{c,vy:0,y:0,sp:0,out:!cowInPen(c.pos.x,c.pos.z),yell:0});if(!c.pen0)c.pen0=c.pen;c.flee=0;c.tgt=null;

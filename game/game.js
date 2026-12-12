@@ -336,7 +336,23 @@ const BRANDS={
  'WE TAKE IT ALL · 555-0142':{f:'Bangers',b:'flat',logo:'tag',bg:'#f2c230',fg:'#1a1a1a',ac:'#c0392b'},
  'WESTHAVEN SANITATION':{f:'Staatliches',b:'flat',logo:'truck',bg:'#2f6a3a',fg:'#ffffff',ac:'#ffffff',ls:4},
  'WESTHAVEN ARMORED  ·  CASH IN TRANSIT':{f:'Black Ops One',b:'flat',logo:'lock',bg:'#2a3a2a',fg:'#e9e4d8',ac:'#c9a24c'},
- 'YOUR STUFF. LATER.':{f:'Permanent Marker',b:'flat',logo:null,bg:'#e8732a',fg:'#ffffff'}
+ 'YOUR STUFF. LATER.':{f:'Permanent Marker',b:'flat',logo:null,bg:'#e8732a',fg:'#ffffff'},
+ /* (12-12) Southgate and the east side */
+ 'BOWL-O-RAMA':{f:'Monoton',b:'neon',logo:'balls',bg:'#1a1530',fg:'#ff5fa2',ac:'#4fd0ff'},
+ 'FIORE’S PIZZA':{f:'Lobster',b:'stripe',logo:'star',bg:'#1f6a3a',fg:'#ffffff',ac:'#c0392b'},
+ 'THE CLIP JOINT':{f:'Racing Sans One',b:'retro',logo:'swirl',bg:'#c0392b',fg:'#ffffff',ac:'#2c5fa8'},
+ 'BOOKS & CRANNIES':{f:'Playfair Display',b:'plank',logo:'quill',bg:'#4a2a5a',fg:'#f4ead2',ac:'#e0b860'},
+ 'SECOND SPIN RECORDS':{f:'Righteous',b:'round',logo:'swirl',bg:'#222222',fg:'#f2c230',ac:'#ff5fa2'},
+ 'GOLDEN WOK':{f:'Uncial Antiqua',b:'double',logo:'sun',bg:'#a3201e',fg:'#f2c230',ac:'#f2c230'},
+ 'LUCILLE’S 24-HR DINER':{f:'Pacifico',b:'neon',logo:'cup',bg:'#1d2b44',fg:'#ff8a5a',ac:'#6fd3ff'},
+ 'TRI-COUNTY FEED & SEED':{f:'Rye',b:'plank',logo:'grain',bg:'#6a3a22',fg:'#f4e4b8',ac:'#e0b860'},
+ 'VIDEO VAULT':{f:'Orbitron',b:'speed',logo:'tv',bg:'#2a1a5a',fg:'#ffde3a',ac:'#ff3a6a'},
+ 'SLEEPY PINES MOTEL':{f:'Kaushan Script',b:'neon',logo:'moon',bg:'#1f3a2a',fg:'#ffd27a',ac:'#7affb0'},
+ 'SOUTHGATE DENTAL':{f:'Comfortaa',b:'round',logo:'drop',bg:'#e9f4f6',fg:'#1f6a8a',ac:'#6fc8e0'},
+ 'QUIK PRINT & SHIP':{f:'Anton',b:'flat',logo:'crate',bg:'#1f4a8a',fg:'#ffffff',ac:'#f2c230'},
+ 'PRIMROSE INSURANCE':{f:'Cormorant Garamond',b:'flat',logo:'leaf',bg:'#f4f1ea',fg:'#7a2a4a',ac:'#c06a8a'},
+ 'KWIK KEYS':{f:'Bungee',b:'hazard',logo:'key',bg:'#f2c230',fg:'#1d1f22',ac:'#1d1f22'},
+ 'WANDA’S FABRICS':{f:'Courgette',b:'ribbon',logo:'spool',bg:'#e88aa8',fg:'#ffffff',ac:'#7a2a4a'}
 };
 const BRTX=[];/* painted branded signs, painted again when their faces load */
 function brandFam(f){return f.replace(/^\d+\s+/,'');}
@@ -409,10 +425,10 @@ setTimeout(brandFontsLoad,0);
 const RX=36,RZ=26,RW=7;
 const POND={x:-6,z:-.6,rx:10,rz:6.5};/* the old town pond is gone: POND now names a calm stretch of the river (ducks, the rowboat, Lord Ribbington) */
 // north Westhaven (pass 4): Lake Westhaven, the old garden center's pond, the nature trail, building plots
-const LAKE={x:-100,z:-206,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
-const TRAIL=[[-4,-124.5],[-4.5,-140],[-6,-158],[-12,-172],[-26,-180],[-44,-184],[-62,-186],[-79.5,-187]];{const a0=Math.atan2((-187+206)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-206+Math.sin(a)*22]);}}/* (12-11) the lake moved 40 m north for Lakeview Drive; the trail now leaves the north road east of it */
+const LAKE={x:-100,z:-266,rx:34,rz:15},GPOND={x:25,z:-168,rx:10,rz:6};const WATERS=[LAKE,GPOND];
+const TRAIL=[[-4,-124.5],[-4.5,-140],[-5,-170],[-5.5,-200],[-7,-225],[-14,-236],[-30,-241],[-48,-244],[-62,-246],[-79.5,-247]];{const a0=Math.atan2((-247+266)/22,(-79.5+100)/41);for(let i=1;i<=44;i++){const a=a0+i/44*Math.PI*2;TRAIL.push([-100+Math.cos(a)*41,-266+Math.sin(a)*22]);}}/* (12-11) the lake moved 40 m north for Lakeview Drive; (12-12) and 60 m more for Heron Court. The trail leaves the north road east of it */
 function onTrail(x,z,m=1.6){for(let i=0;i<TRAIL.length-1;i++){const [ax,az]=TRAIL[i],[bx,bz]=TRAIL[i+1];const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));if(Math.hypot(x-ax-dx*t,z-az-dz*t)<m)return true;}return false;}
-const PLX=[[-176,-145,-236,-176],[-161.5,-158.5,-176,-124],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-218,-200]];
+const PLX=[[-176,-145,-236,-176],[-161.5,-158.5,-176,-124],[6,44,-178,-124],[54,96,-158,-124],[104,174,-190,-123],[-66,-50,-278,-260]];
 const NEST={x:-25,z:16.5};/* on the south bank inside the ring, clear of the river */
 const STORE={x0:8,x1:30,z0:37,z1:51};
 const CL=[];const blockers=[];
@@ -422,17 +438,21 @@ const inRect=(x,z,hx,hz)=>Math.abs(x)<hx&&Math.abs(z)<hz;
 function inPond(x,z,m=1){for(const P of WATERS){const a=(x-P.x)/P.rx,b=(z-P.z)/P.rz;if(a*a+b*b<m)return true;}return rvIn(x,z,m);}
 function onRing(x,z){return inRect(x,z,RX+RW/2,RZ+RW/2)&&!inRect(x,z,RX-RW/2,RZ-RW/2);}
 /* ---------- greater Westhaven road network ---------- */
-const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+26,EDGE_N=OZ+76; // the north edge sits further out (lake, trail, mall)
+const OX=150,OZ=120,EDGE_X=OX+26,EDGE_Z=OZ+156,EDGE_N=OZ+76;/* (12-12) the south edge moved out 130 m for Southgate */ // the north edge sits further out (lake, trail, mall)
 /* the east annex: farmland past the old east wall (dairy, boat launch, trailer park, cemetery). anxOut(x,z,m): how far outside town-or-annex grown by m */
 const ANX={x0:EDGE_X,x1:264,z0:-110,z1:EDGE_Z};
+const DAIRY_DZ=120;/* (12-12) Holloway Dairy moved 100 m south (the town took its old ground) */
 /* NWX: the north-west reaches further north than the rest of the edge (12-11: Lake Westhaven and the commune moved up for Lakeview Drive) */
-const NWX={x0:-EDGE_X,x1:0,z0:-240,z1:-EDGE_N};const edgeN=x=>x<NWX.x1?-NWX.z0:EDGE_N;
+const NWX={x0:-EDGE_X,x1:0,z0:-300,z1:-EDGE_N};const edgeN=x=>x<NWX.x1?-NWX.z0:EDGE_N;
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
 function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0),n=Math.max(x-(NWX.x1+m),NWX.x0-m-x,z-(NWX.z1+m),NWX.z0-m-z,0);return Math.min(t,a,n);}
 /* the two highways out of town: the north road (z -120) carries on east to East Haven and west to Calder City. Past |x|>HWY.x1 you load into the other place (29ze) */
 const HWY={z:-OZ,x1:330};
 function onHwy(x,z,m=0){const ax=Math.abs(x);return Math.abs(z-HWY.z)<3.5+m&&ax>OX+3.5&&ax<HWY.x1+80;}
-const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,OZ],['v',OX,-OZ,OZ],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,OZ],['h',-70,36,OX],['v',90,-OZ,OZ],['h',75,-60,OX],['v',0,75,OZ],['h',-150,-145,-14],['v',-145,-150,-OZ],['v',-14,-150,-OZ]];/* (12-11) Lakeview Drive: a loop north of the north road, where the lake used to come down to *//* v0: the cut-through north from the z75 road (walkthrough request) */
+/* (12-12) Southgate (south of the outer road) and the east side (Holloway's old ground): SZ1/SZ2 are the two new east-west streets, EX1 the east street, EXM the middle one, EXZ the cross street */
+const SZ1=180,SZ2=240,EX1=252,EXM=204,EXZ=128;
+const RSEG=[['h',-OZ,-OX,OX],['h',OZ,-OX,OX],['v',-OX,-OZ,SZ2],['v',OX,-OZ,SZ2],['h',-26,36,OX],['h',-26,-OX,-36],['h',26,-OX,-36],['v',36,-OZ,-26],['v',-60,26,SZ2],['h',-70,36,OX],['v',90,-OZ,SZ2],['h',75,-60,EX1],['v',0,75,SZ2],['h',-150,-145,-14],['v',-145,-150,-OZ],['v',-14,-200,-OZ],['h',-200,-129,-14],['v',-129,-200,-150],
+ ['h',SZ1,-OX,EX1],['h',SZ2,-OX,OX],['v',EX1,75,SZ1],['v',EXM,75,SZ1],['h',EXZ,OX,EX1]];/* (12-11) Lakeview Drive: a loop north of the north road, where the lake used to come down to *//* v0: the cut-through north from the z75 road (walkthrough request) */
 const RRECT=RSEG.map(s=>s[0]==='h'?{x0:s[2]-RW/2,x1:s[3]+RW/2,z0:s[1]-RW/2,z1:s[1]+RW/2}:{x0:s[1]-RW/2,x1:s[1]+RW/2,z0:s[2]-RW/2,z1:s[3]+RW/2});
 /* ---------- the river: runs west to east through the middle of town. A dam at DAMX holds the mill pond upstream (higher water);
    below it the river is lower. The channel is cut into the flat town; roads cross on bridges (BRIDGES), paved ground keeps its level.
@@ -501,7 +521,7 @@ function onWalk(x,z){return (inRect(x,z,RX+RW/2+2,RZ+RW/2+2)&&!inRect(x,z,RX+RW/
 function inStore(x,z){return x>STORE.x0+.2&&x<STORE.x1-.2&&z>STORE.z0+.2&&z<STORE.z1-.2;}
 /* knolls: gentle grassy mounds on open ground inside town (sites picked where nothing is built). They are part of the
    ground mesh and of groundY; 29z4 lifts ground clutter onto them and fences NPCs and cars off them with sloped colliders. */
-const KNOLLS=[[-30,-197,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1]];/* the east knoll (178,-94) became the storage lot */
+const KNOLLS=[[-60,-232,8.5,1.3],[5,-158,7,1],[46,-170,8,1.2],[98,-162,8,1.1]];/* the east knoll (178,-94) became the storage lot */
 /* Terrace Row (29z4) is cut into the hills past the north edge: rows [front z, level] climb north from the town edge to `back` */
 const TERR={x0:72,x1:98,rows:[[-197,1],[-210,2],[-223,3]],back:-236,stairX:94.5,hx:81};
 const terrOut=(x,z)=>Math.hypot(Math.max(TERR.x0-x,x-TERR.x1,0),Math.max(TERR.back-z,0));
@@ -535,7 +555,7 @@ function _hillH(x,z,out){
  // far mountains: noisy, ridged cones with snow on the tall ones; fog turns them into layered silhouettes
  const mtM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),rock=[[.37,.45,.41],[.42,.49,.46],[.47,.52,.5]];
  for(let i=0;i<26;i++){const a=i/26*Math.PI*2+Math.sin(i*7.3)*.1,r=335+Math.sin(i*3.1)*35,ht=38+((i*37)%6)*13;let rad=65+((i*53)%5)*16;if(Math.abs(Math.sin(a)*r-rivZ(Math.cos(a)*r))<110)continue;
-  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(dx,dz),Math.hypot(ax,az))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
+  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);const nx=Math.max(0,cx-(NWX.x1+30),NWX.x0-30-cx),nz=Math.max(0,cz-(NWX.z1+30),NWX.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(dx,dz),Math.hypot(ax,az),Math.hypot(nx,nz))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
   const cg=new THREE.ConeGeometry(1,1,14,7).toNonIndexed(),q=cg.attributes.position,cc=new Float32Array(q.count*3),base=rock[i%3];
   for(let j=0;j<q.count;j++){const x=q.getX(j),y=q.getY(j)+.5,z=q.getZ(j),an=Math.atan2(z,x);const n=1+.22*Math.sin(an*3+i)+.12*Math.sin(an*7+i*2)+.08*Math.sin(y*9+an*5);
    const top=Math.pow(1-y,1.15);q.setXYZ(j,Math.cos(an)*Math.hypot(x,z)*n*rad*(i%2?1.25:1),(y*(1+.1*Math.sin(an*4+i)))*ht,Math.sin(an)*Math.hypot(x,z)*n*rad);
@@ -562,13 +582,8 @@ function onPaved(x,z,m=0){for(const r of PAVEX)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&
  // lot
  strip(31.5,52,32,52,.012,asph,8);strip(41.5,46,-9,9,.014,conc,2);strip(8,31.5,31.5,37,.014,conc,2);
 }
-// road markings
-{const yel=M(0xe8c547,{roughness:.6}),wht=M(0xf2f2ee,{roughness:.6});
- const dash=new THREE.PlaneGeometry(.14,1.8);const pts=[];
- for(let x=-RX+4;x<=RX-4;x+=4){pts.push([x,-RZ,Math.PI/2]);pts.push([x,RZ,Math.PI/2]);}
- for(let z=-RZ+4;z<=RZ-4;z+=4){pts.push([-RX,z,0]);pts.push([RX,z,0]);}
- const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();
- pts.forEach((p,i)=>{o.position.set(p[0],.02,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
+// road markings: the centre and edge lines are painted in 29zv-road-lines; the ring's three mid-block crosswalks stay here
+{const wht=M(0xf2f2ee,{roughness:.6}),o=new THREE.Object3D();
  // crosswalks
  const cw=[];for(let i=0;i<9;i++){const off=-RW/2+.55+i*.74;cw.push([24,-RZ+off,1]);cw.push([-24,RZ+off,1]);cw.push([RX+off,0,0]);}
  const zg=new THREE.PlaneGeometry(.42,2.8);const im2=new THREE.InstancedMesh(zg,wht,cw.length);
@@ -1204,11 +1219,7 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
 {const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
  for(const r of RRECT)strip(r.x0,r.x1,r.z0,r.z1,.011,asph,8);
  for(const p of [[39.5,41.5,-29.5,-22.5],[32.5,39.5,-31.5,-29.5],[39.5,41.5,-31.5,-29.5],[-41.5,-39.5,-29.5,-22.5],[-41.5,-39.5,22.5,29.5]])strip(p[0],p[1],p[2],p[3],0,asph,8,.112);
- const yel=M(0xe8c547,{roughness:.6});const dash=new THREE.PlaneGeometry(.14,2.2);const pts=[];
- const nearX=(x,z)=>RSEG.some(s=>s[0]==='v'&&Math.abs(x-s[1])<6&&z>s[2]-4&&z<s[3]+4)||(Math.abs(x)<RX+6&&Math.abs(z)<RZ+6&&(Math.abs(Math.abs(x)-RX)<6));
- const nearZ=(x,z)=>RSEG.some(s=>s[0]==='h'&&Math.abs(z-s[1])<6&&x>s[2]-4&&x<s[3]+4)||(Math.abs(x)<RX+6&&Math.abs(z)<RZ+6&&(Math.abs(Math.abs(z)-RZ)<6));
- for(const s of RSEG){if(s[0]==='h'){for(let x=s[2]+6;x<=s[3]-6;x+=5)if(!nearX(x,s[1])&&!(Math.abs(x)<RX+4&&Math.abs(s[1])<=RZ))pts.push([x,s[1],Math.PI/2]);}else{for(let z=s[2]+6;z<=s[3]-6;z+=5)if(!nearZ(s[1],z)&&!(Math.abs(z)<RZ+4&&Math.abs(s[1])<=RX))pts.push([s[1],z,0]);}}
- const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();pts.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
+ /* (12-12) the centre dashes moved to 29zv-road-lines */
  // street lamps along the new roads
  const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
  for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-3.85:3.85);}else{x=s[1]+(s[1]>0?-3.85:3.85);z=a;}/* at the curb edge of the sidewalk, out of the walking line */if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
@@ -1290,7 +1301,7 @@ const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0
  /* (12-11) the mini golf moved into the middle of the block; two more houses on the north road where it was */
  house(-47,-106.5,-1,...HC2[5],bg);house(-31,-106.5,-1,...HC2[2],bg);
  /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
- house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
+ house(-108,131.5,-1,...HC2[3],bg);house(-135,131.5,-1,...HC2[4],bg);/* (12-12) moved 7 m east: the x-150 street runs on south now */
  // the school faces the west road (x -150), with a path to it; the playground is out the side, where the mini golf was
  bldg(bg,-140,-120,-96,-56,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'w',label:'SCHOOL',fac:{st:'civic',disp:'school',win:'grid',door:'double',flag:true,ac:0xb06a52}});
  strip(-147,-140,-78,-74,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4ba)}),3);
@@ -1322,10 +1333,16 @@ const HOSP={x0:0,x1:30,z0:-108,z1:-66,lot:[-22,-2,-116,-62]};
  mergeStatic(bg);}
 // ---- Lakeview Drive (12-11): a loop north of the north road, where the lake came down to before it moved north ----
 {const bg=dist2('lakeview');let i=0;const xs=[-129,-113,-97,-81,-65,-49,-33];
- for(const x of xs){house(x,-136,-1,...HC2[(i++*3)%7],bg);house(x,-164,1,...HC2[(i++*3+1)%7],bg);}
+ for(const x of xs){house(x,-136,-1,...HC2[(i++*3)%7],bg);house(x===-129?-113:x,x===-129?-211.5:-164,1,...HC2[(i++*3+1)%7],bg);}/* (12-12) the north-row house at -129 moved to Heron Court: the new street runs through its yard */
  const sg=new THREE.Group();sg.position.set(-139.2,0,-145.6);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);
  const t=signTex('LAKEVIEW DR','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2,.33),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=r;m.position.z=r?-.03:.03;}
  const t2=signTex('THE LAKE IS THAT WAY NOW','#f2c230','#1d1f22',1024,170,'900 80px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.7,.28),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;
+ mergeStatic(bg);}
+// ---- Heron Court (12-12): a street where the lake was, before it moved north again ----
+{const bg=dist2('heron');let i=0;for(const x of [-113,-97,-81,-65,-49,-33]){house(x,-188.5,-1,...HC2[(i++*5+2)%7],bg);if(x!==-113)house(x,-211.5,1,...HC2[(i++*5+4)%7],bg);}
+ const sg=new THREE.Group();sg.position.set(-123.4,0,-194.4);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);
+ const t=signTex('HERON CT','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2,.33),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=r;m.position.z=r?-.03:.03;}
+ const t2=signTex('NO HERONS HAVE BEEN SEEN HERE','#f2c230','#1d1f22',1024,170,'900 70px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.7,.28),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;
  mergeStatic(bg);}
 // ---- farm (SW) ----
 const COWS=[];
@@ -1354,7 +1371,7 @@ const COWS=[];
  for(let i=0;i<7;i++){const g=new THREE.Group();const w=M(0xf6f4ee,{roughness:.9}),bk=M(0x1c1c1c,{roughness:.9}),pk=M(0xe8a0a0,{roughness:.8});const body=box(.9,.8,1.7,w,0,1.05,0,g);box(.92,.5,.6,bk,0,1.15,.2,g);box(.6,.5,.5,bk,0,1.35,-.4,g);
   const hd=new THREE.Group();hd.position.set(0,1.35,.95);g.add(hd);box(.45,.45,.6,w,0,0,.05,hd);box(.38,.25,.2,pk,0,-.12,.38,hd);for(const s of [-1,1]){box(.18,.06,.06,w,s*.3,.15,0,hd);cone(.03,.15,M(0xe9e3d6),s*.14,.32,-.05,hd,6);}
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
-  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
+  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)+DAIRY_DZ),rot:rand(0,6),pen:[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-46,z:103};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 {const bg=dist2('south');
@@ -1477,6 +1494,67 @@ occupy(93,149,77,119);// reserved for the car lots and the parking garage (built
 /* which houses have a pool (12-11: not every one of them). Their back yards are kept clear of trees here; 03 builds the pools */
 const POOLAT=[[-62,-39.5],[-24,-41.5],[24,-41.5],[-40,41.5],[-96,-106.5],[-81,-164],[-94,39.5]];
 for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
+// ---- Southgate and the east side (12-12): the town grew south past the outer road and east onto Holloway's old pasture ----
+/* SG lists the new storefronts (29zu gives the enterable ones their insides, owners and counters). Houses only face east-west
+   streets (house() turns 0 or 180°). Built here, before the scenery pass, so trees keep out of them and they get residents. */
+const SG={shops:{}};
+{const bg=dist2('southgate');let k=0;const H=(x,z,f)=>house(x,z,f,...HC2[(k++*5)%7],bg);
+ const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8d4cc)}),lm=M(0xe8e8e0,{roughness:.8});
+ const shop=(id,x0,x1,z0,z1,h,hex,sign,front,fac,o={})=>{bldg(bg,x0,x1,z0,z1,h,hex,Object.assign({map:o.map||TX.siding,sign,front,label:o.label||sign,fac},o));SG.shops[id]={x0,x1,z0,z1,front};};
+ const lot=(x0,x1,z0,z1,dir)=>{strip(x0,x1,z0,z1,.012,asph,8);PLX.push([x0-.5,x1+.5,z0-.5,z1+.5]);occupy(x0,x1,z0,z1);
+  if(dir==='z')for(let x=x0+2.7;x<=x1-1;x+=2.7){box(.12,.02,5,lm,x,.03,z0+2.7,bg,false);box(.12,.02,5,lm,x,.03,z1-2.7,bg,false);}
+  else for(let z=z0+2.7;z<=z1-1;z+=2.7){box(5,.02,.12,lm,x0+2.7,.03,z,bg,false);box(5,.02,.12,lm,x1-2.7,.03,z,bg,false);}};
+ const stSign=(x,z,txt)=>{const g=new THREE.Group();g.position.set(x,0,z);bg.add(g);box(.1,2.7,.1,M(0x3a3f45),0,1.35,0,g);const t=signTex(txt,'#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
+  for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.5,0,g,false);m.rotation.y=r;m.position.z=r?-.03:.03;}addCol(x-.08,x+.08,z-.08,z+.08,2.7).noStand=true;};
+ /* -- houses: Larkspur Avenue (both sides of the z180 street), Thistle Lane (z240), and the outer road's new south side -- */
+ for(const x of [-121.5,-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town */
+ for(const x of [-137,-122.5,-108,-93.5,-79]){H(x,168.5,1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [-45,-30,-15]){H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [12,27,42,57,72]){H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [105,120,135]){H(x,131.5,-1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ /* -- the east side: Pasture Lane (z128) and the z180 street, on what was Holloway's grass -- */
+ for(const x of [163,178,192,218,236]){H(x,116.5,1);H(x,139.5,-1);H(x,168.5,1);}
+ stSign(-144.2,174,'LARKSPUR AVE');stSign(-144.2,234,'THISTLE LN');stSign(156,126,'PASTURE LN');stSign(5,176,'LARKSPUR AVE');
+ /* -- Larkspur Park: a green with crossing paths, a gazebo, benches and a little playground (the trees come in the scenery pass) -- */
+ {const X0=-54.5,X1=-5.5,Z0=125.5,Z1=174.5,cx=-30,cz=150,path=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)});
+  strip(X0,X1,cz-1.1,cz+1.1,.015,path,2);strip(cx-1.1,cx+1.1,Z0,Z1,.015,path,2);
+  const g=new THREE.Group();g.position.set(cx,0,cz);bg.add(g);const wh=M(0xf4f2ec,{roughness:.6});
+  cyl(3.6,3.8,.35,M(0xc9c2b4,{roughness:.95}),0,.17,0,g,8);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;cyl(.1,.1,2.7,wh,Math.cos(a)*3.2,1.7,Math.sin(a)*3.2,g,8);if(i%2)box(2.2,.08,.08,wh,Math.cos(a+Math.PI/8)*3,1.05,Math.sin(a+Math.PI/8)*3,g).rotation.y=-(a+Math.PI/8)+Math.PI/2;}
+  cone(4.2,1.8,M(0x7a2e2b,{roughness:.8}),0,3.95,0,g,8);sph(.18,wh,0,4.9,0,g,8,6);addCol(cx-3.7,cx+3.7,cz-3.7,cz+3.7,.35);PLAT.push({x0:cx-3.5,x1:cx+3.5,z0:cz-3.5,z1:cz+3.5,y:.35});
+  occupy(cx-5,cx+5,cz-5,cz+5);PLX.push([cx-5,cx+5,cz-5,cz+5],[X0,X1,cz-1.6,cz+1.6],[cx-1.6,cx+1.6,Z0,Z1]);
+  for(const [x,z,r] of [[-46,152.6,Math.PI],[-14,152.6,Math.PI],[-46,147.4,0],[-14,147.4,0],[-32.6,134,Math.PI/2],[-27.4,166,-Math.PI/2]])bench(x,z,r);
+  /* playground: a slide, swings and a sandbox in the south-west quarter */
+  {const px=-44,pz=164,red=M(0xc0392b,{roughness:.5}),yl=M(0xf2c230,{roughness:.5}),bl=M(0x2c5fa8,{roughness:.5}),st=M(0x9aa2aa,{metalness:.6,roughness:.4});
+   strip(px-6,px+6,pz-5,pz+5,.016,new THREE.MeshStandardMaterial({color:col(0xb98a5a),roughness:1}),2);occupy(px-6.5,px+6.5,pz-5.5,pz+5.5);PLX.push([px-6.5,px+6.5,pz-5.5,pz+5.5]);
+   box(1.6,.1,1.6,bl,px-3,1.6,pz-2,bg);for(const [dx,dz] of [[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]])cyl(.05,.05,1.6,st,px-3+dx,.8,pz-2+dz,bg,6);addCol(px-3.8,px-2.2,pz-2.8,pz-1.2,1.65);
+   const sl=box(.8,.06,3,red,px-3,.85,pz,bg);sl.rotation.x=.55;for(let i=0;i<5;i++)box(.7,.05,.05,st,px-3,.3+i*.3,pz-2.85,bg);
+   for(const s of [-1,1]){const a=cyl(.05,.05,2.6,st,px+2+s*1.6,1.2,pz-2,bg,6);a.rotation.z=s*.12;}const tb=cyl(.05,.05,3.4,st,px+2,2.45,pz-2,bg,6);tb.rotation.z=Math.PI/2;
+   for(const s of [-.7,.7]){box(.5,.05,.2,yl,px+2+s,.5,pz-2,bg);for(const e of [-.22,.22])cyl(.01,.01,1.9,st,px+2+s+e,1.45,pz-2,bg,4);}
+   box(3,.25,.18,yl,px+2,.12,pz+2.6,bg);box(3,.25,.18,yl,px+2,.12,pz+.4,bg);box(.18,.25,2.2,yl,px+.5,.12,pz+1.5,bg);box(.18,.25,2.2,yl,px+3.5,.12,pz+1.5,bg);}
+  {const g2=new THREE.Group();g2.position.set(X1-1.4,0,Z0+1.4);bg.add(g2);for(const s of [-1,1])box(.12,1.4,.12,M(0x6a4a2e),s*1.1,.7,0,g2);const t=signTex('LARKSPUR PARK · DAWN TO DUSK · NO GEESE (PLEASE)','#2f5a3a','#f4f1ea',1024,150,'900 56px Impact, Arial');
+   const m=mesh(new THREE.PlaneGeometry(2.6,.38),new THREE.MeshStandardMaterial({map:t,roughness:.7,side:THREE.DoubleSide}),0,1.2,0,g2,false);m.rotation.y=Math.PI/4;g2.rotation.y=Math.PI;}}
+ /* -- Southgate: shops on both sides of Larkspur Avenue between the x0 and x90 streets, the bowling alley on the outer road -- */
+ shop('bowl',10,50,127,150,7.5,0x2a2440,'BOWL-O-RAMA','n',{st:'mid',disp:'bar',win:'plate',door:'glass',sign:'letters',fg:'#ff5fa2',stroke:'#1a1530',lh:1.6,neon:[['LANES OPEN','#ff5fa2','Monoton'],['COCKTAILS','#4fd0ff']]},{map:TX.concrete,label:'BOWLING'});
+ lot(54,84,127,152,'x');
+ shop('pizza',7,21,160,174,5.4,0xf1e6d2,'FIORE’S PIZZA','s',{st:'shopfront',disp:'bakery',win:'plate',door:'glass',sign:'board',neon:[['BY THE SLICE','#ff3355'],['OPEN','#6fff8a']]},{map:TX.brick,label:'PIZZA'});
+ shop('clip',22,33,160,174,5,0xe8e2d8,'THE CLIP JOINT','s',{st:'shopfront',disp:'clothes',win:'plate',door:'glass',sign:'board',neon:[['WALK-INS','#ff3355']]},{label:'BARBER'});
+ shop('books',34,48,160,174,6,0x8a6a7a,'BOOKS & CRANNIES','s',{st:'shopfront',disp:'books',win:'bay',door:'arched',doorCol:0x4a2a5a,frame:0x4a2a5a,glass:'curtain'},{map:TX.brick,label:'BOOKS'});
+ shop('records',49,60,160,174,5,0x2a2a2a,'SECOND SPIN RECORDS','s',{st:'shopfront',disp:'bar',win:'plate',door:'glass',sign:'board',neon:[['VINYL','#f2c230'],['WE BUY','#ff5fa2']]},{map:TX.concrete,label:'RECORDS'});
+ shop('print',61,71,160,174,4.8,0xdfe6ea,'QUIK PRINT & SHIP','s',{st:'box',disp:'office',win:'plate',door:'glass',sign:'board'},{map:TX.concrete,label:'PRINT SHOP'});
+ shop('insure',72,83,160,174,5,0xf1ece0,'PRIMROSE INSURANCE','s',{st:'colonial',disp:'office',win:'grid',door:'double',sign:'board'},{map:TX.brick,label:'INSURANCE'});
+ shop('wok',7,19,186,198,4.8,0xf3e8d0,'GOLDEN WOK','n',{st:'shopfront',disp:'diner',win:'plate',door:'glass',sign:'board',neon:[['OPEN','#ff3355'],['NOODLES','#ffcc33']]},{label:'TAKEOUT'});
+ shop('keys',20,28,186,198,4.4,0xd8d4cc,'KWIK KEYS','n',{st:'box',disp:'pawn',win:'plate',door:'glass',sign:'board'},{map:TX.concrete,label:'LOCKSMITH'});
+ shop('dental',29,43,186,198,5,0xe9f0f2,'SOUTHGATE DENTAL','n',{st:'modern',disp:'rx',win:'grid',door:'glass',sign:'letters',fg:'#1f6a8a',stroke:'#ffffff',lh:1},{map:TX.concrete,label:'DENTIST'});
+ shop('fabric',44,56,186,198,5,0xf2d8e0,'WANDA’S FABRICS','n',{st:'cottage',disp:'clothes',win:'bay',door:'glass',sign:'board'},{label:'FABRICS'});
+ lot(58,84,186,201,'x');
+ shop('diner',100,122,160,174,5.2,0xf2efe8,'LUCILLE’S 24-HR DINER','s',{st:'mid',disp:'diner',win:'plate',door:'glass',sign:'letters',lh:.95,band:false,fg:'#1d2b44',stroke:'#ffffff',pylon:'EAT',neon:[['OPEN 24 HRS','#ff8a5a','Pacifico'],['PIE','#4fd0ff']]},{map:TX.concrete,label:'DINER'});
+ lot(124,144,152,174,'z');
+ /* -- the east side, on the z75 street: a feed store for what farms are left, a video store that is somehow still open, a motel -- */
+ shop('feed',157,182,81,97,6.5,0xa3322a,'TRI-COUNTY FEED & SEED','n',{st:'western',disp:'pawn',win:'plate',door:'double',sign:'board'},{label:'FEED STORE'});
+ shop('video',185,198,81,93,4.6,0x2a1a5a,'VIDEO VAULT','n',{st:'box',disp:'bar',win:'plate',door:'glass',sign:'board',neon:[['NEW RELEASES (1997)','#ffde3a'],['BE KIND REWIND','#ff3a6a']]},{map:TX.concrete,label:'VIDEO'});
+ shop('motel',211,245,93,105,4.4,0xe8dcc0,'SLEEPY PINES MOTEL','n',{st:'mid',disp:'office',win:'grid',door:'glass',sign:'letters',fg:'#ffd27a',stroke:'#1f3a2a',lh:1.1,pylon:'MOTEL',neon:[['VACANCY','#ff3355'],['COLOR TV','#7affb0']]},{label:'MOTEL'});
+ lot(211,245,81,92,'z');
+ mergeStatic(bg);}
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 for(const r of PLX)occupy(...r);
@@ -5017,7 +5095,7 @@ function spend(n){n=Math.round(n*(EQ('pocketsquare')?.85:1)*priceMul());if(SAVE.
 const priceOf=n=>Math.round(n*(EQ('pocketsquare')?.85:1)*priceMul());
 /* ---------- bread pickups around town ---------- */
 const LOAVES=[];{const lm=M(0xd9a25a,{roughness:.6}),cr=M(0xf0d0a0,{roughness:.8});let n=0;
- for(let i=0;i<900&&n<45;i++){const x=rand(-EDGE_X+6,EDGE_X-6),z=rand(-EDGE_Z+6,EDGE_Z-6);if(onRoad(x,z)||occupied(x,z,1)||inPond(x,z,2)||CL.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1))continue;
+ for(let i=0;i<900&&n<45;i++){const x=rand(-EDGE_X+6,EDGE_X-6),z=rand(-EDGE_N+6,EDGE_Z-6);if(onRoad(x,z)||occupied(x,z,1)||inPond(x,z,2)||CL.some(c=>x>c.x0-1&&x<c.x1+1&&z>c.z0-1&&z<c.z1+1))continue;
   const g=new THREE.Group();const b=sph(.22,lm,0,0,0,g,12,8);b.scale.set(1.5,.75,.85);for(let k=-1;k<=1;k++){const s=box(.05,.03,.3,cr,k*.16,.14,0,g);s.rotation.y=.4;}mergeKids(g);g.position.set(x,.45,z);scene.add(g);
   const glow=mesh(new THREE.CircleGeometry(.6,16),new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.35,depthWrite:false}),x,.03,z,scene,false);glow.rotation.x=-Math.PI/2;LOAVES.push({g,glow,x,z,taken:false});n++;}}
 /* ---------- the nest, upgraded by Bev ---------- */
@@ -9123,7 +9201,7 @@ const VEH2={};
 VEH2.forklift=vehPark(makeForklift(),161,87,Math.PI/2);
 VEH2.golf=vehPark(makeGolfCart(),-48,-100,0);
 VEH2.mower=vehPark(makeMower(),-24,26,Math.PI/2);
-VEH2.tractor=vehPark(makeTractor(),254,142,-Math.PI/2);
+VEH2.tractor=vehPark(makeTractor(),254,142+DAIRY_DZ,-Math.PI/2);
 VEH2.cart1=vehPark(makeShopCart(),23,34,Math.PI);VEH2.cart2=vehPark(makeShopCart(),24.2,34,Math.PI);
 VEH2.row=vehPark(makeRowboat(),POND.x+POND.rx*.72,POND.z,-Math.PI/2,true);
 VEH2.speed=vehPark(makeSpeedboat(),LAKE.x,LAKE.z+LAKE.rz*.6,Math.PI,true);
@@ -9979,7 +10057,7 @@ const TWN=[],TWNP={};
 const TWN_FIRST=['Trudy','Phil','Marisol','Ken','Raj','Bev','Hector','Lorna','Stu','Ingrid','Marv','Paula','Cliff','Yolanda','Gord','Bettina','Luis','Fran','Norm','Agnes','Dot','Vern','Shirley','Rudy','Connie','Walt','Imelda','Barry','June','Otto','Pam','Dwight','Gloria','Sid','Rhonda','Mo','Edna','Clyde','Tamsin','Hal','Nadia','Boyd'];
 const TWN_KID=['Kayden','Ollie','Bea','Jojo','Tess','Milo','Pip','Zara','Arlo','Wren'];
 const TWN_LAST=['Bellweather','Okafor','Pruitt','Haskins','Delgado','Ferraro','Lindqvist','Mbeki','Sorensen','Tamura','Kowalczyk','Abernathy','Nguyen','Rasmussen','Pembrook','Castellano','Whitlock','Dunmore','Halvorsen','Ozturk','Bristow','Achebe','Fairweather','Mulroney','Szabo','Quintero','Ashby','Vance','Oyelaran'];
-const TWN_STREET={'-41.5':'Pond Lane','41.5':'Pond Lane','-39.5':'Maple Street','-106.5':'Hollow Road','-12.5':'Birch Row','12.5':'Birch Row','39.5':'Cedar Lane'};
+const TWN_STREET={'-41.5':'Pond Lane','41.5':'Pond Lane','-39.5':'Maple Street','-106.5':'Hollow Road','-12.5':'Birch Row','12.5':'Birch Row','39.5':'Cedar Lane','-136.0':'Lakeview Drive','-164.0':'Lakeview Drive','-188.5':'Heron Court','-211.5':'Heron Court','168.5':'Larkspur Avenue','191.5':'Larkspur Avenue','228.5':'Thistle Lane','251.5':'Thistle Lane','116.5':'Pasture Lane','139.5':'Pasture Lane'};
 const TWN_JOB={bakery:'bakes at',donut:'works the counter at',pharmacy:'counts pills at',laundry:'folds at',salon:'cuts hair at',pawn:'appraises at',threads:'folds sweaters at',bank:'is a teller at',realty:'sells houses at',cityhall:'files things at',mall:'works at',comm:'runs bingo at',office:'does something with spreadsheets at',market:'stocks shelves at',hardware:'works at',tavern:'pours at',casino:'deals cards at'};
 const TWN_JOBS=['bakery','donut','pharmacy','laundry','salon','pawn','threads','bank','realty','cityhall','mall','comm','office','office','office','market','market','hardware','tavern','casino'];
 const TWN_EAT=['bakery','donut','tavern','market'],TWN_SHOP=['pharmacy','laundry','salon','pawn','threads','bank','mall','market','hardware','cityhall','donut'],TWN_OUT=['tavern','casino','comedy','comm','tavern'];
@@ -10006,11 +10084,11 @@ function twnPath(ax,az,bx,bz){const N=NAV.nodes,s=NAV.near(ax,az),t=NAV.near(bx,
  const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[h.z.toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
  const byStreet={};for(const h of homes){(byStreet[h.street]=byStreet[h.street]||[]).push(h);}for(const k in byStreet)byStreet[k].sort((a,b)=>a.x-b.x).forEach((h,j)=>h.no=10+j*2+(h.face>0?1:0));
  const people=[...CROWD];
- for(let i=0;i<20;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
+ for(let i=0;i<32;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
   const n=addNPC('rz'+i,'Resident',kid?'kid':'neighbor',L,[[0,0,0]],{speed:kid?rand(1.1,1.5):rand(1.05,1.4),run:kid?3.2:rand(3.2,4),tol:rand(4,7),h2:kid?1.2:1.85,
    vkey:kid?'grunt_kid':pick(['grunt_f','grunt_m']),vidx:Math.floor(Math.random()*5),vrate:rand(.85,1.15),voice:kid?330:rand(110,235)});n.lines={};n.extra=true;people.push(n);}
  let fi=0,ki=0;
- people.forEach((n,i)=>{const kid=n.role==='kid'||(n.h2||1.85)<1.5;const home=homes[i%homes.length];
+ people.forEach((n,i)=>{const kid=n.role==='kid'||(n.h2||1.85)<1.5;const home=homes[Math.floor(i*homes.length/people.length)%homes.length];/* (12-12) spread across the whole town, Southgate and Heron Court included */
   const arch=kid?'kid':i%10===3?'owl':i%10===6||i%10===8?'retiree':'worker';
   const first=kid?TWN_KID[ki++%TWN_KID.length]:TWN_FIRST[fi++%TWN_FIRST.length];
   n.name=first;n.sched=null;n.res=true;n.speed=Math.max(n.speed,1.15);
@@ -10332,7 +10410,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=rwOpen();for(const k of
 /* ---------- the east annex (ANX, past the old east wall): Holloway Dairy and its herd, Pike's Landing (boat launch, dock,
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
-const ANXL=[[153.6,250,59,65],[153.6,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
+const ANXL=[[153.6,256,-80,-74],[211,215,36,71.5],[220,224,-74,-50],[232,250,185.4,188.2]];/* (12-12) the farm lane is a street now (z75); the landing's spur runs up to it; the dairy's apron meets the z180 street */
 const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
@@ -10345,28 +10423,28 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
   LAMPS.b.push({m:bulb,th:.24+rand(0,.3),fl:0});const c=addCol(x-.09,x+.09,z-.09,z+.09,3.2);c.noStand=true;};
  const person=(id,name,title,look,x,z,face,cx,cz,dlg)=>{const h=makeHuman(look);h.g.position.set(x,0,z);h.g.rotation.y=face;ANXT.push({id,name,title,vh:h,x,z,face,cx,cz,dlg,h2:1.85,sayCD:0,bubbleT:0,pos:V(x,0,z)});};
  /* ---- Holloway Dairy: pasture west, yard east ---- */
- const P=[186,226,70,140];strip(P[0],P[1],P[2],P[3],.006,flat(0x6f8f3a),4);
+ const DZ=DAIRY_DZ,P=[186,226,70+DZ,140+DZ];strip(P[0],P[1],P[2],P[3],.006,flat(0x6f8f3a),4);
  {const fm=M(0xe9e3d6,{roughness:.8});const gap=(x,z)=>z>P[3]-1&&x>P[1]-9&&x<P[1]-4;
   for(let x=P[0];x<=P[1];x+=3)for(const z of [P[2],P[3]])if(!gap(x,z))box(.14,1.2,.14,fm,x,.6,z,bg);for(let z=P[2];z<=P[3];z+=3)for(const x of [P[0],P[1]])box(.14,1.2,.14,fm,x,.6,z,bg);
   for(const y of [.5,1]){box(P[1]-P[0],.1,.06,fm,(P[0]+P[1])/2,y,P[2],bg);box(P[1]-9-P[0],.1,.06,fm,(P[0]+P[1]-9)/2,y,P[3],bg);box(4,.1,.06,fm,P[1]-2,y,P[3],bg);for(const x of [P[0],P[1]])box(.06,.1,P[3]-P[2],fm,x,y,(P[2]+P[3])/2,bg);}
   addCol(P[0],P[1],P[2]-.1,P[2]+.1,1.2);addCol(P[0],P[1]-9,P[3]-.1,P[3]+.1,1.2);addCol(P[1]-4,P[1],P[3]-.1,P[3]+.1,1.2);addCol(P[0]-.1,P[0]+.1,P[2],P[3],1.2);addCol(P[1]-.1,P[1]+.1,P[2],P[3],1.2);occupy(P[0]-1,P[1]+1,P[2]-1,P[3]+1);
-  for(let i=0;i<4;i++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),190+i*2.2,.5,136,bg);
-  const tr=box(3.2,.7,1,M(0x8a8f94,{metalness:.5,roughness:.5}),206,.35,96,bg);addCol(204.4,207.6,95.5,96.5,.7);}/* the water trough */
- strip(230,262,68,144,.012,gravel,5);
- bldg(bg,236,246,128,138,6,0xf1ece0,{map:TX.siding,shop:false,front:'w',windows:true});gable(bg,236,246,128,138,6.5,3,0x4a4f56);
+  for(let i=0;i<4;i++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),190+i*2.2,.5,136+DZ,bg);
+  const tr=box(3.2,.7,1,M(0x8a8f94,{metalness:.5,roughness:.5}),206,.35,96+DZ,bg);addCol(204.4,207.6,95.5+DZ,96.5+DZ,.7);}/* the water trough */
+ strip(230,262,68+DZ,144+DZ,.012,gravel,5);
+ bldg(bg,236,246,128+DZ,138+DZ,6,0xf1ece0,{map:TX.siding,shop:false,front:'w',windows:true});gable(bg,236,246,128+DZ,138+DZ,6.5,3,0x4a4f56);
  /* the farmhouse's front door (it had none): a stoop, a door with a light, a little gabled hood, a path to the yard's gravel */
- {const g=new THREE.Group();g.position.set(236,0,133);g.rotation.y=-Math.PI/2;bg.add(g);const wh=M(0xf4f2ec);box(1.5,2.6,.1,wh,0,1.3,.02,g);box(1.1,2.2,.08,M(0x2f4a35,{roughness:.6}),0,1.1,.08,g);box(.6,.5,.03,sharedWin,0,1.75,.13,g,false);sph(.045,M(0xc9a24c,{metalness:.8,roughness:.3}),.38,1.05,.14,g,8,6);
+ {const g=new THREE.Group();g.position.set(236,0,133+DZ);g.rotation.y=-Math.PI/2;bg.add(g);const wh=M(0xf4f2ec);box(1.5,2.6,.1,wh,0,1.3,.02,g);box(1.1,2.2,.08,M(0x2f4a35,{roughness:.6}),0,1.1,.08,g);box(.6,.5,.03,sharedWin,0,1.75,.13,g,false);sph(.045,M(0xc9a24c,{metalness:.8,roughness:.3}),.38,1.05,.14,g,8,6);
   box(2.2,.3,1.4,M(0xb8b2a6,{roughness:.95}),0,.15,.7,g);box(2.4,.12,1.5,M(0x4a4f56),0,3.05,.72,g);for(const s of [-1,1]){box(.1,.1,1.3,wh,s*.95,2.9,.7,g);const b=box(.08,.5,.08,wh,s*.95,2.65,1.3,g);b.rotation.x=.6;}}
- bldg(bg,244,258,104,120,7,0xa3322a,{map:TX.siding,shop:false,sign:'HOLLOWAY DAIRY',signBg:'#f4f1ea',signFg:'#a3322a',front:'w',signY:5.5,label:'DAIRY'});gable(bg,244,258,104,120,7.5,4.5,0x5a4038);
- {const g=new THREE.Group();g.position.set(244,0,112);g.rotation.y=-Math.PI/2;bg.add(g);box(4.6,4.2,.12,M(0xf4f1ea),0,2.1,.1,g);for(const s of [-1,1]){const b=box(.18,6.1,.14,M(0xa3322a),0,2.1,.2,g);b.rotation.z=s*.83;}}
- bldg(bg,232,242,96,102,4,0xe9e4d8,{map:TX.concrete,shop:false,front:'w',sign:'MILK ROOM',signBg:'#f4f1ea',signFg:'#2f4a6a',signY:3.2});
- for(const [x,z] of [[251,95.5],[256.6,95.5]]){cyl(2.4,2.4,14,M(0xb8bcc0,{metalness:.5,roughness:.4}),x,7,z,bg,18);mesh(new THREE.SphereGeometry(2.4,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),x,14,z,bg);addCol(x-2.3,x+2.3,z-2.3,z+2.3,15);occupy(x-3,x+3,z-3,z+3);}
- {const rm=M(0x6a6e72,{metalness:.4,roughness:.6});for(let x=233;x<=258;x+=6.25)for(const z of [76,92]){box(.25,3.6,.25,wood,x,1.8,z,bg);addCol(x-.15,x+.15,z-.15,z+.15,3.6).noStand=true;}
-  for(const s of [-1,1]){const r=box(27,.12,9.2,rm,245.5,4.2,84+s*4.2,bg);r.rotation.x=-s*.2;}box(25,.6,1,M(0x7a7f84),245.5,.3,84,bg);addCol(233,258,83.5,84.5,.6);occupy(232,259,75,93);}/* the free-stall shed and its feed bunk */
- for(let i=0;i<6;i++){const b=cyl(.8,.8,1.2,M(0xd2b060,{roughness:1}),234+(i%3)*1.9,.8,110+Math.floor(i/3)*2.2,bg,14);b.rotation.z=Math.PI/2;}addCol(233,240,109,114,1.6);
- lamp(229,104);lamp(229,124);
- sign(181,67.5,Math.PI/2,'HOLLOWAY DAIRY · FRESH MILK','#f4f1ea','#a3322a',4.2);
- person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99,-Math.PI/2,229.4,99,'dairy');
+ bldg(bg,244,258,104+DZ,120+DZ,7,0xa3322a,{map:TX.siding,shop:false,sign:'HOLLOWAY DAIRY',signBg:'#f4f1ea',signFg:'#a3322a',front:'w',signY:5.5,label:'DAIRY'});gable(bg,244,258,104+DZ,120+DZ,7.5,4.5,0x5a4038);
+ {const g=new THREE.Group();g.position.set(244,0,112+DZ);g.rotation.y=-Math.PI/2;bg.add(g);box(4.6,4.2,.12,M(0xf4f1ea),0,2.1,.1,g);for(const s of [-1,1]){const b=box(.18,6.1,.14,M(0xa3322a),0,2.1,.2,g);b.rotation.z=s*.83;}}
+ bldg(bg,232,242,96+DZ,102+DZ,4,0xe9e4d8,{map:TX.concrete,shop:false,front:'w',sign:'MILK ROOM',signBg:'#f4f1ea',signFg:'#2f4a6a',signY:3.2});
+ for(const [x,z] of [[251,95.5+DZ],[256.6,95.5+DZ]]){cyl(2.4,2.4,14,M(0xb8bcc0,{metalness:.5,roughness:.4}),x,7,z,bg,18);mesh(new THREE.SphereGeometry(2.4,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),x,14,z,bg);addCol(x-2.3,x+2.3,z-2.3,z+2.3,15);occupy(x-3,x+3,z-3,z+3);}
+ {const rm=M(0x6a6e72,{metalness:.4,roughness:.6});for(let x=233;x<=258;x+=6.25)for(const z of [76+DZ,92+DZ]){box(.25,3.6,.25,wood,x,1.8,z,bg);addCol(x-.15,x+.15,z-.15,z+.15,3.6).noStand=true;}
+  for(const s of [-1,1]){const r=box(27,.12,9.2,rm,245.5,4.2,84+DZ+s*4.2,bg);r.rotation.x=-s*.2;}box(25,.6,1,M(0x7a7f84),245.5,.3,84+DZ,bg);addCol(233,258,83.5+DZ,84.5+DZ,.6);occupy(232,259,75+DZ,93+DZ);}/* the free-stall shed and its feed bunk */
+ for(let i=0;i<6;i++){const b=cyl(.8,.8,1.2,M(0xd2b060,{roughness:1}),234+(i%3)*1.9,.8,110+DZ+Math.floor(i/3)*2.2,bg,14);b.rotation.z=Math.PI/2;}addCol(233,240,109+DZ,114+DZ,1.6);
+ lamp(229,104+DZ);lamp(229,124+DZ);
+ sign(181,67.5+DZ,Math.PI/2,'HOLLOWAY DAIRY · FRESH MILK','#f4f1ea','#a3322a',4.2);
+ person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99+DZ,-Math.PI/2,229.4,99+DZ,'dairy');
  /* ---- the herd: clones of the town's cows, with their own pen ---- */
  if(COWS.length){const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));
   for(let i=0;i<5;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
@@ -10438,7 +10516,7 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
  for(const [x,z] of [[194,-27],[214,-27.5],[236,-47],[252,-46]])ctree(x,z,1.1);
  sign(226.5,-73.2,0,'EASTLAWN CEMETERY · EST. 1888','#2a2f2a','#e8e2d0',4.2);lamp(219,-52);lamp(225,-52);
  person('mort','Mort','Eastlawn Cemetery',{skin:0xd8b8a0,shirt:0x4a4a3a,pants:0x3a3a32,hair:0xe0e0e0,cap:0x3a3a32},226.8,-52.5,Math.PI,226.8,-54,'cemetery');
- BIG.push({x:248,z:100,name:'DAIRY'},{x:212,z:28,name:'LANDING'},{x:245,z:34,name:'SKATE PARK'},{x:222,z:-80,name:'SHADY ACRES'},{x:222,z:-37,name:'CEMETERY'});
+ BIG.push({x:248,z:100+DAIRY_DZ,name:'DAIRY'},{x:212,z:28,name:'LANDING'},{x:245,z:34,name:'SKATE PARK'},{x:222,z:-80,name:'SHADY ACRES'},{x:222,z:-37,name:'CEMETERY'});
  mergeStatic(bg);}
 /* ---- the counters: open 7 to 8, T to talk ---- */
 function anxOpen(){return G.time>=7&&G.time<20;}
@@ -10470,9 +10548,9 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=anxOpen();for(const k o
  for(const [id,name,role,look,pts,sp] of W){addNPC(id,name,'neighbor',look,pts.map((p,i)=>[p[0],p[1],i%2?rand(2,6):0]),{speed:sp,run:Math.max(3.2,sp+1.4),tol:6,h2:1.85});const n=NPCS[NPCS.length-1];if(!n.lines)n.lines={};n.extra=true;n.walker=role;n.h.g.position.copy(n.pos);}}
 /* ---- the minimap ---- */
 {const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK,X=v=>o+v*k,R=(x0,x1,z0,z1,c)=>{g.fillStyle=c;g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);};
- R(186,226,70,140,'#4a6a3a');R(230,262,68,144,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
+ R(186,226,70+DAIRY_DZ,140+DAIRY_DZ,'#4a6a3a');R(230,262,68+DAIRY_DZ,144+DAIRY_DZ,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
  R(190,254,-50,-24,'#345a2c');g.fillStyle='#8a8a86';for(let x=193;x<252;x+=3.3)for(let z=-46;z<-27;z+=4.4)if(Math.abs(x-222)>3.5)g.fillRect(X(x),X(z),.8*k,.6*k);
- for(const [x0,x1,z0,z1] of [[236,246,128,138],[244,258,104,120],[232,242,96,102],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
+ for(const [x0,x1,z0,z1] of [[236,246,128+DAIRY_DZ,138+DAIRY_DZ],[244,258,104+DAIRY_DZ,120+DAIRY_DZ],[232,242,96+DAIRY_DZ,102+DAIRY_DZ],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
  for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,12.8,'#9a7a52');}
 /* ---------- open world, part 1: every resident's house can be broken into, and residents have cars ----------
    Break-ins: one shared interior (RH) anchors itself to whichever resident's house the goose is standing at
@@ -10673,7 +10751,7 @@ const REVKINDS={
  cow:{h:[8,18],go(){const s=revSpot(25);if(!s||!COWS.length)return null;const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));const g=src.g.clone();scene.add(g);
    const c={g,hd:g.children[hi],legs:li.map(k=>g.children[k]),pos:V(s.x+4,0,s.z+4),rot:rand(0,6),tgt:null,t:2,name:'Loose cow',h2:1.6,sayCD:0,bubbleT:0,flee:0,pen:[-EDGE_X,ANX.x1,-EDGE_N,EDGE_Z],loose:true};g.position.copy(c.pos);COWS.push(c);
    post('Westhaven Neighbors (Admin)','There is a COW on the road. One of the Holloway cows. Dolores says honk at it and it’ll go home. Dolores says that about her husband, too.');return {k:'cow',x:c.pos.x,z:c.pos.z,c,len:4};},
-  tick(e,dt){const c=e.c;e.x=c.pos.x;e.z=c.pos.z;if(!c.homing)return;const P=[186.5,225.5,70.5,139.5];c.tgt={x:206,z:105};c.t=5;
+  tick(e,dt){const c=e.c;e.x=c.pos.x;e.z=c.pos.z;if(!c.homing)return;const P=[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ];c.tgt={x:206,z:105+DAIRY_DZ};c.t=5;
    if(Math.hypot(goose.pos.x-c.pos.x,goose.pos.z-c.pos.z)>70&&!(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3])){c.pos.set(rand(195,215),0,rand(80,130));c.g.position.copy(c.pos);}
    else{const a=Math.atan2(206-c.pos.x,105-c.pos.z);c.rot=a;c.pos.x+=Math.sin(a)*1.8*dt;c.pos.z+=Math.cos(a)*1.8*dt;}
    if(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3]){c.pen=P;c.loose=false;c.homing=false;addCash(10,'Dolores: the cow');toast('<em>Home.</em>The cow is back in the pasture. Dolores left $10 under a rock for you. She knew you’d find it. You did.');e.done=true;}},
@@ -12140,7 +12218,7 @@ function ssuLoot(u){let tot=0;for(const b of SSUBOX)tot+=b[3]||1;let r=Math.rand
    A cow left outside the pasture grazes where it was left and walks itself home once you're well away. The ridden
    cow is taken out of cowsUpdate for the ride, so its pen never pulls it back. */
 const RIDE={c:null,vy:0,y:0,sp:0,out:false,yell:0};
-const COWHOME=[186.5,225.5,70.5,139.5];
+const COWHOME=[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ];
 const cowInPen=(x,z)=>x>COWHOME[0]&&x<COWHOME[1]&&z>COWHOME[2]&&z<COWHOME[3];
 function cowNear(){let b=null,bd=3;for(const c of COWS){if(c.homing||c.g.visible===false)continue;const d=Math.hypot(c.pos.x-goose.pos.x,c.pos.z-goose.pos.z);if(d<bd){bd=d;b=c;}}return b;}
 function cowMount(c){if(goose.holding)dropHeld(true);standUp();Object.assign(RIDE,{c,vy:0,y:0,sp:0,out:!cowInPen(c.pos.x,c.pos.z),yell:0});if(!c.pen0)c.pen0=c.pen;c.flee=0;c.tgt=null;
@@ -12935,7 +13013,7 @@ DET.tick.push(()=>{if(G.region&&HELI.on){HELI.on=false;HELI.g.visible=false;HELI
    ===================================================================== */
 SPEC.goose={c:0xf4f2ec,headC:0xf4f2ec,bill:0xf07a1a,bird:true,s:1.25,name:'goose'};
 const FLOCKNAMES=['Phyllis','Norm','Gail','Bernard','Roy','Trish','Walt','Hank','Joyce','Lyle','Marv','Dot','Clive','Irene','Stan','Opal','Vern','Deb','Bea','Mitch'];
-const GAGGLES=[{name:'the lake',x:-100,z:-184,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-52,z:-60,n:3,r:6}];
+const GAGGLES=[{name:'the lake',x:-100,z:-244,n:4,r:7},{name:'the duck pond',x:25,z:-157.5,n:4,r:5},{name:'the river bank',x:NEST.x+9,z:NEST.z+5,n:3,r:4},{name:'the mini golf',x:-52,z:-60,n:3,r:6}];
 const FLOCK={wild:[],mem:[],mode:'follow',hid:false,hidT:0,said:0,max:12};
 if(!SAVE.flock)SAVE.flock={names:[]};
 /* critter() merges each group's meshes, so a part's geometry is already placed inside its group: find the bill by where
@@ -14489,7 +14567,7 @@ const LMKT={on:null,ms:[],vend:[],cols:[]};
    say:'The starter is forty-one years old. It has outlived two marriages. Bread for a goose? Fine. Don’t tell anyone.',items:[['A loaf of sourdough',4,'bread','sourdough'],['A baguette',5,'baguette','baguette']]},
   {n:'RHUBARB PIE',c:'#8e2a5a',fr:[0xc8925a,0x8e2a5a,0xc8925a],v:{skin:0xf2d0b5,shirt:0xc06a8a,pants:0x2b2b2b,hair:0xb8b0a0,glasses:0x222222},
    say:'It’s rhubarb. People ask about other pies. It’s rhubarb.',items:[['A rhubarb pie',8,'cake','rhubarb pie'],['A slice',3,'cake','a slice of rhubarb pie']]}];
- ST.forEach((s,i)=>{const X=234+i*4.2,Z=71.6,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);sg.rotation.y=Math.PI;g.add(sg);
+ ST.forEach((s,i)=>{const X=234+i*4.2,Z=71.6+DAIRY_DZ,sg=new THREE.Group();sg.position.set(X,groundY(X,Z),Z);sg.rotation.y=Math.PI;g.add(sg);
   box(3.1,.07,1,wood,0,.86,.2,sg);for(const sx of [-1.4,1.4])for(const sz of [-.2,.6])cyl(.035,.035,.84,wood,sx,.42,sz,sg,6);
   box(3.12,.6,.02,cloth,0,.55,.71,sg,false);
   for(const sx of [-1.55,1.55])for(const sz of [-.65,.75])cyl(.04,.04,2.4,post,sx,1.2,sz,sg,6);
@@ -14504,15 +14582,15 @@ const LMKT={on:null,ms:[],vend:[],cols:[]};
    showDlg(s.n.replace(/\b(\w)(\w*)/g,(m,a,b)=>a+b.toLowerCase()),'“'+s.say+'”',[...s.items.map(([l,p,k,nm])=>[l+' ($'+p+')',()=>{if(spendCash(p,s.n)){spawnFood(k,nm);toast('<em>'+esc(nm)+'.</em>Paid in cash, with a beak. The vendor counted it twice.');}}]),['Just looking',()=>{}]]);}});});
  /* bunting along the front of the stalls, and the A-frame by the road */
  const bc=[0xc0392b,0xf2c230,0x3a7ab8,0x6a8a3a,0xf4efe2],bg=new THREE.ConeGeometry(.16,.34,3);bg.rotateX(Math.PI);
- for(let x=231.9;x<=252.9;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,70.5,g,false);m.scale.z=.2;}
- {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),242.4,2.9,70.5,g,false);L.rotation.z=Math.PI/2;}
- {const af=new THREE.Group();af.position.set(240,groundY(240,66.8),66.8);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
+ for(let x=231.9;x<=252.9;x+=.55){const m=mesh(bg,M(bc[Math.round(x/.55)%5]),x,2.72,70.5+DAIRY_DZ,g,false);m.scale.z=.2;}
+ {const L=mesh(new THREE.CylinderGeometry(.008,.008,19.2,3),M(0x333333),242.4,2.9,70.5+DAIRY_DZ,g,false);L.rotation.z=Math.PI/2;}
+ {const af=new THREE.Group();af.position.set(240,0,66.8+DAIRY_DZ);g.add(af);const at=lmTex(256,320,(c,w,h)=>{c.fillStyle='#2a2a2a';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a48';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.fillStyle='#f4efe2';c.textAlign='center';c.font='400 34px "Permanent Marker", cursive';c.fillText('FARMERS’',w/2,64);c.fillText('MARKET',w/2,104);c.font='400 22px "Permanent Marker", cursive';c.fillStyle='#f2c230';c.fillText('TODAY 8–1',w/2,150);c.fillStyle='#f4efe2';c.font='400 19px "Permanent Marker", cursive';['apples · honey','cheese · bread','pie (rhubarb)','no geese'].forEach((l,k)=>c.fillText(l,w/2,196+k*30));c.strokeStyle='#f4efe2';c.lineWidth=3;c.beginPath();c.moveTo(70,282);c.lineTo(186,282);c.stroke();},['Permanent Marker']);
   const am=new THREE.MeshStandardMaterial({map:at,roughness:.9});for(const s of [-1,1]){const sg2=new THREE.Group();sg2.rotation.y=s>0?0:Math.PI;af.add(sg2);const p=mesh(new THREE.PlaneGeometry(.62,.8),am,0,.42,.16,sg2,false);p.rotation.x=-.2;}}
  LMKT.ms=mergeStatic(g);for(const m of LMKT.ms)m.visible=false;
- LMICONS.push({x:242.4,z:72,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
+ LMICONS.push({x:242.4,z:72+DAIRY_DZ,ic:'🥕',name:'Farmers’ Market (Sat 8–1)'});}
 function lmMktSet(on){LMKT.on=on;for(const m of LMKT.ms)m.visible=on;for(const h of LMKT.vend)h.g.visible=on;for(const c of LMKT.cols)c.h=on?c.h0:0;}
 DET.tick.push(dt=>{const on=!G.prison&&dow()===6&&G.time>=8&&G.time<13;if(on!==LMKT.on)lmMktSet(on);
- if(on&&!INSIDE&&Math.hypot(goose.pos.x-242.4,goose.pos.z-72)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
+ if(on&&!INSIDE&&Math.hypot(goose.pos.x-242.4,goose.pos.z-72-DAIRY_DZ)<40)for(const h of LMKT.vend)animHuman(h,dt,'idle',0,G.t);});
 
 /* =============================== the Westhaven Mallards ===============================
    A ballfield behind the community center: home plate at the south end, the outfield to the north. Mascot: a mallard.
@@ -14747,6 +14825,204 @@ DET.slow.push(()=>{if(G.prison)return;let s=SAVE.lmProof;while(s<4&&SAVE.lmInf>=
      mesh(new THREE.PlaneGeometry(w-.24,1),railG,cx,y+.15+.5,1.1,fg,false);box(w-.24,.05,.06,rail,cx,y+1.15,1.1,fg,false);
      const r=rect(a+.06,b-.06,.1,1.15);PLAT.push({x0:r[0],x1:r[1],z0:r[2],z1:r[3],y:y+.15});}}}});
  mergeStatic(g);}
+/* ---------- Southgate and the east side (12-12) ----------
+   The town grew: south past the outer road (Larkspur Avenue z180, Thistle Lane z240, the Southgate shops, Larkspur Park)
+   and east onto Holloway Dairy's old ground (Pasture Lane z128, the z75 street run through). The dairy moved 120 m south
+   (DAIRY_DZ). Streets and houses are in 01/02 (RSEG, SG.shops); here are the insides of the enterable shops, the people
+   behind the counters, the residents' errands, and map icons. Every shop here can be robbed, because everything can. */
+const SG_IN={};
+{const D=(id,f,dx)=>{const s=SG.shops[id];const cx=dx!=null?dx:(s.x0+s.x1)/2;if(f==='s')return {door:{x:cx,z:s.z1+.6},out:{x:cx,z:s.z1+2.2,h:0}};return {door:{x:cx,z:s.z0-.6},out:{x:cx,z:s.z0-2.2,h:Math.PI}};};
+ const mk=(id,name,hours,f,hello)=>SG_IN[id]=interior('sg_'+id,Object.assign({name,kind:'biz',hours,hello},D(id,f)));
+ mk('bowl','Bowl-O-Rama',[11,24],'n','Eight lanes, six of them working. The pins are louder than you expected. Earl is at the shoe counter (T).');
+ mk('pizza','Fiore’s Pizza',[11,22],'s','A brick oven, a photo of somebody’s grandmother, a sign that says NO HALF-AND-HALF. Gina is at the counter (T).');
+ mk('clip','The Clip Joint',[9,18],'s','Two chairs, one barber, a radio playing the ballgame from 1986. Darnell is sweeping (T).');
+ mk('books','Books & Crannies',[10,19],'s','It smells like old paper and older cat. Prudence is behind a stack of books taller than she is (T).');
+ mk('records','Second Spin Records',[12,21],'s','Crates of vinyl, a turntable, a man who has opinions about all of it. Moss is at the counter (T).');
+ mk('wok','Golden Wok',[11,22],'n','A lucky cat waving at nobody, a fish tank, a menu with 214 items. Mei is at the counter (T).');
+ mk('diner','Lucille’s 24-Hour Diner',[0,24],'s','Red booths, a pie case, a coffee pot that has never once been empty. Lucille is behind the counter (T).');
+ mk('feed','Tri-County Feed & Seed',[7,18],'n','Sacks of feed stacked to the rafters. A barn cat asleep on the scale. Verna is at the register (T).');
+ mk('video','Video Vault',[12,23],'n','Shelves of tapes. A NEW RELEASES wall that has not been new since 1997. Gus is rewinding something (T).');
+ mk('motel','Sleepy Pines Motel',[0,24],'n','A front desk, a bell, a rack of brochures for places that closed. Dee is at the desk (T).');}
+Object.assign(ROBPAY,{sg_bowl:[20,60],sg_pizza:[15,45],sg_clip:[10,35],sg_books:[5,25],sg_records:[10,40],sg_wok:[15,45],sg_diner:[20,55],sg_feed:[15,50],sg_video:[5,20],sg_motel:[25,70]});
+Object.assign(ROBNAME,{sg_bowl:'Bowl-O-Rama',sg_pizza:'Fiore’s Pizza',sg_clip:'The Clip Joint',sg_books:'Books & Crannies',sg_records:'Second Spin Records',sg_wok:'Golden Wok',sg_diner:'Lucille’s',sg_feed:'Tri-County Feed & Seed',sg_video:'Video Vault',sg_motel:'Sleepy Pines Motel'});
+Object.assign(BUFFN,{groomed:'Freshly trimmed',wellread:'Well read',grooving:'In the groove'});
+Object.assign(BUFFTX,{groomed:'Every feather where it belongs. People are nicer to you. For now.',wellread:'You read a book. Mostly the pictures. You feel smarter anyway.',grooving:'There is a song in your head. It is the B-side.'});
+const SGF={shelf:M(0xe8e3d8,{roughness:.7}),wood:M(0x6a4a32,{roughness:.6}),dark:M(0x2a2a2e,{roughness:.6}),red:M(0xb8322a,{roughness:.5}),chrome:M(0xc8ccd0,{metalness:.7,roughness:.3})};
+const sgBooth=(I,x,z,hex)=>{const g=I.bg,s=M(hex,{roughness:.5});box(1.4,.75,.9,SGF.wood,I.X(x),.38,I.Z(z),g);for(const d of [-.85,.85]){box(1.4,.45,.5,s,I.X(x),.25,I.Z(z+d),g);box(1.4,.6,.12,s,I.X(x),.75,I.Z(z+d*1.2),g);}addCol(I.X(x)-.7,I.X(x)+.7,I.Z(z)-1.2,I.Z(z)+1.2,.8);};
+const sgShelves=(I,x,z,n,cols)=>{const g=I.bg;box(1.8,1.9,.5,SGF.shelf,I.X(x),.95,I.Z(z),g);addCol(I.X(x)-.9,I.X(x)+.9,I.Z(z)-.25,I.Z(z)+.25,1.9);
+ for(let i=0;i<n;i++)box(.18+Math.random()*.1,.32,.22,M(pick(cols)),I.X(x-.75+(i%8)*.21),.4+Math.floor(i/8)*.55,I.Z(z-.12),g);};
+/* ---- Bowl-O-Rama ---- */
+{const I=bizRoom(SG_IN.bowl,18,14,0x2a2440,0xc8a070),g=I.bg;bizCounter(I,-5,-4.6,4,0x4fd0ff);wallSign(I,'BOWL-O-RAMA · SHOES ARE NOT OPTIONAL','#1a1530','#ff5fa2',0,-6.85,6,2.8);
+ for(let l=0;l<4;l++){const x=-1+l*2.4;box(1.9,.04,9,M(0xd8b078,{roughness:.25}),I.X(x),.04,I.Z(1.5),g,false);for(const s of [-1,1])box(.25,.08,9,M(0x3a3a3a),I.X(x+s*1.07),.05,I.Z(1.5),g,false);
+  for(let r=0;r<4;r++)for(let p=0;p<=r;p++){const px=x+(p-r/2)*.3,pz=5.6+r*.26;cyl(.06,.09,.38,M(0xf4f4f0),I.X(px),.2,I.Z(pz),g,8);}
+  sph(.22,M(pick([0x2c5fa8,0xc0392b,0x2a8a5a,0x7a2a8a])),I.X(x-.6),.95,I.Z(-3.6),g,12,10);}
+ box(10,.9,.6,SGF.dark,I.X(2.6),.45,I.Z(-3.6),g);addCol(I.X(-2.4),I.X(7.6),I.Z(-3.9),I.Z(-3.3),.9);
+ for(let i=0;i<12;i++)box(.3,.2,.4,M(pick([0xc0392b,0x2c5fa8,0x2a2a2a,0xf2c230])),I.X(-6.6+(i%6)*.45),.95+Math.floor(i/6)*.3,I.Z(-6.4),g);
+ seatCritter('raccoon',I,4,-2.2,Math.PI,.75);mergeStatic(g);}
+const SG_EARL=bizOwner('sg_earl','Earl','Earl · Bowl-O-Rama',{skin:0xd8a888,shirt:0x7a2a4a,pants:0x2a2a3a,hair:0x8a8a8a,glasses:0x333333},SG_IN.bowl,-5,-5.3,Math.PI);
+SG_EARL.menu=()=>{const o=[];
+ o.push(bizBuy('Bowl a game',5,'Earl',()=>{const sc=pick([7,12,31,58,3,99,0]);buff('relaxed',90,true);
+  toast(`<em>Score: ${sc}.</em>${sc===0?'You pushed the ball with your face and it stopped halfway. Earl wrote down a zero. Gently.':sc>90?'You threw yourself down the lane with the ball. Strike, technically. Earl is filing a form.':'You nudged the ball with your bill. It took four minutes to get there. Some pins fell over out of pity.'}`);}));
+ o.push(bizBuy('Rent shoes',2,'Earl',()=>toast('<em>Shoe rental.</em>They don’t have your size. They don’t have your shape. Earl gave you two left ones and looked away.')));
+ o.push(bizBuy('Lane nachos',4,'Earl',()=>spawnFood('chips','Lane nachos (the cheese is a liquid)')));
+ o.push(['Rob the register',()=>robStore('sg_bowl',SG_EARL)]);
+ return [o,pick(['“Lane six is haunted. Lane four is just broken.”','“No birds on the lanes. That rule is new. It’s about you.”','“Perfect game here in ’79. Then they fixed the pins.”'])];};
+/* ---- Fiore’s Pizza ---- */
+{const I=bizRoom(SG_IN.pizza,10,9,0xf1e6d2,0x8a3a2a),g=I.bg;bizCounter(I,0,-2.2,4.4,0x1f6a3a);wallSign(I,'NO HALF-AND-HALF · DON’T ASK','#1f6a3a','#ffffff',0,-4.35,4,2.6);
+ box(2.4,2,1.4,M(0x9a5a3a,{map:TX.brick}),I.X(2.8),1,I.Z(-3.6),g);sph(.55,M(0x1a1010),I.X(2.8),.95,I.Z(-2.9),g,10,8);addCol(I.X(1.6),I.X(4),I.Z(-4.3),I.Z(-2.9),2);
+ sgBooth(I,-3.4,1.6,0xc0392b);sgBooth(I,-.6,1.6,0x1f6a3a);sgBooth(I,2.6,1.6,0xc0392b);mergeStatic(g);}
+const SG_GINA=bizOwner('sg_gina','Gina','Gina Fiore · Fiore’s Pizza',{skin:0xe8c0a0,shirt:0xf4f4f0,pants:0x2a2a2a,hair:0x2a1a12,bun:true},SG_IN.pizza,0,-2.9,Math.PI);
+SG_GINA.menu=()=>{const o=[];
+ o.push(bizBuy('A slice',3,'Gina',()=>spawnFood('pizza','A slice of pepperoni')));
+ o.push(bizBuy('Garlic knots',2,'Gina',()=>spawnFood('roll','Garlic knots')));
+ o.push(bizBuy('A whole pie (it’s just for you)',11,'Gina',()=>{spawnFood('pizza','A whole pizza');spawnFood('pizza','The rest of the pizza');}));
+ o.push(['Ask for half-and-half',()=>setTimeout(()=>showDlg('Gina','No.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_pizza',SG_GINA)]);
+ return [o,pick(['“My grandmother made this dough. Not this dough. The idea of it.”','“You want a slice? You get a slice. Don’t make it weird.”','“Pineapple is a fruit. It belongs in a bowl. Far from me.”'])];};
+/* ---- The Clip Joint ---- */
+{const I=bizRoom(SG_IN.clip,9,9,0xe8f0f2,0xf4f4f0),g=I.bg;bizCounter(I,-2.6,-2.6,2.4,0xc0392b);wallSign(I,'CASH ONLY · NO BEAKS (TRIMS ONLY)','#c0392b','#ffffff',0,-4.35,4,2.6);
+ for(const x of [1,3.2]){cyl(.25,.3,.5,SGF.chrome,I.X(x),.25,I.Z(-1.6),g,10);box(.8,.5,.8,M(0xc0392b,{roughness:.4}),I.X(x),.75,I.Z(-1.6),g);box(.8,.8,.15,M(0xc0392b,{roughness:.4}),I.X(x),1.3,I.Z(-1.15),g);box(1.4,1.2,.05,M(0xcfe4ea,{metalness:.8,roughness:.05}),I.X(x),1.6,I.Z(-4.4),g,false);addCol(I.X(x)-.45,I.X(x)+.45,I.Z(-2),I.Z(-1.1),1);}
+ for(let i=0;i<4;i++){box(.55,.45,.5,M(0x3a3a3a),I.X(-3.6+i*.7),.25,I.Z(2.6),g);}addCol(I.X(-3.9),I.X(-1),I.Z(2.35),I.Z(2.85),.5);mergeStatic(g);}
+const SG_DARNELL=bizOwner('sg_darnell','Darnell','Darnell · The Clip Joint',{skin:0x6a4430,shirt:0xf4f4f0,pants:0x2a2a3a,hair:0x1a1a1a},SG_IN.clip,-2.6,-3.3,Math.PI);
+SG_DARNELL.menu=()=>{const o=[];
+ o.push(bizBuy('A trim',8,'Darnell',()=>{LF.hyg=Math.min(100,LF.hyg+30);buff('groomed',300);}));
+ o.push(bizBuy('Hot towel',4,'Darnell',()=>{buff('relaxed',120);LF.hyg=Math.min(100,LF.hyg+10);}));
+ o.push(['Ask for “the usual”',()=>setTimeout(()=>showDlg('Darnell','You’ve never been here. … Okay. The usual. Sit.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_clip',SG_DARNELL)]);
+ return [o,pick(['“I’ve cut every head in Southgate. Never a goose. First time for everything.”','“Hold still. I mean it. Stop honking at the mirror.”','“That’s a lot of feathers. You want ’em even or you want ’em interesting?”'])];};
+/* ---- Books & Crannies ---- */
+{const I=bizRoom(SG_IN.books,11,10,0xe8dcc8,0x6a4a32),g=I.bg;bizCounter(I,3,-3,2.6,0x4a2a5a);wallSign(I,'USED · RARE · WELL DONE','#4a2a5a','#f4ead2',-2,-4.85,4,2.8);
+ const bc=[0x8a2a2a,0x2a4a7a,0x3a6a3a,0xc8a060,0x5a3a6a,0x2a2a2a,0xd8c8a0];for(const [x,z] of [[-4,-4.4],[-2,-4.4],[-4.4,-1],[-4.4,1.4],[-1.4,.6],[.6,.6]])sgShelves(I,x,z,16,bc);
+ box(1,.5,1,M(0x7a2a2a,{roughness:.8}),I.X(3.6),.3,I.Z(2.8),g);box(1,.7,.25,M(0x7a2a2a,{roughness:.8}),I.X(3.6),.75,I.Z(3.3),g);addCol(I.X(3.1),I.X(4.1),I.Z(2.3),I.Z(3.4),.6);
+ seatCritter('cat',I,3.6,2.8,Math.PI,.8).g.position.y=.55;mergeStatic(g);}
+const SG_PRU=bizOwner('sg_prudence','Prudence','Prudence · Books & Crannies',{skin:0xf0d0b8,shirt:0x6a4a7a,pants:0x3a3a4a,hair:0xd8d8d8,glasses:0x6a4a2a,bun:true},SG_IN.books,3,-3.7,Math.PI);
+SG_PRU.menu=()=>{const o=[];
+ o.push(bizBuy('A used paperback',3,'Prudence',()=>buff('wellread',400)));
+ o.push(bizBuy('A field guide to geese',5,'Prudence',()=>toast('<em>A field guide.</em>It is about swans. Prudence says they are basically the same. You will never forgive her.')));
+ o.push(['Sit in the reading chair',()=>{buff('relaxed',60,true);toast('<em>The reading chair.</em>The cat was here first. The cat lets you have one corner.');}]);
+ o.push(['Rob the register',()=>robStore('sg_books',SG_PRU)]);
+ return [o,pick(['“Shh. … No, that’s just a habit. You can talk. Please don’t honk.”','“The cat is not for sale. Several people have asked. The cat has asked.”','“Every book in here has been read at least once. Some of them by me, crying.”'])];};
+/* ---- Second Spin Records ---- */
+{const I=bizRoom(SG_IN.records,10,9,0x2a2a2a,0x8a6a4a),g=I.bg;bizCounter(I,2.6,-2.6,3,0xf2c230);wallSign(I,'IF YOU HAVE TO ASK, IT’S ON THE B-SIDE','#222222','#f2c230',-1.6,-4.35,4,2.6);
+ for(const [x,z] of [[-3.4,-.6],[-3.4,1.6],[-.6,-.6],[-.6,1.6]]){box(1.6,.8,.9,SGF.wood,I.X(x),.4,I.Z(z),g);for(let i=0;i<8;i++)box(.04,.32,.32,M(pick([0x1a1a1a,0xc0392b,0x2c5fa8,0xf2c230,0xf4f4f0])),I.X(x-.7+i*.2),.95,I.Z(z),g);addCol(I.X(x)-.8,I.X(x)+.8,I.Z(z)-.45,I.Z(z)+.45,.85);}
+ cyl(.3,.3,.04,M(0x111111),I.X(2.6),1.03,I.Z(-2.6),g,20);mergeStatic(g);}
+const SG_MOSS=bizOwner('sg_moss','Moss','Moss · Second Spin Records',{skin:0xc89a78,shirt:0x2a2a2a,pants:0x3a4a6a,hair:0x6a4a2a,glasses:0x111111},SG_IN.records,2.6,-3.3,Math.PI);
+SG_MOSS.menu=()=>{const o=[];
+ o.push(['Dig through the crates',()=>toast('<em>Crate digging.</em>'+pick(['“Honk If You Love Me” (1974). Nobody has ever honked.','A polka record called SQUEEZE. It is very squeezy.','Whale sounds, volume two. Volume one is missing. Moss blames a guy named Rick.','A record with no label. Moss says “don’t play that one.” He does not explain.']))]);
+ o.push(bizBuy('Buy a record',6,'Moss',()=>buff('grooving',300)));
+ o.push(['Ask about the B-side',()=>setTimeout(()=>showDlg('Moss','The B-side is where the real stuff is. The A-side is for people. The B-side is for us. You’re a B-side kind of bird.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_records',SG_MOSS)]);
+ return [o,pick(['“Streaming is a phase.”','“I don’t sell CDs. I don’t sell to people who own CDs. I’ll make an exception for a goose.”','“That’s a first pressing. Don’t breathe on it.”'])];};
+/* ---- Golden Wok ---- */
+{const I=bizRoom(SG_IN.wok,10,8,0xf3e8d0,0xa3201e),g=I.bg;bizCounter(I,0,-1.8,4.4,0xa3201e);wallSign(I,'MENU · ITEMS 1–214 · ASK ABOUT 215','#a3201e','#f2c230',0,-3.85,4.4,2.6);
+ box(1.6,.9,.5,M(0x2a6a8a,{transparent:true,opacity:.5,roughness:.1}),I.X(-3.6),1.4,I.Z(2.6),g,false);box(1.62,.9,.5,SGF.dark,I.X(-3.6),.45,I.Z(2.6),g);for(let i=0;i<3;i++)sph(.06,M(0xf29a3a),I.X(-4+i*.4),1.4,I.Z(2.6),g,6,4);addCol(I.X(-4.4),I.X(-2.8),I.Z(2.35),I.Z(2.85),1.8);
+ {const cg=new THREE.Group();cg.position.set(I.X(2),1,I.Z(-1.8));g.add(cg);sph(.15,M(0xf4f2ec),0,.1,0,cg,10,8);sph(.11,M(0xf4f2ec),0,.3,0,cg,10,8);box(.06,.14,.04,M(0xf4f2ec),.12,.38,0,cg);}
+ for(const x of [-2.6,0,2.6]){cyl(.45,.45,.06,SGF.wood,I.X(x),.75,I.Z(1.4),g,14);cyl(.06,.06,.75,SGF.dark,I.X(x),.38,I.Z(1.4),g,6);addCol(I.X(x)-.4,I.X(x)+.4,I.Z(1),I.Z(1.8),.78);}mergeStatic(g);}
+const SG_MEI=bizOwner('sg_mei','Mei','Mei · Golden Wok',{skin:0xe8c8a0,shirt:0xa3201e,pants:0x1a1a1a,hair:0x1a1a1a,hairStyle:'bob'},SG_IN.wok,0,-2.5,Math.PI);
+const SG_FORTUNE=['You will find what you are looking for. It will be bread.','A stranger will honk at you. It will be you, in a window.','Your lucky numbers are 4, 9 and goose.','Do not trust the swan.','Help, I am trapped in a fortune cookie factory. (Mei says that one is a joke. She does not smile.)','You will be paid in exposure.','The thing under the bridge knows your name.'];
+SG_MEI.menu=()=>{const o=[];
+ o.push(bizBuy('Wonton soup',4,'Mei',()=>spawnFood('soup','Wonton soup')));
+ o.push(bizBuy('Lo mein, number 41',5,'Mei',()=>spawnFood('burrito','Lo mein (number 41)')));
+ o.push(bizBuy('A fortune cookie',1,'Mei',()=>setTimeout(()=>showDlg('Your fortune',pick(SG_FORTUNE),[]),60)));
+ o.push(['Ask about number 215',()=>setTimeout(()=>showDlg('Mei','There is no 215. … Come back when you are ready.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_wok',SG_MEI)]);
+ return [o,pick(['“You want the usual? You don’t have a usual. I give you one. It’s the soup.”','“The cat waves at everybody. It doesn’t mean anything. Don’t wave back.”','“Fifteen minutes. It is always fifteen minutes.”'])];};
+/* ---- Lucille’s 24-Hour Diner ---- */
+{const I=bizRoom(SG_IN.diner,16,10,0xf2efe8,0xe8e0d0),g=I.bg;bizCounter(I,0,-2.6,9,0xc0392b);wallSign(I,'PIE OF THE DAY: PIE','#1d2b44','#ff8a5a',0,-4.85,4.4,2.6);
+ for(let i=0;i<7;i++){cyl(.22,.22,.08,M(0xc0392b,{roughness:.4}),I.X(-3.6+i*1.2),.75,I.Z(-1.6),g,12);cyl(.05,.05,.72,SGF.chrome,I.X(-3.6+i*1.2),.36,I.Z(-1.6),g,6);}
+ for(const x of [-5.6,-2.8,0,2.8,5.6])sgBooth(I,x,2.6,0xc0392b);
+ box(1.4,1.1,.6,M(0xcfe4ea,{transparent:true,opacity:.5,roughness:.05}),I.X(3.6),1.5,I.Z(-2.6),g,false);for(let i=0;i<3;i++)cyl(.18,.18,.08,M(pick([0xd8a050,0xc0392b,0xf2d27a])),I.X(3.2+i*.4),1.3,I.Z(-2.6),g,12);mergeStatic(g);}
+const SG_LUCILLE=bizOwner('sg_lucille','Lucille','Lucille · Lucille’s 24-Hour Diner',{skin:0xe2b08c,shirt:0x6fa8c8,pants:0xf4f4f0,hair:0xc85a2a,hairStyle:'bob'},SG_IN.diner,0,-3.3,Math.PI);
+SG_LUCILLE.menu=()=>{const o=[];const late=G.time>=23||G.time<5;
+ o.push(bizBuy('Coffee (bottomless)',1,'Lucille',()=>spawnFood('coffee','Diner coffee')));
+ o.push(bizBuy('A slice of pie',3,'Lucille',()=>spawnFood('cake','A slice of pie')));
+ o.push(bizBuy(late?'The Graveyard Special':'A club sandwich',late?4:6,'Lucille',()=>spawnFood('sandwich',late?'The Graveyard Special (eggs, at 3 AM, no questions)':'A club sandwich')));
+ o.push(['Rob the register',()=>robStore('sg_diner',SG_LUCILLE)]);
+ return [o,late?pick(['“Nobody comes in at this hour but truckers and trouble. You’re not a trucker.”','“Coffee’s fresh. It’s always fresh. Don’t ask how.”']):pick(['“Sit anywhere, hon. Not on the counter.”','“We’ve been open twenty-four hours a day since 1961. I’m tired.”','“The pie is pie. Today it’s pie. Tomorrow, also pie.”'])];};
+/* ---- Tri-County Feed & Seed ---- */
+{const I=bizRoom(SG_IN.feed,14,10,0xd8c8a8,0x8a7a5a),g=I.bg;bizCounter(I,-3.6,-3,3,0x6a3a22);wallSign(I,'IF IT EATS, WE FEED IT','#6a3a22','#f4e4b8',2,-4.85,4.4,2.8);
+ for(const [x,z] of [[1,-3.4],[3,-3.4],[5,-3.4],[1,-1],[3,-1]])for(let k=0;k<3;k++)box(1.4,.4,.9,M(pick([0xd8c8a0,0xc8b080,0xe8dcc0])),I.X(x),.2+k*.42,I.Z(z),g);
+ for(const [x,z] of [[1,-3.4],[3,-3.4],[5,-3.4],[1,-1],[3,-1]])addCol(I.X(x)-.7,I.X(x)+.7,I.Z(z)-.45,I.Z(z)+.45,1.26);
+ box(.9,.9,.9,SGF.chrome,I.X(-5.6),.45,I.Z(2.6),g);seatCritter('cat',I,-5.6,2.6,Math.PI*.7,.75).g.position.y=.9;mergeStatic(g);}
+const SG_VERNA=bizOwner('sg_verna','Verna','Verna · Tri-County Feed & Seed',{skin:0xd8a888,shirt:0x6a8a4a,pants:0x4a5a7a,hair:0x8a8a8a,cap:0x6a3a22},SG_IN.feed,-3.6,-3.7,Math.PI);
+SG_VERNA.menu=()=>{const o=[];
+ o.push(bizBuy('Cracked corn (a sack)',4,'Verna',()=>{addBread(6,'Cracked corn');toast('<em>Cracked corn.</em>Six handfuls in your bread stash. Animals take it like bread. Verna is not going to ask.');}));
+ o.push(bizBuy('A salt lick',2,'Verna',()=>toast('<em>A salt lick.</em>It is for cows. You licked it anyway. Verna wrote something down.')));
+ o.push(['Ask where the dairy went',()=>setTimeout(()=>showDlg('Verna','Dolores moved the whole herd down past Larkspur. Town wanted the land. Cows didn’t get a vote. Cows never get a vote.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_feed',SG_VERNA)]);
+ return [o,pick(['“You a customer or a feed problem?”','“That cat’s name is Inventory. He counts the mice.”','“Farm’s farther out than it used to be. Everything is.”'])];};
+/* ---- Video Vault ---- */
+{const I=bizRoom(SG_IN.video,10,9,0x2a1a5a,0x5a5a6a),g=I.bg;bizCounter(I,2.8,-2.6,2.6,0xffde3a);wallSign(I,'BE KIND · REWIND · WE WILL KNOW','#2a1a5a','#ffde3a',-1.6,-4.35,4,2.6);
+ const vc=[0x1a1a1a,0x2a2a2a,0xc0392b,0x2c5fa8,0xf2c230];for(const [x,z] of [[-3.6,-4],[-1.6,-4],[-3.8,-.6],[-3.8,1.6],[-.8,1]])sgShelves(I,x,z,16,vc);
+ box(.9,.7,.5,M(0x1a1a1a),I.X(2.8),1.35,I.Z(-2.6),g);mergeStatic(g);}
+const SG_GUS=bizOwner('sg_gus','Gus','Gus · Video Vault',{skin:0xe8c8a8,shirt:0x2a1a5a,pants:0x3a3a3a,hair:0x6a4a2a,glasses:0x111111},SG_IN.video,2.8,-3.3,Math.PI);
+SG_GUS.menu=()=>{const o=[];
+ o.push(bizBuy('Rent a movie',3,'Gus',()=>{buff('cinema',200);toast('<em>'+pick(['DUCK HARD','THE GOOSEFATHER (PART II)','HONKY TONK NIGHTS','ATTACK OF THE 50-FOOT HERON'])+'.</em>You watched it on the little TV by the counter. Gus mouthed every line.');}));
+ o.push(bizBuy('Microwave popcorn',2,'Gus',()=>spawnFood('chips','Microwave popcorn (burnt on one side)')));
+ o.push(['Ask about late fees',()=>setTimeout(()=>showDlg('Gus','You owe seventy-five cents from 2003. Not you personally. Your… kind. Geese. Somebody returned a tape with a bite in it.',[]),60)]);
+ o.push(['Rob the register',()=>robStore('sg_video',SG_GUS)]);
+ return [o,pick(['“Streaming? Never heard of it. Not interested. Go away.”','“Everything on that wall is a new release. To me.”','“We’re not closing. People keep asking. We are not closing.”'])];};
+/* ---- Sleepy Pines Motel ---- */
+{const I=bizRoom(SG_IN.motel,10,8,0xe8dcc0,0x6a5a4a),g=I.bg;bizCounter(I,0,-2,4,0x1f3a2a);wallSign(I,'CHECKOUT 11 AM · ICE MACHINE BROKEN · SORRY','#1f3a2a','#ffd27a',0,-3.85,4.4,2.6);
+ box(.12,1.6,1,SGF.wood,I.X(-4.85),1.4,I.Z(0),g);for(let i=0;i<6;i++)box(.04,.22,.14,M(pick([0xc0392b,0x2c5fa8,0xf2c230,0x3a8a5a])),I.X(-4.75),.9+Math.floor(i/3)*.4,I.Z(-.3+(i%3)*.3),g);
+ box(.8,1.6,.7,M(0xd8dcd8,{metalness:.4,roughness:.4}),I.X(4),.8,I.Z(2.4),g);addCol(I.X(3.6),I.X(4.4),I.Z(2.05),I.Z(2.75),1.6);
+ box(2,.45,.8,M(0x5a7a5a,{roughness:.8}),I.X(-2.4),.3,I.Z(2.4),g);addCol(I.X(-3.4),I.X(-1.4),I.Z(2),I.Z(2.8),.5);mergeStatic(g);}
+const SG_DEE=bizOwner('sg_dee','Dee','Dee · Sleepy Pines Motel',{skin:0xc8906a,shirt:0x1f3a2a,pants:0x3a3a4a,hair:0x3a2a1a,glasses:0x6a4a2a},SG_IN.motel,0,-2.7,Math.PI);
+SG_DEE.menu=()=>{const o=[];
+ o.push(bizBuy('A room for a nap (3 hours)',12,'Dee',()=>{LF.energy=Math.min(100,LF.energy+45);buff('rested',300);G.time=(G.time+3)%24;
+  toast('<em>Room 6.</em>The bedspread has a pattern that hides everything. You slept for three hours. The TV only gets the weather.');}));
+ o.push(['Try the ice machine',()=>toast('<em>The ice machine.</em>It makes a sound like a cough. No ice. Dee says “I told you.” She did tell you. It’s on the sign.')]);
+ o.push(['Ring the bell',()=>{sTone(null,1320,1320,.5,'sine',.08);setTimeout(()=>showDlg('Dee','I’m right here. I’ve been right here the whole time.',[]),300);}]);
+ o.push(['Rob the register',()=>robStore('sg_motel',SG_DEE)]);
+ return [o,pick(['“Twenty-two rooms. Three guests. One of them is a raccoon. He paid.”','“No pets. You’re not a pet. You’re a guest. Act like it.”','“The pool is closed. We don’t have a pool. It’s still closed.”'])];};
+/* ---- the residents: the new shops are places to go (errands, lunch, a night out), and a few of them work there ---- */
+for(const I of Object.values(SG_IN)){const dx=I.out.x-I.door.x,dz=I.out.z-I.door.z,l=Math.hypot(dx,dz)||1;
+ TWNP[I.id]={id:I.id,name:I.name,I,door:{x:I.door.x,z:I.door.z},out:{x:I.out.x,z:I.out.z},front:{x:I.out.x+dx/l*1.6,z:I.out.z+dz/l*1.6},hours:I.hours};}
+TWN_EAT.push('sg_pizza','sg_wok','sg_diner');TWN_SHOP.push('sg_books','sg_records','sg_clip','sg_feed','sg_video');TWN_OUT.push('sg_bowl','sg_diner');
+Object.assign(TWN_JOB,{sg_bowl:'oils the lanes at',sg_pizza:'tosses dough at',sg_clip:'sweeps up at',sg_books:'shelves books at',sg_records:'files records at',sg_wok:'answers the phone at',sg_diner:'pours coffee at',sg_feed:'stacks feed at',sg_video:'rewinds tapes at',sg_motel:'works the desk at'});
+{let n=0;for(const r of TWN)if(r.arch==='worker'&&r.job&&/office|market/.test(r.job)&&n<6){r.job=['sg_bowl','sg_pizza','sg_diner','sg_feed','sg_wok','sg_motel'][n++];r.planDay=-1;}}
+/* ---- map icons for the new places ---- */
+MAPICON_RULES.unshift([/BOWL/,'🎳'],[/PIZZA|FIORE/,'🍕'],[/CLIP JOINT|BARBER/,'💈'],[/BOOKS/,'📚'],[/RECORDS/,'💿'],[/WOK|TAKEOUT/,'🥡'],[/FEED/,'🌾'],[/VIDEO/,'📼'],
+ [/DENTAL|DENTIST/,'🦷'],[/PRINT/,'🖨️'],[/INSURANCE/,'☂️'],[/KEYS|LOCKSMITH/,'🔑'],[/FABRIC/,'🧵']);
+LMICONS.push({x:-30,z:150,ic:'🌳',name:'Larkspur Park'});
+/* ---------- road lines (12-12) ----------
+   Every street gets paint: a yellow centre line (double solid on the outer loop and the big cross streets, dashed elsewhere),
+   white edge lines, and at every junction of three or more legs a zebra crosswalk and a stop bar across the approaching lane.
+   Built from RSEG plus the inner ring: collinear pieces are merged first, then each street is cut at its junctions.
+   Traffic keeps right, so a car heading +x drives on the +z half and stops on that half. The Main Street junction (90,-26)
+   already has painted crosswalks (29zr) and the ring has three mid-block ones (01), so the paint steps around them. */
+{const segs=[];for(const s of [...RSEG,['h',-RZ,-RX,RX],['h',RZ,-RX,RX],['v',-RX,-RZ,RZ],['v',RX,-RZ,RZ]])segs.push({o:s[0],c:s[1],a:Math.min(s[2],s[3]),b:Math.max(s[2],s[3])});
+ // merge collinear segments that touch or overlap
+ const RL=[];for(const o of ['h','v']){const by={};for(const s of segs)if(s.o===o)(by[s.c]=by[s.c]||[]).push(s);
+  for(const c in by){const L=by[c].sort((p,q)=>p.a-q.a);let cur=null;for(const s of L){if(cur&&s.a<=cur.b+.5)cur.b=Math.max(cur.b,s.b);else{cur={o,c:+c,a:s.a,b:s.b};RL.push(cur);}}}}
+ // junctions: where an h street and a v street meet; legs = the directions the pavement continues
+ const J=[];for(const h of RL)if(h.o==='h')for(const v of RL)if(v.o==='v'&&v.c>=h.a-.1&&v.c<=h.b+.1&&h.c>=v.a-.1&&h.c<=v.b+.1){
+  const legs=(v.c>h.a+.1)+(v.c<h.b-.1)+(h.c>v.a+.1)+(h.c<v.b-.1);J.push({x:v.c,z:h.c,legs});}
+ const own=[[90,-26]];/* junctions that already have their own crosswalks */
+ const mid=[['h',-RZ,24],['h',RZ,-24],['v',RX,0]];/* the ring's mid-block crosswalks: [axis, street, position along it] */
+ const dbl=s=>s.o==='h'?(Math.abs(s.c)===OZ||s.c===SZ1||s.c===75):Math.abs(s.c)===OX||s.c===90;
+ const Y=[],W=[];// [x,z,width across,length along,alongZ]
+ const put=(arr,s,u,off,w,l)=>{if(s.o==='h')arr.push([u,s.c+off,w,l,0]);else arr.push([s.c+off,u,w,l,1]);};
+ const run=(arr,s,u0,u1,off,w,dash)=>{const gaps=mid.filter(m=>m[0]===s.o&&m[1]===s.c).map(m=>m[2]);
+  const cuts=[[u0,u1]];for(const g of gaps){for(let i=cuts.length-1;i>=0;i--){const [p,q]=cuts[i];if(g+1.9>p&&g-1.9<q){cuts.splice(i,1);if(g-1.9>p)cuts.push([p,g-1.9]);if(g+1.9<q)cuts.push([g+1.9,q]);}}}
+  for(const [p,q] of cuts){if(q-p<.4)continue;if(!dash){put(arr,s,(p+q)/2,off,w,q-p);continue;}for(let u=p+.3;u+2.2<=q;u+=5)put(arr,s,u+1.1,off,w,2.2);}};
+ for(const s of RL){const ps=J.filter(j=>s.o==='h'?j.z===s.c:j.x===s.c).map(j=>({u:s.o==='h'?j.x:j.z,legs:j.legs,own:own.some(o=>o[0]===j.x&&o[1]===j.z)})).sort((p,q)=>p.u-q.u);
+  const pts=[{u:s.a,legs:0,end:1}];for(const p of ps)if(p.u>s.a+.1&&p.u<s.b-.1)pts.push(p);pts.push({u:s.b,legs:0,end:1});
+  for(const p of ps){if(Math.abs(p.u-s.a)<=.1)pts[0]=p;if(Math.abs(p.u-s.b)<=.1)pts[pts.length-1]=p;}
+  for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1];
+   const back=P=>P.end?.6:P.legs>=3?(P.own?8:7.1):3.5;/* a dead end: paint to the end; a bend: to the corner; a junction: behind the stop bar */
+   const u0=A.u+back(A),u1=B.u-back(B);if(u1-u0<1)continue;
+   if(dbl(s)){run(Y,s,u0,u1,-.13,.12,false);run(Y,s,u0,u1,.13,.12,false);}else run(Y,s,u0,u1,0,.14,true);
+   run(W,s,u0,u1,-3.2,.13,false);run(W,s,u0,u1,3.2,.13,false);
+   // crosswalk and stop bar at each end that is a real junction
+   for(const [P,dir] of [[A,1],[B,-1]]){if(P.end||P.legs<3)continue;const lane=(dir<0?1:-1)*(s.o==='h'?1:-1);/* the lane heading toward P: +x traffic keeps to +z, +z traffic to -x */
+    if(!P.own)for(let k=0;k<9;k++)put(W,s,P.u+dir*4.9,-RW/2+.55+k*.74,.42,2.4);
+    put(W,s,P.u+dir*(P.own?7.6:6.7),lane*1.7,3.2,.4);}
+  }}
+ const mk=(arr,mat)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,arr.length),o=new THREE.Object3D();
+  arr.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[4]?0:Math.PI/2);o.scale.set(p[2],p[3],1);o.updateMatrix();im.setMatrixAt(i,o.matrix);});
+  im.receiveShadow=true;im.frustumCulled=false;scene.add(im);};
+ mk(Y,M(0xe8c547,{roughness:.6}));mk(W,M(0xf2f2ee,{roughness:.6}));}
 /* ---------- goose health ----------
    100 hp. Fire, cars, crashes and explosions hurt. It comes back slowly if you stay out of trouble, faster if you eat.
    At zero: GOOSED. You wake up at your nest, a vet bill lighter, and the police have lost interest. */

@@ -1,7 +1,7 @@
 /* ---------- the east annex (ANX, past the old east wall): Holloway Dairy and its herd, Pike's Landing (boat launch, dock,
    two more boats), a tot lot and a skate park on the south bank; Shady Acres trailer park and Eastlawn Cemetery on the north bank.
    Two gravel lanes come in from the east road (ANXL). Static people behind counters are in ANXT (T to talk, open 7 to 8). ---------- */
-const ANXL=[[153.6,250,59,65],[153.6,256,-80,-74],[211,215,36,59],[220,224,-74,-50]];
+const ANXL=[[153.6,256,-80,-74],[211,215,36,71.5],[220,224,-74,-50],[232,250,185.4,188.2]];/* (12-12) the farm lane is a street now (z75); the landing's spur runs up to it; the dairy's apron meets the z180 street */
 const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new section (row 5, west of the path) for funerals (29s) */
 {const bg=dist2('annex');
  const gmat=hex=>new THREE.MeshStandardMaterial({map:TX.concrete,roughness:1,color:col(hex)}),flat=hex=>new THREE.MeshStandardMaterial({color:col(hex),roughness:1});
@@ -14,28 +14,28 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
   LAMPS.b.push({m:bulb,th:.24+rand(0,.3),fl:0});const c=addCol(x-.09,x+.09,z-.09,z+.09,3.2);c.noStand=true;};
  const person=(id,name,title,look,x,z,face,cx,cz,dlg)=>{const h=makeHuman(look);h.g.position.set(x,0,z);h.g.rotation.y=face;ANXT.push({id,name,title,vh:h,x,z,face,cx,cz,dlg,h2:1.85,sayCD:0,bubbleT:0,pos:V(x,0,z)});};
  /* ---- Holloway Dairy: pasture west, yard east ---- */
- const P=[186,226,70,140];strip(P[0],P[1],P[2],P[3],.006,flat(0x6f8f3a),4);
+ const DZ=DAIRY_DZ,P=[186,226,70+DZ,140+DZ];strip(P[0],P[1],P[2],P[3],.006,flat(0x6f8f3a),4);
  {const fm=M(0xe9e3d6,{roughness:.8});const gap=(x,z)=>z>P[3]-1&&x>P[1]-9&&x<P[1]-4;
   for(let x=P[0];x<=P[1];x+=3)for(const z of [P[2],P[3]])if(!gap(x,z))box(.14,1.2,.14,fm,x,.6,z,bg);for(let z=P[2];z<=P[3];z+=3)for(const x of [P[0],P[1]])box(.14,1.2,.14,fm,x,.6,z,bg);
   for(const y of [.5,1]){box(P[1]-P[0],.1,.06,fm,(P[0]+P[1])/2,y,P[2],bg);box(P[1]-9-P[0],.1,.06,fm,(P[0]+P[1]-9)/2,y,P[3],bg);box(4,.1,.06,fm,P[1]-2,y,P[3],bg);for(const x of [P[0],P[1]])box(.06,.1,P[3]-P[2],fm,x,y,(P[2]+P[3])/2,bg);}
   addCol(P[0],P[1],P[2]-.1,P[2]+.1,1.2);addCol(P[0],P[1]-9,P[3]-.1,P[3]+.1,1.2);addCol(P[1]-4,P[1],P[3]-.1,P[3]+.1,1.2);addCol(P[0]-.1,P[0]+.1,P[2],P[3],1.2);addCol(P[1]-.1,P[1]+.1,P[2],P[3],1.2);occupy(P[0]-1,P[1]+1,P[2]-1,P[3]+1);
-  for(let i=0;i<4;i++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),190+i*2.2,.5,136,bg);
-  const tr=box(3.2,.7,1,M(0x8a8f94,{metalness:.5,roughness:.5}),206,.35,96,bg);addCol(204.4,207.6,95.5,96.5,.7);}/* the water trough */
- strip(230,262,68,144,.012,gravel,5);
- bldg(bg,236,246,128,138,6,0xf1ece0,{map:TX.siding,shop:false,front:'w',windows:true});gable(bg,236,246,128,138,6.5,3,0x4a4f56);
+  for(let i=0;i<4;i++)box(1.3,1,1.6,M(0xd8b860,{roughness:1}),190+i*2.2,.5,136+DZ,bg);
+  const tr=box(3.2,.7,1,M(0x8a8f94,{metalness:.5,roughness:.5}),206,.35,96+DZ,bg);addCol(204.4,207.6,95.5+DZ,96.5+DZ,.7);}/* the water trough */
+ strip(230,262,68+DZ,144+DZ,.012,gravel,5);
+ bldg(bg,236,246,128+DZ,138+DZ,6,0xf1ece0,{map:TX.siding,shop:false,front:'w',windows:true});gable(bg,236,246,128+DZ,138+DZ,6.5,3,0x4a4f56);
  /* the farmhouse's front door (it had none): a stoop, a door with a light, a little gabled hood, a path to the yard's gravel */
- {const g=new THREE.Group();g.position.set(236,0,133);g.rotation.y=-Math.PI/2;bg.add(g);const wh=M(0xf4f2ec);box(1.5,2.6,.1,wh,0,1.3,.02,g);box(1.1,2.2,.08,M(0x2f4a35,{roughness:.6}),0,1.1,.08,g);box(.6,.5,.03,sharedWin,0,1.75,.13,g,false);sph(.045,M(0xc9a24c,{metalness:.8,roughness:.3}),.38,1.05,.14,g,8,6);
+ {const g=new THREE.Group();g.position.set(236,0,133+DZ);g.rotation.y=-Math.PI/2;bg.add(g);const wh=M(0xf4f2ec);box(1.5,2.6,.1,wh,0,1.3,.02,g);box(1.1,2.2,.08,M(0x2f4a35,{roughness:.6}),0,1.1,.08,g);box(.6,.5,.03,sharedWin,0,1.75,.13,g,false);sph(.045,M(0xc9a24c,{metalness:.8,roughness:.3}),.38,1.05,.14,g,8,6);
   box(2.2,.3,1.4,M(0xb8b2a6,{roughness:.95}),0,.15,.7,g);box(2.4,.12,1.5,M(0x4a4f56),0,3.05,.72,g);for(const s of [-1,1]){box(.1,.1,1.3,wh,s*.95,2.9,.7,g);const b=box(.08,.5,.08,wh,s*.95,2.65,1.3,g);b.rotation.x=.6;}}
- bldg(bg,244,258,104,120,7,0xa3322a,{map:TX.siding,shop:false,sign:'HOLLOWAY DAIRY',signBg:'#f4f1ea',signFg:'#a3322a',front:'w',signY:5.5,label:'DAIRY'});gable(bg,244,258,104,120,7.5,4.5,0x5a4038);
- {const g=new THREE.Group();g.position.set(244,0,112);g.rotation.y=-Math.PI/2;bg.add(g);box(4.6,4.2,.12,M(0xf4f1ea),0,2.1,.1,g);for(const s of [-1,1]){const b=box(.18,6.1,.14,M(0xa3322a),0,2.1,.2,g);b.rotation.z=s*.83;}}
- bldg(bg,232,242,96,102,4,0xe9e4d8,{map:TX.concrete,shop:false,front:'w',sign:'MILK ROOM',signBg:'#f4f1ea',signFg:'#2f4a6a',signY:3.2});
- for(const [x,z] of [[251,95.5],[256.6,95.5]]){cyl(2.4,2.4,14,M(0xb8bcc0,{metalness:.5,roughness:.4}),x,7,z,bg,18);mesh(new THREE.SphereGeometry(2.4,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),x,14,z,bg);addCol(x-2.3,x+2.3,z-2.3,z+2.3,15);occupy(x-3,x+3,z-3,z+3);}
- {const rm=M(0x6a6e72,{metalness:.4,roughness:.6});for(let x=233;x<=258;x+=6.25)for(const z of [76,92]){box(.25,3.6,.25,wood,x,1.8,z,bg);addCol(x-.15,x+.15,z-.15,z+.15,3.6).noStand=true;}
-  for(const s of [-1,1]){const r=box(27,.12,9.2,rm,245.5,4.2,84+s*4.2,bg);r.rotation.x=-s*.2;}box(25,.6,1,M(0x7a7f84),245.5,.3,84,bg);addCol(233,258,83.5,84.5,.6);occupy(232,259,75,93);}/* the free-stall shed and its feed bunk */
- for(let i=0;i<6;i++){const b=cyl(.8,.8,1.2,M(0xd2b060,{roughness:1}),234+(i%3)*1.9,.8,110+Math.floor(i/3)*2.2,bg,14);b.rotation.z=Math.PI/2;}addCol(233,240,109,114,1.6);
- lamp(229,104);lamp(229,124);
- sign(181,67.5,Math.PI/2,'HOLLOWAY DAIRY · FRESH MILK','#f4f1ea','#a3322a',4.2);
- person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99,-Math.PI/2,229.4,99,'dairy');
+ bldg(bg,244,258,104+DZ,120+DZ,7,0xa3322a,{map:TX.siding,shop:false,sign:'HOLLOWAY DAIRY',signBg:'#f4f1ea',signFg:'#a3322a',front:'w',signY:5.5,label:'DAIRY'});gable(bg,244,258,104+DZ,120+DZ,7.5,4.5,0x5a4038);
+ {const g=new THREE.Group();g.position.set(244,0,112+DZ);g.rotation.y=-Math.PI/2;bg.add(g);box(4.6,4.2,.12,M(0xf4f1ea),0,2.1,.1,g);for(const s of [-1,1]){const b=box(.18,6.1,.14,M(0xa3322a),0,2.1,.2,g);b.rotation.z=s*.83;}}
+ bldg(bg,232,242,96+DZ,102+DZ,4,0xe9e4d8,{map:TX.concrete,shop:false,front:'w',sign:'MILK ROOM',signBg:'#f4f1ea',signFg:'#2f4a6a',signY:3.2});
+ for(const [x,z] of [[251,95.5+DZ],[256.6,95.5+DZ]]){cyl(2.4,2.4,14,M(0xb8bcc0,{metalness:.5,roughness:.4}),x,7,z,bg,18);mesh(new THREE.SphereGeometry(2.4,18,8,0,Math.PI*2,0,Math.PI/2),M(0x9aa0a6,{metalness:.6}),x,14,z,bg);addCol(x-2.3,x+2.3,z-2.3,z+2.3,15);occupy(x-3,x+3,z-3,z+3);}
+ {const rm=M(0x6a6e72,{metalness:.4,roughness:.6});for(let x=233;x<=258;x+=6.25)for(const z of [76+DZ,92+DZ]){box(.25,3.6,.25,wood,x,1.8,z,bg);addCol(x-.15,x+.15,z-.15,z+.15,3.6).noStand=true;}
+  for(const s of [-1,1]){const r=box(27,.12,9.2,rm,245.5,4.2,84+DZ+s*4.2,bg);r.rotation.x=-s*.2;}box(25,.6,1,M(0x7a7f84),245.5,.3,84+DZ,bg);addCol(233,258,83.5+DZ,84.5+DZ,.6);occupy(232,259,75+DZ,93+DZ);}/* the free-stall shed and its feed bunk */
+ for(let i=0;i<6;i++){const b=cyl(.8,.8,1.2,M(0xd2b060,{roughness:1}),234+(i%3)*1.9,.8,110+DZ+Math.floor(i/3)*2.2,bg,14);b.rotation.z=Math.PI/2;}addCol(233,240,109+DZ,114+DZ,1.6);
+ lamp(229,104+DZ);lamp(229,124+DZ);
+ sign(181,67.5+DZ,Math.PI/2,'HOLLOWAY DAIRY · FRESH MILK','#f4f1ea','#a3322a',4.2);
+ person('dolores','Dolores','Holloway Dairy',{skin:0xe2b08c,shirt:0x6a8fb0,pants:0x3a4a6a,hair:0x9a9590,glasses:0x333333},231,99+DZ,-Math.PI/2,229.4,99+DZ,'dairy');
  /* ---- the herd: clones of the town's cows, with their own pen ---- */
  if(COWS.length){const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));
   for(let i=0;i<5;i++){const g=src.g.clone();scene.add(g);const pos=V(rand(P[0]+3,P[1]-3),0,rand(P[2]+3,P[3]-3));g.position.copy(pos);
@@ -107,7 +107,7 @@ const ANXT=[];const ANXSTONES=[];const ANXPLOTS=[];/* empty plots in the new sec
  for(const [x,z] of [[194,-27],[214,-27.5],[236,-47],[252,-46]])ctree(x,z,1.1);
  sign(226.5,-73.2,0,'EASTLAWN CEMETERY · EST. 1888','#2a2f2a','#e8e2d0',4.2);lamp(219,-52);lamp(225,-52);
  person('mort','Mort','Eastlawn Cemetery',{skin:0xd8b8a0,shirt:0x4a4a3a,pants:0x3a3a32,hair:0xe0e0e0,cap:0x3a3a32},226.8,-52.5,Math.PI,226.8,-54,'cemetery');
- BIG.push({x:248,z:100,name:'DAIRY'},{x:212,z:28,name:'LANDING'},{x:245,z:34,name:'SKATE PARK'},{x:222,z:-80,name:'SHADY ACRES'},{x:222,z:-37,name:'CEMETERY'});
+ BIG.push({x:248,z:100+DAIRY_DZ,name:'DAIRY'},{x:212,z:28,name:'LANDING'},{x:245,z:34,name:'SKATE PARK'},{x:222,z:-80,name:'SHADY ACRES'},{x:222,z:-37,name:'CEMETERY'});
  mergeStatic(bg);}
 /* ---- the counters: open 7 to 8, T to talk ---- */
 function anxOpen(){return G.time>=7&&G.time<20;}
@@ -139,7 +139,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const open=anxOpen();for(const k o
  for(const [id,name,role,look,pts,sp] of W){addNPC(id,name,'neighbor',look,pts.map((p,i)=>[p[0],p[1],i%2?rand(2,6):0]),{speed:sp,run:Math.max(3.2,sp+1.4),tol:6,h2:1.85});const n=NPCS[NPCS.length-1];if(!n.lines)n.lines={};n.extra=true;n.walker=role;n.h.g.position.copy(n.pos);}}
 /* ---- the minimap ---- */
 {const g=base.getContext('2d'),k=MAPK,o=MAPO*MAPK,X=v=>o+v*k,R=(x0,x1,z0,z1,c)=>{g.fillStyle=c;g.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);};
- R(186,226,70,140,'#4a6a3a');R(230,262,68,144,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
+ R(186,226,70+DAIRY_DZ,140+DAIRY_DZ,'#4a6a3a');R(230,262,68+DAIRY_DZ,144+DAIRY_DZ,'#9d927c');for(const [x0,x1,z0,z1] of ANXL)R(x0,x1,z0,z1,'#a89a80');R(196,228,20,36,'#a89a80');R(231,259,21,47,'#b8b4ac');R(184,197,22,45,'#7a4a3a');
  R(190,254,-50,-24,'#345a2c');g.fillStyle='#8a8a86';for(let x=193;x<252;x+=3.3)for(let z=-46;z<-27;z+=4.4)if(Math.abs(x-222)>3.5)g.fillRect(X(x),X(z),.8*k,.6*k);
- for(const [x0,x1,z0,z1] of [[236,246,128,138],[244,258,104,120],[232,242,96,102],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
+ for(const [x0,x1,z0,z1] of [[236,246,128+DAIRY_DZ,138+DAIRY_DZ],[244,258,104+DAIRY_DZ,120+DAIRY_DZ],[232,242,96+DAIRY_DZ,102+DAIRY_DZ],[200,205,23.5,28.5],[215,227,-66,-58],[240.5,248.5,-33.5,-26.5]])R(x0,x1,z0,z1,'#c9c2b2');
  for(const x of [190,201,212,223,234,245,255])R(x-2,x+2,-99,-87,'#d8d0bc');for(const x of [190,201,234,245,255])R(x-2,x+2,-67,-55,'#d8d0bc');R(218.2,219.8,3,12.8,'#9a7a52');}

@@ -28,7 +28,7 @@ const REVKINDS={
  cow:{h:[8,18],go(){const s=revSpot(25);if(!s||!COWS.length)return null;const src=COWS[0],hi=src.g.children.indexOf(src.hd),li=src.legs.map(l=>src.g.children.indexOf(l));const g=src.g.clone();scene.add(g);
    const c={g,hd:g.children[hi],legs:li.map(k=>g.children[k]),pos:V(s.x+4,0,s.z+4),rot:rand(0,6),tgt:null,t:2,name:'Loose cow',h2:1.6,sayCD:0,bubbleT:0,flee:0,pen:[-EDGE_X,ANX.x1,-EDGE_N,EDGE_Z],loose:true};g.position.copy(c.pos);COWS.push(c);
    post('Westhaven Neighbors (Admin)','There is a COW on the road. One of the Holloway cows. Dolores says honk at it and it’ll go home. Dolores says that about her husband, too.');return {k:'cow',x:c.pos.x,z:c.pos.z,c,len:4};},
-  tick(e,dt){const c=e.c;e.x=c.pos.x;e.z=c.pos.z;if(!c.homing)return;const P=[186.5,225.5,70.5,139.5];c.tgt={x:206,z:105};c.t=5;
+  tick(e,dt){const c=e.c;e.x=c.pos.x;e.z=c.pos.z;if(!c.homing)return;const P=[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ];c.tgt={x:206,z:105+DAIRY_DZ};c.t=5;
    if(Math.hypot(goose.pos.x-c.pos.x,goose.pos.z-c.pos.z)>70&&!(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3])){c.pos.set(rand(195,215),0,rand(80,130));c.g.position.copy(c.pos);}
    else{const a=Math.atan2(206-c.pos.x,105-c.pos.z);c.rot=a;c.pos.x+=Math.sin(a)*1.8*dt;c.pos.z+=Math.cos(a)*1.8*dt;}
    if(c.pos.x>P[0]&&c.pos.x<P[1]&&c.pos.z>P[2]&&c.pos.z<P[3]){c.pen=P;c.loose=false;c.homing=false;addCash(10,'Dolores: the cow');toast('<em>Home.</em>The cow is back in the pasture. Dolores left $10 under a rock for you. She knew you’d find it. You did.');e.done=true;}},

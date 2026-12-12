@@ -153,11 +153,7 @@ const DIST={};const dist2=n=>{const g=new THREE.Group();scene.add(g);DIST[n]=g;r
 {const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xffffff)});
  for(const r of RRECT)strip(r.x0,r.x1,r.z0,r.z1,.011,asph,8);
  for(const p of [[39.5,41.5,-29.5,-22.5],[32.5,39.5,-31.5,-29.5],[39.5,41.5,-31.5,-29.5],[-41.5,-39.5,-29.5,-22.5],[-41.5,-39.5,22.5,29.5]])strip(p[0],p[1],p[2],p[3],0,asph,8,.112);
- const yel=M(0xe8c547,{roughness:.6});const dash=new THREE.PlaneGeometry(.14,2.2);const pts=[];
- const nearX=(x,z)=>RSEG.some(s=>s[0]==='v'&&Math.abs(x-s[1])<6&&z>s[2]-4&&z<s[3]+4)||(Math.abs(x)<RX+6&&Math.abs(z)<RZ+6&&(Math.abs(Math.abs(x)-RX)<6));
- const nearZ=(x,z)=>RSEG.some(s=>s[0]==='h'&&Math.abs(z-s[1])<6&&x>s[2]-4&&x<s[3]+4)||(Math.abs(x)<RX+6&&Math.abs(z)<RZ+6&&(Math.abs(Math.abs(z)-RZ)<6));
- for(const s of RSEG){if(s[0]==='h'){for(let x=s[2]+6;x<=s[3]-6;x+=5)if(!nearX(x,s[1])&&!(Math.abs(x)<RX+4&&Math.abs(s[1])<=RZ))pts.push([x,s[1],Math.PI/2]);}else{for(let z=s[2]+6;z<=s[3]-6;z+=5)if(!nearZ(s[1],z)&&!(Math.abs(z)<RZ+4&&Math.abs(s[1])<=RX))pts.push([s[1],z,0]);}}
- const im=new THREE.InstancedMesh(dash,yel,pts.length);const o=new THREE.Object3D();pts.forEach((p,i)=>{o.position.set(p[0],.022,p[1]);o.rotation.set(-Math.PI/2,0,p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix);});scene.add(im);
+ /* (12-12) the centre dashes moved to 29zv-road-lines */
  // street lamps along the new roads
  const lp=lampPostGeo().clone().translate(0,-2.75,0),lb=new THREE.SphereGeometry(.2,8,6),lh=lampHoodGeo();const pm=M(0x2d3136,{metalness:.6,roughness:.4});
  for(const s of RSEG){const L=s[0]==='h'?s[3]-s[2]:s[3]-s[2];for(let t=20;t<L-10;t+=34){const a=s[2]+t;let x,z;if(s[0]==='h'){x=a;z=s[1]+(s[1]>0?-3.85:3.85);}else{x=s[1]+(s[1]>0?-3.85:3.85);z=a;}/* at the curb edge of the sidewalk, out of the walking line */if(onNewRoad(x,z,.5)||occupied(x,z,.5)||(Math.abs(x)<RX+8&&Math.abs(z)<RZ+8))continue;const r1=inst('lpole',lp,pm,x,2.75,z),r2=inst('lbulb',lb,bulbM,x,5.62,z),r3=inst('lhood',lh,pm,x,5.7,z);addKnock(addCol(x-.12,x+.12,z-.12,z+.12,5),{x,z,inst:[r1,r2,r3],what:'a street lamp'});}}
@@ -239,7 +235,7 @@ const HC2=[[0xe8dcc8,0x4a3f36,0x2f4a6a],[0xc8d6e0,0x3c434d,0x7a2e2b],[0xf1e6d2,0
  /* (12-11) the mini golf moved into the middle of the block; two more houses on the north road where it was */
  house(-47,-106.5,-1,...HC2[5],bg);house(-31,-106.5,-1,...HC2[2],bg);
  /* the river took the pond-side rows; the Vandermeers and the fixer-upper on Edge Road moved south of the outer road */
- house(-108,131.5,-1,...HC2[3],bg);house(-142,131.5,-1,...HC2[4],bg);
+ house(-108,131.5,-1,...HC2[3],bg);house(-135,131.5,-1,...HC2[4],bg);/* (12-12) moved 7 m east: the x-150 street runs on south now */
  // the school faces the west road (x -150), with a path to it; the playground is out the side, where the mini golf was
  bldg(bg,-140,-120,-96,-56,7,0xb06a52,{sign:'WESTHAVEN ELEMENTARY',front:'w',label:'SCHOOL',fac:{st:'civic',disp:'school',win:'grid',door:'double',flag:true,ac:0xb06a52}});
  strip(-147,-140,-78,-74,.013,new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xc9c4ba)}),3);
@@ -271,10 +267,16 @@ const HOSP={x0:0,x1:30,z0:-108,z1:-66,lot:[-22,-2,-116,-62]};
  mergeStatic(bg);}
 // ---- Lakeview Drive (12-11): a loop north of the north road, where the lake came down to before it moved north ----
 {const bg=dist2('lakeview');let i=0;const xs=[-129,-113,-97,-81,-65,-49,-33];
- for(const x of xs){house(x,-136,-1,...HC2[(i++*3)%7],bg);house(x,-164,1,...HC2[(i++*3+1)%7],bg);}
+ for(const x of xs){house(x,-136,-1,...HC2[(i++*3)%7],bg);house(x===-129?-113:x,x===-129?-211.5:-164,1,...HC2[(i++*3+1)%7],bg);}/* (12-12) the north-row house at -129 moved to Heron Court: the new street runs through its yard */
  const sg=new THREE.Group();sg.position.set(-139.2,0,-145.6);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);
  const t=signTex('LAKEVIEW DR','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2,.33),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=r;m.position.z=r?-.03:.03;}
  const t2=signTex('THE LAKE IS THAT WAY NOW','#f2c230','#1d1f22',1024,170,'900 80px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.7,.28),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;
+ mergeStatic(bg);}
+// ---- Heron Court (12-12): a street where the lake was, before it moved north again ----
+{const bg=dist2('heron');let i=0;for(const x of [-113,-97,-81,-65,-49,-33]){house(x,-188.5,-1,...HC2[(i++*5+2)%7],bg);if(x!==-113)house(x,-211.5,1,...HC2[(i++*5+4)%7],bg);}
+ const sg=new THREE.Group();sg.position.set(-123.4,0,-194.4);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);
+ const t=signTex('HERON CT','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2,.33),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=r;m.position.z=r?-.03:.03;}
+ const t2=signTex('NO HERONS HAVE BEEN SEEN HERE','#f2c230','#1d1f22',1024,170,'900 70px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.7,.28),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;
  mergeStatic(bg);}
 // ---- farm (SW) ----
 const COWS=[];
@@ -303,7 +305,7 @@ const COWS=[];
  for(let i=0;i<7;i++){const g=new THREE.Group();const w=M(0xf6f4ee,{roughness:.9}),bk=M(0x1c1c1c,{roughness:.9}),pk=M(0xe8a0a0,{roughness:.8});const body=box(.9,.8,1.7,w,0,1.05,0,g);box(.92,.5,.6,bk,0,1.15,.2,g);box(.6,.5,.5,bk,0,1.35,-.4,g);
   const hd=new THREE.Group();hd.position.set(0,1.35,.95);g.add(hd);box(.45,.45,.6,w,0,0,.05,hd);box(.38,.25,.2,pk,0,-.12,.38,hd);for(const s of [-1,1]){box(.18,.06,.06,w,s*.3,.15,0,hd);cone(.03,.15,M(0xe9e3d6),s*.14,.32,-.05,hd,6);}
   const legs=[];for(const [x,z] of [[-.3,.6],[.3,.6],[-.3,-.6],[.3,-.6]]){const l=new THREE.Group();l.position.set(x,.65,z);g.add(l);box(.16,.65,.16,w,0,-.32,0,l);legs.push(l);}
-  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)),rot:rand(0,6),pen:[186.5,225.5,70.5,139.5],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
+  scene.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});const cw={g,hd,legs,pos:V(rand(190,222),0,rand(74,136)+DAIRY_DZ),rot:rand(0,6),pen:[186.5,225.5,70.5+DAIRY_DZ,139.5+DAIRY_DZ],tgt:null,t:rand(0,5),name:'Cow',h2:1.6,sayCD:0,bubbleT:0,flee:0};g.position.copy(cw.pos);COWS.push(cw);}}
 // ---- south: Animal Control HQ, trailer park, self storage ----
 const ACHQ={x:-46,z:103};const TPARK=[];/* Willow Bend carports: {cx,cz,hd} */
 {const bg=dist2('south');
@@ -426,6 +428,67 @@ occupy(93,149,77,119);// reserved for the car lots and the parking garage (built
 /* which houses have a pool (12-11: not every one of them). Their back yards are kept clear of trees here; 03 builds the pools */
 const POOLAT=[[-62,-39.5],[-24,-41.5],[24,-41.5],[-40,41.5],[-96,-106.5],[-81,-164],[-94,39.5]];
 for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
+// ---- Southgate and the east side (12-12): the town grew south past the outer road and east onto Holloway's old pasture ----
+/* SG lists the new storefronts (29zu gives the enterable ones their insides, owners and counters). Houses only face east-west
+   streets (house() turns 0 or 180°). Built here, before the scenery pass, so trees keep out of them and they get residents. */
+const SG={shops:{}};
+{const bg=dist2('southgate');let k=0;const H=(x,z,f)=>house(x,z,f,...HC2[(k++*5)%7],bg);
+ const conc=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8d4cc)}),lm=M(0xe8e8e0,{roughness:.8});
+ const shop=(id,x0,x1,z0,z1,h,hex,sign,front,fac,o={})=>{bldg(bg,x0,x1,z0,z1,h,hex,Object.assign({map:o.map||TX.siding,sign,front,label:o.label||sign,fac},o));SG.shops[id]={x0,x1,z0,z1,front};};
+ const lot=(x0,x1,z0,z1,dir)=>{strip(x0,x1,z0,z1,.012,asph,8);PLX.push([x0-.5,x1+.5,z0-.5,z1+.5]);occupy(x0,x1,z0,z1);
+  if(dir==='z')for(let x=x0+2.7;x<=x1-1;x+=2.7){box(.12,.02,5,lm,x,.03,z0+2.7,bg,false);box(.12,.02,5,lm,x,.03,z1-2.7,bg,false);}
+  else for(let z=z0+2.7;z<=z1-1;z+=2.7){box(5,.02,.12,lm,x0+2.7,.03,z,bg,false);box(5,.02,.12,lm,x1-2.7,.03,z,bg,false);}};
+ const stSign=(x,z,txt)=>{const g=new THREE.Group();g.position.set(x,0,z);bg.add(g);box(.1,2.7,.1,M(0x3a3f45),0,1.35,0,g);const t=signTex(txt,'#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
+  for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.5,0,g,false);m.rotation.y=r;m.position.z=r?-.03:.03;}addCol(x-.08,x+.08,z-.08,z+.08,2.7).noStand=true;};
+ /* -- houses: Larkspur Avenue (both sides of the z180 street), Thistle Lane (z240), and the outer road's new south side -- */
+ for(const x of [-121.5,-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town */
+ for(const x of [-137,-122.5,-108,-93.5,-79]){H(x,168.5,1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [-45,-30,-15]){H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [12,27,42,57,72]){H(x,228.5,1);H(x,251.5,-1);}
+ for(const x of [105,120,135]){H(x,131.5,-1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
+ /* -- the east side: Pasture Lane (z128) and the z180 street, on what was Holloway's grass -- */
+ for(const x of [163,178,192,218,236]){H(x,116.5,1);H(x,139.5,-1);H(x,168.5,1);}
+ stSign(-144.2,174,'LARKSPUR AVE');stSign(-144.2,234,'THISTLE LN');stSign(156,126,'PASTURE LN');stSign(5,176,'LARKSPUR AVE');
+ /* -- Larkspur Park: a green with crossing paths, a gazebo, benches and a little playground (the trees come in the scenery pass) -- */
+ {const X0=-54.5,X1=-5.5,Z0=125.5,Z1=174.5,cx=-30,cz=150,path=new THREE.MeshStandardMaterial({map:TX.concrete,roughness:.95,color:col(0xd8cdb8)});
+  strip(X0,X1,cz-1.1,cz+1.1,.015,path,2);strip(cx-1.1,cx+1.1,Z0,Z1,.015,path,2);
+  const g=new THREE.Group();g.position.set(cx,0,cz);bg.add(g);const wh=M(0xf4f2ec,{roughness:.6});
+  cyl(3.6,3.8,.35,M(0xc9c2b4,{roughness:.95}),0,.17,0,g,8);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+Math.PI/8;cyl(.1,.1,2.7,wh,Math.cos(a)*3.2,1.7,Math.sin(a)*3.2,g,8);if(i%2)box(2.2,.08,.08,wh,Math.cos(a+Math.PI/8)*3,1.05,Math.sin(a+Math.PI/8)*3,g).rotation.y=-(a+Math.PI/8)+Math.PI/2;}
+  cone(4.2,1.8,M(0x7a2e2b,{roughness:.8}),0,3.95,0,g,8);sph(.18,wh,0,4.9,0,g,8,6);addCol(cx-3.7,cx+3.7,cz-3.7,cz+3.7,.35);PLAT.push({x0:cx-3.5,x1:cx+3.5,z0:cz-3.5,z1:cz+3.5,y:.35});
+  occupy(cx-5,cx+5,cz-5,cz+5);PLX.push([cx-5,cx+5,cz-5,cz+5],[X0,X1,cz-1.6,cz+1.6],[cx-1.6,cx+1.6,Z0,Z1]);
+  for(const [x,z,r] of [[-46,152.6,Math.PI],[-14,152.6,Math.PI],[-46,147.4,0],[-14,147.4,0],[-32.6,134,Math.PI/2],[-27.4,166,-Math.PI/2]])bench(x,z,r);
+  /* playground: a slide, swings and a sandbox in the south-west quarter */
+  {const px=-44,pz=164,red=M(0xc0392b,{roughness:.5}),yl=M(0xf2c230,{roughness:.5}),bl=M(0x2c5fa8,{roughness:.5}),st=M(0x9aa2aa,{metalness:.6,roughness:.4});
+   strip(px-6,px+6,pz-5,pz+5,.016,new THREE.MeshStandardMaterial({color:col(0xb98a5a),roughness:1}),2);occupy(px-6.5,px+6.5,pz-5.5,pz+5.5);PLX.push([px-6.5,px+6.5,pz-5.5,pz+5.5]);
+   box(1.6,.1,1.6,bl,px-3,1.6,pz-2,bg);for(const [dx,dz] of [[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]])cyl(.05,.05,1.6,st,px-3+dx,.8,pz-2+dz,bg,6);addCol(px-3.8,px-2.2,pz-2.8,pz-1.2,1.65);
+   const sl=box(.8,.06,3,red,px-3,.85,pz,bg);sl.rotation.x=.55;for(let i=0;i<5;i++)box(.7,.05,.05,st,px-3,.3+i*.3,pz-2.85,bg);
+   for(const s of [-1,1]){const a=cyl(.05,.05,2.6,st,px+2+s*1.6,1.2,pz-2,bg,6);a.rotation.z=s*.12;}const tb=cyl(.05,.05,3.4,st,px+2,2.45,pz-2,bg,6);tb.rotation.z=Math.PI/2;
+   for(const s of [-.7,.7]){box(.5,.05,.2,yl,px+2+s,.5,pz-2,bg);for(const e of [-.22,.22])cyl(.01,.01,1.9,st,px+2+s+e,1.45,pz-2,bg,4);}
+   box(3,.25,.18,yl,px+2,.12,pz+2.6,bg);box(3,.25,.18,yl,px+2,.12,pz+.4,bg);box(.18,.25,2.2,yl,px+.5,.12,pz+1.5,bg);box(.18,.25,2.2,yl,px+3.5,.12,pz+1.5,bg);}
+  {const g2=new THREE.Group();g2.position.set(X1-1.4,0,Z0+1.4);bg.add(g2);for(const s of [-1,1])box(.12,1.4,.12,M(0x6a4a2e),s*1.1,.7,0,g2);const t=signTex('LARKSPUR PARK · DAWN TO DUSK · NO GEESE (PLEASE)','#2f5a3a','#f4f1ea',1024,150,'900 56px Impact, Arial');
+   const m=mesh(new THREE.PlaneGeometry(2.6,.38),new THREE.MeshStandardMaterial({map:t,roughness:.7,side:THREE.DoubleSide}),0,1.2,0,g2,false);m.rotation.y=Math.PI/4;g2.rotation.y=Math.PI;}}
+ /* -- Southgate: shops on both sides of Larkspur Avenue between the x0 and x90 streets, the bowling alley on the outer road -- */
+ shop('bowl',10,50,127,150,7.5,0x2a2440,'BOWL-O-RAMA','n',{st:'mid',disp:'bar',win:'plate',door:'glass',sign:'letters',fg:'#ff5fa2',stroke:'#1a1530',lh:1.6,neon:[['LANES OPEN','#ff5fa2','Monoton'],['COCKTAILS','#4fd0ff']]},{map:TX.concrete,label:'BOWLING'});
+ lot(54,84,127,152,'x');
+ shop('pizza',7,21,160,174,5.4,0xf1e6d2,'FIORE’S PIZZA','s',{st:'shopfront',disp:'bakery',win:'plate',door:'glass',sign:'board',neon:[['BY THE SLICE','#ff3355'],['OPEN','#6fff8a']]},{map:TX.brick,label:'PIZZA'});
+ shop('clip',22,33,160,174,5,0xe8e2d8,'THE CLIP JOINT','s',{st:'shopfront',disp:'clothes',win:'plate',door:'glass',sign:'board',neon:[['WALK-INS','#ff3355']]},{label:'BARBER'});
+ shop('books',34,48,160,174,6,0x8a6a7a,'BOOKS & CRANNIES','s',{st:'shopfront',disp:'books',win:'bay',door:'arched',doorCol:0x4a2a5a,frame:0x4a2a5a,glass:'curtain'},{map:TX.brick,label:'BOOKS'});
+ shop('records',49,60,160,174,5,0x2a2a2a,'SECOND SPIN RECORDS','s',{st:'shopfront',disp:'bar',win:'plate',door:'glass',sign:'board',neon:[['VINYL','#f2c230'],['WE BUY','#ff5fa2']]},{map:TX.concrete,label:'RECORDS'});
+ shop('print',61,71,160,174,4.8,0xdfe6ea,'QUIK PRINT & SHIP','s',{st:'box',disp:'office',win:'plate',door:'glass',sign:'board'},{map:TX.concrete,label:'PRINT SHOP'});
+ shop('insure',72,83,160,174,5,0xf1ece0,'PRIMROSE INSURANCE','s',{st:'colonial',disp:'office',win:'grid',door:'double',sign:'board'},{map:TX.brick,label:'INSURANCE'});
+ shop('wok',7,19,186,198,4.8,0xf3e8d0,'GOLDEN WOK','n',{st:'shopfront',disp:'diner',win:'plate',door:'glass',sign:'board',neon:[['OPEN','#ff3355'],['NOODLES','#ffcc33']]},{label:'TAKEOUT'});
+ shop('keys',20,28,186,198,4.4,0xd8d4cc,'KWIK KEYS','n',{st:'box',disp:'pawn',win:'plate',door:'glass',sign:'board'},{map:TX.concrete,label:'LOCKSMITH'});
+ shop('dental',29,43,186,198,5,0xe9f0f2,'SOUTHGATE DENTAL','n',{st:'modern',disp:'rx',win:'grid',door:'glass',sign:'letters',fg:'#1f6a8a',stroke:'#ffffff',lh:1},{map:TX.concrete,label:'DENTIST'});
+ shop('fabric',44,56,186,198,5,0xf2d8e0,'WANDA’S FABRICS','n',{st:'cottage',disp:'clothes',win:'bay',door:'glass',sign:'board'},{label:'FABRICS'});
+ lot(58,84,186,201,'x');
+ shop('diner',100,122,160,174,5.2,0xf2efe8,'LUCILLE’S 24-HR DINER','s',{st:'mid',disp:'diner',win:'plate',door:'glass',sign:'letters',lh:.95,band:false,fg:'#1d2b44',stroke:'#ffffff',pylon:'EAT',neon:[['OPEN 24 HRS','#ff8a5a','Pacifico'],['PIE','#4fd0ff']]},{map:TX.concrete,label:'DINER'});
+ lot(124,144,152,174,'z');
+ /* -- the east side, on the z75 street: a feed store for what farms are left, a video store that is somehow still open, a motel -- */
+ shop('feed',157,182,81,97,6.5,0xa3322a,'TRI-COUNTY FEED & SEED','n',{st:'western',disp:'pawn',win:'plate',door:'double',sign:'board'},{label:'FEED STORE'});
+ shop('video',185,198,81,93,4.6,0x2a1a5a,'VIDEO VAULT','n',{st:'box',disp:'bar',win:'plate',door:'glass',sign:'board',neon:[['NEW RELEASES (1997)','#ffde3a'],['BE KIND REWIND','#ff3a6a']]},{map:TX.concrete,label:'VIDEO'});
+ shop('motel',211,245,93,105,4.4,0xe8dcc0,'SLEEPY PINES MOTEL','n',{st:'mid',disp:'office',win:'grid',door:'glass',sign:'letters',fg:'#ffd27a',stroke:'#1f3a2a',lh:1.1,pylon:'MOTEL',neon:[['VACANCY','#ff3355'],['COLOR TV','#7affb0']]},{label:'MOTEL'});
+ lot(211,245,81,92,'z');
+ mergeStatic(bg);}
 // ---- scenery: forests, border, invisible edge ----
 occupy(40,86,-66,-48);occupy(44,86,-88,-76);occupy(95,145,-37,-29.5);occupy(96,124,-112,-76);occupy(-176,-152,-62,-44);occupy(-54,-8,84,118);occupy(6,80,84,116);occupy(10,62,56,72);
 for(const r of PLX)occupy(...r);
