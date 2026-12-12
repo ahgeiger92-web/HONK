@@ -88,12 +88,62 @@ const TVE={sign:[]};
   {const g=new THREE.Group();g.position.set(x1,0,(z0+z1)/2);g.rotation.y=Math.PI/2;bg.add(g);box(D+.1,.2,.18,wht,0,3.5,.09,g);box(D+.1,.15,.1,wht,0,6.22,.05,g);for(const x of [-2.6,2.2])win(x,1.9,g);}
   ctree(206.2,59.6,1.25);ctree(205.8,55.4,1.15);}
  {const lm=M(0xe8e8e0,{roughness:.8});strip(184,203,63.4,69,.012,asph,8);PLX.push([183.5,203.5,62.9,69.5]);for(let x=185;x<=202;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.2,bg,false);}
- /* Cloud 8½: almost heaven. A big box with a car park and a cart corral */
- bldg(bg,220,256,48,60,7.4,0xe8eef4,{map:TX.concrete,sign:'CLOUD 8½',label:'CLOUD 8½',fac:{st:'modern',disp:'clothes',win:'plate',door:'double',sign:'letters',fg:'#3a7ad0',stroke:'#ffffff',lh:2.2,lw:10}});
- {const lm=M(0xe8e8e0,{roughness:.8});strip(219,257,61.6,69,.012,asph,8);PLX.push([218.5,257.5,61.1,69.5]);for(let x=221;x<=255;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.4,bg,false);
-  for(let x=233;x<=242;x+=4.5)box(.08,.02,2,M(0xf2c230),x,.03,62.6,bg,false);/* the corral: two rails and a cart nobody returned */
-  const cr=M(0xc8ccd0,{metalness:.7,roughness:.3});for(const z of [63.4,65.2])box(5,.06,.06,cr,248,.9,z,bg);for(const [x,z] of [[245.5,63.4],[250.5,63.4],[245.5,65.2],[250.5,65.2]])cyl(.04,.04,.9,cr,x,.45,z,bg,6);addCol(245.4,250.6,63.3,65.3,1).noStand=true;
-  board('CLOUD 8½',223,5.2,69.6,0,3.6);for(const x of [221.3,224.7])box(.16,4.6,.16,iron,x,2.3,69.6);addCol(221.1,224.9,69.5,69.7,4.6).noStand=true;}
+ /* Cloud 8½: almost heaven. A peach stucco big box with white siding strips, a tall sided entrance tower with the blue cloud,
+    metal canopies over the glass, merchandise nobody is watching out front. The Garden Center is the lower wing on the left */
+ {const z0=48,z1=60,H=7.4,pch=0xeabb82,pm=M(pch,{roughness:.9}),wht=M(0xf4f4f2,{roughness:.6}),blu=M(0x1f5fc8,{roughness:.5}),dk=M(0x2a2e34,{metalness:.5,roughness:.4});
+  const sid=(w,h)=>{const t=TX.siding.clone();t.needsUpdate=true;t.repeat.set(w/3,h/3);return new THREE.MeshStandardMaterial({map:t,color:col(0xeef2f6),roughness:.7});};
+  const body=(x0,x1,h)=>{const geo=new THREE.BoxGeometry(x1-x0,h,z1-z0);scaleUV(geo,(x1-x0)/4,h/4);mesh(geo,pm,(x0+x1)/2,h/2,(z0+z1)/2,bg);box(x1-x0+.1,.22,z1-z0+.1,wht,(x0+x1)/2,h+.05,(z0+z1)/2,bg);
+   addCol(x0,x1,z0,z1,h+.5);proxy(x0,x1,z0,z1,h+.5);};
+  body(231,256,H);body(220,231,5.4);occupy(219,257,47,61);BLDR.push([220,256,z0,z1,pch,'s','CLOUD 8½']);BIG.push({x:238,z:54,name:'CLOUD 8½'});
+  const glass=(x0,x1,y0,y1,z)=>{box(x1-x0,y1-y0,.05,sharedWin,(x0+x1)/2,(y0+y1)/2,z,bg,false);for(let x=x0;x<=x1+.01;x+=(x1-x0)/Math.max(1,Math.round((x1-x0)/1.6)))box(.08,y1-y0,.08,dk,x,(y0+y1)/2,z+.04,bg);box(x1-x0,.1,.1,dk,(x0+x1)/2,y1,z+.04,bg);box(x1-x0,.1,.1,dk,(x0+x1)/2,y0,z+.04,bg);};
+  /* white siding strips that run up past the parapet */
+  for(const [x,w] of [[233.6,1.5],[252.9,1.9]]){box(w,H+.8,.25,sid(w,H+.8),x,(H+.8)/2,z1+.12,bg);box(w+.1,.12,.35,wht,x,H+.86,z1+.12,bg);}
+  /* the entrance tower and the cloud */
+  {const x=244,w=9,h=10.6;box(w,h,.6,sid(w,h),x,h/2,z1+.3,bg);box(w+.15,.18,.75,wht,x,h+.05,z1+.3,bg);box(w,h-H,z1-z0-.6,pm,x,H+(h-H)/2,(z0+z1)/2,bg);
+   const paint=(c,W,Hh)=>{c.clearRect(0,0,W,Hh);c.strokeStyle='#1f5fc8';c.lineWidth=46;c.lineCap='round';c.beginPath();c.moveTo(190,560);c.arc(340,500,155,Math.PI*1.12,Math.PI*1.78);c.stroke();c.beginPath();c.arc(590,360,250,Math.PI*1.08,Math.PI*2);c.lineTo(840,560);c.stroke();
+    c.fillStyle='#1f5fc8';c.textAlign='center';c.font='190px Righteous, "Arial Black", Arial';c.fillText('CLOUD 8½',512,700);c.font='italic 700 86px Arial';c.fillText('Superstore',600,800);};
+   const t=ctex(1024,840,paint,false);if(document.fonts)document.fonts.load('190px Righteous').then(()=>{paint(t.image.getContext('2d'),1024,840);t.needsUpdate=true;}).catch(()=>{});
+   mesh(new THREE.PlaneGeometry(7.4,6.07),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.4,roughness:.5,emissive:col(0x2a6ad8),emissiveMap:t,emissiveIntensity:.15}),x,6.95,z1+.62,bg,false);}
+  /* the glass front, the doors, the canopies on their tie rods */
+  glass(240,248,.1,3.2,z1+.64);box(.12,3.1,.16,dk,244,1.55,z1+.7);
+  box(2.6,3.2,.1,sid(2.6,3.2),249.6,1.6,z1+.05,bg);glass(249.1,250.1,.1,2.5,z1+.11);
+  for(const [x0,x1,y] of [[236.5,244.5,3.55],[243.5,251.5,3.85]]){const c=box(x1-x0,.14,3,M(0xdfe4ea,{metalness:.5,roughness:.35}),(x0+x1)/2,y,z1+1.5,bg);c.rotation.x=-.08;box(x1-x0,.18,.18,wht,(x0+x1)/2,y-.1,z1+3,bg);
+   for(const x of [x0+.6,x1-.6]){const r=cyl(.035,.035,3.56,M(0xb0b6bc,{metalness:.7}),x,y+1.1,z1+1.5,bg,5);r.rotation.x=2.237;}}
+  for(const x of [236.2,251.4])box(.25,.5,.15,M(0x8a9096,{metalness:.5}),x,2.4,z1+.08,bg);
+  /* the right side: stone base, a screen with this week's slogan, a rail */
+  box(6.2,1,.12,M(0x8a7a6a,{map:TX.concrete,roughness:.95}),253.1,.5,z1+.06,bg);
+  {const t=ctex(512,300,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5a7a9a');g.addColorStop(1,'#c86a2a');c.fillStyle=g;c.fillRect(0,0,w,h);for(let i=0;i<40;i++){c.fillStyle=['#e8701a','#c8401a','#f0b020'][i%3];c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,10,5,Math.random()*3,0,7);c.fill();}
+    c.fillStyle='#fff';c.font='700 34px Arial';c.textAlign='center';c.fillText('Welcome Autumn',w/2,90);c.fillText('with Falling Prices',w/2,134);c.font='700 26px Righteous, Arial';c.fillText('☁ CLOUD 8½',w/2,250);},false);
+   box(3,1.85,.14,M(0x111111),253.7,3.4,z1+.1,bg);mesh(new THREE.PlaneGeometry(2.82,1.67),new THREE.MeshStandardMaterial({map:t,emissive:col(0xffffff),emissiveMap:t,emissiveIntensity:.35}),253.7,3.4,z1+.18,bg,false);}
+  for(const x of [250.6,256])box(.06,1,.06,dk,x,.5,z1+1.6,bg);box(5.4,.06,.06,dk,253.3,1,z1+1.6,bg);
+  /* the merchandise: blue chairs, mowers, the food drive bin, grills under covers, a chalkboard */
+  for(let i=0;i<3;i++)for(let k=0;k<5;k++)box(.62,.08,.62,blu,236.2+i*.7,.3+k*.18,z1+1.1,bg);
+  for(const x of [238.6,239.6]){box(.55,.32,.75,M(0xc0302a,{roughness:.5}),x,.28,z1+1.2,bg);const hd=box(.04,.9,.04,dk,x,.75,z1+1.75,bg);hd.rotation.x=-.5;}
+  box(1.3,.9,.8,M(0xb8201e,{roughness:.6}),241.1,.45,z1+1.1,bg);
+  for(const x of [246.2,247.5,248.8]){box(1.1,1.15,.8,M(0x1a1c1e,{roughness:.85}),x,.58,z1+1.1,bg);box(1.15,.1,.85,M(0x24272a,{roughness:.85}),x,1.2,z1+1.1,bg);}
+  {const t=ctex(256,360,(c,w,h)=>{c.fillStyle='#1e2420';c.fillRect(0,0,w,h);c.strokeStyle='#8a6a3a';c.lineWidth=16;c.strokeRect(0,0,w,h);c.fillStyle='#f4f1ea';c.textAlign='center';c.font='700 46px "Permanent Marker", Arial';c.fillText('BACK',w/2,90);c.fillText('TO',w/2,145);c.fillText('SCHOOL',w/2,200);c.fillText('SAVINGS!',w/2,255);c.font='700 30px Righteous, Arial';c.fillText('☁ CLOUD 8½',w/2,320);},false);
+   const ab=new THREE.Group();ab.position.set(250.2,0,61.2);bg.add(ab);for(const s of [1,-1]){const p=new THREE.Group();p.rotation.x=s*.15;if(s<0)p.rotation.y=Math.PI;ab.add(p);mesh(new THREE.PlaneGeometry(.7,1),new THREE.MeshStandardMaterial({map:t,roughness:.8}),0,.55,.04,p,false);}}
+  addCol(235.8,242,60.6,61.6,1.2).noStand=true;addCol(245.6,249.4,60.6,61.6,1.3);
+  /* the Garden Center wing: a stepped tower with two little windows, the services band, glass all the way along */
+  {box(6,2.2,.4,pm,225.5,6.5,z1+.2,bg);box(6.1,.16,.5,wht,225.5,7.65,z1+.2,bg);for(const x of [223.6,227.4])for(const s of [-.35,.35])box(.32,.4,.05,M(0x3a3a3a),x+s,6.9,z1+.42,bg,false);
+   const t=ctex(512,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#1f5fc8';c.lineWidth=14;c.lineCap='round';c.beginPath();c.arc(270,110,60,Math.PI,Math.PI*2);c.stroke();c.beginPath();c.arc(195,128,38,Math.PI,Math.PI*1.6);c.stroke();c.fillStyle='#1f5fc8';c.textAlign='center';c.font='700 62px Righteous, Arial';c.fillText('GARDEN',w/2,180);c.fillText('CENTER',w/2,240);},false);
+   mesh(new THREE.PlaneGeometry(2.6,1.3),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.4}),225.5,5.9,z1+.42,bg,false);
+   const b=signTex('LAWN CARE · LANDSCAPING · FENCING · OUTDOOR FURNITURE','#efe6d8','#1a2a40',1024,90,'700 46px Arial');box(10.6,.75,.1,M(0xefe6d8),225.5,4.25,z1+.05,bg);mesh(new THREE.PlaneGeometry(10.4,.7),new THREE.MeshStandardMaterial({map:b}),225.5,4.25,z1+.11,bg,false);
+   glass(220.4,230.6,.6,3.75,z1+.08);box(10.2,.55,.1,M(0x1f4a9a),225.5,.3,z1+.06,bg);}
+  /* the garden yard: a gazebo, closed patio umbrellas, benches, planters. The car park starts past it */
+  {const br=M(0x7a5232,{roughness:.8});for(const [x,z] of [[226.6,62.4],[229.6,62.4],[226.6,65.4],[229.6,65.4]])box(.18,2.6,.18,br,x,1.3,z,bg);const rf=cyl(.01,2.6,1.2,M(0x8a7a5a,{roughness:.7}),228.1,3.2,63.9,bg,4);rf.rotation.y=Math.PI/4;box(3.4,.15,3.4,br,228.1,2.6,63.9,bg);
+   addCol(226.5,226.7,62.3,62.5,2.6);addCol(229.5,229.7,62.3,62.5,2.6);addCol(226.5,226.7,65.3,65.5,2.6);addCol(229.5,229.7,65.3,65.5,2.6);
+   for(const [x,z,c] of [[221.2,62.2,0x1a9a8a],[222.6,65.8,0xf4f4f2],[224.6,62,0x1a9a8a]]){cyl(.03,.03,2.4,M(0xd8d8d8,{metalness:.6}),x,1.2,z,bg,5);cyl(.06,.32,1.6,M(c,{roughness:.7}),x,1.9,z,bg,8);}
+   for(const [x,z,c] of [[221.8,64.3,0xd84a6a],[224.4,64.4,0x4a3a2a],[223,67.6,0x4a3a2a]]){box(1.6,.08,.5,M(c),x,.45,z,bg);box(1.6,.5,.06,M(c),x,.75,z-.25,bg);for(const s of [-.7,.7])box(.06,.45,.45,dk,x+s,.22,z,bg);}
+   for(const x of [220.8,230.2])for(const z of [61.3,68.3]){box(.7,.55,.7,M(0x2aa89a,{roughness:.6}),x,.28,z,bg);sph(.42,M(0x3e8a2e,{roughness:.9}),x,.75,z,bg,8,6);}}
+  /* the car park, a corral, a light pole, a scissor lift somebody left out */
+  {const lm=M(0xe8e8e0,{roughness:.8});strip(231.5,257,61.6,69,.012,asph,8);PLX.push([231,257.5,61.1,69.5]);for(let x=233;x<=255;x+=2.7)box(.12,.02,4.6,lm,x,.03,66.4,bg,false);
+   const cr=M(0xc8ccd0,{metalness:.7,roughness:.3});for(const z of [66,67.8])box(4.4,.06,.06,cr,253.6,.9,z,bg);for(const [x,z] of [[251.4,66],[255.8,66],[251.4,67.8],[255.8,67.8]])cyl(.04,.04,.9,cr,x,.45,z,bg,6);addCol(251.3,255.9,65.9,67.9,1).noStand=true;
+   const pl=M(0xb8bcc0,{metalness:.6,roughness:.4});cyl(.12,.16,8,pl,232.6,4,68.4,bg,8);for(const s of [-1,1]){const a=box(1.6,.08,.08,pl,232.6+s*.8,7.9,68.4,bg);a.rotation.z=s*.12;box(.6,.12,.3,pl,232.6+s*1.6,7.95,68.4,bg);}addCol(232.4,232.8,68.2,68.6,8).noStand=true;
+   const or=M(0xf06a1a,{roughness:.5});box(1.1,.35,2.3,or,236.4,.35,63.6,bg);for(let i=0;i<4;i++){const y=.7+i*.45;for(const s of [-1,1]){const r=box(.06,.06,2.3,dk,236.4+s*.45,y,63.6,bg);r.rotation.x=s*(i%2?.18:-.18);}}
+   box(1.15,.12,2.4,or,236.4,2.55,63.6,bg);for(const [w,d,x,z] of [[1.15,.05,0,-1.2],[1.15,.05,0,1.2],[.05,2.4,-.57,0],[.05,2.4,.57,0]])box(w,.9,d,or,236.4+x,3.05,63.6+z,bg);addCol(235.8,237,62.4,64.8,2.6);
+   addParked(242,65.2,Math.PI*.5,'suv',0xd8dadc,{label:'a silver SUV'});
+   board('CLOUD 8½',223,5.2,69.6,0,3.6);for(const x of [221.3,224.7])box(.16,4.6,.16,iron,x,2.3,69.6);addCol(221.1,224.9,69.5,69.7,4.6).noStand=true;}}
  /* ======== Shrewd Farms: beets, bed & breakfast, agrotourism. The house is the colour of a long winter ======== */
  {const X0=162,X1=173,Z0=196,Z1=207;bldg(bg,X0,X1,Z0,Z1,6.4,0x5a5650,{map:TX.siding,sign:'SHREWD FARMS',front:'w',label:'SHREWD FARMS',fac:{st:'cottage',disp:'books',win:'grid',door:'wood',doorCol:0x3a2a22,sign:'board',glass:'curtain'}});
   gable(bg,X0,X1,Z0,Z1,6.9,3.2,0x3a3632);
@@ -221,7 +271,7 @@ const TVE_IN={};
  mk('bert','Bert’s Burgers',[11,21],{door:{x:-156.6,z:56.05},out:{x:-155,z:56.05,h:Math.PI/2}},'Six stools, two booths, a grill and a chalkboard. Somebody’s kid is doing homework at the end of the counter. Bert looks tired in a hopeful way (T).');
  mk('monty','Monty’s',[6,23],E(-157.2,79,14),'Booths by the window, a counter, a pie case, a framed photo of a baseball player nobody can name. Nikos is wiping the same spot (T).');
  mk('dunmore','Dunmore Paper Company',[9,17],S(193,61,22),'Grey carpet. Grey desks. One beige plant. A stapler sealed in a block of yellow gelatin. Mitch, the regional manager, is already walking toward you (T).');
- mk('cloud','Cloud 8½',[7,23],S(238,60,36),'Fluorescent light, a smell of new tyres, and every product you didn’t know they sold. Doug the store manager is guarding the returns desk (T).');}
+ mk('cloud','Cloud 8½',[7,23],{door:{x:244,z:60.9},out:{x:244,z:62.4,h:0}},'Fluorescent light, a smell of new tyres, and every product you didn’t know they sold. Doug the store manager is guarding the returns desk (T).');}
 Object.assign(ROBPAY,{tv_duke:[15,45],tv_bert:[5,20],tv_monty:[15,45],tv_dunmore:[20,60],tv_cloud:[40,110]});
 Object.assign(ROBNAME,{tv_duke:'Duke’s',tv_bert:'Bert’s Burgers',tv_monty:'Monty’s',tv_dunmore:'Dunmore Paper Company',tv_cloud:'Cloud 8½'});
 Object.assign(BUFFN,{enrolled:'Enrolled',nothing:'Nothing happened'});
