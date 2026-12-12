@@ -128,15 +128,46 @@ const TVE={sign:[]};
    board('STUDY ROOM G',0,1.6,-.9,0,1.2,g);for(const s of [-.5,.5])box(.05,1.1,.05,iron,s,1.05,-.9,g);}
   for(const [x,z,s] of [[-46,-250],[-12,-254],[-47,-272],[-10,-270],[-48,-284],[-10,-286]])ctree(x,z,1.3);
   bench(-17.6,-262,-Math.PI/2);bench(-17.6,-256,-Math.PI/2);}
- /* ======== Bluff's Original Frozen Banana, on the south shore: a banana-shaped stand on a boardwalk ======== */
- {const cx=-88,cz=-241.5,g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.PI;bg.add(g);
-  const plank=M(0xa87a4a,{roughness:.8}),yl=M(0xf2d23a,{roughness:.5}),bl=M(0x2a5aa8,{roughness:.5});
+ /* ======== Bluff's Original Frozen Banana, on the south shore: a booth inside a banana taller than the booth.
+    Plywood, faceted, a black stem on top; shutters open with the menus on them, a shaped sign, a barrel, an A-frame board ======== */
+ {const cx=-88,cz=-241.5,g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=Math.PI;bg.add(g);/* local +x: left to right as you face it, +z: out */
+  const plank=M(0xa87a4a,{roughness:.8}),yl=M(0xffe014,{roughness:.55,emissive:col(0xffd000),emissiveIntensity:.2}),red=M(0xa8201a,{roughness:.6}),blk=M(0x1a1a1a,{roughness:.6}),up=new THREE.Vector3(0,1,0);
   box(6.4,.18,4.6,plank,0,.09,.4,g);for(let i=0;i<9;i++)box(.04,.005,4.6,M(0x6a4a2a),-3+i*.75,.185,.4,g,false);
-  box(3,2.2,2.2,yl,0,1.28,0,g);box(3.2,.12,2.4,bl,0,2.42,0,g);box(2.6,1,.08,M(0x1a1a1a),0,1.55,1.1,g,false);box(3.1,.08,.6,yl,0,1.02,1.35,g);
-  /* the banana on the roof */
-  {const bn=new THREE.Group();bn.position.set(0,3.25,0);g.add(bn);for(let i=0;i<9;i++){const t=i/8,a=(t-.5)*2.2;const s=sph(.42*(1-Math.abs(t-.5)*.9),yl,Math.sin(a)*1.7,-Math.cos(a)*.9+.9,0,bn,10,8);s.scale.set(1.3,1,1);}box(.12,.25,.12,M(0x5a3a1a),Math.sin(-1.1)*1.7-.1,-Math.cos(-1.1)*.9+1.05,0,bn);}
-  board('BLUFF’S ORIGINAL FROZEN BANANA',0,2.85,1.22,0,3,g);
-  addCol(cx-1.6,cx+1.6,cz-1.2,cz+1.2,3.4);PLAT.push({x0:cx-3.2,x1:cx+3.2,z0:cz-2.6,z1:cz+1.9,y:.18});TVE.banana={x:cx,z:cz-1.9};}
+  /* the banana: tapered six-sided segments up a curve that leans left at the top */
+  const seg=(p0,p1,r0,r1,m)=>{const d=new THREE.Vector3().subVectors(p1,p0),L=d.length();const c=cyl(r1,r0,L,m,(p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2,g,6);c.quaternion.setFromUnitVectors(up,d.normalize());c.scale.z=.8;return c;};
+  const P=t=>new THREE.Vector3(-1.9*t*t*t+.2*t,.18+7.4*t,-.35-.25*t),R=t=>1.2*(1-.62*t*t);
+  for(let i=0;i<10;i++){const t0=i/10,t1=(i+1)/10;seg(P(t0),P(t1),R(t0),R(t1),yl);}
+  {const p=P(1),q=new THREE.Vector3(p.x-.55,p.y+.55,p.z);seg(p,q,.5,.36,blk);}
+  /* the booth: the base, the opening (red inside), the counter, a till, the shutters folded open with the menus */
+  box(2.7,1.5,1.4,yl,0,.93,.35,g);box(2.7,1.6,.9,yl,0,2.48,.6,g);
+  box(2.2,1.25,.06,red,0,2.42,1.06,g,false);box(2.2,.1,.5,red,0,1.82,1.3,g);for(const x of [-1.16,1.16])box(.25,1.5,.3,yl,x,2.42,1.07,g);box(2.7,.2,.3,yl,0,3.2,1.07,g);
+  box(.62,.32,.42,M(0xf0f0ee),.2,2.04,1.02,g);box(.5,.16,.3,M(0xe0e0de),.2,2.28,.95,g);box(.4,.45,.03,M(0x3a2a22),-.55,2.6,1.1,g,false);
+  const menu=ctex(256,420,(c,w,h)=>{c.fillStyle='#f6d51e';c.fillRect(0,0,w,h);c.fillStyle='#fbfaf4';c.fillRect(22,14,w-44,h-28);c.strokeStyle='#2a4aa8';c.lineWidth=6;c.strokeRect(22,14,w-44,h-28);
+   c.fillStyle='#2a4aa8';c.fillRect(22,14,w-44,52);c.fillStyle='#f6d51e';c.font='700 20px Arial';c.textAlign='center';c.fillText('SWEET AND',w/2,36);c.fillText('NATURAL',w/2,58);
+   c.fillStyle='#c8201a';c.font='700 18px Arial';c.fillText('BLUFF’S FROZEN BANANAS',w/2,92);c.fillStyle='#2a4aa8';c.font='italic 700 22px Georgia';
+   [['The Original','dipped, frozen, honest'],['Double Dipped','twice, for confidence'],['The Simple','a banana. on a stick.']].forEach(([a,b],i)=>{c.fillStyle='#2a4aa8';c.font='italic 700 22px Georgia';c.fillText(a,w/2,140+i*95);c.fillStyle='#3a3a3a';c.font='15px Arial';c.fillText(b,w/2,164+i*95);c.fillStyle='#f6d51e';c.beginPath();c.ellipse(w/2+80,150+i*95,18,7,-.6,0,7);c.fill();});},false);
+  for(const s of [-1,1]){box(1.05,1.55,.06,yl,s*1.92,2.48,1.08,g);const m=mesh(new THREE.PlaneGeometry(.8,1.3),new THREE.MeshStandardMaterial({map:menu,roughness:.7}),s*1.92,2.48,1.115,g,false);}
+  /* the bulbs, and two small bananas hanging in the window */
+  const bulb=M(0xfffbe8,{emissive:col(0xfff0c0),emissiveIntensity:.5});for(let i=0;i<9;i++){const x=-2.3+i*.575;sph(.06,bulb,x,3.08-Math.sin(i/8*Math.PI)*.12,1.28,g,6,5);sph(.06,bulb,x*.85,1.7-Math.sin(i/8*Math.PI)*.18,1.4,g,6,5);}
+  for(const x of [-.85,.85])for(let k=0;k<2;k++){const b=box(.1,.38,.1,yl,x+k*.12,2.85,1.15,g);b.rotation.z=(k?-.3:.3);}
+  /* the sign: white, red edge, a point on the right */
+  {const paint=(c,w,h)=>{c.clearRect(0,0,w,h);c.beginPath();c.moveTo(30,40);c.lineTo(950,20);c.lineTo(1000,240);c.lineTo(930,450);c.lineTo(50,420);c.quadraticCurveTo(10,240,30,40);c.closePath();c.fillStyle='#c8201a';c.fill();
+    c.save();c.translate(512,235);c.scale(.95,.9);c.translate(-512,-235);c.fillStyle='#fbfaf4';c.fill();c.restore();
+    c.textAlign='center';c.fillStyle='#e08a1c';c.font='170px "Alfa Slab One", Georgia, serif';c.fillText('BLUFF’S',560,185);
+    c.fillStyle='#1a1a1a';c.font='italic 92px Lobster, Georgia, cursive';c.save();c.translate(190,320);c.rotate(-.25);c.fillText('Original',0,0);c.restore();
+    c.fillStyle='#2340b8';c.font='108px "Archivo Black", "Arial Black", Arial, sans-serif';c.fillText('FROZEN',640,300);c.fillText('BANANA',640,405);
+    c.strokeStyle='#1a1a1a';c.lineWidth=4;c.beginPath();c.moveTo(330,250);c.lineTo(870,245);c.lineTo(880,420);c.lineTo(330,425);c.stroke();},t=ctex(1024,470,paint,false);
+   if(document.fonts)Promise.all(['170px "Alfa Slab One"','92px Lobster','112px "Archivo Black"'].map(f=>document.fonts.load(f))).then(()=>{paint(t.image.getContext('2d'),1024,470);t.needsUpdate=true;}).catch(()=>{});
+   const m=mesh(new THREE.PlaneGeometry(3.6,1.65),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.5,roughness:.6,side:THREE.DoubleSide}),.55,4.35,.75,g,false);
+   const bn=new THREE.Group();bn.position.set(2.15,4.45,.85);bn.rotation.z=-.35;g.add(bn);for(let i=0;i<5;i++){const t2=i/4;sph(.13,yl,Math.sin(t2*1.6)*.25,-.35+t2*.75,0,bn,8,6).scale.set(1,1.4,1);}box(.06,.12,.06,blk,.25,.45,0,bn);}
+  /* a blue barrel on the left, an A-frame menu on the right */
+  {const bb=M(0x2a6ac8,{roughness:.5}),hp=M(0xb8bcc2,{metalness:.7,roughness:.35});cyl(.42,.42,1.15,bb,-2.25,.76,1.4,g,14);cyl(.46,.46,.12,bb,-2.25,.76,1.4,g,14);for(const y of [.32,.62,.9,1.2])cyl(.47,.47,.04,hp,-2.25,y,1.4,g,14);box(.42,.2,.04,M(0xc8201a),-2.25,.86,1.87,g,false);}
+  {const t=ctex(400,560,(c,w,h)=>{c.fillStyle='#2a3aa0';c.fillRect(0,0,w,h);c.strokeStyle='#e8e8f0';c.lineWidth=8;c.strokeRect(10,10,w-20,h-20);c.textAlign='center';c.fillStyle='#f6d51e';c.font='700 30px Arial';c.fillText('BLUFF’S FROZEN BANANAS',w/2,56);
+    c.textAlign='left';c.fillStyle='#f4f4f8';c.font='700 22px Arial';[['Original Frozen Banana','$1.00'],['Double Dipped','$1.75'],['Nuts & Sprinkles','$1.55'],['Chocolate, Twice','$1.25'],['Simple','$ .50']].forEach(([a,b],i)=>{c.fillText(a,32,120+i*48);c.textAlign='right';c.fillText(b,w-30,120+i*48);c.textAlign='left';});
+    c.textAlign='center';c.fillStyle='#f6d51e';c.font='italic 700 28px Georgia';c.fillText('Make It Your Own',w/2,412);c.fillStyle='#f4f4f8';c.font='18px Arial';c.fillText('Pick a dip. Pick a topping.',w/2,446);c.fillText('Please do not ask about the walls.',w/2,476);},false);
+   const ab=new THREE.Group();ab.position.set(2.55,0,1.7);ab.rotation.y=-.35;g.add(ab);const fr=M(0xd8d8dc,{metalness:.5,roughness:.4});
+   for(const s of [1,-1]){const p=new THREE.Group();p.position.set(0,0,0);p.rotation.x=s*.16;if(s<0)p.rotation.y=Math.PI;ab.add(p);box(.92,1.22,.04,fr,0,.75,.02,p);mesh(new THREE.PlaneGeometry(.82,1.1),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,.78,.05,p,false);}}
+  addCol(cx-1.5,cx+1.5,cz-1.35,cz+1.55,3.4);addCol(cx+1.8,cx+2.7,cz-1.85,cz-.95,1.2);addCol(cx-3,cx-2.1,cz-2.2,cz-1.2,1.3).noStand=true;PLAT.push({x0:cx-3.2,x1:cx+3.2,z0:cz-2.6,z1:cz+1.9,y:.18});TVE.banana={x:cx,z:cz-1.9};}
  mergeStatic(bg);
  /* the Dunfee house: an ordinary 2000s two-storey in Southgate. The mailbox has the name. The front step has been loose for years */
  {let h=HOUSES.find(o=>o.x===-30&&o.z===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
