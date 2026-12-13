@@ -844,3 +844,26 @@ show name, character name or logo.
   never vanish. `gpDig` takes from a pile, the pit floor (endless), or a town lawn (dirt, chaos); asphalt refuses. `gpDump` checks, in
   order: the hopper (`gpCrush`, $2 a scoop, grows the cone, counts `SAVE.gp.n`, a post at 50), a truck bed (bed-local box test),
   a person, a parked car, then the ground. The scale toasts a weight for trucks that stop on it.
+
+## Westhaven Beach (12-13): `29zy-beach.js`
+- The beach opens the river valley west of town on the north bank: `BCH` (x −264…−EDGE_X, z −56…24) and `inBch(x,z,m)` in 01-world. `anxOut` flattens it, the far-mountain clamp skips it, 13-goose-update clamps the goose to it, and 02's edge wall is split around it, with new walls on its west, north and south sides. The 03 `INST` filter (before `buildInst()`) removes instanced trees and grass from the sand. 29zn and 29y draw it on the maps.
+- Everything is built inside `withSeed('beach',…)` (and `'beach-boat'`), so the town's random stream is unchanged.
+- Gotchas:
+  - The sand uses vertex colours (wet sand is darker), so it goes straight into `scene`; `mergeStatic` drops vertex colours.
+  - 01's `mergeStatic` wrapper also throws away any mesh standing in the riverbed (`rvWet`), unless it's tagged `userData.rv`. The dock pieces are tagged.
+  - Things that move (people, buoys, gulls, sandcastles, items) go in `BEACH.grp`, which isn't merged and is only shown near the beach.
+- What's there:
+  - Boardwalk (PLAT), entrance sign ("IT IS A RIVER. WE ARE AWARE."), and the rules board (LMSPOT).
+  - The Sandbar snack shack, run by Dot (`bch_dot`): hot dogs, snow cones, fries, lemonade, sunscreen, beach ball, towel.
+  - Restrooms, and an outdoor shower ("Rinse off": `LF.hyg` +35).
+  - Trent the lifeguard (`bch_trent`) and his tower.
+  - Dock with the swan pedal boat (`VEH2.swan`, `boat`, `pit`), volleyball net and ball, fire pit, a buoy line, and 5 sandcastles.
+  - 8 sunbather spots, each with an `owner 'beach'` item, plus 4 gulls.
+- Behaviour (all in `DET.tick`/`DET.honk`):
+  - Sunbathers flip over now and then, and jolt up if you honk at them.
+  - Sandcastles flatten when walked or driven through, and come back each day.
+  - Taking someone's beach item is chaos 2, and Trent whistles if he's close.
+  - Swimming past the buoys gets you whistled at.
+  - Gulls swoop on food you're holding on the beach and take it (`dropHeld`).
+  - The beach empties at night and in the rain.
+- 04 `objMesh` added the `beachball`, `towel` (`f.tint`), `sunscreen` and `sandpail` items.

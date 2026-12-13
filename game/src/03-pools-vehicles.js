@@ -53,6 +53,8 @@ function inGarage(x,z){for(const g of GARAGES)if(x>g.x0&&x<g.x1&&z>g.z0&&z<g.z1)
  for(let i=0;i<800&&d<60;i++){const x=rand(-EDGE_X+3,EDGE_X-3),z=rand(NWX.z0+3,EDGE_Z-3);if(z<-edgeN(x)+3||!ok(x,z))continue;d++;const r=rand(.8,2.2);inst('dirt',dirtG,dirtM,x,.008+d*.0001,z,0,rand(0,6),0,r,1,r*rand(.6,1),[0x8a7a5a,0x7a6a4a,0x9a8a68][d%3]);}
  // forests on the hills
  let t=0;for(let i=0;i<4000&&t<900;i++){const x=rand(-390,390),z=rand(-390,390),h=hillH(x,z);if(h<1.2||Math.hypot(x,z)>395)continue;t++;tree(x,z,rand(1.2,2.3),false,h-.2);}}
+/* the beach's north bank is sand: no trees, reeds or stones on it (they were placed before it was opened, so the seed is untouched) */
+for(const k in INST){const d=INST[k];if(d.im)continue;d.list=d.list.filter(e=>{const x=e.m.elements[12],z=e.m.elements[14];return !(inBch(x,z,1.5)&&z<rivZ(x)-9);});}
 buildInst();for(const k in INST)delete INST[k];
 /* ---------- vehicles ---------- */
 /* Cars are built from named parts so they can come apart (see carDamage / partOff in the physics section).
