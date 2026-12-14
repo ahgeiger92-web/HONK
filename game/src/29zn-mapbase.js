@@ -14,7 +14,7 @@ function mapBasePhoto(){const g=base.getContext('2d'),k=MAPK,span=MAPO*2,T=4,tm=
  scene.traverse(o=>{if(o.layers.mask===2){lay.push(o);o.layers.set(0);}});/* far-culled things come back for the picture */
  try{renderer.setPixelRatio(1);renderer.setSize(px,px,false);sun.intensity=2.4;hemi.intensity=.75;hemi.color.set(0xcfe3ff);hemi.groundColor.set(0x6b6a4a);renderer.toneMappingExposure=1.05;
   const cam=new THREE.OrthographicCamera(-tm/2,tm/2,tm/2,-tm/2,1,140);cam.up.set(0,0,-1);
-  for(let i=0;i<T;i++)for(let j=0;j<T;j++){const cx=-MAPO+(i+.5)*tm,cz=-MAPO+(j+.5)*tm;cam.position.set(cx,90,cz);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();
+  for(let i=0;i<T;i++)for(let j=0;j<Math.ceil((MAPO+MAPZ)/tm);j++){const cx=-MAPO+(i+.5)*tm,cz=-MAPO+(j+.5)*tm;cam.position.set(cx,90,cz);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();
    sun.position.set(cx+30,120,cz+45);sun.target.position.set(cx,0,cz);sun.target.updateMatrixWorld();renderer.shadowMap.needsUpdate=true;
    renderer.render(scene,cam);g.drawImage(renderer.domElement,0,0,px,px,i*px,j*px,px,px);}}
  catch(e){console.warn('map photo',e);}
@@ -25,6 +25,9 @@ function mapBasePhoto(){const g=base.getContext('2d'),k=MAPK,span=MAPO*2,T=4,tm=
  const X=x=>MAPO*k+x*k;g.font='bold 20px Inter, Arial';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.55)';g.fillStyle='rgba(255,255,255,.92)';
  const lab=(t,x,z)=>{g.strokeText(t,X(x),X(z)+7);g.fillText(t,X(x),X(z)+7);};
  /* outside the town and the annex: dimmed, as the old map had it (the mountains are scenery, not places) */
- g.save();g.beginPath();g.rect(0,0,base.width,base.height);g.rect(X(-EDGE_X),X(-EDGE_N),EDGE_X*2*k,(EDGE_N+EDGE_Z)*k);g.rect(X(ANX.x0),X(ANX.z0),(ANX.x1-ANX.x0)*k,(ANX.z1-ANX.z0)*k);g.rect(X(NWX.x0),X(NWX.z0),(NWX.x1-NWX.x0)*k,(NWX.z1-NWX.z0)*k);g.rect(X(PIT.x0),X(PIT.z0),(PIT.x1-PIT.x0)*k,(PIT.z1-PIT.z0)*k);g.rect(X(BCH.x0),X(BCH.z0),(BCH.x1-BCH.x0)*k,(BCH.z1-BCH.z0)*k);g.fillStyle='rgba(28,44,24,.62)';g.fill('evenodd');g.restore();
+ {/* a dim layer with the places cut out of it (destination-out, so overlapping places don't cancel each other as evenodd did) */
+  const d=document.createElement('canvas');d.width=base.width;d.height=base.height;const q=d.getContext('2d');q.fillStyle='rgba(28,44,24,.62)';q.fillRect(0,0,d.width,d.height);q.globalCompositeOperation='destination-out';q.fillStyle='#000';
+  const R=(x0,x1,z0,z1)=>q.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);R(-EDGE_X,EDGE_X,-EDGE_N,EDGE_Z);R(ANX.x0,ANX.x1,ANX.z0,ANX.z1);R(NWX.x0,NWX.x1,NWX.z0,NWX.z1);R(PIT.x0,PIT.x1,PIT.z0,PIT.z1);R(BCH.x0,BCH.x1,BCH.z0,BCH.z1);R(CC.x0,CC.x1,CC.z0,CC.z1);
+  q.lineWidth=(CCRD.hw*2+4)*k;q.lineJoin=q.lineCap='round';q.strokeStyle='#000';q.beginPath();CCRD.pts.forEach(([x,z],i)=>i?q.lineTo(X(x),X(z)):q.moveTo(X(x),X(z)));q.stroke();g.drawImage(d,0,0);}
  /* (12-11) names are icons now, drawn live on top of the map (29zp), not baked into the picture */}
 {const _mm=mapMarkInteriors;let shot=false;mapMarkInteriors=function(){if(!shot){shot=true;mapBasePhoto();G.mapMarked=0;}return _mm();};}
