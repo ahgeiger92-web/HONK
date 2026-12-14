@@ -898,3 +898,26 @@ show name, character name or logo.
 - The terrace houses (29z4) set `HYARD=0`, because the terraces are only 13 m deep.
 - Miller's Meadow's strip and the Mayor's Oak moved 4 m north (Z 93). The south row backs onto a road and can't move back, so the street came to it.
 - Lot 7 on Edge Road had a house standing on it. That house is gone, and the lot is centred at x −121.5. The fixer-upper listing now points at its house at x −135, which moved there earlier.
+
+## Bowl-O-Rama & Skate (12-14): `29zzb-bowl-skate.js`
+Southgate's bowling alley (`SG_IN.bowl`, interior `sg_bowl`) rebuilt as one 44 x 30 m hall. 29zu no longer builds the
+old 18 x 14 room or Earl; it draws the same 2861 `Math.random()` numbers instead, so every later file's seeded build is
+unchanged. If you ever change that block, re-measure the count or wrap things in `withSeed`.
+- **Lanes (left).** 8 lanes at local x `BS_LX(i)`, foul line `BS_ZF=3`, pins 14.5–15.3 m down. Each lane object in
+  `BS.lanes` runs its own 2D physics in lane space (u across, v down): `bsPhys` (ball 7 kg, pins 1.6 kg, impulses,
+  wobble → maybe fall, gutters, kickbacks at ±.9, the pit at v>16.2), states `ready → roll → settle → sweep → ready`
+  (`ghost` = disturbed rack, swept without scoring). Scoring: `bsAdvance` (frame/ball/tenth frame), `bsScore`, `bsMarks`.
+  Monitors are canvas textures redrawn by `bsMon`. Lane 4 (index 3) is `broken`. Lane 6 (index 5) is haunted: idle pins
+  fall on their own; if you bowl there it sometimes knocks one more over after the roll.
+- **Regulars** (`BS.bow`, lanes 1, 2, 5, 7, 8) bowl their own games forever. Honk during their approach → gutter + chaos.
+- **You bowl** via Earl (MG.on `'bowl'`, `BS.game`): walk to aim, turn to angle, click, click at the line (past 90% it
+  hooks). Ball cam wraps `camUpdate`. Foul line pushes you back. Game over → scorecard, `SAVE.bowl.best`, league pot
+  (100+ $5, 150+ $15, 200+ $40, 300 $300). Walking down a lane into the pins knocks them over (chaos 2).
+- **Rink (right).** Rounded rectangle `BS_RK` (`bsSd` signed distance, `bsPath`/`bsAt` for skater paths) with a gate
+  gap on the front edge. On the rink floor with skates on, `goose.glide` is set; 13-goose-update then moves the goose by
+  momentum (`goose.skv`), coasts, walks 30% faster and sprints on half the stamina. The rail is enforced in `bsRink`
+  (bounce + bonk). Bree rents skates (`SAVE.bsRent` remembers your previous feet item; they go back when you leave).
+  DJ Rollo's modes (`BS_MODES`: all / couples / reverse / speed) change every ~80 s or for $1. Seven skaters fall over
+  when hit or honked at. Dakota races three laps for $5 (win $15, `SAVE.bowl.races`), laps counted by angle.
+- **Lobby.** Earl (shoes, lanes, robbable), Wanda (snack bar), Bree, three arcade cabinets and a claw machine (DET.peck
+  / DET.prompt, `plush` object in 04). Exterior neon now says ROLLER SKATING.

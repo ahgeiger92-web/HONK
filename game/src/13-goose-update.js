@@ -38,15 +38,18 @@ function gooseUpdate(dt){if(goose.rag){gooseRagUpdate(dt);return;}if(DRV.car){dr
  const fw=input&&(k.KeyW||k.ArrowUp),bk=input&&(k.KeyS||k.ArrowDown);
  if((turn||fw||bk)&&g.sit)standUp();
  const sprint=input&&(k.ShiftLeft||k.ShiftRight)&&fw&&!g.tired&&!g.crouch;G.chefT=Math.max(0,(G.chefT||0)-dt);
- if(sprint&&Math.abs(g.speed)>2){g.stam-=22*dt*(EQ('cap')?.75:1)*(1+bagMass()*.05)/(1+.07*skLv('stamina'));if(!g.swim)skXP('stamina',dt*.35);if(g.stam<=0){g.stam=0;g.tired=true;toast('<em>Winded.</em>Out of stamina.','bad');}}else g.stam=Math.min(100,g.stam+(g.sit?25:13)*dt*(1+.05*skLv('stamina'))*(EQ('headphones')?2:1)*(has('swole')?1.5:1)*(LF.hunger<20?.5:1));
+ if(sprint&&Math.abs(g.speed)>2){g.stam-=22*dt*(g.glide&&INSIDE?.5:1)*(EQ('cap')?.75:1)*(1+bagMass()*.05)/(1+.07*skLv('stamina'));if(!g.swim)skXP('stamina',dt*.35);if(g.stam<=0){g.stam=0;g.tired=true;toast('<em>Winded.</em>Out of stamina.','bad');}}else g.stam=Math.min(100,g.stam+(g.sit?25:13)*dt*(1+.05*skLv('stamina'))*(EQ('headphones')?2:1)*(has('swole')?1.5:1)*(LF.hunger<20?.5:1));
  if(g.tired&&g.stam>30)g.tired=false;
  g.h+=turn*(g.swim?2:2.7)*dt*(EQ('skates')&&!g.swim?.6:1);
  if(locked&&fw&&!turn&&G.t-cam.lastMouse<3){const tr=cam.yaw*Math.min(1,4*dt);g.h+=tr;cam.yaw-=tr;}
  G.fireT=Math.max(0,(G.fireT||0)-dt);if(G.fireT>0&&Math.random()<dt*12)puff(V(g.pos.x+fwd().x*.6,g.pos.y+.6,g.pos.z+fwd().z*.6),1,0xff5a2a);
  const mul=bagMul()*lifeSpeedMul()*(EQ('sneakers')?1.25:1)*(EQ('skates')?1.6:1)*(G.chefT>0?1.35:1)*(G.fireT>0?1.45:1);
  let tgt=0;if(fw)tgt=(sprint?5.7*(EQ('cowboy')?1.1:1):g.crouch&&!EQ('hoodie')?1.3:2.5)*mul;if(bk)tgt=-1.1;if(g.holding&&(g.holding.mass||0)>=1&&Math.abs(g.speed)>1)skXP('strength',dt*.08);if(g.crouch&&Math.abs(g.speed)>.4&&NPCS.some(n=>n.active!==false&&dist(n.pos,g.pos)<7))skXP('stealth',dt*.15);if(g.swim){tgt*=1+.05*skLv('swimming');if(Math.abs(g.speed)>.5)skXP('swimming',dt*.2);}if(g.swim)tgt*=(sprint?.62:.8)*(EQ('goggles')?1.6:1)*(EQ('snorkel')?1.3:1)/(EQ('skates')?1.6:1);if(g.sit||g.eatT>0||G.sawing)tgt=0;
- g.speed=approach(g.speed,tgt,(Math.abs(tgt)>Math.abs(g.speed)?7:10)*dt);
- const f=fwd();g.pos.x+=(f.x*g.speed+g.push.x)*dt;g.pos.z+=(f.z*g.speed+g.push.z)*dt;g.push.multiplyScalar(Math.exp(-4*dt));
+ /* skates on a rink floor (29zzb sets g.glide): a little faster, coasting, and the body keeps going where it was going */
+ const gl=g.glide&&INSIDE&&!g.swim;if(gl&&!sprint)tgt*=1.3;
+ g.speed=approach(g.speed,tgt,(Math.abs(tgt)>Math.abs(g.speed)?7:gl&&!tgt?1.1:10)*dt);
+ const f=fwd();if(!g.skv)g.skv=V();if(gl){const a=1-Math.exp(-2.6*dt);g.skv.x+=(f.x*g.speed-g.skv.x)*a;g.skv.z+=(f.z*g.speed-g.skv.z)*a;}else g.skv.set(f.x*g.speed,0,f.z*g.speed);
+ g.pos.x+=(g.skv.x+g.push.x)*dt;g.pos.z+=(g.skv.z+g.push.z)*dt;g.push.multiplyScalar(Math.exp(-4*dt));
  let gy=surfaceY(g.pos.x,g.pos.z,g.pos.y);g.jet=false;g.onCar=null;
  for(const c of cars){const rx=g.pos.x-c.pos.x,rz=g.pos.z-c.pos.z,al=rx*c.dir.x+rz*c.dir.z,lt=rx*c.dir.z-rz*c.dir.x;if(Math.abs(al)<c.L/2-.15&&Math.abs(lt)<c.W/2-.05&&g.pos.y>=c.roofY-.45){g.onCar=c;if(c.roofY>gy)gy=c.roofY;g.pos.x+=c.dir.x*c.v*dt;g.pos.z+=c.dir.z*c.v*dt;}}
  if(g.onCar&&!g.air&&g.onCar.v>1){g.rideT=(g.rideT||0)+dt;if(g.rideT>.5&&!g.rideAnn){g.rideAnn=1;chaos(6,'Rode on top of a moving car',g.pos);g.onCar.sayCD=0;sayText(g.onCar,pick(['Is there a GOOSE on my roof?!','Get OFF my car!','Honey, there is a goose on the car.']),true);}}else if(!g.onCar){g.rideT=0;g.rideAnn=0;}

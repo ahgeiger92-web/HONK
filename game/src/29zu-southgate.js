@@ -6,7 +6,7 @@
 const SG_IN={};
 {const D=(id,f,dx)=>{const s=SG.shops[id];const cx=dx!=null?dx:(s.x0+s.x1)/2;if(f==='s')return {door:{x:cx,z:s.z1+.6},out:{x:cx,z:s.z1+2.2,h:0}};return {door:{x:cx,z:s.z0-.6},out:{x:cx,z:s.z0-2.2,h:Math.PI}};};
  const mk=(id,name,hours,f,hello)=>SG_IN[id]=interior('sg_'+id,Object.assign({name,kind:'biz',hours,hello},D(id,f)));
- mk('bowl','Bowl-O-Rama',[11,24],'n','Eight lanes, six of them working. The pins are louder than you expected. Earl is at the shoe counter (T).');
+ mk('bowl','Bowl-O-Rama & Skate',[11,24],'n','Eight lanes on the left, a roller rink on the right, a disco ball over all of it. Earl is at the shoe counter (T); Bree rents skates at the rink.');
  mk('pizza','Fiore’s Pizza',[11,22],'s','A brick oven, a photo of somebody’s grandmother, a sign that says NO HALF-AND-HALF. Gina is at the counter (T).');
  mk('clip','The Clip Joint',[9,18],'s','Two chairs, one barber, a radio playing the ballgame from 1986. Darnell is sweeping (T).');
  mk('books','Books & Crannies',[10,19],'s','It smells like old paper and older cat. Prudence is behind a stack of books taller than she is (T).');
@@ -17,29 +17,16 @@ const SG_IN={};
  mk('video','Video Vault',[12,23],'n','Shelves of tapes. A NEW RELEASES wall that has not been new since 1997. Gus is rewinding something (T).');
  mk('motel','Sleepy Pines Motel',[0,24],'n','A front desk, a bell, a rack of brochures for places that closed. Dee is at the desk (T).');}
 Object.assign(ROBPAY,{sg_bowl:[20,60],sg_pizza:[15,45],sg_clip:[10,35],sg_books:[5,25],sg_records:[10,40],sg_wok:[15,45],sg_diner:[20,55],sg_feed:[15,50],sg_video:[5,20],sg_motel:[25,70]});
-Object.assign(ROBNAME,{sg_bowl:'Bowl-O-Rama',sg_pizza:'Fiore’s Pizza',sg_clip:'The Clip Joint',sg_books:'Books & Crannies',sg_records:'Second Spin Records',sg_wok:'Golden Wok',sg_diner:'Lucille’s',sg_feed:'Tri-County Feed & Seed',sg_video:'Video Vault',sg_motel:'Sleepy Pines Motel'});
+Object.assign(ROBNAME,{sg_bowl:'Bowl-O-Rama & Skate',sg_pizza:'Fiore’s Pizza',sg_clip:'The Clip Joint',sg_books:'Books & Crannies',sg_records:'Second Spin Records',sg_wok:'Golden Wok',sg_diner:'Lucille’s',sg_feed:'Tri-County Feed & Seed',sg_video:'Video Vault',sg_motel:'Sleepy Pines Motel'});
 Object.assign(BUFFN,{groomed:'Freshly trimmed',wellread:'Well read',grooving:'In the groove'});
 Object.assign(BUFFTX,{groomed:'Every feather where it belongs. People are nicer to you. For now.',wellread:'You read a book. Mostly the pictures. You feel smarter anyway.',grooving:'There is a song in your head. It is the B-side.'});
 const SGF={shelf:M(0xe8e3d8,{roughness:.7}),wood:M(0x6a4a32,{roughness:.6}),dark:M(0x2a2a2e,{roughness:.6}),red:M(0xb8322a,{roughness:.5}),chrome:M(0xc8ccd0,{metalness:.7,roughness:.3})};
 const sgBooth=(I,x,z,hex)=>{const g=I.bg,s=M(hex,{roughness:.5});box(1.4,.75,.9,SGF.wood,I.X(x),.38,I.Z(z),g);for(const d of [-.85,.85]){box(1.4,.45,.5,s,I.X(x),.25,I.Z(z+d),g);box(1.4,.6,.12,s,I.X(x),.75,I.Z(z+d*1.2),g);}addCol(I.X(x)-.7,I.X(x)+.7,I.Z(z)-1.2,I.Z(z)+1.2,.8);};
 const sgShelves=(I,x,z,n,cols)=>{const g=I.bg;box(1.8,1.9,.5,SGF.shelf,I.X(x),.95,I.Z(z),g);addCol(I.X(x)-.9,I.X(x)+.9,I.Z(z)-.25,I.Z(z)+.25,1.9);
  for(let i=0;i<n;i++)box(.18+Math.random()*.1,.32,.22,M(pick(cols)),I.X(x-.75+(i%8)*.21),.4+Math.floor(i/8)*.55,I.Z(z-.12),g);};
-/* ---- Bowl-O-Rama ---- */
-{const I=bizRoom(SG_IN.bowl,18,14,0x2a2440,0xc8a070),g=I.bg;bizCounter(I,-5,-4.6,4,0x4fd0ff);wallSign(I,'BOWL-O-RAMA · SHOES ARE NOT OPTIONAL','#1a1530','#ff5fa2',0,-6.85,6,2.8);
- for(let l=0;l<4;l++){const x=-1+l*2.4;box(1.9,.04,9,M(0xd8b078,{roughness:.25}),I.X(x),.04,I.Z(1.5),g,false);for(const s of [-1,1])box(.25,.08,9,M(0x3a3a3a),I.X(x+s*1.07),.05,I.Z(1.5),g,false);
-  for(let r=0;r<4;r++)for(let p=0;p<=r;p++){const px=x+(p-r/2)*.3,pz=5.6+r*.26;cyl(.06,.09,.38,M(0xf4f4f0),I.X(px),.2,I.Z(pz),g,8);}
-  sph(.22,M(pick([0x2c5fa8,0xc0392b,0x2a8a5a,0x7a2a8a])),I.X(x-.6),.95,I.Z(-3.6),g,12,10);}
- box(10,.9,.6,SGF.dark,I.X(2.6),.45,I.Z(-3.6),g);addCol(I.X(-2.4),I.X(7.6),I.Z(-3.9),I.Z(-3.3),.9);
- for(let i=0;i<12;i++)box(.3,.2,.4,M(pick([0xc0392b,0x2c5fa8,0x2a2a2a,0xf2c230])),I.X(-6.6+(i%6)*.45),.95+Math.floor(i/6)*.3,I.Z(-6.4),g);
- seatCritter('raccoon',I,4,-2.2,Math.PI,.75);mergeStatic(g);}
-const SG_EARL=bizOwner('sg_earl','Earl','Earl · Bowl-O-Rama',{skin:0xd8a888,shirt:0x7a2a4a,pants:0x2a2a3a,hair:0x8a8a8a,glasses:0x333333},SG_IN.bowl,-5,-5.3,Math.PI);
-SG_EARL.menu=()=>{const o=[];
- o.push(bizBuy('Bowl a game',5,'Earl',()=>{const sc=pick([7,12,31,58,3,99,0]);buff('relaxed',90,true);
-  toast(`<em>Score: ${sc}.</em>${sc===0?'You pushed the ball with your face and it stopped halfway. Earl wrote down a zero. Gently.':sc>90?'You threw yourself down the lane with the ball. Strike, technically. Earl is filing a form.':'You nudged the ball with your bill. It took four minutes to get there. Some pins fell over out of pity.'}`);}));
- o.push(bizBuy('Rent shoes',2,'Earl',()=>toast('<em>Shoe rental.</em>They don’t have your size. They don’t have your shape. Earl gave you two left ones and looked away.')));
- o.push(bizBuy('Lane nachos',4,'Earl',()=>spawnFood('chips','Lane nachos (the cheese is a liquid)')));
- o.push(['Rob the register',()=>robStore('sg_bowl',SG_EARL)]);
- return [o,pick(['“Lane six is haunted. Lane four is just broken.”','“No birds on the lanes. That rule is new. It’s about you.”','“Perfect game here in ’79. Then they fixed the pins.”'])];};
+/* ---- Bowl-O-Rama & Skate: the hall, Earl, the lanes and the rink are in 29zzb. The old 18x14 room drew 2861 random
+   numbers while it was built here; the same count is drawn so every later file's seeded build comes out unchanged. */
+for(let i=0;i<2861;i++)Math.random();
 /* ---- Fiore’s Pizza ---- */
 {const I=bizRoom(SG_IN.pizza,10,9,0xf1e6d2,0x8a3a2a),g=I.bg;bizCounter(I,0,-2.2,4.4,0x1f6a3a);wallSign(I,'NO HALF-AND-HALF · DON’T ASK','#1f6a3a','#ffffff',0,-4.35,4,2.6);
  box(2.4,2,1.4,M(0x9a5a3a,{map:TX.brick}),I.X(2.8),1,I.Z(-3.6),g);sph(.55,M(0x1a1010),I.X(2.8),.95,I.Z(-2.9),g,10,8);addCol(I.X(1.6),I.X(4),I.Z(-4.3),I.Z(-2.9),2);

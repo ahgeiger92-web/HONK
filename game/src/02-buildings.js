@@ -468,7 +468,7 @@ const SG={shops:{}};
   {const g2=new THREE.Group();g2.position.set(X1-1.4,0,Z0+1.4);bg.add(g2);for(const s of [-1,1])box(.12,1.4,.12,M(0x6a4a2e),s*1.1,.7,0,g2);const t=signTex('LARKSPUR PARK · DAWN TO DUSK · NO GEESE (PLEASE)','#2f5a3a','#f4f1ea',1024,150,'900 56px Impact, Arial');
    const m=mesh(new THREE.PlaneGeometry(2.6,.38),new THREE.MeshStandardMaterial({map:t,roughness:.7,side:THREE.DoubleSide}),0,1.2,0,g2,false);m.rotation.y=Math.PI/4;g2.rotation.y=Math.PI;}}
  /* -- Southgate: shops on both sides of Larkspur Avenue between the x0 and x90 streets, the bowling alley on the outer road -- */
- shop('bowl',10,50,127,150,7.5,0x2a2440,'BOWL-O-RAMA','n',{st:'mid',disp:'bar',win:'plate',door:'glass',sign:'letters',fg:'#ff5fa2',stroke:'#1a1530',lh:1.6,neon:[['LANES OPEN','#ff5fa2','Monoton'],['COCKTAILS','#4fd0ff']]},{map:TX.concrete,label:'BOWLING'});
+ shop('bowl',10,50,127,150,7.5,0x2a2440,'BOWL-O-RAMA','n',{st:'mid',disp:'bar',win:'plate',door:'glass',sign:'letters',fg:'#ff5fa2',stroke:'#1a1530',lh:1.6,neon:[['LANES OPEN','#ff5fa2','Monoton'],['ROLLER SKATING','#4fd0ff']]},{map:TX.concrete,label:'BOWLING'});
  lot(54,84,127,152,'x');
  shop('pizza',7,21,160,174,5.4,0xf1e6d2,'FIORE’S PIZZA','s',{st:'shopfront',disp:'bakery',win:'plate',door:'glass',sign:'board',neon:[['BY THE SLICE','#ff3355'],['OPEN','#6fff8a']]},{map:TX.brick,label:'PIZZA'});
  shop('clip',22,33,160,174,5,0xe8e2d8,'THE CLIP JOINT','s',{st:'shopfront',disp:'clothes',win:'plate',door:'glass',sign:'board',neon:[['WALK-INS','#ff3355']]},{label:'BARBER'});
