@@ -62,7 +62,7 @@ const terrHouseAt=(x,z)=>TERR.rows.some(([zf])=>x>TERR.hx-6&&x<TERR.hx+6&&z<zf-2
   {const a=TERR.hx,b=TERR.stairX;mesh(new THREE.BoxGeometry(Math.abs(b-a),.04,1.4),pathM,(a+b)/2,l+.02,zf-2.1,g,false);}
   // the house, facing downhill: built by house() into a raised group, its colliders lifted with it
   const hg=new THREE.Group();hg.position.y=l;scene.add(hg);const n0=CL.length,nh=HOUSES.length,nb=blockers.length;
-  house(TERR.hx,zf-8.4,1,0xffffff,0x555555,0x3a5a7a,hg);
+  {const y0=HYARD;HYARD=0;house(TERR.hx,zf-8.4,1,0xffffff,0x555555,0x3a5a7a,hg);HYARD=y0;}
   for(let i=n0;i<CL.length;i++){const k=CL[i];k.h+=l;if(k.top){const t=k.top;k.top=(x,z)=>t(x,z)+l;}}
   HOUSES.splice(nh);for(let i=nb;i<blockers.length;i++){const b=blockers[i];if(b.parent===scene&&b.position)b.position.y+=l;}
   mergeStatic(hg);}

@@ -293,11 +293,11 @@ const COWS=[];
   const t=signTex('MILLER FARM (WHAT’S LEFT OF IT)','#f4f1ea','#a3322a',1024,150,'900 70px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(2.8,.41),new THREE.MeshStandardMaterial({map:t,roughness:.7}),-116,1.3,49.9,bg,false);sm.rotation.y=Math.PI;
   occupy(X0,X1,Z0,Z1);PLX.push([X0,X1,Z0,Z1]);}
  /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
- {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
+ {const Z=93,hw=3.5,X0=-126,X1=-62;/* (12-14) the strip moved 4 m north so the south row gets a front yard: its back yard ends at a road */strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
   const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
   occupy(X0-9,X1,Z-hw-.5,Z+hw+.5);occupy(X0-9,X0+9,Z-9,Z+9);
   const hc=[[0xf3efe4,0x5a3a2a,0x2f4a6a],[0xe9dcc6,0x4a4f56,0x8a2a22],[0xdfe6e8,0x3a3f45,0x3d5a3a]];let k=0;
-  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-14,1,a[0],a[1],a[2],bg);house(x,Z+14,-1,b[0],b[1],b[2],bg);}
+  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-10,1,a[0],a[1],a[2],bg);house(x,Z+18,-1,b[0],b[1],b[2],bg);}
   const sg=new THREE.Group();sg.position.set(-64.5,0,Z-5);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);const t=signTex('MILLER’S MEADOW','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
   for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=Math.PI/2+r;m.position.x=r?-.03:.03;}
   const t2=signTex('NO OUTLET','#f2c230','#1d1f22',1024,170,'900 110px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.3,.22),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;}
@@ -427,7 +427,7 @@ occupy(-174,-152,35,48);occupy(-68,-36,-89,-63);// pickleball court and mini gol
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 /* which houses have a pool (12-11: not every one of them). Their back yards are kept clear of trees here; 03 builds the pools */
 const POOLAT=[[-62,-39.5],[-24,-41.5],[24,-41.5],[-40,41.5],[-96,-106.5],[-81,-164],[-94,39.5]];
-for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
+for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs((h.lz??h.z)-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
 // ---- Southgate and the east side (12-12): the town grew south past the outer road and east onto Holloway's old pasture ----
 /* SG lists the new storefronts (29zu gives the enterable ones their insides, owners and counters). Houses only face east-west
    streets (house() turns 0 or 180°). Built here, before the scenery pass, so trees keep out of them and they get residents. */
@@ -441,7 +441,7 @@ const SG={shops:{}};
  const stSign=(x,z,txt)=>{const g=new THREE.Group();g.position.set(x,0,z);bg.add(g);box(.1,2.7,.1,M(0x3a3f45),0,1.35,0,g);const t=signTex(txt,'#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
   for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.5,0,g,false);m.rotation.y=r;m.position.z=r?-.03:.03;}addCol(x-.08,x+.08,z-.08,z+.08,2.7).noStand=true;};
  /* -- houses: Larkspur Avenue (both sides of the z180 street), Thistle Lane (z240), and the outer road's new south side -- */
- for(const x of [-121.5,-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town */
+ for(const x of [-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town; -121.5 is lot 7, for sale and empty (a house used to stand on it too) */
  for(const x of [-137,-122.5,-108,-93.5,-79]){H(x,168.5,1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
  for(const x of [-45,-30,-15]){H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
  for(const x of [12,27,42,57,72]){H(x,228.5,1);H(x,251.5,-1);}

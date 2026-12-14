@@ -253,7 +253,7 @@ const TVE={sign:[]};
   TVE.sampson={x:cx,z:cz};}
  mergeStatic(bg);
  /* the Dunfee house: an ordinary 2000s two-storey in Southgate. The mailbox has the name. The front step has been loose for years */
- {let h=HOUSES.find(o=>o.x===-30&&o.z===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
+ {let h=HOUSES.find(o=>o.x===-30&&(o.lz??o.z)===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
   const sx=h.x+1.5*f,sz=h.z+6.25*f,st=box(1.3,.12,.5,M(0xb9b3a7),sx,.06,sz);st.rotation.z=.05;st.rotation.y=.04;
   const px=h.x+2.75*f,pz=h.z+4.16*f;box(.9,.22,.03,M(0x2a2a2a),px,1.75,pz);board('THE DUNFEES',px,1.75,pz+.02*f,f>0?0:Math.PI,.8,scene);
   TVE.dunfee={h,sx,sz,cd:0,day:-1};}}

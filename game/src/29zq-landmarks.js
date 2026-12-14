@@ -157,7 +157,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const dx=goose.pos.x-LMNEON.x,dz=g
 
 /* =============================== the Mayor's Oak ===============================
    In the middle of the Linden Court cul-de-sac. Very old, very big, a tire swing, a little white fence, a plaque. */
-const LMOAK={x:-126,z:97};
+const LMOAK={x:-126,z:93};
 {const X=LMOAK.x,Z=LMOAK.z,g=new THREE.Group();scene.add(g);const bark=new THREE.MeshStandardMaterial({map:TX.bark||null,color:col(0x5a4632),roughness:1});
  const tr=cyl(.62,.95,4.4,bark,X,2.2,Z,g,12);const root=cyl(.95,1.35,.5,bark,X,.25,Z,g,12);
  const up=new THREE.Vector3(0,1,0);const limb=(a,b,r0,r1)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const c=mesh(new THREE.CylinderGeometry(r1,r0,L,8),bark,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,g);c.quaternion.setFromUnitVectors(up,d.normalize());};

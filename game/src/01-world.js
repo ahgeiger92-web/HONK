@@ -196,6 +196,9 @@ const windowMats=[];
 function winMat(){const m=new THREE.MeshStandardMaterial({map:winTex,roughness:.15,metalness:.3,emissive:col(0xffd48a),emissiveIntensity:0});windowMats.push(m);return m;}
 const sharedWin=winMat();
 const HOUSES=[];
+/* (12-14) front yards: every house() sits HYARD m further back from the street than its lot line (cz), so the lawn runs about 10 m to the sidewalk.
+   HOUSES keeps the built centre in z and the lot's in lz; an interior door made at the old front is moved with it (interior(), 18). */
+let HYARD=6;
 /* house styles: chosen from a hash of the lot position so a lot always looks the same.
    ranch or two-storey, gable or hip roof, siding / brick / stucco, small stoop or full-width porch, flower beds and bushes. */
 const HSTYLE={sid:[0x9fbdd1,0xcfd9a8,0xead48c,0xa8c4a2,0xd8ae84,0xb9c6cf,0xf1eee6,0x96bab1,0xdcb3a9,0x8c9a72,0xe6e0cf,0xc3a3c4,0x7f9fb8],brick:[0xc98a74,0xb0705c,0xd4a088,0x9a6a5a],stucco:[0xe8d6b0,0xdcc29a,0xf0e2c8,0xd9c9b2,0xe9c9a8],
@@ -215,9 +218,14 @@ function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];f
 const HSKIP=[[42,228.5]];
 function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  if(HSKIP.some(([x,z])=>x===cx&&z===cz))return new THREE.Group();
- const R=k=>hrand(cx,cz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
+ const lz=cz;let yd=HYARD;
+ /* back off only as far as the back yard allows: no road, sidewalk, town edge or anything solid behind it */
+ const roomy=t=>{for(let q=4;q<=4+t+2.5;q+=1)for(let lx=-6.5;lx<=6.5;lx+=1.3){const x=cx+lx,z=lz-face*q;if(onRoad(x,z)||onWalk(x,z)||onNewRoad(x,z,.5)||z>EDGE_Z-3||z<-edgeN(x)+3)return false;
+  if(q>4.6&&CL.some(c=>c.h>.3&&x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3))return false;}return true;};
+ while(yd>0&&!roomy(yd))yd--;cz-=face*yd;
+ const R=k=>hrand(cx,lz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=face>0?0:Math.PI;(bg||scene).add(g);
- const era=houseEra(cx,cz),D=8;let W,H,body,roof,pl,beds,cols;
+ const era=houseEra(cx,lz),D=8;let W,H,body,roof,pl,beds,cols;
  if(HB[era]){({W,H,body,roof,pl,beds,cols}=HB[era](g,R,pk,bg,doorHex));}else{/* the classic styles (trad), with an era's overrides (HO) */
  const O=HO[era]||{};W=10;const two=O.two!==undefined?!!O.two:R(1)<(O.twoP||.38);H=two?5.9:3.2;const hip=O.hip!==undefined?!!O.hip:R(2)<.35,rise=O.rise||(hip?2.1+R(3)*.7:(two?1.9+R(3)*1.1:2+R(3)*1.5)),wide=O.wide!==undefined?(O.wide===2?R(8)<.6:!!O.wide):R(8)<.4;if(O.door)doorHex=pk(O.door,28);
  const kind=O.kind||(R(4)<.55?'sid':R(4)<.8?'brick':'stucco'),wh=pk(O.wh||HSTYLE[kind],5),map=kind==='sid'?TX.siding:kind==='brick'?TX.brick:TX.concrete,rep=kind==='brick'?2.2:3;
@@ -285,14 +293,14 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  const L=(lx,lz)=>[cx+face*lx,cz+face*lz];
  for(const [bx,n,sp] of beds){const [x,z]=L(bx,D/2+.5);flowerAt(x,z,n,sp,Math.floor(R(10)*99));}
  for(const [lx,lz] of [[-W/2-.6,D/2-.4],[W/2+.6,D/2-.4],[-W/2-.6,-D/2+.8]]){if(R(11+lx)<.75){const [x,z]=L(lx,lz);bushAt(x,z,1+R(12)*.5,Math.floor(R(13+lz)*40));}}
- const drv=new THREE.PlaneGeometry(3,6);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3,g,false);dm.rotation.x=-Math.PI/2;
- const wk=new THREE.PlaneGeometry(1.1,4.3);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95,g,false);wm.rotation.x=-Math.PI/2;
- let mzL=D/2+5.5;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
+ const drv=new THREE.PlaneGeometry(3,6+yd);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3+yd/2,g,false);dm.rotation.x=-Math.PI/2;
+ const wk=new THREE.PlaneGeometry(1.1,4.3+yd);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95+yd/2,g,false);wm.rotation.x=-Math.PI/2;
+ let mzL=D/2+5.5+yd;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
  {const mp=box(.09,1.1,.09,M(0x5a4636,{roughness:.9}),4.3,.55,mzL,g),mb=new THREE.Group();mb.position.set(4.3,1.1,mzL);g.add(mb);{const ms=new THREE.Shape();ms.moveTo(-.12,0);ms.lineTo(.12,0);ms.lineTo(.12,.16);ms.absarc(0,.16,.12,0,Math.PI,false);ms.lineTo(-.12,0);const mg=new THREE.ExtrudeGeometry(ms,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:1,curveSegments:8});mg.translate(0,0,-.24);const mm2=M(pk([0x2b2b2b,0x2c4a6a,0x8a2a22,0x2f4a35],15),{metalness:.5,roughness:.4});mesh(mg,mm2,0,0,0,mb);box(.02,.16,.04,M(0xd62828),.135,.24,-.1,mb);box(.02,.05,.1,M(0xd62828),.135,.31,-.06,mb);box(.16,.04,.16,M(0x5a4636),0,-.02,0,mb);}const [mx,mz]=L(4.3,mzL);addKnock(addCol(mx-.2,mx+.2,mz-.2,mz+.2,1.3),{x:mx,z:mz,meshes:[mp,mb],what:'a mailbox'});}
  const wr=(a,b,c,d)=>{const x0=cx+face*a,x1=cx+face*b,z0=cz+face*c,z1=cz+face*d;return [Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)];};
  for(const [a,b,c,d,h,tf] of cols){const r=wr(a,b,c,d);const hc=addCol(r[0],r[1],r[2],r[3],h);hc.top=(x,z)=>tf((x-cx)*face,(z-cz)*face);}
  {const r=wr(pl[0],pl[1],pl[2],pl[3]);PLAT.push({x0:r[0],x1:r[1],z0:r[2],z1:r[3],y:.28});}
- if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face,era,bin:L(5.2,D/2+5.4)});
+ if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*(11+yd));}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,lz,yd,g,merged:!!bg,H,face,era,bin:L(5.2,D/2+5.4+yd)});
  return g;
 }
 const NHX=[-40,-24,-8,8,24],NHZ=-41.5,SHX=[-40,-24],SHZ=41.5;

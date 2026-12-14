@@ -867,3 +867,34 @@ show name, character name or logo.
   - Gulls swoop on food you're holding on the beach and take it (`dropHeld`).
   - The beach empties at night and in the rain.
 - 04 `objMesh` added the `beachball`, `towel` (`f.tint`), `sunscreen` and `sandpail` items.
+
+## Westhaven Hills Country Club (12-13): `29zz-country-club.js`
+- The club is south of town (`CC` in 01-world: x −230…190, z 496…860, gate at x −30). Club Road (`CCRD`) leaves the south edge at x −60 and winds about 300 m down a wooded valley.
+  - `ccRoadQ`/`ccRoadD` find the nearest road point. `ccZone`/`ccClamp` keep the goose on the road or in the club (13-goose-update).
+  - `anxOut` flattens the club and the road. The 02 south edge wall has a gap for the road. The 03 `INST` filter keeps trees off it.
+  - The maps extend south to `MAPZ` 900 (14, 29zn, 29y). The base canvas is taller and keeps the same x/z mapping.
+- Everything is built inside `withSeed('country-club'…)` and the other `cc-*` seeds. The static parts are in one `mergeStatic(bg)`. The parts that move are in `CCX.grp`, which is only shown near the club.
+- What's there:
+  - The gate, with Desmond (`cc_desmond`: a $400 membership or a guest pass for the day) and a boom arm. The arm stops cars coming in unless you're a member or a guest. Hitting it at speed snaps it (chaos 2, back the next day).
+  - The roundabout fountain, the parking lot of luxury cars (`lux` set for the chop shop), and Topher the valet.
+  - The clubhouse: portico and terrace with members. Its Grill Room (`CCGRILL`) has Lloyd the bartender. Prices double unless you're a member or a guest. There is "Put it on my tab" and a register you can rob.
+  - The pro shop, with Chip (`cc_chip`): a round, a range bucket, lessons (each makes the swing meter slower), balls, a 7-iron and a register.
+  - The cart barn (golf carts are `pit`, so taking one isn't theft), the pool (`POOLS`), the tennis courts (a rally that a goose can get in the way of), and the range with its ball picker.
+  - Nine holes (`CCH`, par 33), three ponds (`WATERS`, so they're swimmable), and Reginald the swan on the big pond.
+- Golf (`MG.on='cc'`, `ccg*`). The aim is the goose's heading. Click starts the power meter and a second click stops it. The white line at 87% is full power; past 90% adds a random hook.
+  - The club is picked from the distance. On or near the green it's a putter.
+  - The flight has drag and wind (shown in the HUD). The bounce and roll depend on the lie (`ccLie`, `CC_FRIC`).
+  - Water or out of bounds costs a stroke and you play again from where you hit. A ball that stops within 1 m of the cup on the green is a gimme. Nobody takes more than par+5 on a hole.
+  - The ball cam wraps `camUpdate`. After each shot you walk to the ball or drive a cart to it; if you don't, the screen fades and moves you there.
+  - The scorecard pays side bets (`addCash`). The best round and best range distance are kept in `SAVE.cc`.
+- Members say things when you're close. Honking in a golfer's backswing shanks their shot (chaos 1). Honking also stops the tennis and sets off the terrace. Reginald hisses and pushes you off his pond.
+
+## Front yards (12-14)
+- `house()` (01) builds each house `HYARD` (6) m further back than its lot's z, so most front lawns now run 10–13 m to the sidewalk.
+  - A house moves back less (`roomy`) when the space behind it has a road, a sidewalk, the town edge or a collider.
+  - The driveway, front walk, mailbox, wheelie bin and `occupy` strip all stretch to meet the street.
+  - `HOUSES` entries keep the built centre in `z`, the lot in `lz`, and the setback used in `yd`. Anything that looks a house up by its lot z must use `lz` (moveSpot, rowHouses, POOLAT, TWN_STREET, the sitcom lookup).
+- `interior()` (18) moves a door made at a house's old front back with the house, along with its `out`/`win` spots (`noYard:true` turns this off). That covers the listings and the story houses.
+- The terrace houses (29z4) set `HYARD=0`, because the terraces are only 13 m deep.
+- Miller's Meadow's strip and the Mayor's Oak moved 4 m north (Z 93). The south row backs onto a road and can't move back, so the street came to it.
+- Lot 7 on Edge Road had a house standing on it. That house is gone, and the lot is centred at x −121.5. The fixer-upper listing now points at its house at x −135, which moved there earlier.

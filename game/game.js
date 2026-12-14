@@ -725,6 +725,9 @@ const windowMats=[];
 function winMat(){const m=new THREE.MeshStandardMaterial({map:winTex,roughness:.15,metalness:.3,emissive:col(0xffd48a),emissiveIntensity:0});windowMats.push(m);return m;}
 const sharedWin=winMat();
 const HOUSES=[];
+/* (12-14) front yards: every house() sits HYARD m further back from the street than its lot line (cz), so the lawn runs about 10 m to the sidewalk.
+   HOUSES keeps the built centre in z and the lot's in lz; an interior door made at the old front is moved with it (interior(), 18). */
+let HYARD=6;
 /* house styles: chosen from a hash of the lot position so a lot always looks the same.
    ranch or two-storey, gable or hip roof, siding / brick / stucco, small stoop or full-width porch, flower beds and bushes. */
 const HSTYLE={sid:[0x9fbdd1,0xcfd9a8,0xead48c,0xa8c4a2,0xd8ae84,0xb9c6cf,0xf1eee6,0x96bab1,0xdcb3a9,0x8c9a72,0xe6e0cf,0xc3a3c4,0x7f9fb8],brick:[0xc98a74,0xb0705c,0xd4a088,0x9a6a5a],stucco:[0xe8d6b0,0xdcc29a,0xf0e2c8,0xd9c9b2,0xe9c9a8],
@@ -744,9 +747,14 @@ function bushAt(x,z,s,seed){const greens=[0x9fd07a,0x7fb35e,0xb6d88a,0x6f9e52];f
 const HSKIP=[[42,228.5]];
 function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  if(HSKIP.some(([x,z])=>x===cx&&z===cz))return new THREE.Group();
- const R=k=>hrand(cx,cz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
+ const lz=cz;let yd=HYARD;
+ /* back off only as far as the back yard allows: no road, sidewalk, town edge or anything solid behind it */
+ const roomy=t=>{for(let q=4;q<=4+t+2.5;q+=1)for(let lx=-6.5;lx<=6.5;lx+=1.3){const x=cx+lx,z=lz-face*q;if(onRoad(x,z)||onWalk(x,z)||onNewRoad(x,z,.5)||z>EDGE_Z-3||z<-edgeN(x)+3)return false;
+  if(q>4.6&&CL.some(c=>c.h>.3&&x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3))return false;}return true;};
+ while(yd>0&&!roomy(yd))yd--;cz-=face*yd;
+ const R=k=>hrand(cx,lz,k),pk=(a,k)=>a[Math.floor(R(k)*a.length)];
  const g=new THREE.Group();g.position.set(cx,0,cz);g.rotation.y=face>0?0:Math.PI;(bg||scene).add(g);
- const era=houseEra(cx,cz),D=8;let W,H,body,roof,pl,beds,cols;
+ const era=houseEra(cx,lz),D=8;let W,H,body,roof,pl,beds,cols;
  if(HB[era]){({W,H,body,roof,pl,beds,cols}=HB[era](g,R,pk,bg,doorHex));}else{/* the classic styles (trad), with an era's overrides (HO) */
  const O=HO[era]||{};W=10;const two=O.two!==undefined?!!O.two:R(1)<(O.twoP||.38);H=two?5.9:3.2;const hip=O.hip!==undefined?!!O.hip:R(2)<.35,rise=O.rise||(hip?2.1+R(3)*.7:(two?1.9+R(3)*1.1:2+R(3)*1.5)),wide=O.wide!==undefined?(O.wide===2?R(8)<.6:!!O.wide):R(8)<.4;if(O.door)doorHex=pk(O.door,28);
  const kind=O.kind||(R(4)<.55?'sid':R(4)<.8?'brick':'stucco'),wh=pk(O.wh||HSTYLE[kind],5),map=kind==='sid'?TX.siding:kind==='brick'?TX.brick:TX.concrete,rep=kind==='brick'?2.2:3;
@@ -814,14 +822,14 @@ function house(cx,cz,face,wallHex,roofHex,doorHex,bg){
  const L=(lx,lz)=>[cx+face*lx,cz+face*lz];
  for(const [bx,n,sp] of beds){const [x,z]=L(bx,D/2+.5);flowerAt(x,z,n,sp,Math.floor(R(10)*99));}
  for(const [lx,lz] of [[-W/2-.6,D/2-.4],[W/2+.6,D/2-.4],[-W/2-.6,-D/2+.8]]){if(R(11+lx)<.75){const [x,z]=L(lx,lz);bushAt(x,z,1+R(12)*.5,Math.floor(R(13+lz)*40));}}
- const drv=new THREE.PlaneGeometry(3,6);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3,g,false);dm.rotation.x=-Math.PI/2;
- const wk=new THREE.PlaneGeometry(1.1,4.3);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95,g,false);wm.rotation.x=-Math.PI/2;
- let mzL=D/2+5.5;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
+ const drv=new THREE.PlaneGeometry(3,6+yd);const dm=mesh(drv,M(R(14)<.3?0x8a8172:0xa9a397,{roughness:.95}),-3.6,.012,D/2+3+yd/2,g,false);dm.rotation.x=-Math.PI/2;
+ const wk=new THREE.PlaneGeometry(1.1,4.3+yd);const wm=mesh(wk,M(0xb9b3a7,{roughness:.95}),1.5,.012,D/2+3.95+yd/2,g,false);wm.rotation.x=-Math.PI/2;
+ let mzL=D/2+5.5+yd;/* the mailbox stands at the curb, not in the road (some lots sit closer to it) */while(mzL>D/2+1.2){const [a,b]=L(4.3,mzL);if(!(onRing(a,b)||onNewRoad(a,b,.7)||onRing(a+.7,b)||onRing(a-.7,b)||onRing(a,b+.7)||onRing(a,b-.7)))break;mzL-=.25;}
  {const mp=box(.09,1.1,.09,M(0x5a4636,{roughness:.9}),4.3,.55,mzL,g),mb=new THREE.Group();mb.position.set(4.3,1.1,mzL);g.add(mb);{const ms=new THREE.Shape();ms.moveTo(-.12,0);ms.lineTo(.12,0);ms.lineTo(.12,.16);ms.absarc(0,.16,.12,0,Math.PI,false);ms.lineTo(-.12,0);const mg=new THREE.ExtrudeGeometry(ms,{depth:.48,bevelEnabled:true,bevelThickness:.01,bevelSize:.01,bevelSegments:1,curveSegments:8});mg.translate(0,0,-.24);const mm2=M(pk([0x2b2b2b,0x2c4a6a,0x8a2a22,0x2f4a35],15),{metalness:.5,roughness:.4});mesh(mg,mm2,0,0,0,mb);box(.02,.16,.04,M(0xd62828),.135,.24,-.1,mb);box(.02,.05,.1,M(0xd62828),.135,.31,-.06,mb);box(.16,.04,.16,M(0x5a4636),0,-.02,0,mb);}const [mx,mz]=L(4.3,mzL);addKnock(addCol(mx-.2,mx+.2,mz-.2,mz+.2,1.3),{x:mx,z:mz,meshes:[mp,mb],what:'a mailbox'});}
  const wr=(a,b,c,d)=>{const x0=cx+face*a,x1=cx+face*b,z0=cz+face*c,z1=cz+face*d;return [Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)];};
  for(const [a,b,c,d,h,tf] of cols){const r=wr(a,b,c,d);const hc=addCol(r[0],r[1],r[2],r[3],h);hc.top=(x,z)=>tf((x-cx)*face,(z-cz)*face);}
  {const r=wr(pl[0],pl[1],pl[2],pl[3]);PLAT.push({x0:r[0],x1:r[1],z0:r[2],z1:r[3],y:.28});}
- if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*11);}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,g,merged:!!bg,H,face,era,bin:L(5.2,D/2+5.4)});
+ if(bg){proxy(cx-W/2,cx+W/2,cz-D/2,cz+D/2,H+.3);occupy(cx-6,cx+6,cz-5,cz+5);occupy(cx-5,cx+5,cz+face*4,cz+face*(11+yd));}else blockers.push(body,roof);HOUSES.push({x:cx,z:cz,lz,yd,g,merged:!!bg,H,face,era,bin:L(5.2,D/2+5.4+yd)});
  return g;
 }
 const NHX=[-40,-24,-8,8,24],NHZ=-41.5,SHX=[-40,-24],SHZ=41.5;
@@ -1514,11 +1522,11 @@ const COWS=[];
   const t=signTex('MILLER FARM (WHAT’S LEFT OF IT)','#f4f1ea','#a3322a',1024,150,'900 70px Impact, Arial');const sm=mesh(new THREE.PlaneGeometry(2.8,.41),new THREE.MeshStandardMaterial({map:t,roughness:.7}),-116,1.3,49.9,bg,false);sm.rotation.y=Math.PI;
   occupy(X0,X1,Z0,Z1);PLX.push([X0,X1,Z0,Z1]);}
  /* Miller's Meadow: the old cow pasture is a cul-de-sac now (the herd moved to Holloway Dairy, east annex) */
- {const Z=97,hw=3.5,X0=-126,X1=-62;strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
+ {const Z=93,hw=3.5,X0=-126,X1=-62;/* (12-14) the strip moved 4 m north so the south row gets a front yard: its back yard ends at a road */strip(X0,X1,Z-hw,Z+hw,.011,asph,8);const cd=mesh(new THREE.CircleGeometry(8.5,32),asph,X0,.012,Z,scene,false);cd.rotation.x=-Math.PI/2;cd.receiveShadow=true;PAVEX.push({x0:X0-8.5,x1:X0+8.5,z0:Z-8.5,z1:Z+8.5});
   const isl=mesh(new THREE.CircleGeometry(3,24),new THREE.MeshStandardMaterial({color:col(0x6f8f3a),roughness:1}),X0,.02,Z,scene,false);isl.rotation.x=-Math.PI/2;
   occupy(X0-9,X1,Z-hw-.5,Z+hw+.5);occupy(X0-9,X0+9,Z-9,Z+9);
   const hc=[[0xf3efe4,0x5a3a2a,0x2f4a6a],[0xe9dcc6,0x4a4f56,0x8a2a22],[0xdfe6e8,0x3a3f45,0x3d5a3a]];let k=0;
-  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-14,1,a[0],a[1],a[2],bg);house(x,Z+14,-1,b[0],b[1],b[2],bg);}
+  for(const x of [-131,-117,-103,-89,-75]){const a=hc[k++%3],b=hc[k++%3];house(x,Z-10,1,a[0],a[1],a[2],bg);house(x,Z+18,-1,b[0],b[1],b[2],bg);}
   const sg=new THREE.Group();sg.position.set(-64.5,0,Z-5);bg.add(sg);box(.1,2.6,.1,M(0x3a3f45),0,1.3,0,sg);const t=signTex('MILLER’S MEADOW','#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
   for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.4,0,sg,false);m.rotation.y=Math.PI/2+r;m.position.x=r?-.03:.03;}
   const t2=signTex('NO OUTLET','#f2c230','#1d1f22',1024,170,'900 110px Impact, Arial');const m2=mesh(new THREE.PlaneGeometry(1.3,.22),new THREE.MeshStandardMaterial({map:t2,roughness:.7,side:THREE.DoubleSide}),0,1.95,0,sg,false);m2.rotation.y=Math.PI/2;}
@@ -1648,7 +1656,7 @@ occupy(-174,-152,35,48);occupy(-68,-36,-89,-63);// pickleball court and mini gol
 occupy(93,149,77,119);// reserved for the car lots and the parking garage (built later)
 /* which houses have a pool (12-11: not every one of them). Their back yards are kept clear of trees here; 03 builds the pools */
 const POOLAT=[[-62,-39.5],[-24,-41.5],[24,-41.5],[-40,41.5],[-96,-106.5],[-81,-164],[-94,39.5]];
-for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs(h.z-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
+for(const h of HOUSES)if(POOLAT.some(([x,z])=>Math.abs(h.x-x)<.5&&Math.abs((h.lz??h.z)-z)<.5)){const f=h.face||1,a=h.z-f*4.3,b=h.z-f*12.5;occupy(h.x-7,h.x+7,Math.min(a,b),Math.max(a,b));}
 // ---- Southgate and the east side (12-12): the town grew south past the outer road and east onto Holloway's old pasture ----
 /* SG lists the new storefronts (29zu gives the enterable ones their insides, owners and counters). Houses only face east-west
    streets (house() turns 0 or 180°). Built here, before the scenery pass, so trees keep out of them and they get residents. */
@@ -1662,7 +1670,7 @@ const SG={shops:{}};
  const stSign=(x,z,txt)=>{const g=new THREE.Group();g.position.set(x,0,z);bg.add(g);box(.1,2.7,.1,M(0x3a3f45),0,1.35,0,g);const t=signTex(txt,'#2f5a3a','#f4f1ea',1024,170,'900 92px Impact, Arial');
   for(const r of [0,Math.PI]){const m=mesh(new THREE.PlaneGeometry(2.2,.36),new THREE.MeshStandardMaterial({map:t,roughness:.7}),0,2.5,0,g,false);m.rotation.y=r;m.position.z=r?-.03:.03;}addCol(x-.08,x+.08,z-.08,z+.08,2.7).noStand=true;};
  /* -- houses: Larkspur Avenue (both sides of the z180 street), Thistle Lane (z240), and the outer road's new south side -- */
- for(const x of [-121.5,-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town */
+ for(const x of [-94.5,-80])H(x,131.5,-1);/* -108 (the Vandermeers') and -135 were built with the old town; -121.5 is lot 7, for sale and empty (a house used to stand on it too) */
  for(const x of [-137,-122.5,-108,-93.5,-79]){H(x,168.5,1);H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
  for(const x of [-45,-30,-15]){H(x,191.5,-1);H(x,228.5,1);H(x,251.5,-1);}
  for(const x of [12,27,42,57,72]){H(x,228.5,1);H(x,251.5,-1);}
@@ -5282,7 +5290,9 @@ const SHOPWEAR=[['robbermask',15],['snorkel',60],['pocketsquare',80],['visor',90
 /* ---------- interiors ---------- */
 const INT={};const INTL=[];let INSIDE=null;
 /* each interior gets its own slot at x −1000; counted apart from INTL, since the shared house (29r) leaves that list but keeps its room */
-function interior(id,o){const i=interior.n=(interior.n||0)+1,ox=-1000;const oz=-200+(i-1)*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
+function interior(id,o){const i=interior.n=(interior.n||0)+1,ox=-1000;
+ /* a door made at a house's old front (before HYARD moved the house back) moves back with it, and so do the spots in front of it */
+ if(o.door&&!o.noYard){const d=o.door,h=HOUSES.find(h=>h.yd&&Math.abs(d.x-h.x)<7&&Math.abs(d.z-(h.lz+h.face*4))<1.6);if(h){const s=-h.face*h.yd;o.door={...d,z:d.z+s};if(o.out)o.out={...o.out,z:o.out.z+s};if(o.win)o.win={...o.win,z:o.win.z+s};}}const oz=-200+(i-1)*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
 /* ---------- room finishes: wallpaper, planks, wainscot, mouldings, fixtures, art ---------- */
 const ROOMTX={};
 function wallpaperTex(kind){return ROOMTX['wp'+kind]||(ROOMTX['wp'+kind]=ctex(128,128,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
@@ -5378,7 +5388,7 @@ for(const [id,name,cx,cz,face,look,owner] of HOUSEINT){const wx=cx+face*-2.6,wz=
 const HOME={own:null};
 const FO={x:NEST.x,z:NEST.z};// where the furniture layout is centred (the nest until you own a home)
 const LISTINGS=[
- {id:'fixer',name:'14 Edge Road',kind:'Foreclosed fixer-upper',price:180,floor:0,cx:-142,cz:131.5,face:-1,w:14,d:11,wall:0x8a8070,fl:0x5e5040,minK:.6,
+ {id:'fixer',name:'14 Edge Road',kind:'Foreclosed fixer-upper',price:180,floor:0,cx:-135,cz:131.5,face:-1,w:14,d:11,wall:0x8a8070,fl:0x5e5040,minK:.6,
   blurb:'Bank-owned. Sold as-is. “As-is” is doing a lot of work here. Roof leaks only when it rains, or is cloudy, or is about to be.'},
  {id:'cottage',name:'96 Maple Court',kind:'Starter cottage',price:450,floor:0,cx:-96,cz:-39.5,face:1,w:15,d:12,wall:0xe9dcc4,fl:0x9a7a5a,minK:.88,
   blurb:'Two rooms, one bath, a window box. The previous owner was a retired crossing guard. She left her whistle.'},
@@ -5388,7 +5398,7 @@ const LISTINGS=[
   blurb:'Exposed brick, exposed ducts, exposed to the neighbours through very large windows. Fourth floor. The elevator works on weekdays.'},
  {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:43.4,z:-101},out:{x:41.8,z:-101,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
   blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'},
- {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-125,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
+ {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-121.5,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
   blurb:'A slab, a permit and a porta-potty. Build whatever you like. The survey says it is bigger on the inside. Nobody at the county could explain it, so they stamped it.'}];
 function reState(id){SAVE.re=SAVE.re||{};return SAVE.re[id]||(SAVE.re[id]={st:'sale'});}
 // a few things the plain interior builder doesn't have
@@ -8632,7 +8642,7 @@ function clearSale(){if(!CAL.sale)return;scene.remove(CAL.sale.g);for(const o of
 function saleUpdate(){if(!CAL.sale)return;const o=goose.holding;if(o&&o.sale&&dist(goose.pos,SALEPOS)>7&&!o.saleWarn){o.saleWarn=true;o.sale=0;const m=NPCS.find(n=>n.id==='doris');chaos(6,`Walked off with Marlene’s ${o.name.toLowerCase()}`,goose.pos);if(m){relAdd(m,-8);m.sayCD=0;sayText(m,'That’s not free! Everything has a price on it!',true);}}}
 function saleDlg(){const items=CAL.sale.items.filter(o=>o.sale&&!o.gone);const opts=items.map(o=>[`${o.name} — $${o.sale}`,()=>{if(!spendCash(o.sale,'Marlene'))return;o.sale=0;o.bought=true;toast(`<em>Bought.</em>${o.name}. Marlene puts it in a bag for you. You carry the bag in your mouth.`);const m=NPCS.find(n=>n.id==='doris');if(m)relAdd(m,3);}]);opts.push(['Just looking',()=>{}]);showDlg('Yard sale',items.length?'Everything has a little price sticker. Cash only.':'Everything’s gone.',opts);}
 const FAMS=['Okafor','Lindqvist','Brennan','Nakamura','Delgado','Fitzgerald','Haddad','Kowalczyk','Abernathy','Moreau'];const CITIES=['Columbus','Tucson','Raleigh','Spokane','Tampa','Boise','Albany','Omaha'];
-function moveSpot(){const ok=HOUSES.filter(h=>(Math.abs(Math.abs(h.z)-42)<1||Math.abs(Math.abs(h.z)-40)<1.5||Math.abs(Math.abs(h.z)-13)<1)&&!(Math.abs(h.x-8)<3)&&!(Math.abs(h.x+24)<2&&h.z>0)&&!(Math.abs(h.x+40)<2&&h.z>0));return pick(ok);}
+function moveSpot(){const ok=HOUSES.filter(h=>(Math.abs(Math.abs(h.lz??h.z)-42)<1||Math.abs(Math.abs(h.lz??h.z)-40)<1.5||Math.abs(Math.abs(h.lz??h.z)-13)<1)&&!(Math.abs(h.x-8)<3)&&!(Math.abs(h.x+24)<2&&h.z>0)&&!(Math.abs(h.x+40)<2&&h.z>0));return pick(ok);}
 function moveTick(){const m=CAL.move;
  if(!m){if(Math.random()<.3){const h=moveSpot();if(!h)return;const fam=pick(FAMS);const sz=-Math.sign(h.z);const z=h.z+sz*(Math.abs(Math.abs(h.z)-13)<1?6.5:7.2);const van=makeCar('van',0xf2f2f2);const t=signTex('MOVE-IT RENTALS','#f2f2f2','#d35400',1024,120,'900 70px Arial');for(const s of [-1,1]){const p=mesh(new THREE.PlaneGeometry(3.5,.45),new THREE.MeshStandardMaterial({map:t}),s*(van.W/2+.015),1.6,-.3,van.g,false);p.rotation.y=s*Math.PI/2;}van.g.position.set(h.x+2.5,0,z);van.g.rotation.y=Math.PI/2;scene.add(van.g);
    const boxes=new THREE.Group();scene.add(boxes);for(let i=0;i<5;i++)box(rand(.4,.6),rand(.35,.5),rand(.4,.6),M(0xc8a070,{roughness:1}),h.x-1.5+rand(-.8,.8),.22+(i>2?.45:0),h.z+sz*4.8+rand(-.6,.6),boxes);
@@ -8860,7 +8870,7 @@ function ghostSheet(){const g=new THREE.Group(),w=new THREE.MeshStandardMaterial
  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.44,1.3,16,1,true),w);sh.position.y=1.05;g.add(sh);sph(.26,w,0,1.72,0,g,16,10).scale.y=1.05;
  for(const s of [-1,1]){const e=sph(.045,M(0x111111),s*.09,1.76,.235,g,8,6);e.scale.set(1,1.4,.5);}return g;}
 function frontOf(h){return {x:h.x,z:h.z-Math.sign(h.z)*4.6};}
-function rowHouses(){return HOUSES.filter(h=>Math.abs(Math.abs(h.z)-42)<1.2||Math.abs(Math.abs(h.z)-40)<1.2);}
+function rowHouses(){return HOUSES.filter(h=>Math.abs(Math.abs(h.lz??h.z)-42)<1.2||Math.abs(Math.abs(h.lz??h.z)-40)<1.2);}
 function holSetup(){holClear();HOL.lights.length=0;const h=holiday();
  if(h==='halloween'){for(const ho of rowHouses()){const f=frontOf(ho);const g=new THREE.Group();g.position.set(f.x+1.6,0,f.z-Math.sign(ho.z)*.6);const p=sph(.24,M(0xe06a10,{roughness:.6}),0,.24,0,g);p.scale.y=.82;cyl(.03,.03,.1,M(0x4a3a1a),0,.47,0,g,5);const face=new THREE.Mesh(new THREE.PlaneGeometry(.22,.12),new THREE.MeshBasicMaterial({color:0xffc24a}));face.position.set(0,.24,-Math.sign(ho.z)*.245);face.rotation.y=ho.z>0?Math.PI:0;g.add(face);scene.add(g);HOL.props.push(g);}
   NPCS.forEach((n,i)=>{if(n.active===false||i%3||!n.h||!n.h.g)return;const hd=i%2&&n.h.head;const c=hd?witchHat():ghostSheet();if(hd){c.position.set(0,(n.h.hatY||.09)-.02,-.01);n.h.head.add(c);c.userData.par=n.h.head;}else n.h.g.add(c);n.costume=c;});post('Westhaven Neighbors (Admin)','Trick-or-treating is 6 to 8 PM. Porch light on means candy.');}
@@ -10244,7 +10254,7 @@ function twnPath(ax,az,bx,bz){const N=NAV.nodes,s=NAV.near(ax,az),t=NAV.near(bx,
  const sx=Math.sign(ax-N[s].x)||1,sz=Math.sign(az-N[s].z)||1;return P.map(p=>[p.x+sx*4.6,p.z+sz*4.6,0]);}
 /* the residents */
 {withSeed('westhaven-residents',()=>{
- const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[h.z.toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
+ const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[(h.lz??h.z).toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
  const byStreet={};for(const h of homes){(byStreet[h.street]=byStreet[h.street]||[]).push(h);}for(const k in byStreet)byStreet[k].sort((a,b)=>a.x-b.x).forEach((h,j)=>h.no=10+j*2+(h.face>0?1:0));
  const people=[...CROWD];
  for(let i=0;i<32;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
@@ -11408,7 +11418,7 @@ const TVE={sign:[]};
   TVE.sampson={x:cx,z:cz};}
  mergeStatic(bg);
  /* the Dunfee house: an ordinary 2000s two-storey in Southgate. The mailbox has the name. The front step has been loose for years */
- {let h=HOUSES.find(o=>o.x===-30&&o.z===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
+ {let h=HOUSES.find(o=>o.x===-30&&(o.lz??o.z)===191.5);if(!h)h=HOUSES.find(o=>o.era==='trad90'&&o.z>120)||HOUSES[0];const f=h.face||1;
   const sx=h.x+1.5*f,sz=h.z+6.25*f,st=box(1.3,.12,.5,M(0xb9b3a7),sx,.06,sz);st.rotation.z=.05;st.rotation.y=.04;
   const px=h.x+2.75*f,pz=h.z+4.16*f;box(.9,.22,.03,M(0x2a2a2a),px,1.75,pz);board('THE DUNFEES',px,1.75,pz+.02*f,f>0?0:Math.PI,.8,scene);
   TVE.dunfee={h,sx,sz,cd:0,day:-1};}}
@@ -12116,7 +12126,7 @@ const terrHouseAt=(x,z)=>TERR.rows.some(([zf])=>x>TERR.hx-6&&x<TERR.hx+6&&z<zf-2
   {const a=TERR.hx,b=TERR.stairX;mesh(new THREE.BoxGeometry(Math.abs(b-a),.04,1.4),pathM,(a+b)/2,l+.02,zf-2.1,g,false);}
   // the house, facing downhill: built by house() into a raised group, its colliders lifted with it
   const hg=new THREE.Group();hg.position.y=l;scene.add(hg);const n0=CL.length,nh=HOUSES.length,nb=blockers.length;
-  house(TERR.hx,zf-8.4,1,0xffffff,0x555555,0x3a5a7a,hg);
+  {const y0=HYARD;HYARD=0;house(TERR.hx,zf-8.4,1,0xffffff,0x555555,0x3a5a7a,hg);HYARD=y0;}
   for(let i=n0;i<CL.length;i++){const k=CL[i];k.h+=l;if(k.top){const t=k.top;k.top=(x,z)=>t(x,z)+l;}}
   HOUSES.splice(nh);for(let i=nb;i<blockers.length;i++){const b=blockers[i];if(b.parent===scene&&b.position)b.position.y+=l;}
   mergeStatic(hg);}
@@ -14821,7 +14831,7 @@ DET.tick.push(dt=>{if(INSIDE||G.prison)return;const dx=goose.pos.x-LMNEON.x,dz=g
 
 /* =============================== the Mayor's Oak ===============================
    In the middle of the Linden Court cul-de-sac. Very old, very big, a tire swing, a little white fence, a plaque. */
-const LMOAK={x:-126,z:97};
+const LMOAK={x:-126,z:93};
 {const X=LMOAK.x,Z=LMOAK.z,g=new THREE.Group();scene.add(g);const bark=new THREE.MeshStandardMaterial({map:TX.bark||null,color:col(0x5a4632),roughness:1});
  const tr=cyl(.62,.95,4.4,bark,X,2.2,Z,g,12);const root=cyl(.95,1.35,.5,bark,X,.25,Z,g,12);
  const up=new THREE.Vector3(0,1,0);const limb=(a,b,r0,r1)=>{const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const c=mesh(new THREE.CylinderGeometry(r1,r0,L,8),bark,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,g);c.quaternion.setFromUnitVectors(up,d.normalize());};

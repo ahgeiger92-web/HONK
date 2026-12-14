@@ -1,7 +1,9 @@
 /* ---------- interiors ---------- */
 const INT={};const INTL=[];let INSIDE=null;
 /* each interior gets its own slot at x −1000; counted apart from INTL, since the shared house (29r) leaves that list but keeps its room */
-function interior(id,o){const i=interior.n=(interior.n||0)+1,ox=-1000;const oz=-200+(i-1)*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
+function interior(id,o){const i=interior.n=(interior.n||0)+1,ox=-1000;
+ /* a door made at a house's old front (before HYARD moved the house back) moves back with it, and so do the spots in front of it */
+ if(o.door&&!o.noYard){const d=o.door,h=HOUSES.find(h=>h.yd&&Math.abs(d.x-h.x)<7&&Math.abs(d.z-(h.lz+h.face*4))<1.6);if(h){const s=-h.face*h.yd;o.door={...d,z:d.z+s};if(o.out)o.out={...o.out,z:o.out.z+s};if(o.win)o.win={...o.win,z:o.win.z+s};}}const oz=-200+(i-1)*70;const I=Object.assign({id,ox,oz,objs:[],actors:[],broken:!!SAVE.broken[id]},o);INT[id]=I;INTL.push(I);return I;}
 /* ---------- room finishes: wallpaper, planks, wainscot, mouldings, fixtures, art ---------- */
 const ROOMTX={};
 function wallpaperTex(kind){return ROOMTX['wp'+kind]||(ROOMTX['wp'+kind]=ctex(128,128,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
@@ -97,7 +99,7 @@ for(const [id,name,cx,cz,face,look,owner] of HOUSEINT){const wx=cx+face*-2.6,wz=
 const HOME={own:null};
 const FO={x:NEST.x,z:NEST.z};// where the furniture layout is centred (the nest until you own a home)
 const LISTINGS=[
- {id:'fixer',name:'14 Edge Road',kind:'Foreclosed fixer-upper',price:180,floor:0,cx:-142,cz:131.5,face:-1,w:14,d:11,wall:0x8a8070,fl:0x5e5040,minK:.6,
+ {id:'fixer',name:'14 Edge Road',kind:'Foreclosed fixer-upper',price:180,floor:0,cx:-135,cz:131.5,face:-1,w:14,d:11,wall:0x8a8070,fl:0x5e5040,minK:.6,
   blurb:'Bank-owned. Sold as-is. “As-is” is doing a lot of work here. Roof leaks only when it rains, or is cloudy, or is about to be.'},
  {id:'cottage',name:'96 Maple Court',kind:'Starter cottage',price:450,floor:0,cx:-96,cz:-39.5,face:1,w:15,d:12,wall:0xe9dcc4,fl:0x9a7a5a,minK:.88,
   blurb:'Two rooms, one bath, a window box. The previous owner was a retired crossing guard. She left her whistle.'},
@@ -107,7 +109,7 @@ const LISTINGS=[
   blurb:'Exposed brick, exposed ducts, exposed to the neighbours through very large windows. Fourth floor. The elevator works on weekdays.'},
  {id:'penthouse',name:'Westhaven Tower, penthouse',kind:'High-rise penthouse',price:3500,floor:22,door:{x:43.4,z:-101},out:{x:41.8,z:-101,h:0},w:24,d:16,wall:0xf2f0ea,fl:0xd8d2c6,minK:.95,
   blurb:'Top floor. Floor-to-ceiling glass on three sides. A hot tub. A view of the whole town, including your old pond, which you can now look down on.'},
- {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-125,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
+ {id:'lot',name:'Edge Road, lot 7',kind:'Vacant lot',price:120,floor:0,cx:-121.5,cz:131.5,face:-1,w:20,d:16,wall:0xd6d2ca,fl:0x9a968e,minK:.7,bare:1,
   blurb:'A slab, a permit and a porta-potty. Build whatever you like. The survey says it is bigger on the inside. Nobody at the county could explain it, so they stamped it.'}];
 function reState(id){SAVE.re=SAVE.re||{};return SAVE.re[id]||(SAVE.re[id]={st:'sale'});}
 // a few things the plain interior builder doesn't have

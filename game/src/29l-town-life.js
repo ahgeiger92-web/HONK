@@ -32,7 +32,7 @@ function twnPath(ax,az,bx,bz){const N=NAV.nodes,s=NAV.near(ax,az),t=NAV.near(bx,
  const sx=Math.sign(ax-N[s].x)||1,sz=Math.sign(az-N[s].z)||1;return P.map(p=>[p.x+sx*4.6,p.z+sz*4.6,0]);}
 /* the residents */
 {withSeed('westhaven-residents',()=>{
- const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[h.z.toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
+ const homes=HOUSES.map((h,i)=>{const D2=Math.abs((h.bin&&h.bin.z!==undefined?h.bin.z:h.z+h.face*9.4)-h.z)-5.4;const st=TWN_STREET[(h.lz??h.z).toFixed(1)]||'Old Mill Road';return {i,x:h.x,z:h.z,face:h.face,door:{x:h.x,z:h.z+h.face*(D2+.9)},front:{x:h.x,z:h.z+h.face*(D2+5)},street:st,last:TWN_LAST[i%TWN_LAST.length]};});
  const byStreet={};for(const h of homes){(byStreet[h.street]=byStreet[h.street]||[]).push(h);}for(const k in byStreet)byStreet[k].sort((a,b)=>a.x-b.x).forEach((h,j)=>h.no=10+j*2+(h.face>0?1:0));
  const people=[...CROWD];
  for(let i=0;i<32;i++){const kid=Math.random()<.18;const L=patLook(kid);if(kid)L.scale=.6+Math.random()*.06;L.mood=pick(['grump','neutral','neutral','smile']);
