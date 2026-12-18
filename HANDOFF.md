@@ -930,11 +930,17 @@ of Club Road; High St (`HHRD`, a spur off `CCRD`) comes into the loop's south-we
   valley list; 29zn's map photo cuts it out and strokes the spur.
 - **Layout.** `hhP(px,py)` maps photo pixels to the world (HH.s m/px, about 0.85 real size). `HH_LOOP` is the street
   centreline in photo pixels (closed centripetal Catmull, `HHX.loop` sampled). No sidewalks, like the real one.
-- **Houses (`HHX.houses`, ~48).** Walked along the loop, inner side all round, outer side where the photo has houses.
+- **Houses (`HHX.houses`, 52), placed lot by lot.** `HH_LOTS` lists every house where the aerial has it (photo pixels),
+  clockwise from High St: `out` is the odd side (1401 first, then 1395, the user's pinned house), `inn` the even side.
+  Each faces the nearest point of `HH_LOOP` (re-traced through the midpoints between facing rows); setback at least 14.5 m.
+  `HH_SPEC` holds the houses from the user's Street View shots, in the order the user gave them (going round to the left):
+  colour, gable colour, door, shutters, stone (`lime` for 1395), flag, house number, and extras (`maple`, `rocks`,
+  `pumpkins`, `welcome`, `rv`, `pavers`, `redcars`, trees, bin colour). Lots past the list are drawn from the same palette.
+  Numbers: odd side 1401−6i, even side 1394 down to 1326 at inner lot 7. The striped parking lot at the top-left is `HHX.lot`.
   Two plans from the photos: `two` (front-gabled two-storey, a one-storey two-car garage stuck out in front with a vent in
   its gable, a porch with one column) and `ranch` (big front-gabled garage, carriage door with a window row, stone pillars,
-  side-gabled house behind). Board-and-batten gables, lap siding, white trim, dark shingles, bins at the kerb. Roofs are
-  hollow chevrons so the gable ends show. About a third have a borrowable car in the drive (`addParked`).
+  side-gabled house behind). Board-and-batten gables, lap siding, white trim, dark shingles. Roofs are hollow chevrons so
+  the gable ends show. Some driveways have a borrowable car (`addParked`).
 - **The common.** Paths, basketball court (`HHX.hoops`), playground, gazebo, HOA board, benches, trees; woods round the
   outside (`ccForest` in its own group: `mergeStatic` would swallow the instanced trees).
 - **Neighbours (`HHX.dyn`, only near).** Two at the hoop, two kids, a dog walker with a bulldog, a mower who quotes the
