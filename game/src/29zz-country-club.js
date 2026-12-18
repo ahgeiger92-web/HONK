@@ -98,7 +98,7 @@ withSeed('country-club',()=>{
   sign(-37.8,484,0,'PRIVATE','MEMBERS & GUESTS ONLY','#f4f1ea','#1f4a34');}
  /* trees: the valley sides along the road, the hills round the club, and between the holes */
  {const L=[];const ok=(x,z)=>{if(inCC(x,z,4)&&ccLie(x,z)!=='rough')return false;return true;};
-  for(let i=0;i<1400&&L.length<260;i++){const x=rand(-200,160),z=rand(282,500),s=rand(1,1.6),k=rand()<.45?'pine':'oak',r=rand(0,6);const d=ccRoadD(x,z);if(d<CCRD.hw+9||d>75||inCC(x,z,6)||rand()>ss_(8,40,d)+.15)continue;L.push({x,z,y:hillH(x,z)-.15,s,k,r});}
+  for(let i=0;i<1400&&L.length<260;i++){const x=rand(-200,160),z=rand(282,500),s=rand(1,1.6),k=rand()<.45?'pine':'oak',r=rand(0,6);const d=ccRoadD(x,z);if(d<CCRD.hw+9||d>75||inCC(x,z,6)||inHH(x,z,3)||hhRoadD(x,z)<HHRD.hw+7||rand()>ss_(8,40,d)+.15)continue;L.push({x,z,y:hillH(x,z)-.15,s,k,r});}
   for(let i=0;i<1600&&L.length<520;i++){const x=rand(CC.x0-70,CC.x1+70),z=rand(CC.z0-30,CC.z1+70),s=rand(1.1,1.8),k=rand()<.55?'pine':'oak',r=rand(0,6);if(inCC(x,z,5)||ccRoadD(x,z)<CCRD.hw+8)continue;L.push({x,z,y:hillH(x,z)-.15,s,k,r});}
   const keep=[[-232,-120,496,624],[-120,120,496,630],[CCRANGE.x0-4,CCRANGE.x1+2,CCRANGE.z0-6,CCRANGE.z1+2]];
   for(let i=0;i<2600&&L.length<700;i++){const x=rand(CC.x0+3,CC.x1-3),z=rand(CC.z0+3,CC.z1-3),s=rand(.9,1.5),k=rand()<.35?'pine':'oak',r=rand(0,6);if(keep.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]))continue;

@@ -921,3 +921,21 @@ unchanged. If you ever change that block, re-measure the count or wrap things in
   when hit or honked at. Dakota races three laps for $5 (win $15, `SAVE.bowl.races`), laps counted by angle.
 - **Lobby.** Earl (shoes, lanes, robbable), Wanda (snack bar), Bree, three arcade cabinets and a claw machine (DET.peck
   / DET.prompt, `plush` object in 04). Exterior neon now says ROLLER SKATING.
+
+## Highland Hill (12-18): `29zzc-highland-hill.js`
+The player's real neighbourhood (Lowell, MI), laid out from their aerial photo and Street View shots. South of town, east
+of Club Road; High St (`HHRD`, a spur off `CCRD`) comes into the loop's south-west corner, as High St SE does.
+- **Hooks in 01-world.** `HH` rect, `inHH`, `HHRD`/`hhRoadD`/`hhRoadQ`; `ccZone`/`ccClamp` keep the goose and cars in the
+  rect or on the spur; `anxOut` flattens it; the mountain radius check skips it. Trees cleared in 03:57 and in 29zz's
+  valley list; 29zn's map photo cuts it out and strokes the spur.
+- **Layout.** `hhP(px,py)` maps photo pixels to the world (HH.s m/px, about 0.85 real size). `HH_LOOP` is the street
+  centreline in photo pixels (closed centripetal Catmull, `HHX.loop` sampled). No sidewalks, like the real one.
+- **Houses (`HHX.houses`, ~48).** Walked along the loop, inner side all round, outer side where the photo has houses.
+  Two plans from the photos: `two` (front-gabled two-storey, a one-storey two-car garage stuck out in front with a vent in
+  its gable, a porch with one column) and `ranch` (big front-gabled garage, carriage door with a window row, stone pillars,
+  side-gabled house behind). Board-and-batten gables, lap siding, white trim, dark shingles, bins at the kerb. Roofs are
+  hollow chevrons so the gable ends show. About a third have a borrowable car in the drive (`addParked`).
+- **The common.** Paths, basketball court (`HHX.hoops`), playground, gazebo, HOA board, benches, trees; woods round the
+  outside (`ccForest` in its own group: `mergeStatic` would swallow the instanced trees).
+- **Neighbours (`HHX.dyn`, only near).** Two at the hoop, two kids, a dog walker with a bulldog, a mower who quotes the
+  bylaws. Honking near a house turns on porch lights.

@@ -42,11 +42,25 @@ function ccRoadQ(x,z){if(z<150||z>CC.z0+60)return null;const P=CCRD.pts;let best
  return {d:Math.sqrt(best),x:bx,z:bz,i:bi};}
 function ccRoadD(x,z){const q=ccRoadQ(x,z);return q?q.d:1e9;}
 /* the goose and cars past the south edge: on the club's ground, or within a few metres of Club Road (13 calls this) */
-function ccZone(x,z){return z>EDGE_Z-2&&(inCC(x,z,1)||ccRoadD(x,z)<CCRD.hw+14);}
-function ccClamp(p){if(inCC(p.x,p.z,.5)&&p.z>CC.z0+.4){p.x=Math.min(Math.max(p.x,CC.x0),CC.x1);p.z=Math.min(p.z,CC.z1);return;}
+/* (12-18) Highland Hill: a neighbourhood built from the player's own aerial photo, east of Club Road (29zzc). HH is its
+   ground; HHRD is High St, the spur from Club Road to the loop's south-west corner. Pixels of the photo map to the world
+   as x = HH.ox + px*HH.s, z = HH.oz + py*HH.s (north up, as in town). */
+const HH={x0:42,x1:250,z0:284,z1:486,ox:45,oz:278,s:.29};
+function inHH(x,z,m=0){return x>HH.x0-m&&x<HH.x1+m&&z>HH.z0-m&&z<HH.z1+m;}
+const HHRD={hw:3.4,pts:[]};
+{let best=1e9,q=null;for(const p of CCRD.pts){const d=Math.hypot(p[0]-6,p[1]-446);if(d<best){best=d;q=p;}}
+ const J=[HH.ox+90*HH.s,HH.oz+640*HH.s],C=[[q[0],q[1]],[q[0]+14,q[1]+5],[J[0]-26,J[1]+3],[J[0]-8,J[1]+1],J];
+ const cv=new THREE.CatmullRomCurve3(C.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');const n=Math.ceil(cv.getLength()/2);
+ for(let i=0;i<=n;i++){const p=cv.getPointAt(i/n);HHRD.pts.push([p.x,p.z]);}}
+function hhRoadD(x,z){if(z<420||z>500||x<-40||x>90)return 1e9;let best=1e18;const P=HHRD.pts;for(let i=0;i<P.length-1;i++){const ax=P[i][0],az=P[i][1],dx=P[i+1][0]-ax,dz=P[i+1][1]-az,l2=dx*dx+dz*dz;let t=l2>0?((x-ax)*dx+(z-az)*dz)/l2:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t-x,qz=az+dz*t-z,d=qx*qx+qz*qz;if(d<best)best=d;}return Math.sqrt(best);}
+function hhRoadQ(x,z){let best=1e18,bx=0,bz=0;const P=HHRD.pts;for(let i=0;i<P.length-1;i++){const ax=P[i][0],az=P[i][1],dx=P[i+1][0]-ax,dz=P[i+1][1]-az,l2=dx*dx+dz*dz;let t=l2>0?((x-ax)*dx+(z-az)*dz)/l2:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t,qz=az+dz*t,d=(qx-x)**2+(qz-z)**2;if(d<best){best=d;bx=qx;bz=qz;}}return {d:Math.sqrt(best),x:bx,z:bz};}
+function ccZone(x,z){return z>EDGE_Z-2&&(inCC(x,z,1)||ccRoadD(x,z)<CCRD.hw+14||inHH(x,z,1)||hhRoadD(x,z)<HHRD.hw+14);}
+function ccClamp(p){if(inHH(p.x,p.z,.5)){p.x=Math.min(Math.max(p.x,HH.x0),HH.x1);p.z=Math.min(Math.max(p.z,HH.z0),HH.z1);return;}
+ {const h=hhRoadD(p.x,p.z);if(h<1e8&&h<ccRoadD(p.x,p.z)){const q=hhRoadQ(p.x,p.z),lim=HHRD.hw+3;if(q.d>lim){const k=lim/q.d;p.x=q.x+(p.x-q.x)*k;p.z=q.z+(p.z-q.z)*k;}return;}}
+ if(inCC(p.x,p.z,.5)&&p.z>CC.z0+.4){p.x=Math.min(Math.max(p.x,CC.x0),CC.x1);p.z=Math.min(p.z,CC.z1);return;}
  const q=ccRoadQ(p.x,p.z);if(!q)return;const lim=CCRD.hw+3;if(q.d>lim){const k=lim/q.d;p.x=q.x+(p.x-q.x)*k;p.z=q.z+(p.z-q.z)*k;}}
 function inAnx(x,z,m=0){return x>ANX.x0-m&&x<ANX.x1+m&&z>ANX.z0-m&&z<ANX.z1+m;}
-function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0),n=Math.max(x-(NWX.x1+m),NWX.x0-m-x,z-(NWX.z1+m),NWX.z0-m-z,0),q=Math.max(x-(PIT.x1+2),PIT.x0-2-x,z-(PIT.z1+2),PIT.z0-2-z,0)+Math.max(0,m-14),b=Math.max(x-(BCH.x1+2),BCH.x0-2-x,z-(BCH.z1+2),BCH.z0-2-z,0)+Math.max(0,m-14),c=Math.max(x-(CC.x1+2),CC.x0-2-x,z-(CC.z1+2),CC.z0-2-z,0)+Math.max(0,m-14),r=Math.max(0,ccRoadD(x,z)-(CCRD.hw+5))*1.7+Math.max(0,m-14);return Math.min(t,a,n,q,b,c,r);}
+function anxOut(x,z,m){const t=Math.max(Math.abs(x)-(EDGE_X+m),z<0?-z-(EDGE_N+m):z-(EDGE_Z+m),0),a=Math.max(x-(ANX.x1+m),ANX.x0-m-x,z-(ANX.z1+m),ANX.z0-m-z,0),n=Math.max(x-(NWX.x1+m),NWX.x0-m-x,z-(NWX.z1+m),NWX.z0-m-z,0),q=Math.max(x-(PIT.x1+2),PIT.x0-2-x,z-(PIT.z1+2),PIT.z0-2-z,0)+Math.max(0,m-14),b=Math.max(x-(BCH.x1+2),BCH.x0-2-x,z-(BCH.z1+2),BCH.z0-2-z,0)+Math.max(0,m-14),c=Math.max(x-(CC.x1+2),CC.x0-2-x,z-(CC.z1+2),CC.z0-2-z,0)+Math.max(0,m-14),r=Math.max(0,ccRoadD(x,z)-(CCRD.hw+5))*1.7+Math.max(0,m-14),h=Math.max(x-(HH.x1+2),HH.x0-2-x,z-(HH.z1+2),HH.z0-2-z,0)+Math.max(0,m-14),hr=Math.max(0,hhRoadD(x,z)-(HHRD.hw+5))*1.7+Math.max(0,m-14);return Math.min(t,a,n,q,b,c,r,h,hr);}
 /* the two highways out of town: the north road (z -120) carries on east to East Haven and west to Calder City. Past |x|>HWY.x1 you load into the other place (29ze) */
 const HWY={z:-OZ,x1:330};
 function onHwy(x,z,m=0){const ax=Math.abs(x);return Math.abs(z-HWY.z)<3.5+m&&ax>OX+3.5&&ax<HWY.x1+80;}
@@ -156,7 +170,7 @@ function _hillH(x,z,out){
  // far mountains: noisy, ridged cones with snow on the tall ones; fog turns them into layered silhouettes
  const mtM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}),rock=[[.37,.45,.41],[.42,.49,.46],[.47,.52,.5]];
  for(let i=0;i<26;i++){const a=i/26*Math.PI*2+Math.sin(i*7.3)*.1,r=335+Math.sin(i*3.1)*35,ht=38+((i*37)%6)*13;let rad=65+((i*53)%5)*16;if(Math.abs(Math.sin(a)*r-rivZ(Math.cos(a)*r))<110)continue;
-  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);const nx=Math.max(0,cx-(NWX.x1+30),NWX.x0-30-cx),nz=Math.max(0,cz-(NWX.z1+30),NWX.z0-30-cz),px=Math.max(0,cx-(PIT.x1+30),PIT.x0-30-cx),pz=Math.max(0,cz-(PIT.z1+30),PIT.z0-30-cz),bx=Math.max(0,cx-(BCH.x1+30),BCH.x0-30-cx),bz=Math.max(0,cz-(BCH.z1+30),BCH.z0-30-cz),kx=Math.max(0,cx-(CC.x1+30),CC.x0-30-cx),kz=Math.max(0,cz-(CC.z1+30),CC.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(dx,dz),Math.hypot(ax,az),Math.hypot(nx,nz),Math.hypot(px,pz),Math.hypot(bx,bz),Math.hypot(kx,kz),Math.max(0,ccRoadD(cx,cz)-30))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
+  {const cx=Math.cos(a)*r,cz=Math.sin(a)*r,dx=Math.max(0,Math.abs(cx)-(EDGE_X+30)),dz=Math.max(0,cz<0?-cz-(EDGE_N+30):cz-(EDGE_Z+30)),ax=Math.max(0,cx-(ANX.x1+30),ANX.x0-30-cx),az=Math.max(0,cz-(ANX.z1+30),ANX.z0-30-cz);const nx=Math.max(0,cx-(NWX.x1+30),NWX.x0-30-cx),nz=Math.max(0,cz-(NWX.z1+30),NWX.z0-30-cz),px=Math.max(0,cx-(PIT.x1+30),PIT.x0-30-cx),pz=Math.max(0,cz-(PIT.z1+30),PIT.z0-30-cz),bx=Math.max(0,cx-(BCH.x1+30),BCH.x0-30-cx),bz=Math.max(0,cz-(BCH.z1+30),BCH.z0-30-cz),kx=Math.max(0,cx-(CC.x1+30),CC.x0-30-cx),kz=Math.max(0,cz-(CC.z1+30),CC.z0-30-cz),hx=Math.max(0,cx-(HH.x1+30),HH.x0-30-cx),hz=Math.max(0,cz-(HH.z1+30),HH.z0-30-cz);rad=Math.min(rad,Math.min(Math.hypot(hx,hz),Math.hypot(dx,dz),Math.hypot(ax,az),Math.hypot(nx,nz),Math.hypot(px,pz),Math.hypot(bx,bz),Math.hypot(kx,kz),Math.max(0,ccRoadD(cx,cz)-30))/((i%2?1.25:1)*1.42));if(rad<14)continue;}// a mountain's foot never reaches the town or the lake
   const cg=new THREE.ConeGeometry(1,1,14,7).toNonIndexed(),q=cg.attributes.position,cc=new Float32Array(q.count*3),base=rock[i%3];
   for(let j=0;j<q.count;j++){const x=q.getX(j),y=q.getY(j)+.5,z=q.getZ(j),an=Math.atan2(z,x);const n=1+.22*Math.sin(an*3+i)+.12*Math.sin(an*7+i*2)+.08*Math.sin(y*9+an*5);
    const top=Math.pow(1-y,1.15);q.setXYZ(j,Math.cos(an)*Math.hypot(x,z)*n*rad*(i%2?1.25:1),(y*(1+.1*Math.sin(an*4+i)))*ht,Math.sin(an)*Math.hypot(x,z)*n*rad);

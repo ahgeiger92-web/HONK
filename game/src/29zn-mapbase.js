@@ -27,7 +27,7 @@ function mapBasePhoto(){const g=base.getContext('2d'),k=MAPK,span=MAPO*2,T=4,tm=
  /* outside the town and the annex: dimmed, as the old map had it (the mountains are scenery, not places) */
  {/* a dim layer with the places cut out of it (destination-out, so overlapping places don't cancel each other as evenodd did) */
   const d=document.createElement('canvas');d.width=base.width;d.height=base.height;const q=d.getContext('2d');q.fillStyle='rgba(28,44,24,.62)';q.fillRect(0,0,d.width,d.height);q.globalCompositeOperation='destination-out';q.fillStyle='#000';
-  const R=(x0,x1,z0,z1)=>q.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);R(-EDGE_X,EDGE_X,-EDGE_N,EDGE_Z);R(ANX.x0,ANX.x1,ANX.z0,ANX.z1);R(NWX.x0,NWX.x1,NWX.z0,NWX.z1);R(PIT.x0,PIT.x1,PIT.z0,PIT.z1);R(BCH.x0,BCH.x1,BCH.z0,BCH.z1);R(CC.x0,CC.x1,CC.z0,CC.z1);
-  q.lineWidth=(CCRD.hw*2+4)*k;q.lineJoin=q.lineCap='round';q.strokeStyle='#000';q.beginPath();CCRD.pts.forEach(([x,z],i)=>i?q.lineTo(X(x),X(z)):q.moveTo(X(x),X(z)));q.stroke();g.drawImage(d,0,0);}
+  const R=(x0,x1,z0,z1)=>q.fillRect(X(x0),X(z0),(x1-x0)*k,(z1-z0)*k);R(-EDGE_X,EDGE_X,-EDGE_N,EDGE_Z);R(ANX.x0,ANX.x1,ANX.z0,ANX.z1);R(NWX.x0,NWX.x1,NWX.z0,NWX.z1);R(PIT.x0,PIT.x1,PIT.z0,PIT.z1);R(BCH.x0,BCH.x1,BCH.z0,BCH.z1);R(CC.x0,CC.x1,CC.z0,CC.z1);R(HH.x0,HH.x1,HH.z0,HH.z1);
+  q.lineWidth=(CCRD.hw*2+4)*k;q.lineJoin=q.lineCap='round';q.strokeStyle='#000';q.beginPath();CCRD.pts.forEach(([x,z],i)=>i?q.lineTo(X(x),X(z)):q.moveTo(X(x),X(z)));q.stroke();q.beginPath();HHRD.pts.forEach(([x,z],i)=>i?q.lineTo(X(x),X(z)):q.moveTo(X(x),X(z)));q.stroke();g.drawImage(d,0,0);}
  /* (12-11) names are icons now, drawn live on top of the map (29zp), not baked into the picture */}
 {const _mm=mapMarkInteriors;let shot=false;mapMarkInteriors=function(){if(!shot){shot=true;mapBasePhoto();G.mapMarked=0;}return _mm();};}
